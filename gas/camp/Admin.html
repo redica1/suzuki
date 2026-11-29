@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build: 20261129-212638 -->
+<!-- build: 20261129-212720 -->
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <base target="_top">
@@ -78,7 +78,8 @@ input[type=date]{width:140px}
 @media (max-width:640px){.ccg .w2{grid-column:auto}}
 .mcp .mcs{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.mcp .mcs label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}.mct tr.br td,.mct tr.nt td{background:var(--sunk)}
 .pfpro td{background:var(--sunk)}.pfg{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:8px 12px;padding:6px 2px}.pfg label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
-.pfg label:not(.wide)>input{margin-top:auto}   /* 11-29 사용자: 설명 줄이 있어도 칸 아래 줄 맞춤 */.pfg .wide{grid-column:1 / -1}.pfg textarea{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;resize:vertical;width:100%;box-sizing:border-box}
+.pfg label:not(.wide)>input{margin-top:auto}   /* 11-29 사용자: 설명 줄이 있어도 칸 아래 줄 맞춤 */.pfg .wide{grid-column:1 / -1}
+.pfbg{position:fixed;inset:0;background:rgba(20,30,40,.38);z-index:900}.panel.pfpro{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:901;width:min(920px,94vw);max-height:88vh;overflow:auto;margin:0;box-shadow:0 18px 48px rgba(0,0,0,.25)}   /* 11-29 사용자: 프로필은 팝업으로 */.pfg textarea{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;resize:vertical;width:100%;box-sizing:border-box}
 .pft input[type=text],.pft select{width:100%;min-width:70px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--surface);color:var(--ink)}.pft select{min-width:96px}.pft td.c{text-align:center}.pft tr.off td{opacity:.5}
 .mtblw{overflow-x:auto}.memwrap .memflt{padding-bottom:8px}.memflt .tfindslot .tfind input{width:150px}.memflt .tfn:empty{display:none}.memflt>*{flex-shrink:0}.memflt #memA{flex-shrink:1;min-width:90px;max-width:160px}.memflt .btn{white-space:nowrap}.memwrap .tfind{margin:0;padding:0 0 8px}.memt td.l,.memt th.l{text-align:left}.sfbar{gap:6px;flex-wrap:wrap;align-items:center;padding-bottom:8px}.sfbar #sfq{width:280px;padding:6px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--surface);color:var(--ink)}#sfCand>.row{margin:0!important}#sfCand:empty{display:none}
 .sft th{white-space:normal!important;word-break:keep-all;line-height:1.25;min-width:52px}.sft .sk{position:sticky;left:0;z-index:2;background:var(--surface);text-align:left;white-space:nowrap}.sft thead .sk{z-index:7!important;background:var(--sunk)}.sft td{padding:4px 5px!important}.sft td select{min-width:68px!important}.sft td select,.sft td input:not([type=checkbox]){height:auto!important;min-height:32px;padding:4px 6px!important;font-size:14px!important;line-height:1.4!important;box-sizing:border-box}.sft .onoff{padding:3px 8px 3px 9px;gap:5px}.sft td .btn.small{white-space:nowrap}.sft tr.off td{opacity:1}.sft tr.off td>*:not(.onoff){opacity:.5}
@@ -2315,13 +2316,14 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
     <td><small class="faint">${u?[u.p?'선호 '+u.p:'',u.m?'마클 '+u.m:''].filter(Boolean).join(' · '):''}</small></td>
     <td><button class="btn small ghost" type="button" data-pfdel="${i}" title="목록에서 빼기">빼기</button></td></tr>`}).join('')||'<tr><td colspan="15" class="hint">교수가 없어요. 「＋ 교수 추가」를 눌러 주세요.</td></tr>'}
   </tbody></table></div></div>
-  ${(()=>{const i=S.pfOpen,p=i!=null&&L[i];return p?`<div class="panel pfpro"><div class="spread"><b>프로필 · ${esc(p.name||'(이름 없음)')}</b><button class="btn small" type="button" data-pfprof="${i}">닫기</button></div><div class="pfg">
+  ${(()=>{const i=S.pfOpen,p=i!=null&&L[i];return p?`<div class="pfbg" data-pfprof="${i}" aria-hidden="true"></div><div class="panel pfpro" role="dialog" aria-modal="true" aria-label="프로필 · ${esc(p.name||'')}"><div class="spread"><b>프로필 · ${esc(p.name||'(이름 없음)')}</b><button class="btn small" type="button" data-pfprof="${i}">닫기</button></div><div class="pfg">
       <label>책자 묶음<input type="text" data-pf="${i}|bgrp" value="${esc(p.bgrp)}" placeholder="${PF_GRP[p.inst]?esc('비우면 「'+PF_GRP[p.inst]+'」'):''}" maxlength="40"></label>
       <label>영문 이름<input type="text" data-pf="${i}|en" value="${esc(p.en)}" maxlength="80"></label>
       <label>직함 <small class="faint">「회장」이면 교수진 쪽 머리에</small><input type="text" data-pf="${i}|title" value="${esc(p.title)}" maxlength="60"></label>
       <label>책자 순서 <small class="faint">같은 묶음 안, 작을수록 앞</small><input type="text" inputmode="numeric" data-pf="${i}|bord" value="${esc(String(p.bord||''))}" maxlength="3" style="width:70px"></label>
       <label class="wide">약력 <small class="faint">줄마다 한 항목 · 책자에는 「, 」로 이어서 한 칸에</small><textarea data-pf="${i}|bio" rows="4" maxlength="2000">${esc(p.bio)}</textarea></label></div></div>`:''})()}
   <div class="panel hint">· 「사용」을 끄면 접수 화면 목록에서만 빠지고, 이미 그 교수를 고른 접수는 그대로예요. 이미 신청이 있는 교수는 지우기보다 「사용」을 꺼 주세요.<br>· 같은 분이 두 악기를 맡으면 줄을 두 개로 넣어요. 마스터클래스 금액은 1회 기준이에요.<br>· 「해외 금액(USD)」은 외국인 접수 화면에 보이는 마스터클래스 금액이에요. 비워 두면 원화 금액 ÷ 환율(흐린 숫자)로 계산해요.</div>`}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pfOpen!=null&&document.querySelector('.panel.pfpro')){S.pfOpen=null;render()}});
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.pf||!S.pf)return;const [i,k]=t.dataset.pf.split('|');const p=S.pf[+i];if(!p)return;
   if(k==='inst'&&t.value==='__add'){const v=String(prompt('새 악기 이름 (예: 지휘, 하프, 성악)')||'').replace(/[|,]/g,' ').trim().slice(0,12);if(v){S.pfInstAdd=S.pfInstAdd||[];if(S.pfInstAdd.indexOf(v)<0)S.pfInstAdd.push(v);p.inst=v}render();return}
   p[k]=t.type==='checkbox'?t.checked:(k==='fee'||k==='min'||k==='cap')?t.value.replace(/[^\d]/g,''):k==='usd'?t.value.replace(/[^\d.]/g,''):t.value;
@@ -3125,7 +3127,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.lmode){S.lmode=d.lmode;render();return}
   if(d.qf){S.qf=d.qf;render();return}
   if(d.pfon!==undefined&&S.pf){const p=S.pf[+d.pfon];if(p){p.on=!p.on;render()}return}
-  if(d.pfprof!==undefined){S.pfOpen=S.pfOpen===+d.pfprof?null:+d.pfprof;render();if(S.pfOpen!=null){const x=document.querySelector('.panel.pfpro');if(x)x.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
+  if(d.pfprof!==undefined){S.pfOpen=S.pfOpen===+d.pfprof?null:+d.pfprof;render();if(S.pfOpen!=null){const x=document.querySelector('.panel.pfpro input,.panel.pfpro textarea');if(x)x.focus({preventScroll:true})}return}
   if(d.pfimp){const u=prompt('지난 캠프 DB 시트 주소를 붙여 넣어 주세요 (그 시트의 「교수진」 탭에서 이름이 같은 교수의 책자 · 영문 이름 · 직함 · 약력을 가져와요. 이미 넣은 칸은 그대로 둬요)');if(!u)return;
     call('adminProfImport',[u],r=>{let n=0;const add=[];(r.list||[]).forEach(q=>{const p=S.pf.find(x=>x.name===q.name);if(!p){if(q.book||q.bio)add.push(q);return}let ch=0;['book','bgrp','en','title','bio','bord'].forEach(k=>{if(!p[k]&&q[k]){p[k]=q[k];ch=1}});if(ch)n++});
       if(add.length&&confirm(`지금 교수진에 없는 분 ${add.length}명(${add.slice(0,5).map(q=>q.name).join(', ')}${add.length>5?' …':''})도 책자용으로 추가할까요? (레슨 · 마스터클래스 없이 책자에만)`))add.forEach(q=>S.pf.push({name:q.name,inst:(q.inst?q.inst:'기타'),lesson:false,mc:false,min:'',fee:'',org:q.org||'교수진',on:false,memo:'지난 캠프에서 가져옴',room:'',book:q.book||'초청',bgrp:q.bgrp,en:q.en,title:q.title,bio:q.bio,bord:q.bord||''}));

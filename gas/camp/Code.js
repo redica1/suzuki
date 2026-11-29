@@ -1,4 +1,4 @@
-/* build: 20261129-201255 */
+/* build: 20261129-201758 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -492,7 +492,7 @@ function jfPromote_(sid, L, c, sh) {
   const ts = Date.now(), F = { picked: {}, extra: [], fam: [], info: {}, room: {}, join: {}, ens: {}, note: null, ri: 0, src: '제이폼', jf: sid };
   const ppl = [], done = [], yr = +String(at).slice(0, 4) || new Date().getFullYear();
   L.forEach((x, ix) => {
-    const r = x.r, kind = g(r, '참가자 구분'), name = g(r, '이름').replace(/\s+/g, ' '), mt = g(r, '맞춤');
+    const r = x.r, kind0 = g(r, '참가자 구분'), kind = guest && !/^비회원/.test(kind0) ? '비회원 ' + (/보호자/.test(kind0) ? '보호자' : /15개월/.test(kind0) ? '15개월 미만' : /동반가족/.test(kind0) ? '동반가족' : '학생') : kind0, name = g(r, '이름').replace(/\s+/g, ' '), mt = g(r, '맞춤');
     if (!name) { done.push([x, '확인 필요 · 이름 없음', '', '']); return; }
     if (/^확인 필요/.test(mt)) { done.push([x, mt, '', '']); return; }
     const isT = JF_TCH.includes(kind), np = /보호자|동반가족|15개월/.test(kind), age = +g(r, '나이') || 0;

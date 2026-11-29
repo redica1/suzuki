@@ -1,4 +1,4 @@
-/* build: 20261129-221246 */
+/* build: 20261129-221550 */
 /**
  * 스즈키 회원관리 (앱스크립트 웹 앱) — 학원 · 교사 · 학생 · 연회비
  *
@@ -113,7 +113,7 @@ function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent
 
 function api(name, args) {
   const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply };
-  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
+  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
     if (!fns[name]) throw new UserError('알 수 없는 요청이에요.');
@@ -224,6 +224,24 @@ function delAcad(who, id) {
     A.sh.deleteRow(i + 2);
     log_(who.name, '학원', id, '삭제', name);
     return { ok2: true };
+  } finally { lock.releaseLock(); }
+}
+/** 11-29 사용자: 관리자 교사 지우기 — 교사 줄 · 근무 · 계정 · 담당 · 사진 · (낸 돈 없는) 연회비 줄을 함께 지움.
+ *  학원 대표(원장 · 공동대표)로 지정된 선생님은 먼저 대표를 바꿔야 지울 수 있음. 낸 연회비 줄 · 참가이력 · 기록은 남김(돈 · 행사 기록) */
+function delTch(who, id) {
+  id = String(id || ''); if (!id) fail('지울 선생님을 골라 주세요.');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const T = tbl_('교사'), i = T.find('교사ID', id); if (i < 0) fail('선생님을 찾지 못했어요. 새로 고침해 주세요.');
+    const name = T.get(i, '이름');
+    const A = tbl_('학원'), heads = A.v.filter((r, j) => isHeadOf_(A.get(j, '원장교사ID'), A.get(j, '공동원장ID'), id)).map((r, j) => r[1]);
+    if (heads.length) fail(name + ' 선생님은 ' + heads.join(', ') + ' 대표로 지정돼 있어요. 학원 정보에서 대표를 먼저 바꿔 주세요.');
+    T.sh.deleteRow(i + 2);
+    const drop = (n, col, keep) => { try { const R = tbl_(n), c = R.h.indexOf(col); if (c < 0) return 0; const L = R.v.map((r, k) => String(r[c]) === id && !(keep && keep(r)) ? k : -1).filter(k => k >= 0).sort((a, b) => b - a); L.forEach(k => R.sh.deleteRow(k + 2)); if (L.length) dirty_(n); return L.length; } catch (e) { return 0; } };
+    const n = { 근무: drop('근무', '교사ID'), 계정: drop('계정', '교사ID'), 담당: drop('담당', '교사ID'), 사진: drop('사진', '교사ID') };
+    { const D = tbl_('연회비'), L = D.v.map((r, k) => r[0] === '교사' && String(r[1]) === id && !(+r[4] > 0) ? k : -1).filter(k => k >= 0).sort((a, b) => b - a); L.forEach(k => D.sh.deleteRow(k + 2)); n.연회비 = L.length; }
+    dirty_('교사'); log_(who.name, '교사', id, '삭제', name + ' · ' + Object.keys(n).filter(k => n[k]).map(k => k + ' ' + n[k]).join(' · '));
+    return { ok2: true, name };
   } finally { lock.releaseLock(); }
 }
 /** 관리자: 잘못 넣은 학생 지우기 (11-01). 회비를 낸 기록이나 행사 참가 이력이 있으면 지우지 않고 「퇴원」을 권함.

@@ -1,4 +1,4 @@
-/* build: 20261129-172353 */
+/* build: 20261129-181019 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -395,17 +395,29 @@ function jfMatchCtx_() {
 }
 /** 학원 이름 비교용: 「대전_초급바이올린」 → 지역 떼고 · 띄어쓰기 · 「스즈키」 빼고 */
 function jfKey_(s) { return String(s || '').replace(/^[^_]{1,6}_/, '').replace(/\s|스즈키|음악학원|학원/g, '').toLowerCase(); }
+/* 11-29 사용자: 서울초급 · 대전초급 = 초급연수생(Vn · Vc) 공동 학원 · 소속없는 중급 = 학원 소속 없는 중급연수생 공동 학원 · 이름 클래스 = 학원 없이 정식 레슨 */
+const JF_VIRT = ['서울초급', '대전초급', '소속없는 중급'];
+/** 학원과 참가자격이 안 맞으면 「확인 필요 · 까닭」 (보호자 · 가족 · 학생은 그대로) */
+function jfMismatch_(acad, p) {
+  const k = String(p.kind || ''), ini = /초급/.test(acad), mid = acad === '소속없는 중급';
+  if (k === '연수생' && !/바이올린|첼로/.test(p.inst || '')) return '확인 필요 · 초급연수생은 Vn · Vc';
+  if (ini && (k === '교사' || k === '소속없는 중급연수생')) return '확인 필요 · 초급 학원은 초급연수생';
+  if (mid && (k === '교사' || k === '연수생')) return '확인 필요 · 소속없는 중급은 소속없는 중급교사';
+  if (!ini && !mid && k === '소속없는 중급연수생') return '확인 필요 · 학원 소속이면 교사';
+  return '';
+}
 function jfRow_(at, sid, p, M) {
-  const typed = !p.acad && p.acadTyped, acad = M.acads[jfKey_(p.acad || p.acadTyped)] || (p.noAcad ? p.acad : '');   /* 11-29 「소속 학원이 없어요」 = 신청자 이름 클래스 */
+  const typed = !p.acad && p.acadTyped, acad = M.acads[jfKey_(p.acad || p.acadTyped)] || (JF_VIRT.includes(p.acad) ? p.acad : '') || (p.noAcad ? p.acad : '');   /* 11-29 「소속 학원이 없어요」 = 신청자 이름 클래스 · 서울초급 · 대전초급 · 소속없는 중급 = 공동 학원 */
   const nm = String(p.name || '').replace(/\s/g, ''), isT = /교사|연수/.test(p.kind), isFam = /보호자|가족|아기|15개월/.test(p.kind);
   let match = '', id = '', dupNo = '';
   if (!acad) match = typed ? '학원 직접 입력' : '회원관리 학원 목록에 없음';
   else if (p.noAcad && !/^비회원/.test(p.kind)) match = '이름 클래스 (새 소속)';
   else if (!nm) match = '이름 없음';
   else if (/^비회원/.test(p.kind) || p.mtype === '비회원') match = '비회원';
+  else if (jfMismatch_(acad, p)) match = jfMismatch_(acad, p);
   else if (isFam) match = '가족 (명단 없음)';
   else {
-    const L = isT ? M.tc.filter(t => t.name.replace(/\s/g, '') === nm && t.acads.includes(acad)).map(t => t.id)
+    const L = isT ? M.tc.filter(t => t.name.replace(/\s/g, '') === nm && (JF_VIRT.includes(acad) || t.acads.includes(acad))).map(t => t.id)   /* 공동 학원은 이름으로만 */
       : M.st.filter(r => String(r['학원']).trim() === acad && String(r['이름']).replace(/\s/g, '') === nm).map(r => String(r['고유번호'] || r['ID']));
     match = L.length === 1 ? '회원 번호 붙음' : L.length > 1 ? '동명이인 ' + L.length + '명' : '명단에 없음'; if (L.length === 1) id = L[0];
   }

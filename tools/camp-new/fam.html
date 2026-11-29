@@ -245,7 +245,8 @@ function conBox(ix,f){if(P.picked[ix].k==='교사')return '';const ins=instOf(P.
 /* 11-29 사용자: 낸 음원은 못 바꿈 — 이미 접수돼 있던 주소(고칠 때) · 「음원 먼저 내기」로 낸 주소는 잠금 (바꾸려면 협회) */
 function audLock(ix,c,o){try{const x=P.picked[ix],f=inf(x);if(f.apPre===c&&o.url)return true;if(!x||!x.done)return false;const b=JSON.parse(x.bak||'{}');return !!(b.cons&&b.cons[c]&&String(b.cons[c].url||'').trim())}catch(e){return false}}
 /* 11-29 사용자: 12월 1일(캠프 접수 시작)부터 「음원 먼저 내기」 없음 */
-function preShut(){const o=S.camp&&S.camp.base&&(S.camp.base.open||'');return !!o&&(S.today||new Date().toISOString().slice(0,10))>=o}
+function preShut(){return true;   /* 11-29 23:32 사용자: 「음원 먼저 내기」 없앰 */
+const o=S.camp&&S.camp.base&&(S.camp.base.open||'');return !!o&&(S.today||new Date().toISOString().slice(0,10))>=o}
 /* 11-23 음원: 관리자 음원 설정(받는 음악회 · 마감)을 따름 */
 function audC(c){const A=(S.camp&&S.camp.aud)||null;if(!A)return c!=='오후'?{on:true,due:''}:{on:false};const x=A[c]||{};return {on:!!x.on&&!/오후/.test(c),due:x.due||'',pre:!!x.pre}}
 function audDue(c){const x=audC(c);if(x.due)return x.due;const st=S.camp&&S.camp.base&&S.camp.base.start;if(!st)return '';const d=new Date(st+'T00:00:00');d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)}

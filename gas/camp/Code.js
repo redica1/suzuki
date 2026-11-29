@@ -1,4 +1,4 @@
-/* build: 20261129-233020 */
+/* build: 20261129-233318 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -5236,7 +5236,7 @@ function audCfg_() {
   const c = camp_(), A = c.aud || {}, pub = String(setting_('음원 결과 공개') || '').split(',').map(x => x.trim()).filter(Boolean), o = {};
   const lastDay = c.base && c.base.start ? (() => { const d = new Date(c.base.start + 'T00:00:00'); d.setDate(d.getDate() - 1); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })() : '';
   const shut = preShut_(c);
-  camp_().cons.forEach(k => { const x = /오후/.test(k) ? {} : (A[k] || {}); o[k] = { on: !!x.on,   /* 오후 음악회는 음원 없음 (11-16) */ pre: !!x.on && !!x.pre && !shut,   /* 11-29 사용자: 12월 1일(접수 시작)부터 「음원 먼저 내기」 없음 */ due: x.due || '', end: x.due || lastDay, pub: pub.includes(k) }; });
+  camp_().cons.forEach(k => { const x = /오후/.test(k) ? {} : (A[k] || {}); o[k] = { on: !!x.on,   /* 오후 음악회는 음원 없음 (11-16) */ pre: false && !!x.on && !!x.pre && !shut,   /* 11-29 23:32 사용자: 「음원 먼저 내기」 없앰 (12/1 접수 때 신청서에서만 냄) · 이미 먼저 낸 줄은 접수 때 그대로 이어짐 */ due: x.due || '', end: x.due || lastDay, pub: pub.includes(k) }; });
   return o;
 }
 /** 11-29 캠프 접수 시작일(base.open, 없으면 1차 시작)이 되면 true — 「음원 먼저 내기」 닫고 낸 음원 잠금 */

@@ -1,4 +1,4 @@
-/* build: 20261129-214624 */
+/* build: 20261129-215104 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -5231,7 +5231,7 @@ const AUD = '음원';
 const AUD_HEAD = ['음원ID', '제출일시', '접수번호', '참가자ID', '이름', '학원', '음악회', '주소', '제출자', '상태', '심사자', '심사일', '메모', '학생ID', '작곡가', '곡명', '악기', '소요시간'];   /* 11-25 소요시간(분) · 뒤 4칸 = 접수 전 「음원 먼저 내기」 (11-12) */
 /* 음악회 목록은 캠프 설정 cons (11-12) */
 const AUD_ST = ['심사 전', '승인', '비승인', '보류'];
-const audUrlOk_ = u => /^https?:\/\/\S{4,}$/i.test(u) && u.length <= 500;
+const audUrlOk_ = u => /^https?:\/\/(((www|m|music)\.)?(youtube\.com|youtu\.be)|(drive|docs)\.google\.com)\/\S+$/i.test(u) && u.length <= 500;   /* 11-29 사용자: 음원은 유튜브 · 구글 드라이브 주소만 */
 function audCfg_() {
   const c = camp_(), A = c.aud || {}, pub = String(setting_('음원 결과 공개') || '').split(',').map(x => x.trim()).filter(Boolean), o = {};
   const lastDay = c.base && c.base.start ? (() => { const d = new Date(c.base.start + 'T00:00:00'); d.setDate(d.getDate() - 1); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })() : '';
@@ -5333,7 +5333,7 @@ function audPreAddMany(token, items) {
       name = String(st['이름']); acad = String(st['학원']); inst = String(st['악기'] || '');
     }
     const who = name + ': ';
-    if (!audUrlOk_(url)) throw new Error(who + '주소를 https:// 로 시작하게 넣어 주세요 (유튜브 「일부 공개」 링크 등).');
+    if (!audUrlOk_(url)) throw new Error(who + '음원은 유튜브(일부 공개) 또는 구글 드라이브 주소만 넣을 수 있어요.');
     if (!title) throw new Error(who + '곡명을 넣어 주세요.');
     const dur = durOf_(o.dur); if (!dur) throw new Error(who + '소요시간을 분으로 넣어 주세요 (숫자만).');
     const C = CF[con]; if (!C || !C.pre) throw new Error(who + (con || '그') + ' 음악회는 지금 음원을 받지 않아요.');
@@ -5357,7 +5357,7 @@ function audPreAddMany(token, items) {
 }
 function audAdd(token, pid, url) {
   const u = who_(token); url = String(url || '').trim();
-  if (!audUrlOk_(url)) throw new Error('주소를 https:// 로 시작하게 넣어 주세요 (유튜브 「일부 공개」 링크 등).');
+  if (!audUrlOk_(url)) throw new Error('음원은 유튜브(일부 공개) 또는 구글 드라이브 주소만 넣을 수 있어요.');
   const lock = lock_();
   try {
     const sb = loadSubs_().find(x => pid.indexOf(x.no + '_') === 0);

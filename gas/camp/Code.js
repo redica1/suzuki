@@ -1,4 +1,4 @@
-/* build: 20261129-233614 */
+/* build: 20261129-234324 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -892,7 +892,8 @@ function intlSave(token, list) {
     if (x.type === '해외 학생' && concert === '없음') throw new Error(at + 'Please choose a concert.');   /* 11-29 학생은 음악회 필수 */
     if (concert !== '없음' && !other && !SL.includes(song)) throw new Error(at + 'Please choose the piece from the list, or tick "My piece is not on the list".');
     if (other && !ot) throw new Error(at + 'Please enter the title of the piece for the concert.');
-    if (video && !/^https?:\/\/\S{6,}$/i.test(video)) throw new Error(at + 'The video link should start with https://');
+    if (/이브닝/.test(concert) && (audCfg_()[concert] || {}).on && !video) throw new Error(at + 'Evening concert needs an audition video link (YouTube or Google Drive).');   /* 11-29 사용자: 해외도 이브닝 음원 필수 */
+    if (video && !audUrlOk_(video)) throw new Error(at + 'Video link: YouTube or Google Drive only.');
     /* 11-29 한국 신청서와 같게: 이브닝은 소요시간(분) 필수 */
     const dur = /이브닝/.test(concert) ? String(parseInt(x.dur, 10) || '') : '';
     if (/이브닝/.test(concert) && !(+dur >= 1 && +dur <= 30)) throw new Error(at + 'Please enter the playing time in minutes for the evening concert.');

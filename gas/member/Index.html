@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261129-021334 -->
+<!-- build: 20261129-213024 -->
 <html lang="ko"><head>
 <base target="_top">
 <meta charset="utf-8">
@@ -469,7 +469,7 @@ function payBoxA(id){var f=S.D.payF[id]||{},v=S.payOpen&&S.payOpen.id===id?S.pay
 function addMon(ym,n){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1+n;return (y+Math.floor(m/12))+'-'+('0'+(((m%12)+12)%12+1)).slice(-2)}
 function memGet(id){S.memT=S.memT||{};if(S.memT[id])return S.memT[id];if(!S.memT['_'+id]){S.memT['_'+id]=1;callS('memView',id).then(function(r){if(r.ok){S.memT[id]=r.terms||{};delete S.memT['_'+id];render()}})}return {}}
 function memTerms(H){var out={},prev='';H.filter(function(h){return +h['납부']>0&&/^\d{4}-\d{2}-\d{2}/.test(String(h['납부일']||''))&&String(h['년도'])>='2026'}).sort(function(a,b){return String(a['납부일']).localeCompare(String(b['납부일']))}).forEach(function(h){
-  var s0=/^\d{4}-\d{2}$/.test(String(h['자격시작']||''))?String(h['자격시작']):'';if(!s0){s0=addMon(String(h['납부일']).slice(0,7),1);if(prev&&addMon(prev,1)>s0)s0=addMon(prev,1);if('2026-04'>s0)s0='2026-04'}var e=addMon(s0,11);out[h['년도']]={start:s0,end:e};prev=e});return out}
+  var s0=/^\d{4}-\d{2}$/.test(String(h['자격시작']||''))?String(h['자격시작']):'';if(!s0){s0=addMon(String(h['납부일']).slice(0,7),1);if(prev&&addMon(prev,1)>s0)s0=addMon(prev,1);if('2026-04'>s0)s0='2026-04'}var e=String(h['납부일']).slice(0,10)<='2026-12-31'?'2027-03':addMon(s0,11);out[h['년도']]={start:s0>e?e:s0,end:e};prev=e});return out}
 /* ---------- 전화번호: 지역번호 고르기 (10-28) ---------- */
 var AREAS=['02','031','032','033','041','042','043','044','051','052','053','054','055','061','062','063','064','010','070','050'],AREA_NONE='(없음 · 1588 등)';
 function telParts(v){v=String(v||'').replace(/\D/g,'');if(!v)return ['',''];if(/^1[5-9]/.test(v))return [AREA_NONE,v];if(v.indexOf('02')===0)return ['02',v.slice(2)];var a3=v.slice(0,3);if(AREAS.indexOf(a3)>=0)return [a3,v.slice(3)];if(v.indexOf('050')===0)return ['050',v.slice(3)];return ['',v]}
@@ -775,10 +775,19 @@ function vPay(){var L=S.pays;if(!L)return '<div class="panel"><span><span class=
     var memo=String(x.memo||'').split(' · ').filter(function(m){return /입금 신고\(.*\): /.test(m)}).map(function(m){return m.replace(/^.*?입금 신고\([^)]*\): /,'')}).pop()||'';
     return '<tr>'+(st==='신고'?'<td class="ck"><input type="checkbox" data-pck="'+key+'" '+(S.pSel&&S.pSel[x.sid+'|'+x.year]?'checked':'')+' aria-label="선택"></td>':'')+'<td class="num cap">'+esc(String(x.at).slice(0,16))+'</td><td>'+esc(x.acad||'-')+'</td><td><b>'+esc(x.name)+'</b> <span class="cap num">'+esc(x.sid)+'</span>'+(memo?'<div class="cap" style="color:var(--rosin)">메모: '+esc(memo)+'</div>':'')+'</td><td class="num">'+esc(x.year)+'</td><td class="r num">'+won(x.paid)+'</td><td class="num">'+esc(x.date||'-')+'</td>'+act+'</tr>'};
   return '<div class="sec-h"><div><h2>학생 회비 입금 신고</h2><p>원장님이 학생 회비 입금을 신고한 목록이에요. 통장에서 실제 입금일과 금액을 확인하고 「입금 확인」을 누르면 <b>12개월</b> 회원 자격이 생겨요. 처음이면 <b>재원 시작 다음 달</b>부터, 계속 다니는 학생은 <b>앞 자격이 끝난 다음 달</b>부터 이어져요(늦게 내도 거슬러 계산).</p></div>'+
-    '<div class="row">'+['신고','확인','반려','전체'].map(function(k){return '<button class="btn small '+(st===k?'primary':'')+'" type="button" data-ps="'+k+'">'+nm[k]+' '+cnt(k)+'</button>'}).join('')+'<button class="btn small ghost" type="button" id="payRe">새로 고침</button></div></div>'+
+    '<div class="row">'+['신고','확인','반려','전체'].map(function(k){return '<button class="btn small '+(st===k?'primary':'')+'" type="button" data-ps="'+k+'">'+nm[k]+' '+cnt(k)+'</button>'}).join('')+'<button class="btn small ghost" type="button" id="payRe">새로 고침</button><button class="btn small primary" type="button" id="dbOpen">학원 학생 회비 한꺼번에 넣기</button></div></div>'+vDuesBulk()+
     (st==='신고'&&list.length?'<div class="row note info" style="justify-content:space-between"><span>고른 신고를 <b>신고한 날짜 · 금액 그대로</b> 한꺼번에 확인해요. 통장과 다른 건 줄에서 고쳐서 하나씩 확인해 주세요.</span><span class="row"><button class="btn small" type="button" id="pAll">모두 고르기</button><button class="btn small primary" type="button" id="pOkMany">고른 '+Object.keys(S.pSel||{}).length+'건 입금 확인</button></span></div>':'')+'<div class="panel"><div class="tbl"><table><thead><tr>'+(st==='신고'?'<th class="ck"></th>':'')+'<th>신고한 때</th><th>학원</th><th>학생</th><th>년도</th><th class="r">신고 금액</th><th>신고 입금일</th><th>'+(st==='신고'?'확인한 입금일 · 금액':'확인 결과')+'</th><th></th></tr></thead><tbody>'+
     (list.length?list.map(function(x){return row(x,L.indexOf(x))}).join(''):'<tr><td colspan="9" class="cap">'+(st==='신고'?'확인할 신고가 없어요.':'없어요.')+'</td></tr>')+'</tbody></table></div>'+
     (st==='신고'&&list.length?'<p class="cap">예: 9월 1일 등록 · 12월 1일 입금 → 10월부터 자격(12월에 내도 이득 없음).</p>':'')+'</div>'}
+/* 11-29 사용자: 한 학원 재원 학생 회비를 한꺼번에 「납부 · 확인」으로 (명단 보기 → 고르기 → 넣기) · 2026년에 낸 회비는 2027-03-31까지 */
+function vDuesBulk(){var B=S.db;if(!B)return '';var L=B.list,td=new Date(),dd=td.getFullYear()+'-'+('0'+(td.getMonth()+1)).slice(-2)+'-'+('0'+td.getDate()).slice(-2);
+  var nSel=L?L.filter(function(x){return x.st!=='납부'&&B.sel[x.id]}).length:0;
+  return '<div class="panel" id="dbPanel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">학원 학생 회비 한꺼번에 넣기</h3><button class="btn small ghost" type="button" id="dbClose">닫기</button></div>'+
+    '<p class="cap">고른 학원의 <b>재원</b> 학생에게 회비 「납부 · 확인」 기록을 넣어요. 이미 낸 학생은 건너뛰어요. <b>2026년에 낸 회비는 언제 냈든 2027년 3월 31일까지</b> 회원 자격이에요. 캠프에는 행사용 명단을 거쳐 5분 안에 반영돼요(급하면 「입력 현황 › 행사용 명단 지금 만들기」 뒤 캠프 「회원관리에서 가져오기」).</p>'+
+    '<div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">'+'<label class="cap">학원<br>'+sel('dbA',acadOpts('학원 고르기'),B.a||'','학원')+'</label>'+'<label class="cap">년도<br><input type="text" id="dbY" value="'+esc(B.y||'2026')+'" style="width:80px"></label><label class="cap">납부일<br><input type="date" id="dbD" value="'+esc(B.d||dd)+'"></label><label class="cap">금액<br><input type="number" id="dbM" value="'+esc(B.m||30000)+'" step="1000" min="0" style="width:110px"></label><button class="btn small" type="button" id="dbList">명단 보기</button></div>'+
+    (L?'<div class="tbl" style="margin-top:8px"><table><thead><tr><th class="ck"><input type="checkbox" id="dbAll" aria-label="모두 고르기" '+(L.some(function(x){return x.st!=='납부'})&&L.filter(function(x){return x.st!=='납부'}).every(function(x){return B.sel[x.id]})?'checked':'')+'></th><th>학생</th><th>전공</th><th>'+esc(B.y||'')+' 회비</th></tr></thead><tbody>'+
+      (L.length?L.map(function(x){var paid=x.st==='납부';return '<tr'+(paid?' class="faint"':'')+'><td class="ck"><input type="checkbox" data-dbk="'+esc(x.id)+'" '+(paid?'disabled':B.sel[x.id]?'checked':'')+' aria-label="'+esc(x.name)+'"></td><td><b>'+esc(x.name)+'</b> <span class="cap num">'+esc(x.id)+'</span></td><td>'+esc(x.inst||'-')+'</td><td><span class="pill '+(paid?'ok':x.st==='신고 중'?'due':'')+'">'+esc(x.st)+'</span></td></tr>'}).join(''):'<tr><td colspan="4" class="cap">이 학원에 재원 학생이 없어요.</td></tr>')+
+      '</tbody></table></div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="cap">재원 '+L.length+'명 · 이미 납부 '+L.filter(function(x){return x.st==='납부'}).length+'명 · 고른 학생 '+nSel+'명</span><button class="btn primary" type="button" id="dbGo" '+(nSel?'':'disabled')+'>고른 '+nSel+'명 회비 넣기</button></div>':'')+'</div>'}
 /* ---------- 통장 (11-01): 은행 엑셀 올리기 · 구분 · 학원 · 선생님 · 회비 잇기 · 합계 ---------- */
 function loadBank(){S.bank=null;callS('bankList').then(function(r){if(r.ok){bankTake(r);if(S.tab==='bank')render();if(!S.bCamp&&(r.projs||[]).some(function(p){return p['캠프ID']}))loadCamp()}else toast(r.msg)})}
 /* 캠프와 이어진 입금: 사람별 줄(대상 캠프) 가운데 캠프에서 입금 확인된 사람 수 */
@@ -1116,6 +1125,8 @@ function ogPanel(){const P=OG_KEYS,k=S.ogK||P[0][0],O=(S.og||{})[k];
       <div style="padding:10px 12px"><b style="display:block;font-size:14px;color:#111">${esc(D.title||'(제목)')}</b><span style="font-size:12.5px;color:#555;display:block;margin-top:2px">${esc(D.desc||'')}</span><span style="font-size:11.5px;color:#999;display:block;margin-top:6px">${esc(dom)}</span></div>
     </div></div></div>`}
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='ogT'){S.ogD=Object.assign(S.ogD||{},{title:t.value})}if(t.id==='ogDs'){S.ogD=Object.assign(S.ogD||{},{desc:t.value})}});
+document.addEventListener('change',function(e){var t=e.target;if(!S.db||!t||!(t.id==='dbAll'||(t.dataset&&t.dataset.dbk)))return;var g=function(id){var x=document.getElementById(id);return x?x.value.trim():''};S.db.a=g('dbA');S.db.y=g('dbY');S.db.d=g('dbD');S.db.m=g('dbM');
+  if(t.id==='dbAll'){S.db.sel={};if(t.checked)(S.db.list||[]).forEach(function(x){if(x.st!=='납부')S.db.sel[x.id]=1})}else{S.db.sel[t.dataset.dbk]=t.checked?1:0}render()});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='ogK'){S.ogK=t.value;S.og=null;S.ogD=null;render();return}
   if(t.id==='ogF'){const f=t.files&&t.files[0];if(!f)return;if(f.size>2*1024*1024){toast('그림이 너무 커요 (2MB 까지)');t.value='';return}const r=new FileReader();r.onload=()=>{S.ogD=Object.assign(S.ogD||{},{img:r.result});render()};r.readAsDataURL(f)}});
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.id)return;
@@ -1382,6 +1393,14 @@ document.addEventListener('click',function(e){
     callS('bankDues',S.bLink,lk).then(function(r){if(!r.ok){b.disabled=false;toast(r.msg);return}bankTake(r);if(r.pays){S.pays=r.pays.list;S.D.payN=r.pays.payN}S.bLink=null;render();toast(r.link)});return}
   if(b.id==='rosterGo'){b.disabled=true;callS('rosterNow').then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.roster=r;render();toast('행사용 명단을 만들었어요')});return}
   if(b.id==='payRe'){loadPay();render();return}
+  /* 11-29 학원 학생 회비 한꺼번에 */
+  var dbv=function(){var g=function(id){var e=document.getElementById(id);return e?e.value.trim():''};if(S.db){S.db.a=g('dbA');S.db.y=g('dbY');S.db.d=g('dbD');S.db.m=g('dbM')}};
+  if(b.id==='dbOpen'){S.db=S.db||{sel:{}};render();var dp=document.getElementById('dbPanel');if(dp)dp.scrollIntoView({block:'start',behavior:'smooth'});return}
+  if(b.id==='dbClose'){S.db=null;render();return}
+  if(b.id==='dbList'){dbv();if(!S.db.a){toast('학원을 골라 주세요');return}b.disabled=true;callS('duesBulk',S.db.a,S.db.y,'','',[],false).then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.db.list=r.list;S.db.sel={};r.list.forEach(function(x){if(x.st!=='납부')S.db.sel[x.id]=1});render()});return}
+  if(b.id==='dbGo'){dbv();var ids=Object.keys(S.db.sel||{}).filter(function(k){return S.db.sel[k]});if(!ids.length)return;var an=(S.D.acad.filter(function(a){return a['학원ID']===S.db.a})[0]||{})['학원명']||S.db.a;
+    if(!window.confirm(an+' 학생 '+ids.length+'명에게 '+S.db.y+'년 회비 '+won(S.db.m)+'(납부일 '+S.db.d+')을 「납부 · 확인」으로 넣을까요?'))return;b.disabled=true;
+    callS('duesBulk',S.db.a,S.db.y,S.db.d,S.db.m,ids,true).then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.db.list=r.list;S.db.sel={};render();toast('회비를 넣었어요 · 새로 '+r.n+'명'+(r.u?' · 고침 '+r.u+'명':'')+(r.skip?' · 이미 납부 '+r.skip+'명':''));if(S.memT)S.memT={}});return}
   if(d.pok||d.pno){var k=+(d.pok||d.pno),x=S.pays[k];if(!x)return;var gv=function(id){var e=document.getElementById(id);return e?e.value.trim():''};
     var pr=d.pok?callS('payOk',x.sid,x.year,gv('pd_'+k),gv('pa_'+k)):callS('payNo',x.sid,x.year,gv('pr_'+k));
     b.disabled=true;pr.then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.pays=r.list;S.D.payN=r.payN;render();toast(d.pok?x.name+' 입금을 확인했어요':x.name+' 신고를 반려했어요')});return}
@@ -1588,7 +1607,7 @@ document.addEventListener('keydown',function(e){var t=e.target;if(S.tab!=='prt'|
 </script>
 <style>table.prt th,table.prt td{text-align:left !important}table.prt th:first-child,table.prt td:first-child{text-align:center !important}table.prt th:nth-child(7),table.prt td:nth-child(7),table.prt th:nth-child(8),table.prt td:nth-child(8){text-align:center !important}table.prt td:nth-child(7) input,table.prt td:nth-child(8) input{text-align:center}table.prt tr.mutedrow td{color:var(--faint)}table.prt tr.mutedrow td b{color:var(--muted)}table.prt td{vertical-align:middle}table.prt td.padr{white-space:normal;min-width:220px;max-width:340px;line-height:1.4}</style>
 
-<div id="bldMark" hidden>빌드표시 20261129-021334 </div>
+<div id="bldMark" hidden>빌드표시 20261129-213024 </div>
 <script>(function(){var m=document.getElementById('bldMark');if(!m)return;var x=m.textContent.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);if(!x)return;var p=document.createElement('div');p.className='bldmark';p.textContent='빌드 '+x[1].slice(2)+'.'+x[2]+'.'+x[3]+' '+x[4]+':'+x[5];p.style.cssText='text-align:center;font-size:11px;color:#9aa5ab;padding:10px 0 24px';document.body.appendChild(p)})();
 /* 공문 편집: 칸을 고치면 모델만 바꾸고 미리보기만 다시 그림(글자 조합이 깨지지 않게) */
 function gmField(t){if(S.tab!=='gm'||!S.gm||S.gm['상태']==='발행')return false;var d=S.gm,c=d['내용'],ds=t.dataset||{};

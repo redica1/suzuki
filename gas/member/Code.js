@@ -1,4 +1,4 @@
-/* build: 20261129-021334 */
+/* build: 20261129-213024 */
 /**
  * 스즈키 회원관리 (앱스크립트 웹 앱) — 학원 · 교사 · 학생 · 연회비
  *
@@ -17,6 +17,7 @@ const CUR_Y = '2026';
    · RULE2_FROM 앞에 낸 기록(예전 방식)은 입금 다음 달부터 · 앞 자격과 이어 붙이기만.
    · 2026년 이전 기록은 셈하지 않고, 가장 빨라도 2026-04 시작(기존 학생 전환). 휴원은 멈추지 않음. */
 const MEM_FROM = '2026-04', RULE2_FROM = '2026-10-29';
+const SEASON1_PAY_TO = '2026-12-31', SEASON1_END = '2027-03';   /* 11-29 사용자: 올해까지 낸 회비는 모두 내년 3월 31일까지 유효 */
 function addMon_(ym, n) { const y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; return (y + Math.floor(m / 12)) + '-' + ('0' + ((m % 12 + 12) % 12 + 1)).slice(-2); }
 function memTerms_(rows, st) {
   st = st || {}; const ev = (st.events || []).filter(e => e.d).sort((a, b) => String(a.d).localeCompare(String(b.d)));
@@ -41,7 +42,7 @@ function memTerms_(rows, st) {
         }
         if (MEM_FROM > s) s = MEM_FROM;
       }
-      const e = addMon_(s, 11); out[r.year] = { start: s, end: e }; prev = e; prevS = s;
+      const e = pd <= SEASON1_PAY_TO ? SEASON1_END : addMon_(s, 11); out[r.year] = { start: s > e ? e : s, end: e }; prev = e; prevS = s;   /* 11-29 사용자: 2026년(올해)에 낸 회비는 언제 냈든 2027-03-31까지 */
     });
   return out;
 }
@@ -112,7 +113,7 @@ function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent
 
 function api(name, args) {
   const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply };
-  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, reqs, reqDo, delAcad, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
+  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, reqs, reqDo, delAcad, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
     if (!fns[name]) throw new UserError('알 수 없는 요청이에요.');
@@ -287,6 +288,37 @@ function saveDues(who, d) {
     log_(who.name, '연회비', d.ID, i < 0 ? '추가' : '수정', d['년도'] + ' 부과 ' + due + ' · 납부 ' + paid + ' ' + (d['납부일'] || ''));
     return { rows: tbl_('연회비').v };
   } finally { lock.releaseLock(); }
+}
+/** 관리자: 한 학원 재원 학생의 그해 회비를 한꺼번에 「납부 · 확인」으로 (11-29 사용자) — apply 없으면 명단만, apply 면 고른 학생만 넣음 · 이미 낸 학생은 건너뜀 */
+function duesBulk(who, aid, year, date, amt, ids, apply) {
+  year = String(year || ''); if (!/^\d{4}$/.test(year)) fail('년도를 확인해 주세요.');
+  aid = String(aid || ''); if (!aid) fail('학원을 골라 주세요.');
+  const read = () => {
+    const S2 = tbl_('학생'), sc = col_(S2), D = tbl_('연회비'), has = {};
+    D.v.forEach((r, i) => { if (r[0] === '학생' && String(r[2]) === year) has[r[1]] = { i, paid: num_(r[4]), st: String(r[11] || '') }; });
+    const list = S2.v.filter(r => String(r[sc['학원ID']]) === aid && (String(r[sc['상태']] || '재원') === '재원')).map(r => {
+      const id = String(r[sc['학생ID']]), h = has[id], paid = !!(h && h.paid > 0 && h.st !== '신고' && h.st !== '반려');
+      return { id, name: String(r[sc['이름']]) + (r[sc['구분글자']] ? ' ' + r[sc['구분글자']] : ''), inst: String(r[sc['전공']] || ''), st: paid ? '납부' : h && h.st === '신고' ? '신고 중' : '미납', row: h ? h.i : -1 };
+    }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    return { D, list };
+  };
+  if (!apply) return { list: read().list.map(x => ({ id: x.id, name: x.name, inst: x.inst, st: x.st })) };
+  date = String(date || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('납부일을 골라 주세요.');
+  const a = num_(amt); if (!(a > 0) || a > 5000000) fail('금액을 확인해 주세요.');
+  const pick = {}; (ids || []).forEach(x => pick[String(x)] = 1);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000); let n = 0, u = 0, skip = 0;
+  try {
+    const { D, list } = read(), stamp = now_(), add = [];
+    const base = { '부과': a, '납부': a, '납부일': date, '방식': '일괄', '수정일': stamp, '수정자': who.name, '확인': '확인', '확인일': stamp, '확인자': who.name };
+    list.forEach(x => {
+      if (!pick[x.id]) return; if (x.st === '납부') { skip++; return; }
+      if (x.row >= 0) { const m = String(D.v[x.row][7] || ''); D.set(x.row, Object.assign({}, base, { '메모': (m ? m + ' · ' : '') + '학원 일괄 납부 ' + stamp.slice(0, 10) })); u++; }
+      else add.push(Object.assign({ '대상': '학생', 'ID': x.id, '년도': year, '메모': '학원 일괄 납부 ' + stamp.slice(0, 10), '자격시작': '' }, base));
+    });
+    if (add.length) { dirty_('연회비'); D.sh.getRange(D.v.length + 2, 1, add.length, D.h.length).setNumberFormat('@').setValues(add.map(o => D.h.map(k => o[k] == null ? '' : String(o[k])))); n = add.length; }
+    log_(who.name, '연회비', aid, '학원 일괄 납부', year + ' · ' + date + ' · ' + a + '원 · 새로 ' + n + ' · 고침 ' + u + (skip ? ' · 이미 납부 ' + skip : ''));
+  } finally { lock.releaseLock(); }
+  return { n, u, skip, list: read().list.map(x => ({ id: x.id, name: x.name, inst: x.inst, st: x.st })) };
 }
 function delDues(who, target, id, y) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);

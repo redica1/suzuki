@@ -1,4 +1,4 @@
-/* build: 20261129-220141 */
+/* build: 20261129-221246 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -5957,8 +5957,8 @@ function maint_() { let v = ''; try { v = String(setting_('점검 중') || '').t
 function maintHtml_(mt) { return '<!doctype html><meta charset="utf-8"><style>body{margin:0;font:16px/1.6 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#F2F8F8;color:#18232B;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}.b{background:#fff;border:1px solid #D5E6E6;border-radius:18px;padding:28px 24px;max-width:420px;text-align:center}h1{font-size:21px;margin:0 0 8px;color:#0B6F6C}p{margin:4px 0;color:#5B6B73}</style><div class="b"><h1>잠시 업데이트 중이에요</h1><p>더 편하게 쓰실 수 있게 고치고 있어요.</p><p><b>' + (mt.until ? mt.until + '쯤 다시 열려요.' : '조금 뒤 다시 열려요.') + '</b></p><p>그때 새로 고침해 주세요. 이미 저장한 내용은 그대로예요.</p></div>'; }
 function newUiOn_() { try { return /^(켬|켜짐|on|1|예|yes)$/i.test(String(setting_('새 접수 화면') || '').trim()); } catch (e) { return false; } }
 function newPage_(cname, as) {   /* as=member: 회원관리 「행사 참여」에서 오면 새 화면 회원 로그인 칸으로 바로 (11-26) */
-  const t = HtmlService.createTemplateFromFile('New'); let stg = false, share = ''; try { ensureSettingsLazy_(); stg = qaOn_(); share = setting_('공유주소'); } catch (x) {}
-  t.env = JSON.stringify({ stg, share, as: as || '' }); 
+  const t = HtmlService.createTemplateFromFile('New'); let stg = false, share = '', mem = ''; try { ensureSettingsLazy_(); stg = qaOn_(); share = setting_('공유주소'); mem = setting_('회원관리 주소') || ''; } catch (x) {}
+  t.env = JSON.stringify({ stg, share, as: as || '', mem }); 
   return t.evaluate().setTitle((stg ? '[STG] ' : '') + cname + ' 접수').addMetaTag('viewport', 'width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 function qaOn_() { try { return !!String(setting_('테스트 로그인') || '').trim(); } catch (e) { return false; } }

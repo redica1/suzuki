@@ -1,4 +1,4 @@
-/* build: 20261129-214137 */
+/* build: 20261129-221246 */
 /**
  * 스즈키 회원관리 (앱스크립트 웹 앱) — 학원 · 교사 · 학생 · 연회비
  *
@@ -385,14 +385,14 @@ const ROSTER_HEAD = {
 };
 function rosterHourly() { try { rosterBuild_(); } catch (e) { Logger.log(e.message); } }
 /** 5분마다: 바뀐 게 있으면 행사용 명단을 새로 씀 (캠프 접수 중 원장이 고친 내용이 5분 안에 반영) */
-/** 직급은 손으로 넣지 않고 자동 (11-01, 11-24 고침): 스즈키 「학원」의 대표(공동대표)만 원장 · 클래스 · 협회 대표는 강사, 소속만 있음 = 강사, 소속 없음 = 없음. 관계자는 비움 */
+/** 직급은 손으로 넣지 않고 자동 (11-01, 11-24 고침 · 11-29 사용자: 교사는 원장 아니면 강사 — 소속이 없어도 강사): 스즈키 「학원」의 대표(공동대표)만 원장 · 그 밖 교사 모두 강사. 관계자(외부인)는 비움 */
 function roleSyncAll_(by) {
   const A = tbl_('학원'), T = tbl_('교사'), heads = {};
   A.v.forEach((r, i) => { if (A.get(i, '상태') === '탈퇴' || A.get(i, '구분') !== '학원') return; [A.get(i, '원장교사ID')].concat(String(A.get(i, '공동원장ID') || '').split(/[,\s]+/)).filter(Boolean).forEach(t => heads[t] = 1); });
   let n = 0;
   T.v.forEach((r, i) => {
     const id = T.get(i, '교사ID'); if (!id) return;
-    const want = T.get(i, '회원구분') === '외부인' ? '' : heads[id] ? '원장' : (T.get(i, '학원1') || T.get(i, '학원2') || T.get(i, '학원3')) ? '강사' : '';
+    const want = T.get(i, '회원구분') === '외부인' ? '' : heads[id] ? '원장' : '강사';
     if (String(T.get(i, '직급') || '') !== want) { T.set(i, { '직급': want }); n++; }
   });
   try { const nm = {}; T.v.forEach((r, i) => { const id = T.get(i, '교사ID'); if (id) nm[id] = T.get(i, '이름'); });   /* 11-26 대표를 바꾸면 원장명 글자도 그 선생님 이름으로 */

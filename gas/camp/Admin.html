@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build: 20261129-201758 -->
+<!-- build: 20261129-204422 -->
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <base target="_top">
@@ -391,10 +391,10 @@ function payPill0(p){if(p.status==='정상'&&!pAmt(p)&&!(+p.paidAmt>0))return '<
 
 /* ---------- 화면 ---------- */
 /* GNB: 1단(묶음) › 2단(메뉴). 권한은 2단 메뉴마다 · 아래 메뉴가 다 「없음」이면 묶음도 숨김 */
-const GROUPS=[['dash','대시보드',['home']],['ops','접수관리',['subs','rp','fam','pq','cx','schol','q','ntc']],['sch','스케줄관리',['act','tt','ens','con','mcs','aud']],['room','방배정',['room']],['print','인쇄물',['book','pmod']],['stat','통계',['stat']],['fin','정산',['bplan','bset']],['cfg','설정',['doc','camp','mem','cons','prof','staff']]];
-const SUBL={pq:'학부모 신청',aud:'음원 심사',doc:'공문',mem:'회원 명단',home:'대시보드',subs:'접수 확인',rp:'입금 신고',fam:'가족방',pmod:'모듈별 인쇄',cx:'취소 · 환불',q:'게시판',act:'교사 일정',tt:'개인레슨',ens:'앙상블',con:'음악회 신청',mcs:'마스터클래스',meal:'식권',book:'행사 책자',ntc:'공지사항',room:'방배정',stat:'통계',schol:'장학금',cons:'동의서',camp:'캠프 설정',prof:'교수진',staff:'담당자',bplan:'예산 계획',bset:'결산'};
+const GROUPS=[['dash','대시보드',['home']],['ops','접수관리',['subs','rp','fam','pq','jf','cx','schol','q','ntc']],['sch','스케줄관리',['act','tt','ens','con','mcs','aud']],['room','방배정',['room']],['print','인쇄물',['book','pmod']],['stat','통계',['stat']],['fin','정산',['bplan','bset']],['cfg','설정',['doc','camp','mem','cons','prof','staff']]];
+const SUBL={pq:'학부모 신청',jf:'제이폼',aud:'음원 심사',doc:'공문',mem:'회원 명단',home:'대시보드',subs:'접수 확인',rp:'입금 신고',fam:'가족방',pmod:'모듈별 인쇄',cx:'취소 · 환불',q:'게시판',act:'교사 일정',tt:'개인레슨',ens:'앙상블',con:'음악회 신청',mcs:'마스터클래스',meal:'식권',book:'행사 책자',ntc:'공지사항',room:'방배정',stat:'통계',schol:'장학금',cons:'동의서',camp:'캠프 설정',prof:'교수진',staff:'담당자',bplan:'예산 계획',bset:'결산'};
 const groupOf=t=>(GROUPS.find(g=>g[2].includes(t))||GROUPS[0]);
-const TABS=[['home','한눈에'],['subs','접수 확인'],['rp','입금 신고'],['fam','가족방'],['pq','학부모 신청'],['cx','취소 · 환불'],['ens','앙상블'],['aud','음원 심사'],['prof','교수진'],['act','교사 일정'],['tt','개인레슨'],['room','방 배정'],['con','음악회 신청'],['mcs','마스터클래스'],['meal','식권'],['book','행사 책자'],['stat','통계'],['q','게시판'],['ntc','공지사항'],['schol','장학금'],['mem','회원 명단'],['bplan','예산 계획'],['bset','결산'],['camp','캠프 설정'],['pmod','모듈별 인쇄']];
+const TABS=[['home','한눈에'],['subs','접수 확인'],['rp','입금 신고'],['fam','가족방'],['pq','학부모 신청'],['jf','제이폼'],['cx','취소 · 환불'],['ens','앙상블'],['aud','음원 심사'],['prof','교수진'],['act','교사 일정'],['tt','개인레슨'],['room','방 배정'],['con','음악회 신청'],['mcs','마스터클래스'],['meal','식권'],['book','행사 책자'],['stat','통계'],['q','게시판'],['ntc','공지사항'],['schol','장학금'],['mem','회원 명단'],['bplan','예산 계획'],['bset','결산'],['camp','캠프 설정'],['pmod','모듈별 인쇄']];
 function render(){if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;/* 공문을 미리보기에서 고치는 동안에는 화면을 다시 그리지 않음 (불러오기 · 자동 새로 고침에 지워지지 않게) */
 
   const app=document.getElementById('app'),tabs=document.getElementById('tabs');
@@ -413,7 +413,7 @@ function render(){if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;/*
   const ro=RO();app.classList.toggle('ro',ro);
   /* 다시 그려도 가로 스크롤 자리 그대로 (11-15: 담당자 표에서 고르면 맨 앞으로 가던 것) */
   const XS=S._xsTab===S.tab?[...app.querySelectorAll('.mtblw,.tbl')].map(e=>e.scrollLeft):[];
-  app.innerHTML=(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{home:vHome,subs:vSubs,rp:vRp,fam:vFam,pq:vPq,pmod:vPmod,cx:vCx,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set')}[S.tab]();
+  app.innerHTML=(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{home:vHome,subs:vSubs,rp:vRp,fam:vFam,pq:vPq,jf:vJf,pmod:vPmod,cx:vCx,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set')}[S.tab]();
   if(XS.some(x=>x))app.querySelectorAll('.mtblw,.tbl').forEach((e,i)=>{if(XS[i])e.scrollLeft=XS[i]});S._xsTab=S.tab;
   if(S.tab==='stat'||S.tab==='home')reSort();
   if(document.getElementById('docPrev'))setTimeout(dCut,0);
@@ -518,7 +518,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(b.id==='sfGo'){const F=sfRead();if(!F.name.trim()){toast('이름을 넣어 주세요');return}if(!F.role){toast('역할을 골라 주세요');return}if(!F.gender){toast('성별을 골라 주세요');return}
     call('staffAdd',[{name:F.name,role:F.role,gender:F.gender,inst:F.inst,phone:F.phone,memo:F.memo,fam:F.fam}],r=>{S.sf={fam:[]};setData(r);toast(F.name+' 관계자로 등록했어요')},'등록하고 있어요…');return}
   if(d.sfcx){const no=d.sfcx;ask('관계자 접수를 취소할까요?',esc(no)+' 접수의 모든 사람을 취소해요. 입금 전 접수만 여기서 취소돼요.',()=>call('staffCancel',[no],r=>{setData(r);toast(no+' 취소했어요')},'취소하고 있어요…'),'취소하기');return}});
-const memTag=sb=>isGuestSb(sb)?'<span class="pill gst">비회원</span>':sb.acad==='관계자'?'<span class="pill info">관계자</span>':sb.intl?'<span class="pill info">해외</span>':'';
+const memTag=sb=>(isGuestSb(sb)?'<span class="pill gst">비회원</span>':sb.acad==='관계자'?'<span class="pill info">관계자</span>':sb.intl?'<span class="pill info">해외</span>':'')+(sb&&sb.form&&sb.form.src==='제이폼'?' <span class="pill mute" title="제이폼 보조 창구로 받아 자동으로 옮긴 접수 · 관리자에게만 보여요">접수 경로: 제이폼</span>':'');   /* 11-29 제이폼 경로는 관리자에게만 */
 function vSubs(){
   const q=S.q.trim();const mf=S.mf||'all';const F=[['all','전체'],['unpaid','입금 전·차액'],['rp','신고 확인 전'],['ok','입금 확인'],['over','더 냄']];
   const keep=p=>S.f==='all'||(S.f==='unpaid'&&p.status==='정상'&&pAmt(p)-(+p.paidAmt||0)>0)||(S.f==='rp'&&p.status==='정상'&&p.pay==='신고')||(S.f==='ok'&&+p.paidAmt>0)||(S.f==='over'&&p.status==='정상'&&(+p.paidAmt||0)>pAmt(p));
@@ -792,6 +792,25 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pqs]');if(
   if(e.target.id==='pqCsv'){const f=S.pqF||{},L=(S.pqR||[]).filter(r=>(!f.a||r.acad===f.a)&&(!f.s||pqSt(r)===f.s));const rows=[['보낸 때','학원','보호자','학생','같이 가는 가족','가족방','버스','금액','상태','학부모 입금']].concat(L.map(r=>[r.at,r.acad,r.name,pqKids(r).map(k=>k.name+'('+(k.inst||'')+')').join(', '),pqFam(r),(r.d||{}).room&&(r.d||{}).room.fam?'가족방':'',pqBus(r),pqAmt(r)||'',pqSt(r),pqPay(r)]));
     const csv='﻿'+rows.map(x=>x.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='학부모신청.csv';a.click();return}});
 document.addEventListener('change',e=>{if(e.target.id==='pqA'){S.pqF=Object.assign({},S.pqF,{a:e.target.value});render()}});
+/* 11-29 제이폼(보조 창구) 신청: 제출마다 · 옮긴 접수번호 · 확인 필요 이유 · 다시 옮기기 · 넘기기 (사용자 화면에는 출처가 안 보임) */
+const JF_DONE=['옮김','이미 신청돼 있어요','넘김'],jfTodo=L=>L.some(r=>!JF_DONE.includes(r.st));
+function vJf(){if(!S.jfR){if(!S.jfL){S.jfL=1;call('adminJfList',[],r=>{S.jfR=r||[];S.jfL=0;render()},'제이폼 신청을 불러오고 있어요…')}return '<div class="panel hint">제이폼 신청을 불러오고 있어요…</div>'}
+  const R=S.jfR,f=S.jfF||'',G={};R.forEach(r=>{(G[r.sid]=G[r.sid]||[]).push(r)});
+  const all=Object.keys(G).map(k=>G[k].sort((a,b)=>(+a.n||0)-(+b.n||0))).sort((a,b)=>String(b[0].at).localeCompare(String(a[0].at)));
+  const L=all.filter(g=>!f||(f==='todo'?jfTodo(g):!jfTodo(g))),C=st=>R.filter(r=>st(r.st)).length;
+  const tile=(k,v)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const pill=r=>{const ok=r.st==='옮김',mu=r.st==='이미 신청돼 있어요'||r.st==='넘김';return `<span class="pill ${ok?'ok':mu?'mute':'due'}">${esc(r.st||'대기')}</span>`+(r.no?` <b>${esc(r.no)}</b>`:'')+(r.memo?`<small class="hint" style="display:block">${esc(r.memo)}</small>`:'')};
+  const ro=RO();
+  return `<div class="tiles" style="margin-bottom:10px">${tile('제이폼 제출',all.length+'건')}${tile('참가자',R.length+'명')}${tile('접수로 옮김',C(s=>s==='옮김')+'명')}${tile('확인 필요 · 대기',C(s=>!JF_DONE.includes(s))+'명')}</div>
+  <div class="panel"><div class="spread"><div><h3 style="margin:0">제이폼 신청 <span class="hint">받으면 바로 신청한 선생님(비회원은 보호자) 접수로 옮겨요 · 못 옮긴 사람만 여기서 확인해요</span></h3></div><div class="row" style="gap:6px"><button class="btn small" type="button" id="jfRe">다시 불러오기</button></div></div>
+  <div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap">${[['','전체',all.length],['todo','확인 필요',all.filter(jfTodo).length],['done','끝남',all.filter(g=>!jfTodo(g)).length]].map(([k,l,n])=>`<button class="btn small ${f===k?'primary':''}" type="button" data-jff="${k}">${l} ${n}</button>`).join('')}</div>
+  <div class="mtblw"><table class="mtbl"><thead><tr><th>받은 때</th><th>학원</th><th>신청자</th><th class="l">참가자</th><th class="l">처리</th><th></th></tr></thead><tbody>${L.map(g=>{const h=g[0],td=jfTodo(g),rs=g.length;
+    return g.map((r,i)=>`<tr${i?'':' class="grpTop"'}>${i?'':`<td class="num" rowspan="${rs}">${esc(String(h.at).slice(5).replace('-','/'))}</td><td rowspan="${rs}">${esc(h.acad||h.acadF||'-')}${h.acad&&h.acadF&&h.acad!==h.acadF?`<small class="hint" style="display:block">폼: ${esc(h.acadF)}</small>`:''}</td><td rowspan="${rs}"><b>${esc(h.writer)}</b><small class="hint" style="display:block">${esc(h.mtype||'')} · …${esc(h.ph4)}</small></td>`}<td class="l"><b>${esc(r.name)}</b> <small class="hint">${esc(r.kind)}${r.inst?' · '+esc(r.inst):''}${r.age?' · 만 '+esc(r.age)+'세':''}${r.teacher?' · 담당 '+esc(r.teacher):''}</small></td><td class="l">${pill(r)}</td>${i?'':`<td rowspan="${rs}">${td&&!ro?`<button class="btn small primary" type="button" data-jfa="${esc(h.sid)}|retry">다시 옮기기</button><br><button class="btn small" type="button" data-jfa="${esc(h.sid)}|skip" style="margin-top:4px">넘기기</button>`:''}</td>`}</tr>`).join('')}).join('')||'<tr><td colspan="6" class="hint">아직 없어요.</td></tr>'}</tbody></table></div>
+  <p class="hint" style="margin:8px 0 0">· 다시 옮기기: 명단을 고친 뒤(학생 추가 · 이름 고침) 누르면 아직 안 옮긴 사람만 다시 옮겨요.<br>· 넘기기: 협회가 따로 처리했을 때 · 선생님 「내 신청 내역」의 「확인 중」에서도 빠져요.</p></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-jff],[data-jfa]');if(!b){if(e.target.id==='jfRe'){S.jfR=null;render()}return}
+  if(b.dataset.jff!==undefined){S.jfF=b.dataset.jff;render();return}
+  const [sid,op]=b.dataset.jfa.split('|');if(op==='skip'&&!confirm('이 제출에서 아직 안 옮긴 사람을 「넘김」(처리 끝)으로 둘까요?'))return;
+  call('adminJfAct',[sid,op],r=>{S.jfR=r||[];render();const g=(r||[]).filter(x=>x.sid===sid),m=g.filter(x=>x.st==='옮김').length;toast(op==='skip'?'넘겼어요':'다시 옮겼어요 · 옮김 '+m+'명 / '+g.length+'명')},op==='skip'?'넘기는 중…':'다시 옮기는 중…')});
 function vFam(){if(!S.famR){if(!S.famL){S.famL=1;call('adminFam',[],r=>{S.famR=r;S.famL=0;render()},'가족방을 불러오고 있어요…')}return '<div class="panel hint">가족방을 불러오고 있어요…</div>'}
   const f=S.famF||'all',L=S.famR.filter(r=>f==='all'?r.st!=='취소':f==='rp'?r.st!=='취소'&&r.pay==='신고':f==='no'?r.st!=='취소'&&r.pay==='전'&&r.amt>0:f==='ok'?r.pay==='확인':r.st==='취소');
   const W=n=>(+n||0).toLocaleString('ko-KR'),cnt=k=>S.famR.filter(r=>k==='all'?r.st!=='취소':k==='rp'?r.st!=='취소'&&r.pay==='신고':k==='no'?r.st!=='취소'&&r.pay==='전'&&r.amt>0:k==='ok'?r.pay==='확인':r.st==='취소').length;
@@ -2310,7 +2329,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
 /* ---------- 권한: 총관리자(아이디·비밀번호) = 전부 · 담당자(교사 회원) = 메뉴마다 편집 / 보기 / 없음 ---------- */
 const SUP_TABS=[['doc','공문'],['camp','캠프 설정'],['cons','동의서'],['staff','담당자']];
 const ME=()=>(S.D&&S.D.me)||{sup:true,perms:{}};
-const permOf=k=>{const m=ME();if(m.sup)return '편집';if(k==='pmod')k='book';if(k==='pq')k='subs';if(k==='staff'||k==='cons'||k==='doc')return '';return (m.perms||{})[k]||''};
+const permOf=k=>{const m=ME();if(m.sup)return '편집';if(k==='pmod')k='book';if(k==='pq'||k==='jf')k='subs';if(k==='staff'||k==='cons'||k==='doc')return '';return (m.perms||{})[k]||''};
 const visTabs=()=>TABS.concat(SUP_TABS).filter(([k])=>permOf(k));
 /* 11-17: 메뉴별 주소 — 겉 페이지(app.suzukimusickorea.org/camp/admin.html)에 지금 메뉴를 알리고, 뒤로가기 · 처음 주소(#메뉴)로 그 메뉴를 염 */
 (function(){const okT=t=>S.D&&visTabs().some(([k])=>k===t);

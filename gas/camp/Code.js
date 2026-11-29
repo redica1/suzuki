@@ -1,4 +1,4 @@
-/* build: 20261129-201758 */
+/* build: 20261129-204422 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -549,6 +549,38 @@ function jfPromote_(sid, L, c, sh) {
   done.forEach(([x, s, no, m]) => jfMark_(sh, c, x.i, s, no, m));
   log_('제이폼', '접수로 옮김', sid + ' → ' + sb.no + ' · ' + owner + ' · ' + oacad + ' · ' + ppl.length + '명');
   return { sid, no: sb.no, n: ppl.length };
+}
+/* ---- 11-29 사용자: 옮겨지지 않은 제이폼 신청은 그 선생님(비회원은 보호자) 「내 신청 내역」 위에 「확인 중」으로 · 관리자 「제이폼」 탭에서 다시 옮기기 · 넘기기 ---- */
+const JF_DONE = ['옮김', '이미 신청돼 있어요', '넘김'];
+function jfUserMsg_(s) { s = String(s || ''); return /명단에 없음/.test(s) ? '학원 명단에 없어요 · 「캠프 신청하기」에서 직접 추가해 주세요' : s === '접수 시작 전' ? '접수 시작일에 자동으로 들어가요' : (s === '대기' || s === '다시 옮기기') ? '들어가는 중이에요' : '협회가 확인하고 있어요'; }
+function jfWaitFor_(owner) {
+  if (!owner) return [];
+  let R = []; try { R = rows_(JF_ROWS); } catch (e) { return []; } if (!R.length) return [];
+  const nm = s => String(s || '').replace(/\s/g, ''), g = String(owner).match(/^(.*)\((\d{4})(?:-\d{4})?\)$/);
+  return R.filter(r => { const st = String(r['처리'] || '').trim(); if (!st || JF_DONE.includes(st)) return false;
+      if (g) return String(r['회원 구분']) === '비회원' && nm(r['작성자']) === nm(g[1]) && String(r['휴대전화']).replace(/\D/g, '').slice(-4) === g[2];
+      return String(r['회원 구분']) !== '비회원' && nm(r['작성자']) === nm(owner); })
+    .map(r => ({ at: String(r['받은 때']).slice(0, 16), acad: String(r['학원(캠프)'] || r['학원(폼)'] || ''), name: String(r['이름']), kind: String(r['참가자 구분']), inst: String(r['악기'] || ''), msg: jfUserMsg_(r['처리']) }));
+}
+/** 관리자 「제이폼」: 제이폼접수 줄 전부 (제출마다 화면이 묶음) */
+function adminJfList(token) {
+  see_(adm_(token), ['subs']);
+  let R = []; try { R = rows_(JF_ROWS); } catch (e) { R = []; }
+  return R.map(r => ({ sid: String(r['제출ID']).replace(/^'/, ''), at: String(r['받은 때']).slice(0, 16), n: String(r['순서']), acadF: String(r['학원(폼)'] || ''), acad: String(r['학원(캠프)'] || ''), writer: String(r['작성자'] || ''),
+    ph4: String(r['휴대전화'] || '').replace(/\D/g, '').slice(-4), mtype: String(r['회원 구분'] || ''), kind: String(r['참가자 구분'] || ''), name: String(r['이름'] || ''), inst: String(r['악기'] || ''), age: String(r['나이'] || ''),
+    teacher: String(r['담당 교사'] || ''), match: String(r['맞춤'] || ''), st: String(r['처리'] || ''), no: String(r['접수번호'] || ''), stAt: String(r['처리일'] || '').slice(0, 16), memo: String(r['메모'] || '') }));
+}
+/** 관리자: 한 제출에서 아직 안 옮긴 줄을 다시 옮기기(op 'retry') · 처리 끝으로 넘기기(op 'skip') */
+function adminJfAct(token, sid, op) {
+  const a = adm_(token); need_(a, ['subs']); sid = String(sid || '');
+  const sh = SpreadsheetApp.getActive().getSheetByName(JF_ROWS); if (!sh || !sid) return adminJfList(token);
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = n => head.indexOf(n);
+  const V = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), head.length).getValues();
+  V.forEach((r, i) => { if (String(r[c('제출ID')]).replace(/^'/, '').trim() !== sid) return; const st = String(r[c('처리')]).trim(); if (JF_DONE.includes(st)) return;
+    jfMark_(sh, c, i, op === 'skip' ? '넘김' : '다시 옮기기', '', op === 'skip' ? '관리자가 처리 끝으로 넘김 · ' + (a.name || '총관리자') : ''); });
+  log_(a.name || '관리자', op === 'skip' ? '제이폼 넘김' : '제이폼 다시 옮기기', sid);
+  if (op !== 'skip') jfPromoteAll_(sid);
+  return adminJfList(token);
 }
 /** 화면 코드가 길어서 App1, App2 … 파일로 나눠 둠 → Index.html 이 붙여서 보냄 */
 function include(name) { return HtmlService.createTemplateFromFile(name).getRawContent(); }   // App1~5는 자바스크립트라 HTML 검사 없이 그대로 붙임
@@ -1126,7 +1158,7 @@ function bundle_(acads, owner) {
   const preq = parentFor_(acads.filter(a => a !== GUEST_ACAD && a !== STAFF_ACAD && a !== NOACAD)), pbank = acadBanks_(acads);
   const ppilot = acads.filter(a => a !== GUEST_ACAD && a !== STAFF_ACAD && a !== NOACAD && parentOk_(a));
   let pqPre = ''; try { pqPre = regPre_(); } catch (x) {}   /* 11-27 접수 시작 전이면 학부모 신청 「접수에 담기」를 막음 */
-  return { pqPre, pqEarly: pqPre ? earlyAcads_().filter(a => acads.includes(a)) : [], aud, audPre, preq, pbank, ppilot, plink: ppilot.reduce((o, x) => { o[x] = parentLink_(x); return o; }, {}), rosters, subs: vis, taken, teams: teams_(all), bank: bankInfo_(), today: today_(), profs, camp, myPay: (() => { try { const me = ts.filter(t => t.name === owner); return myPay_(me.length === 1 ? me[0].id : '', owner); } catch (x) { return null; } })() };
+  return { jfWait: (() => { try { return jfWaitFor_(owner); } catch (x) { return []; } })(), pqPre, pqEarly: pqPre ? earlyAcads_().filter(a => acads.includes(a)) : [], aud, audPre, preq, pbank, ppilot, plink: ppilot.reduce((o, x) => { o[x] = parentLink_(x); return o; }, {}), rosters, subs: vis, taken, teams: teams_(all), bank: bankInfo_(), today: today_(), profs, camp, myPay: (() => { try { const me = ts.filter(t => t.name === owner); return myPay_(me.length === 1 ? me[0].id : '', owner); } catch (x) { return null; } })() };
 }
 
 

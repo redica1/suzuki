@@ -1,4 +1,4 @@
-/* build: 20261129-154133 */
+/* build: 20261129-172353 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -351,16 +351,18 @@ function jfLayout_(fid) {
 const JF2_KEYS = [[/참가자 구분.*\(비회원\)/, 'kindG'], [/참가자 구분/, 'kind'], [/선호 교수\s*2/, 'p2'], [/선호 교수/, 'p1'], [/기본 개인레슨/, 'noBase'], [/음악회 신청 안/, 'noCon'],
   [/소요 시간/, 'dur'], [/음원/, 'video'], [/목록에 없는/, 'other'], [/마스터클래스 신청함/, 'mcOn'], [/마스터클래스/, 'mc'], [/다음 참가자/, 'more'], [/이름/, 'name'], [/성별/, 'gender'],
   [/나이/, 'age'], [/전공/, 'inst'], [/권수|진도/, 'book'], [/담당|선생님/, 'teacher'], [/추가 레슨/, 'les'], [/음악회/, 'con'], [/곡/, 'song']];
-const JF2_TOP = [[/소속 학원이 없어요/, 'noAcad'], [/회원 구분/, 'mtype'], [/같이 가는 학원/, 'acadG'], [/소속 학원/, 'acad'], [/신청자 이름/, 'writer'], [/휴대전화/, 'phone'], [/이메일/, 'email']];
+const JF2_TOP = [[/소속 학원이 없어요|학원 없이/, 'noAcad'], [/회원 구분/, 'mtype'], [/같이 가는 학원/, 'acadG'], [/소속 학원/, 'acad'], [/신청자 이름/, 'writer'], [/휴대전화/, 'phone'], [/이메일/, 'email']];
 /* 보이는 이름 → 참가비표 이름 */
-const JF2_KIND = { '그외 악기 안하는 동반가족': '회원의 그외 악기 안하는 동반가족', '15개월 미만(식당에서 식사하지 않는 유아)': '동반가족 중 15개월 미만', '비회원 15개월 미만(식당에서 식사하지 않는 유아)': '비회원 15개월 미만' };
+const JF2_KIND = { '그외 악기 안하는 동반가족': '회원의 그외 악기 안하는 동반가족', '15개월 미만(식당에서 식사하지 않는 유아)': '동반가족 중 15개월 미만', '비회원 15개월 미만(식당에서 식사하지 않는 유아)': '비회원 15개월 미만',
+  /* 11-29 솔루션과 같은 이름 (보이는 이름 → 참가비표 이름) */
+  '초급연수생': '연수생', '소속없는 중급교사': '소속없는 중급연수생', '교사 자녀 (악기)': '회원의 악기하는 자녀', '첫번째 보호자': '회원의 첫번째 보호자', '동반가족': '회원의 그외 악기 안하는 동반가족', '15개월 미만': '동반가족 중 15개월 미만' };
 const JF2_ACAD = { '헬리오스스즈키': '헬리오스즈키' };   /* 제이폼 보기 오타 → 학원 이름 */
 function jfParse2_(raw, fid) {
   const L = jfLayout_(fid); if (!L || !L.some(x => /회원 구분/.test(x[2]))) return null;
   const top = {}, parts = []; let cur = null;
   L.forEach(([id, ty, lab]) => {
     const m = lab.match(/참가자\s*(\d+)\s*·\s*참가자 구분\s*\(회원\)/);
-    if (/소속 학원이 없어요/.test(lab)) { if (!top.noAcad) top.noAcad = id; return; }
+    if (/소속 학원이 없어요|학원 없이/.test(lab)) { if (!top.noAcad) top.noAcad = id; return; }
     if (m) { cur = { n: +m[1], q: {} }; parts.push(cur); }
     if (cur) { const k = (JF2_KEYS.find(([re]) => re.test(lab)) || [])[1]; if (k && !cur.q[k]) cur.q[k] = id; return; }
     const k = (JF2_TOP.find(([re]) => re.test(lab)) || [])[1]; if (k && !top[k]) top[k] = id;

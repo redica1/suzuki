@@ -1,4 +1,4 @@
-/* build: 20261129-230828 */
+/* build: 20261129-231618 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -5235,9 +5235,12 @@ const audUrlOk_ = u => /^https?:\/\/(((www|m|music)\.)?(youtube\.com|youtu\.be)|
 function audCfg_() {
   const c = camp_(), A = c.aud || {}, pub = String(setting_('음원 결과 공개') || '').split(',').map(x => x.trim()).filter(Boolean), o = {};
   const lastDay = c.base && c.base.start ? (() => { const d = new Date(c.base.start + 'T00:00:00'); d.setDate(d.getDate() - 1); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })() : '';
-  camp_().cons.forEach(k => { const x = /오후/.test(k) ? {} : (A[k] || {}); o[k] = { on: !!x.on,   /* 오후 음악회는 음원 없음 (11-16) */ pre: !!x.on && !!x.pre, due: x.due || '', end: x.due || lastDay, pub: pub.includes(k) }; });
+  const shut = preShut_(c);
+  camp_().cons.forEach(k => { const x = /오후/.test(k) ? {} : (A[k] || {}); o[k] = { on: !!x.on,   /* 오후 음악회는 음원 없음 (11-16) */ pre: !!x.on && !!x.pre && !shut,   /* 11-29 사용자: 12월 1일(접수 시작)부터 「음원 먼저 내기」 없음 */ due: x.due || '', end: x.due || lastDay, pub: pub.includes(k) }; });
   return o;
 }
+/** 11-29 캠프 접수 시작일(base.open, 없으면 1차 시작)이 되면 true — 「음원 먼저 내기」 닫고 낸 음원 잠금 */
+function preShut_(c) { c = c || camp_(); const o = String((c.base || {}).open || ((c.rounds || [])[0] || {}).from || ''); return /^\d{4}-\d{2}-\d{2}$/.test(o) && today_() >= o; }
 function audRows_() {
   return rows_(AUD).filter(r => r['음원ID']).map(r => ({ id: String(r['음원ID']), at: dstr_(r['제출일시']).slice(0, 16) || String(r['제출일시']).slice(0, 16), no: String(r['접수번호']), pid: String(r['참가자ID']),
     name: String(r['이름']), acad: String(r['학원']), con: String(r['음악회']), url: String(r['주소']).replace(/^'/, '').trim(), by: String(r['제출자']), st: String(r['상태'] || '심사 전'),
@@ -5271,7 +5274,10 @@ function eveAudChk_(cur, sb) {
   sb.ppl.forEach(p => {
     if (p.status === '취소') return;
     const k = p.id.slice(sb.no.length + 1), i = info[k] || {}, con = String(i.concert || '');
-    const v = String(i.video || '').trim(); if (v && v !== String((oi[k] || {}).video || '').trim() && !audUrlOk_(v)) throw new Error(p.name + ': 음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요.');   /* 새로 넣거나 바꾼 주소만 */
+    const v = String(i.video || '').trim(), ov = String((oi[k] || {}).video || '').trim();
+    if (cur && ov && v !== ov && cur.ppl.some(c => c.id === p.id)) throw new Error(p.name + ': 낸 음원은 바꿀 수 없어요. 바꾸려면 협회에 문의해 주세요.');   /* 11-29 사용자 */
+    if (v && rows().some(r => !r.pid && r.sid && r.acad === sb.acad && (r.sid === k || nmz(r.name) === nmz(p.name)) && r.url !== v)) throw new Error(p.name + ': 「음원 먼저 내기」로 낸 음원이 있어요. 바꾸려면 협회에 문의해 주세요.');
+    if (v && v !== ov && !audUrlOk_(v)) throw new Error(p.name + ': 음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요.');   /* 새로 넣거나 바꾼 주소만 */
     if (!/이브닝/.test(con) || !C[con] || !C[con].on || v) return;
     if (cur && String((oi[k] || {}).concert || '') === con && cur.ppl.some(c => c.id === p.id && c.status !== '취소')) return;
     if (rows().some(r => r.pid === p.id || (!r.pid && r.sid && r.acad === sb.acad && (r.sid === k || nmz(r.name) === nmz(p.name))))) return;
@@ -5298,11 +5304,11 @@ function audPreList(token) {
   return { ok: true, today: td, acads: u.acads, cons: cons.map(k => ({ name: k, end: C[k].end, open: !C[k].end || td <= C[k].end })), stu, rows };
 }
 /** 고치기 · 지우기 (11-12): 우리 학원 줄 · 음악회 마감 전 · 아직 심사 전(심사자 없음)일 때만 */
-function audPreCanEdit_(r, C, td) { const c = C[r.con]; return !!(c && (!c.end || td <= c.end) && !r.rv && (r.st === '심사 전' || !r.st)); }
+function audPreCanEdit_(r, C, td) { const c = C[r.con]; return !!(c && c.pre && !r.rv && (r.st === '심사 전' || !r.st)); }   /* 11-29: 접수 시작(12/1)부터 잠금 · 마감일은 안 봄 */
 function audPreFind_(u, id) {
   const r = audRows_().find(x => x.id === String(id || '') && !x.pid && x.sid);
   if (!r || !u.acads.includes(r.acad)) throw new Error('고칠 음원을 찾지 못했어요. 화면을 새로 고쳐 주세요.');
-  if (!audPreCanEdit_(r, audCfg_(), today_())) throw new Error('마감이 지났거나 심사가 시작돼서 고칠 수 없어요. 협회에 문의해 주세요.');
+  if (!audPreCanEdit_(r, audCfg_(), today_())) throw new Error('캠프 접수가 시작됐거나 심사가 시작돼서 고칠 수 없어요. 협회에 문의해 주세요.');
   return r;
 }
 /* 11-25 소요시간: 분 · 숫자만 (1~60) */
@@ -5312,8 +5318,7 @@ function audPreEdit(token, id, o) {
   if (!audUrlOk_(url)) throw new Error('음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요.');
   if (!title) throw new Error('곡명을 넣어 주세요.');
   const dur = durOf_(o.dur); if (!dur) throw new Error('소요시간을 분으로 넣어 주세요 (숫자만).');
-  const C = audCfg_()[con]; if (!C || !C.pre) throw new Error((con || '그') + ' 음악회는 지금 음원을 받지 않아요.');
-  if (C.end && today_() > C.end) throw new Error(con + ' 음원 마감(' + C.end + ')이 지났어요.');
+  const C = audCfg_()[con]; if (!C || !C.pre) throw new Error(preShut_() ? '캠프 접수가 시작돼서 「음원 먼저 내기」는 닫혔어요. 캠프 접수 신청서에서 넣어 주세요.' : (con || '그') + ' 음악회는 지금 음원을 받지 않아요.');
   const lock = lock_();
   try {
     const r = audPreFind_(u, id), sh = SpreadsheetApp.getActive().getSheetByName(AUD), head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
@@ -5355,8 +5360,7 @@ function audPreAddMany(token, items) {
     if (!audUrlOk_(url)) throw new Error(who + '음원은 유튜브(일부 공개) 또는 구글 드라이브 주소만 넣을 수 있어요.');
     if (!title) throw new Error(who + '곡명을 넣어 주세요.');
     const dur = durOf_(o.dur); if (!dur) throw new Error(who + '소요시간을 분으로 넣어 주세요 (숫자만).');
-    const C = CF[con]; if (!C || !C.pre) throw new Error(who + (con || '그') + ' 음악회는 지금 음원을 받지 않아요.');
-    if (C.end && td > C.end) throw new Error(who + con + ' 음원 마감(' + C.end + ')이 지났어요.');
+    const C = CF[con]; if (!C || !C.pre) throw new Error(preShut_() ? '캠프 접수가 시작돼서 「음원 먼저 내기」는 닫혔어요. 캠프 접수 신청서에서 넣어 주세요.' : who + (con || '그') + ' 음악회는 지금 음원을 받지 않아요.');
     out.push({ sid, name, acad, inst, con, url, comp, title, dur });
   });
   const lock = lock_();
@@ -5384,7 +5388,7 @@ function audAdd(token, pid, url) {
     const p = sb.ppl.find(x => x.id === pid); if (!p || p.status !== '정상') throw new Error('참가 중인 사람에게만 음원을 넣을 수 있어요.');
     const i = (((sb.form || {}).info) || {})[pid.slice(sb.no.length + 1)] || {}, con = String(i.concert || ''), C = audCfg_()[con];
     if (!C || !C.on) throw new Error((con || '이') + ' 음악회는 음원을 받지 않아요.');
-    if (C.end && today_() > C.end) throw new Error(con + ' 음악회 음원 마감(' + C.end + ')이 지났어요. 운영진에게 문의해 주세요.');
+    if (((audMine_([sb]).list || {})[pid] || []).length) throw new Error('이미 낸 음원이 있어요. 바꾸려면 협회에 문의해 주세요.');   /* 11-29 사용자: 한 학생 음원 하나 · 낸 뒤엔 못 바꿈 · 마감일은 안 봄 */
     const R = audRows_().filter(r => r.pid === pid);
     if (R.some(r => r.url === url) || String(i.video || '').trim() === url) throw new Error('이미 넣은 주소예요.');
     if (R.length >= 10) throw new Error('한 사람에 음원은 10개까지 넣을 수 있어요.');

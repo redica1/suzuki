@@ -1,4 +1,4 @@
-/* build: 20261129-212720 */
+/* build: 20261129-214624 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -515,7 +515,7 @@ function jfPromote_(sid, L, c, sh) {
     const inst = np ? '' : g(r, '악기'), by = age ? String(yr - age) : (how === 'ros' ? String((st.find(s => String(s['ID']) === key) || {})['출생연도'] || '') : '');
     const P = g(r, '희망 교수').split(/\s*,\s*/).filter(Boolean).map(s => { const m = s.match(/^(.+?)\s*\((.+?)\)$/); return m ? m[1].trim() + ' · ' + m[2].trim() : s; });
     const mc0 = g(r, '마스터클래스'), mcN = mc0 ? ([...mc0.matchAll(/(?:^|\)\s*,?\s*)([^()]+?)\s*\(/g)].map(m => m[1].replace(/^,\s*/, '').trim()).filter(Boolean)) : []; if (mc0 && !mcN.length && !/신청 안|없음/.test(mc0)) mcN.push(mc0);
-    let con = g(r, '음악회').replace(/\s*음악회$/, ''); if (!CONSN.includes(con)) con = '없음';
+    const c0 = g(r, '음악회'), c1 = c0.replace(/\s*음악회$/, ''); const con = [c0, c1, c1 + ' 음악회'].find(x => x && CONSN.includes(x)) || '없음';   /* 음악회 이름이 「오후」든 「오후 음악회」든 */
     const song0 = g(r, '음악회 곡'), isList = con !== '없음' && SL.includes(song0), noBase = g(r, '기본 레슨 안 받음') === '예';
     const info = { by, man: age ? String(age) : '', gender: /^여/.test(g(r, '성별')) ? '여' : /^남/.test(g(r, '성별')) ? '남' : '', teacher: guest ? '' : g(r, '담당 교사'), type: kind,
       prog: g(r, '권수') || g(r, '진도'), pref: !!P[0], p1: P[0] || '', p2: P[1] || '', lessons: noBase ? 0 : (+g(r, '추가 레슨') || 0), noBase, mc: np || isT ? [] : mcN,

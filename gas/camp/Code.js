@@ -1,4 +1,4 @@
-/* build: 20261129-181019 */
+/* build: 20261129-201255 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -238,6 +238,7 @@ function jfIn_(e) {
   try { raw = JSON.parse(P.rawRequest || '{}'); } catch (x) { raw = {}; }
   const sid = String(P.submissionID || raw.submission_id || raw.event_id || ('x' + Date.now()));
   const l = LockService.getScriptLock(), got = l.tryLock(25000);
+  let res = null;
   try {
     ensureHead_(JF_RAW, JF_RAW_HEAD); ensureHead_(JF_ROWS, JF_HEAD);
     if (rows_(JF_RAW).some(r => String(r['제출ID']).replace(/^'/, '') === sid)) return out({ ok: true, dup: true });
@@ -250,11 +251,13 @@ function jfIn_(e) {
     const rows = people.map(p => jfRow_(at, sid, p, M));
     if (rows.length) { const s2 = SpreadsheetApp.getActive().getSheetByName(JF_ROWS); s2.getRange(s2.getLastRow() + 1, 1, rows.length, JF_HEAD.length).setNumberFormat('@').setValues(rows); }
     log_('제이폼', '제출 받음', sid + ' · ' + people.length + '명');
-    return out({ ok: true, n: people.length });
+    res = { ok: true, n: people.length };
   } catch (x) {
     try { log_('제이폼', '받기 실패', sid + ' · ' + String(x && x.message || x).slice(0, 300)); } catch (y) {}
     return out({ ok: false, msg: 'err' });
   } finally { if (got) l.releaseLock(); }
+  try { jfPromoteAll_(sid); } catch (x) { try { log_('제이폼', '옮기기 실패', sid + ' · ' + String(x && x.message || x).slice(0, 300)); } catch (y) {} }   /* 11-29 받은 뒤 바로 정식 접수로 */
+  return out(res);
 }
 /** 웹훅이 multipart 로 와서 e.parameter 에 rawRequest 가 없으면 본문에서 직접 꺼냄 */
 function jfParams_(e) {
@@ -424,6 +427,128 @@ function jfRow_(at, sid, p, M) {
   if (acad && nm) { const x = M.subs.find(sb => sb.acad === acad && sb.ppl.some(q => (q.status === '정상' || q.status === '취소요청') && String(q.name).replace(/\s/g, '') === nm)); if (x) dupNo = x.no; }
   return [at, sid, String(p.n), p.round, p.acad || p.acadTyped || '', acad, p.writer, p.phone, p.email, p.kind, p.name, p.teacher, p.inst, p.age, p.gender,
     p.book, p.prog, p.prof, p.extra, p.mc, p.con, p.song, p.amt, p.ens, match, id, dupNo, '대기', '', '', '', p.mtype || '', p.noBase ? '예' : '', p.dur || '', p.video || '', p.noAcad ? '예' : ''].map(v => String(v === undefined ? '' : v));
+}
+/* ---- 11-29 사용자: 제이폼 신청을 솔루션 정식 접수(접수 · 참가자 탭)로 자동으로 옮김 → 그 선생님(비회원은 보호자) 「내 신청 내역」에 보임 · 가족방은 솔루션에서 ----
+ *  · 신청자 = 회원: 작성자 이름(동명이인이면 학원 · 휴대전화 뒷자리)으로 교사를 찾아 그 교사 접수로. 학원 = 「학원(캠프)」(이름 클래스 · 공동 학원 그대로)
+ *  · 신청자 = 비회원: 이름 + 휴대전화로 비회원 접수자(보호자)를 찾거나 만들어 「비회원」 접수로 (같이 가는 학원 = w)
+ *  · 학생: 그 학원 명단(이름, 동명이인은 나이)과 맞으면 명단 학생으로. 명단에 없으면 이름 클래스 · 공동 학원만 직접 추가, 그 밖은 「솔루션에서 직접 추가」
+ *  · 교사(교사 · 연수생 · 소속없는 중급연수생): 회원 명단에서 이름으로. 가족(보호자 · 동반가족 · 15개월 미만)은 가족으로
+ *  · 이미 접수된 사람은 「이미 신청돼 있어요」 · 학원과 자격이 안 맞는 줄(확인 필요)은 그대로 둠 · 차수 = 제이폼에서 받은 때
+ *  · 「처리」가 대기 · 접수 시작 전 · 다시 옮기기 인 줄만 옮김 (5분 트리거에서도 다시 봄) · 접수 form.src = '제이폼', form.jf = 제출ID */
+const JF_TCH = ['교사', '연수생', '소속없는 중급연수생'];
+const JF_WAIT = ['대기', '접수 시작 전', '다시 옮기기'];
+function jfPromoteAll_(onlySid) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(JF_ROWS); if (!sh || sh.getLastRow() < 2) return [];
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = n => head.indexOf(n);
+  if (c('처리') < 0 || c('메모') < 0) return [];
+  const V = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getValues(), G = {}, order = [];
+  V.forEach((r, i) => { const sid = String(r[c('제출ID')]).replace(/^'/, '').trim(); if (!sid || (onlySid && sid !== onlySid)) return; if (!JF_WAIT.includes(String(r[c('처리')]).trim())) return; if (!G[sid]) { G[sid] = []; order.push(sid); } G[sid].push({ i, r }); });
+  const out = [];
+  order.forEach(sid => {
+    try { out.push(jfPromote_(sid, G[sid], c, sh)); }
+    catch (e) { const m = String((e && e.message) || e); if (m === 'BUSY') return; try { log_('제이폼', '옮기기 실패', sid + ' · ' + m.slice(0, 200)); } catch (x) {} G[sid].forEach(x => jfMark_(sh, c, x.i, '확인 필요 · 옮기기 실패', '', m.slice(0, 200))); }
+  });
+  return out;
+}
+function jfMark_(sh, c, i, st, no, memo) { sh.getRange(i + 2, c('처리') + 1, 1, 4).setNumberFormat('@').setValues([[st, no || '', stamp_(), memo == null ? '' : memo]]); }
+/** 비회원 접수자: 같은 휴대전화로 이미 있으면 그 접수자, 없으면 guestLogin 과 같은 규칙으로 만들어 「비회원」 탭에 적음 */
+function jfGuestOwner_(nm, ph) {
+  const g = guestByPhone_(ph); if (g) return g.owner;
+  let owner = nm + '(' + ph.slice(-4) + ')';
+  const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(GUEST_SH);
+  const head = ['접수자', '이름', '휴대전화', '처음', '마지막'];
+  if (!sh) { sh = ss.insertSheet(GUEST_SH); sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange('C:C').setNumberFormat('@'); }
+  if (rows_(GUEST_SH).some(x => String(x['접수자']) === owner)) owner = nm + '(' + ph.slice(-4) + '-' + ph.slice(-8, -4) + ')';
+  sh.appendRow([owner, nm, "'" + ph.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'), stamp_(), stamp_()]);
+  return owner;
+}
+function jfPromote_(sid, L, c, sh) {
+  const g = (r, k) => String(r[c(k)] == null ? '' : r[c(k)]).replace(/^'/, '').trim(), r0 = L[0].r, nm = s => String(s || '').replace(/\s/g, '');
+  const markAll = (st, memo) => { L.forEach(x => jfMark_(sh, c, x.i, st, '', memo)); return { sid, st }; };
+  if (regPre_()) return markAll('접수 시작 전', '접수 시작일에 자동으로 옮겨요');
+  const at = g(r0, '받은 때') || stamp_(), writer = g(r0, '작성자').replace(/\s+/g, ' '), ph = g(r0, '휴대전화').replace(/\D/g, ''), email = g(r0, '이메일');
+  const guest = g(r0, '회원 구분') === '비회원' || L.every(x => /^비회원/.test(g(x.r, '참가자 구분')));
+  let acad = g(r0, '학원(캠프)');
+  const tc = teachers_(), st = rows_(SH.S), all = loadSubs_().filter(x => !x.fake);
+  let owner = '', oacad = acad;
+  if (guest) {
+    if (!/^01\d{8,9}$/.test(ph) || writer.length < 2) return markAll('확인 필요 · 비회원 신청자 이름 · 휴대전화', '');
+    owner = jfGuestOwner_(writer, ph); oacad = GUEST_ACAD;
+  } else {
+    if (!acad) return markAll('확인 필요 · 학원 못 찾음', '');
+    let T = tc.filter(t => nm(t.name) === nm(writer));
+    if (T.length > 1) { const a = T.filter(t => t.acads.includes(acad)); if (a.length) T = a; }
+    if (T.length > 1 && ph.length >= 4) { const p = T.filter(t => t.p4 && ph.slice(-4) === t.p4.slice(-4)); if (p.length) T = p; }
+    if (T.length !== 1) return markAll(T.length ? '확인 필요 · 신청한 선생님 동명이인' : '확인 필요 · 신청한 선생님이 회원 명단에 없음', writer);
+    owner = T[0].name;
+    if (/클래스$/.test(acad) && nm(acad) === nm(writer + '클래스')) acad = owner + ' 클래스';
+    oacad = acad;
+  }
+  const cls = /클래스$/.test(oacad) || JF_VIRT.includes(oacad), C = camp_(), CONSN = C.cons || [], SL = (() => { const o = songList_() || {}; return [].concat(...Object.values(o)); })();
+  const takenT = {}, takenS = {}, takenN = {};
+  all.forEach(x => x.ppl.forEach(p => { if (!(p.status === '정상' || p.status === '취소요청')) return; const k = String(p.id).slice(String(x.no).length + 1);
+    if (/^t_/.test(k)) takenT[k] = x.no;
+    if (x.acad === oacad && (oacad !== GUEST_ACAD || x.owner === owner)) { if (p.kind !== '가족' && !/^t_/.test(k)) takenS[k] = x.no; takenN[nm(p.name)] = x.no; } }));
+  const ts = Date.now(), F = { picked: {}, extra: [], fam: [], info: {}, room: {}, join: {}, ens: {}, note: null, ri: 0, src: '제이폼', jf: sid };
+  const ppl = [], done = [], yr = +String(at).slice(0, 4) || new Date().getFullYear();
+  L.forEach((x, ix) => {
+    const r = x.r, kind = g(r, '참가자 구분'), name = g(r, '이름').replace(/\s+/g, ' '), mt = g(r, '맞춤');
+    if (!name) { done.push([x, '확인 필요 · 이름 없음', '', '']); return; }
+    if (/^확인 필요/.test(mt)) { done.push([x, mt, '', '']); return; }
+    const isT = JF_TCH.includes(kind), np = /보호자|동반가족|15개월/.test(kind), age = +g(r, '나이') || 0;
+    let key = '', dup = '', how = '';
+    if (isT && !guest) {
+      let T = tc.filter(t => nm(t.name) === nm(name)); if (T.length > 1) { const a = T.filter(t => t.acads.includes(oacad)); if (a.length) T = a; }
+      if (T.length > 1 && nm(name) === nm(owner)) { const o = T.filter(t => t.name === owner); if (o.length === 1) T = o; }
+      if (T.length !== 1) { done.push([x, T.length ? '확인 필요 · 교사 동명이인' : '확인 필요 · 교사가 회원 명단에 없음', '', '']); return; }
+      key = 't_' + T[0].id; dup = takenT[key] || '';
+    } else if (!np && !guest) {
+      let S = st.filter(s => String(s['학원']).trim() === oacad && nm(s['이름']) === nm(name) && s['ID']);
+      if (S.length > 1 && age) { const by = yr - age; const b = S.filter(s => Math.abs((+s['출생연도'] || 0) - by) <= 1); if (b.length) S = b; }
+      if (S.length > 1) { done.push([x, '확인 필요 · 학생 동명이인 ' + S.length + '명', '', '']); return; }
+      if (S.length === 1) { key = String(S[0]['ID']); dup = takenS[key] || ''; how = 'ros'; }
+      else if (cls) { dup = takenN[nm(name)] || ''; }
+      else { done.push([x, '확인 필요 · 명단에 없음 · 솔루션에서 직접 추가', '', '학원 명단에 없는 학생은 선생님이 솔루션 「캠프 신청하기」에서 직접 추가해요']); return; }
+    } else dup = takenN[nm(name)] || '';
+    if (dup) { done.push([x, '이미 신청돼 있어요', dup, '']); return; }
+    if (!key) key = (np ? 'f' : isT ? 't_n' : 'x') + ts + ix;
+    takenN[nm(name)] = 'this'; if (/^t_/.test(key)) takenT[key] = 'this'; else if (!np) takenS[key] = 'this';
+    const inst = np ? '' : g(r, '악기'), by = age ? String(yr - age) : (how === 'ros' ? String((st.find(s => String(s['ID']) === key) || {})['출생연도'] || '') : '');
+    const P = g(r, '희망 교수').split(/\s*,\s*/).filter(Boolean).map(s => { const m = s.match(/^(.+?)\s*\((.+?)\)$/); return m ? m[1].trim() + ' · ' + m[2].trim() : s; });
+    const mc0 = g(r, '마스터클래스'), mcN = mc0 ? ([...mc0.matchAll(/(?:^|\)\s*,?\s*)([^()]+?)\s*\(/g)].map(m => m[1].replace(/^,\s*/, '').trim()).filter(Boolean)) : []; if (mc0 && !mcN.length && !/신청 안|없음/.test(mc0)) mcN.push(mc0);
+    let con = g(r, '음악회').replace(/\s*음악회$/, ''); if (!CONSN.includes(con)) con = '없음';
+    const song0 = g(r, '음악회 곡'), isList = con !== '없음' && SL.includes(song0), noBase = g(r, '기본 레슨 안 받음') === '예';
+    const info = { by, man: age ? String(age) : '', gender: /^여/.test(g(r, '성별')) ? '여' : /^남/.test(g(r, '성별')) ? '남' : '', teacher: guest ? '' : g(r, '담당 교사'), type: kind,
+      prog: g(r, '권수') || g(r, '진도'), pref: !!P[0], p1: P[0] || '', p2: P[1] || '', lessons: noBase ? 0 : (+g(r, '추가 레슨') || 0), noBase, mc: np || isT ? [] : mcN,
+      move: '', concert: np ? '없음' : con, song: isList ? song0 : '', other: con !== '없음' && !isList && !!song0, oc: '', ot: con !== '없음' && !isList ? song0 : '',
+      dur: con !== '없음' ? g(r, '이브닝 소요(분)') : '', video: con !== '없음' ? g(r, '음원 주소') : '' };
+    if (guest) info.w = g(r, '학원(캠프)') || g(r, '학원(폼)') || '없음';
+    F.info[key] = info;
+    if (how === 'ros' || /^t_\d|^t_[A-Z]/.test(key)) F.picked[key] = true;
+    else if (np) F.fam.push({ id: key, name, type: kind, link: '' });
+    else { const e = { id: key, name, birth: by, inst, start: '-', teacher: info.teacher }; if (isT) e.t = 1; if (guest) e.w = info.w; F.extra.push(e); }
+    ppl.push({ x, p: { id: key, name, dtag: '', inst, kind: isT ? '교사' : np ? '가족' : '학생', type: kind, fee: 0, lesson: 0, dues: 0, room: 0, status: '정상', pay: '전', paidAmt: 0, batch: 1, addAt: at } });
+  });
+  if (!ppl.length) { done.forEach(([x, s, no, m]) => jfMark_(sh, c, x.i, s, no, m)); return { sid, n: 0 }; }
+  const sb = { no: '', owner, acad: oacad, round: '', date: String(at).slice(0, 10), ppl: ppl.map(o => o.p), form: F, rev: 1 };
+  if (guest) sb.contact = ph.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3');
+  if (email) sb.email = email;
+  let mcNote = '';
+  const t0 = Date.parse(String(at).replace(' ', 'T') + '+09:00');
+  RC_MEMO = { adj: adjMap_(), t: tc, s: st, via: duesViaCamp_(), am: adminMap_() };
+  const lock = lock_();
+  try {
+    NOW_AT = t0 && t0 <= Date.now() ? new Date(t0) : null;   /* 차수 = 제이폼에서 받은 때 */
+    const no = subNoNext_(); sb.no = no; sb.createdAt = at;
+    sb.ppl.forEach(p => { p.id = no + '_' + p.id; });
+    recalc_(sb);
+    try { mcCapChk_(loadSubs_(), [sb]); } catch (e) { Object.keys(F.info).forEach(k => { F.info[k].mc = []; }); recalc_(sb); mcNote = '마스터클래스 마감 · 빼고 옮김'; }
+    writeSub_(sb, 'append');
+  } finally { NOW_AT = null; RC_MEMO = null; lock.releaseLock(); }
+  ppl.forEach(o => jfMark_(sh, c, o.x.i, '옮김', sb.no, mcNote));
+  done.forEach(([x, s, no, m]) => jfMark_(sh, c, x.i, s, no, m));
+  log_('제이폼', '접수로 옮김', sid + ' → ' + sb.no + ' · ' + owner + ' · ' + oacad + ' · ' + ppl.length + '명');
+  return { sid, no: sb.no, n: ppl.length };
 }
 /** 화면 코드가 길어서 App1, App2 … 파일로 나눠 둠 → Index.html 이 붙여서 보냄 */
 function include(name) { return HtmlService.createTemplateFromFile(name).getRawContent(); }   // App1~5는 자바스크립트라 HTML 검사 없이 그대로 붙임
@@ -3448,7 +3573,7 @@ function memberTrigOk_() {
     if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'memberSyncTick')) { ScriptApp.newTrigger('memberSyncTick').timeBased().everyMinutes(5).create(); log_('회원관리 연동', '5분 맞춤 다시 켬', ''); }
   } catch (e) { }
 }
-function memberSyncTick() { try { repriceTick_(); } catch (e) { Logger.log('차수 다시 셈: ' + e.message); } try { memberSync_(false); } catch (e) { Logger.log('회원관리 연동: ' + e.message); try { const C = CacheService.getScriptCache(); if (!C.get('msyncErr')) { C.put('msyncErr', '1', 3600); log_('회원관리 연동', '명단 맞춤 실패', String(e.message).slice(0, 200)); } } catch (x) { } } try { memberReport_(); } catch (e) { Logger.log('회원관리 보고: ' + e.message); } try { campRegister_(); } catch (e) { Logger.log('회원관리 캠프 등록: ' + e.message); } }
+function memberSyncTick() { try { repriceTick_(); } catch (e) { Logger.log('차수 다시 셈: ' + e.message); } try { memberSync_(false); } catch (e) { Logger.log('회원관리 연동: ' + e.message); try { const C = CacheService.getScriptCache(); if (!C.get('msyncErr')) { C.put('msyncErr', '1', 3600); log_('회원관리 연동', '명단 맞춤 실패', String(e.message).slice(0, 200)); } } catch (x) { } } try { memberReport_(); } catch (e) { Logger.log('회원관리 보고: ' + e.message); } try { campRegister_(); } catch (e) { Logger.log('회원관리 캠프 등록: ' + e.message); } try { jfPromoteAll_(); } catch (e) { Logger.log('제이폼 옮기기: ' + e.message); } }
 /** 회원관리 설정 「캠프 시트」에 이 캠프 접수 시트를 적어 둠 (11-01) → 회원관리 통장 탭이 캠프 행사(27W)를 저절로 연결. 바뀐 때만 씀 */
 function campRegister_() {
   const mid = memberSheetId_(); if (!mid) return { skip: true };

@@ -1,4 +1,4 @@
-/* build: 20261129-020758 */
+/* build: 20261129-143454 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -209,7 +209,7 @@ function doPost(e) {
 const JF_RAW = '제이폼원본', JF_ROWS = '제이폼접수';
 const JF_RAW_HEAD = ['받은 때', '제출ID', '폼ID', '폼 이름', '총 금액', '참가자 수', 'JSON_1', 'JSON_2', 'JSON_3', 'JSON_4'];
 const JF_HEAD = ['받은 때', '제출ID', '순서', '차수', '학원(폼)', '학원(캠프)', '작성자', '휴대전화', '이메일', '참가자 구분', '이름', '담당 교사', '악기', '나이', '성별',
-  '권수', '진도', '희망 교수', '추가 레슨', '마스터클래스', '음악회', '음악회 곡', '제이폼 금액', '앙상블', '맞춤', '회원 번호', '이미 접수', '처리', '접수번호', '처리일', '메모', '회원 구분'];   /* 11-28 「회원 구분」은 나중에 생겨 맨 끝 */
+  '권수', '진도', '희망 교수', '추가 레슨', '마스터클래스', '음악회', '음악회 곡', '제이폼 금액', '앙상블', '맞춤', '회원 번호', '이미 접수', '처리', '접수번호', '처리일', '메모', '회원 구분', '기본 레슨 안 받음', '이브닝 소요(분)', '음원 주소', '소속 학원 없음'];   /* 11-28 「회원 구분」 · 11-29 뒤 4칸은 나중에 생겨 맨 끝 */
 /* 공통 질문 */
 const JF_Q = { mtype: 966, round: 963, acad: 146, acadTyped: 80, writer: 78, email: 82, phone: 535, total: 569,
   ens: 560, ensGroup: 564, ensTime: 565, ensSongs: 566, ensVn: 754, ensVc: 758, ensEtc: 759, ensAcc: 755, ensVideo: 756 };
@@ -241,7 +241,7 @@ function jfIn_(e) {
   try {
     ensureHead_(JF_RAW, JF_RAW_HEAD); ensureHead_(JF_ROWS, JF_HEAD);
     if (rows_(JF_RAW).some(r => String(r['제출ID']).replace(/^'/, '') === sid)) return out({ ok: true, dup: true });
-    const people = jfParse_(raw), at = stamp_();
+    const people = jfParse2_(raw, P.formID) || jfParse_(raw), at = stamp_();
     const json = JSON.stringify({ formID: P.formID, formTitle: P.formTitle, raw });
     const ch = [0, 1, 2, 3].map(i => json.slice(i * 45000, (i + 1) * 45000));
     const sh = SpreadsheetApp.getActive().getSheetByName(JF_RAW);
@@ -329,6 +329,60 @@ function jfParse_(raw) {
   });
   return out;
 }
+/* ---------- 11-29 새 제이폼(보조 창구 신청서) — 질문 번호를 고정하지 않고 폼 화면의 질문 이름 · 순서로 읽음 ----------
+ *  참가자 3~10 을 편집 화면에서 「복제」해 늘려도 그대로 읽히게. 공개 폼 HTML(form.jotform.com/폼ID)에서
+ *  <li id="id_N" data-type=…> 순서와 label 글을 뽑아 「참가자 N · 참가자 구분 (회원)」부터 다음 참가자 전까지를 한 사람으로 봄.
+ *  1시간 저장 · 못 읽으면 마지막으로 읽은 것(스크립트 속성) */
+function jfLayout_(fid) {
+  fid = String(fid || '').replace(/\D/g, ''); if (!fid) return null;
+  const C = CacheService.getScriptCache(), ck = 'jfLay_' + fid; let j = C.get(ck);
+  if (!j) {
+    try {
+      const h = UrlFetchApp.fetch('https://form.jotform.com/' + fid, { muteHttpExceptions: true }).getContentText('UTF-8');
+      const lab = {}; h.replace(/id="label_(\d+)"[^>]*>([\s\S]*?)<\/label>/g, (m, id, t) => { lab[id] = t.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|\s+/g, ' ').replace(/\*/g, '').trim(); return m; });
+      const L = []; h.replace(/<li\b[^>]*>/g, tag => { const m = tag.match(/\bid="id_(\d+)"/); if (!m) return tag; const ty = (tag.match(/data-type="control_(\w+)"/) || [])[1] || ''; L.push([m[1], ty, lab[m[1]] || '']); return tag; });
+      if (L.length > 5) { j = JSON.stringify(L); C.put(ck, j, 3600); try { PropertiesService.getScriptProperties().setProperty(ck, j); } catch (x) {} }
+    } catch (x) {}
+    if (!j) try { j = PropertiesService.getScriptProperties().getProperty(ck); } catch (x) {}
+  }
+  try { return j ? JSON.parse(j) : null; } catch (x) { return null; }
+}
+/** 한 사람 칸 이름 → 뜻 (위에서부터 먼저 맞는 것) */
+const JF2_KEYS = [[/참가자 구분.*\(비회원\)/, 'kindG'], [/참가자 구분/, 'kind'], [/선호 교수\s*2/, 'p2'], [/선호 교수/, 'p1'], [/기본 개인레슨/, 'noBase'], [/음악회 신청 안/, 'noCon'],
+  [/소요 시간/, 'dur'], [/음원/, 'video'], [/목록에 없는/, 'other'], [/마스터클래스 신청함/, 'mcOn'], [/마스터클래스/, 'mc'], [/다음 참가자/, 'more'], [/이름/, 'name'], [/성별/, 'gender'],
+  [/나이/, 'age'], [/전공/, 'inst'], [/권수|진도/, 'book'], [/담당/, 'teacher'], [/추가 레슨/, 'les'], [/음악회/, 'con'], [/곡/, 'song']];
+const JF2_TOP = [[/소속 학원이 없어요/, 'noAcad'], [/회원 구분/, 'mtype'], [/같이 가는 학원/, 'acadG'], [/소속 학원/, 'acad'], [/신청자 이름/, 'writer'], [/휴대전화/, 'phone'], [/이메일/, 'email']];
+/* 보이는 이름 → 참가비표 이름 */
+const JF2_KIND = { '그외 악기 안하는 동반가족': '회원의 그외 악기 안하는 동반가족', '15개월 미만(식당에서 식사하지 않는 유아)': '동반가족 중 15개월 미만', '비회원 15개월 미만(식당에서 식사하지 않는 유아)': '비회원 15개월 미만' };
+const JF2_ACAD = { '헬리오스스즈키': '헬리오스즈키' };   /* 제이폼 보기 오타 → 학원 이름 */
+function jfParse2_(raw, fid) {
+  const L = jfLayout_(fid); if (!L || !L.some(x => /회원 구분/.test(x[2]))) return null;
+  const top = {}, parts = []; let cur = null;
+  L.forEach(([id, ty, lab]) => {
+    const m = lab.match(/참가자\s*(\d+)\s*·\s*참가자 구분\s*\(회원\)/);
+    if (/소속 학원이 없어요/.test(lab)) { if (!top.noAcad) top.noAcad = id; return; }
+    if (m) { cur = { n: +m[1], q: {} }; parts.push(cur); }
+    if (cur) { const k = (JF2_KEYS.find(([re]) => re.test(lab)) || [])[1]; if (k && !cur.q[k]) cur.q[k] = id; return; }
+    const k = (JF2_TOP.find(([re]) => re.test(lab)) || [])[1]; if (k && !top[k]) top[k] = id;
+  });
+  if (!parts.length) return null;
+  const a = id => id ? jfAns_(raw, id) : '', t = id => jfTxt_(a(id)).trim(), on = id => !!t(id);
+  const mtype = t(top.mtype), noAcad = on(top.noAcad), writer = t(top.writer);
+  let acad = mtype === '비회원' ? t(top.acadG) : t(top.acad); if (mtype === '비회원' && acad === '없음') acad = '';
+  if (noAcad && mtype !== '비회원') acad = writer ? writer + ' 클래스' : ''; acad = JF2_ACAD[acad] || acad;
+  const base = { mtype, writer, phone: t(top.phone), email: t(top.email), acad, acadTyped: '', round: '', noAcad };
+  const out = [];
+  parts.sort((x, y) => x.n - y.n).forEach(P => {
+    const q = P.q; let kind = t(q.kind) || t(q.kindG); kind = JF2_KIND[kind] || kind;
+    const name = t(q.name).replace(/\s+/g, ' '); if (!kind && !name) return;
+    const les = t(q.les), noCon = on(q.noCon), con = noCon ? '신청 안 함' : t(q.con), song = noCon ? '' : t(q.song), other = noCon ? '' : t(q.other);
+    out.push(Object.assign({}, base, { n: P.n, kind, name, gender: t(q.gender), age: t(q.age), inst: t(q.inst), teacher: t(q.teacher), book: t(q.book), prog: '',
+      prof: [t(q.p1), t(q.p2)].filter(x => x && x !== '선호 없음').join(', '), extra: /^(\d)회/.test(les) ? les.match(/^(\d)회/)[1] : '',
+      noBase: on(q.noBase), con, song: song === '목록에 없는 곡' ? other : song, dur: con === '이브닝' ? t(q.dur) : '', video: con === '이브닝' ? t(q.video) : '',
+      mc: on(q.mcOn) ? t(q.mc) : '', amt: '', ens: '' }));
+  });
+  return out;
+}
 /** 맞춰 보기에 쓸 명단 · 접수 (한 번만 읽음) */
 function jfMatchCtx_() {
   const acads = {}; const add = a => { a = String(a || '').trim(); if (a) acads[jfKey_(a)] = a; };
@@ -340,10 +394,11 @@ function jfMatchCtx_() {
 /** 학원 이름 비교용: 「대전_초급바이올린」 → 지역 떼고 · 띄어쓰기 · 「스즈키」 빼고 */
 function jfKey_(s) { return String(s || '').replace(/^[^_]{1,6}_/, '').replace(/\s|스즈키|음악학원|학원/g, '').toLowerCase(); }
 function jfRow_(at, sid, p, M) {
-  const typed = !p.acad && p.acadTyped, acad = M.acads[jfKey_(p.acad || p.acadTyped)] || '';
+  const typed = !p.acad && p.acadTyped, acad = M.acads[jfKey_(p.acad || p.acadTyped)] || (p.noAcad ? p.acad : '');   /* 11-29 「소속 학원이 없어요」 = 신청자 이름 클래스 */
   const nm = String(p.name || '').replace(/\s/g, ''), isT = /교사|연수/.test(p.kind), isFam = /보호자|가족|아기|15개월/.test(p.kind);
   let match = '', id = '', dupNo = '';
   if (!acad) match = typed ? '학원 직접 입력' : '회원관리 학원 목록에 없음';
+  else if (p.noAcad && !/^비회원/.test(p.kind)) match = '이름 클래스 (새 소속)';
   else if (!nm) match = '이름 없음';
   else if (/^비회원/.test(p.kind) || p.mtype === '비회원') match = '비회원';
   else if (isFam) match = '가족 (명단 없음)';
@@ -354,7 +409,7 @@ function jfRow_(at, sid, p, M) {
   }
   if (acad && nm) { const x = M.subs.find(sb => sb.acad === acad && sb.ppl.some(q => (q.status === '정상' || q.status === '취소요청') && String(q.name).replace(/\s/g, '') === nm)); if (x) dupNo = x.no; }
   return [at, sid, String(p.n), p.round, p.acad || p.acadTyped || '', acad, p.writer, p.phone, p.email, p.kind, p.name, p.teacher, p.inst, p.age, p.gender,
-    p.book, p.prog, p.prof, p.extra, p.mc, p.con, p.song, p.amt, p.ens, match, id, dupNo, '대기', '', '', '', p.mtype || ''].map(v => String(v === undefined ? '' : v));
+    p.book, p.prog, p.prof, p.extra, p.mc, p.con, p.song, p.amt, p.ens, match, id, dupNo, '대기', '', '', '', p.mtype || '', p.noBase ? '예' : '', p.dur || '', p.video || '', p.noAcad ? '예' : ''].map(v => String(v === undefined ? '' : v));
 }
 /** 화면 코드가 길어서 App1, App2 … 파일로 나눠 둠 → Index.html 이 붙여서 보냄 */
 function include(name) { return HtmlService.createTemplateFromFile(name).getRawContent(); }   // App1~5는 자바스크립트라 HTML 검사 없이 그대로 붙임

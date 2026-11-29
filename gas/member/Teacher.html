@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261129-213024 -->
+<!-- build: 20261129-213437 -->
 <html lang="ko"><head>
 <base target="_top">
 <meta charset="utf-8">
@@ -537,9 +537,16 @@ function myDetail(A){var D=S.myDet;if(!D)return '';
     '<div class="two"><label class="f" for="myPd">낸 금액 <span class="req">*</span><input type="number" id="myPd" value="'+esc(D.paid!=null?D.paid:(cd.paid||''))+'" min="0" step="1000"></label><label class="f" for="myPa">낸 날짜(입금일) <span class="req">*</span><input type="date" id="myPa" value="'+esc(D.paidAt!=null?D.paidAt:(cd.date||''))+'"></label></div>'+'<label class="f" for="myPm">협회에 남길 메모 <span class="opt">선택</span><input type="text" id="myPm" maxlength="100"></label>'+
     '<p class="hint">학부모님이 회비를 냈다고 알려 주시면 금액과 입금일을 넣고 신고해 주세요. 협회가 통장에서 확인하면 회원 자격이 생겨요.'+(cd.pay==='신고'?' 지금 <b>확인 대기</b> 중이에요.':cd.pay==='반려'?' <b class="red">반려됐어요: '+esc(cd.memo||'')+'</b>':'')+'</p>'+msgBox()+btn('myPay','입금 신고','primary small'))+'</div>';
   return head+pay+stuDetailRO(d)+'</div>'}
+/* 11-29 사용자: 학생을 여기 직접 넣기 어려우면 엑셀로 보내기 → 협회가 넣어 드림 (보낸 파일은 협회가 봄) */
+var XL_TYPES={'xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','xls':'application/vnd.ms-excel','csv':'text/csv','pdf':'application/pdf','jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png'};
+function stuXlCard(M){if(!M||!M.data||!S.myac)return '';var L=(M.data.docs||[]).filter(function(d){return d.kind==='학생 명단'});
+  return '<div class="card full"><div class="spread"><h3>학생 명단 엑셀로 보내기 <span class="opt">직접 넣기 어려우면</span></h3><a class="btn small" href="https:\/\/app.suzukimusickorea.org\/member\/student-template.xlsx" target="_blank" rel="noopener">엑셀 양식 받기</a></div>'+
+    '<p class="hint">아래 「학생 명단」에 직접 넣는 게 가장 빨라요(넣으면 캠프에도 5분 안에 나와요). 어려우면 양식에 적어 올려 주세요. 협회가 확인하고 넣어 드려요. 엑셀 · CSV · PDF · 사진, 10MB까지.</p>'+
+    '<div class="row"><label class="btn small primary" style="cursor:pointer">'+(S.xlBusy?'올리는 중…':'엑셀 파일 올리기')+'<input type="file" id="stuXl" accept=".xlsx,.xls,.csv,.pdf,image/*" hidden '+(S.xlBusy?'disabled':'')+'></label></div>'+
+    (L.length?'<ul class="hist" style="margin-top:8px">'+L.map(function(d){return '<li><b>'+esc(d.name)+'</b> <span class="hint">'+fmtSize(d.size)+' · '+esc(String(d.at).slice(0,16))+' 보냄</span></li>'}).join('')+'</ul>':'')+'</div>'}
 function stuView(M,top){var L=M.data.students||[],tn={};(M.data.teachers||[]).forEach(function(t){tn[t.id]=t.name});var cy=new Date().getFullYear(),base=S.stuAllV?L:L.filter(function(s){return s.state==='재원'}),show=instPick(base,'A');
   var pill=function(s){return '<span class="pill '+(s==='재원'?'ok':s==='휴원'?'info':'due')+'">'+esc(s)+'</span>'};
-  return '<div class="card full">'+(top||'')+'<div class="spread"><h3>학생 명단 <span class="opt">재원 '+L.filter(function(s){return s.state==='재원'}).length+'명</span></h3><div class="row"><label class="agree" style="flex:none;align-items:center"><input type="checkbox" id="stuAllV" '+(S.stuAllV?'checked':'')+'> 휴원 · 퇴원도 보기</label><button class="btn small primary" type="button" data-mtab="stu">학생 관리에서 고치기</button></div></div>'+instTabs(base,'A')+
+  return stuXlCard(M)+'<div class="card full">'+(top||'')+'<div class="spread"><h3>학생 명단 <span class="opt">재원 '+L.filter(function(s){return s.state==='재원'}).length+'명</span></h3><div class="row"><label class="agree" style="flex:none;align-items:center"><input type="checkbox" id="stuAllV" '+(S.stuAllV?'checked':'')+'> 휴원 · 퇴원도 보기</label><button class="btn small primary" type="button" data-mtab="stu">학생 관리에서 고치기</button></div></div>'+instTabs(base,'A')+
     '<div class="stbl"><table class="stt" data-stick="3"><thead><tr><th>번호</th><th>상태</th><th>이름</th><th>성별</th><th>출생연도</th><th>전공</th><th>담당 선생님</th><th>재원 시작</th>'+(S.stuAllV?'<th>휴원 · 퇴원 날짜</th>':'')+'<th>회원 잔여기간</th><th>'+cy+' 회비</th><th></th></tr></thead><tbody>'+
     (show.length?show.map(function(s){return '<tr class="'+(s.state==='퇴원'?'past':'')+'"><td class="num hint">'+esc(s.id)+'</td><td>'+pill(s.state)+'</td><td><b>'+esc(s.name)+'</b>'+(s.tag?' <span class="hint">'+esc(s.tag)+'</span>':'')+'</td><td>'+(s.sex?esc(s.sex):'<span class="pill due">없음</span>')+'</td><td class="num">'+esc(s.birth||'-')+'</td><td>'+esc(s.inst||'-')+'</td><td>'+esc(s.tid?(tn[s.tid]||s.tid):'-')+'</td><td class="num">'+esc(ymd(s.start))+'</td>'+(S.stuAllV?'<td class="num">'+esc(s.state==='재원'?'-':ymd(s.stateAt))+'</td>':'')+'<td class="num">'+remainCell(s.mem,s.pay)+'</td><td>'+feePill(s)+'</td><td class="r"><button class="btn small" type="button" data-sdet="'+esc(s.id)+'" data-sro="1">보기</button></td></tr>'}).join(''):'<tr><td colspan="12" class="hint" style="padding:12px">학생이 없어요.</td></tr>')+'</tbody></table></div></div>'+stuDetail(M)}
 function stuDetail(M){var D=S.stuDet;if(!D)return '';
@@ -995,7 +1002,10 @@ function shrinkPhoto(file){return new Promise(function(res,rej){var fr=new FileR
   var q=0.85,u=cv.toDataURL('image/jpeg',q);while(u.length>46000&&q>0.3){q-=0.1;u=cv.toDataURL('image/jpeg',q)}
   if(u.length>46000){cv.width=270;cv.height=360;cx=cv.getContext('2d');cx.drawImage(im,sx,sy,cw,ch,0,0,270,360);u=cv.toDataURL('image/jpeg',0.7)}
   res(u)};im.src=fr.result};fr.readAsDataURL(file)})}
-document.addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.dslot!=null&&e.target.dataset.dslot!==''){var slot=+e.target.dataset.dslot,f2=e.target.files&&e.target.files[0];if(!f2)return;
+document.addEventListener('change',function(e){if(e.target.id==='stuXl'){var fx=e.target.files&&e.target.files[0];e.target.value='';if(!fx||!S.myac)return;var ex=String(fx.name).split('.').pop().toLowerCase(),mx=XL_TYPES[ex]||fx.type;
+    if(!XL_TYPES[ex]){toast('엑셀(xlsx · xls) · CSV · PDF · 사진 파일만 올릴 수 있어요');return}if(fx.size>10*1024*1024){toast('10MB 아래 파일로 올려 주세요');return}S.xlBusy=1;render();
+    fileB64(fx).then(function(b64){return call('tDocUp',[S.sess,S.myac.id,'학생 명단',fx.name,mx,b64])}).then(function(r){S.xlBusy=0;if(!r.ok){toast(r.msg);render();return}S.myac.data=r;render();toast('학생 명단을 보냈어요 · 협회가 확인하고 넣어 드려요')},function(er){S.xlBusy=0;render();toast(String(er))});return}
+  if(e.target.dataset&&e.target.dataset.dslot!=null&&e.target.dataset.dslot!==''){var slot=+e.target.dataset.dslot,f2=e.target.files&&e.target.files[0];if(!f2)return;
     var mime=f2.type==='image/jpg'?'image/jpeg':f2.type;if(['application/pdf','image/jpeg','image/png'].indexOf(mime)<0){toast('PDF · JPG · PNG 파일만 올릴 수 있어요');e.target.value='';return}
     if(f2.size>10*1024*1024){toast('10MB 아래 파일로 올려 주세요');e.target.value='';return}
     var kind=DOC_SLOTS[slot][0]==='임대'?(S.leaseKind||'임대계약서'):DOC_SLOTS[slot][0];S.docBusy=slot;render();
@@ -1203,7 +1213,7 @@ csMount();
   try{google.script.url.getLocation(function(l){var pr=l&&l.parameter||{},a=pr.as;if(a)setSess(a);if('ask' in pr||pr.v==='ask'){S.v0='ask'}if(pr.guide!==undefined)S.gd0=pr.guide||'why';go0()})}catch(x){go0()}})();
 </script>
 <script>try{window.top.postMessage('suzuki-ready','*')}catch(e){}</script>
-<div id="bldMark" hidden>빌드표시 20261129-213024 </div>
+<div id="bldMark" hidden>빌드표시 20261129-213437 </div>
 <script>(function(){var m=document.getElementById('bldMark');if(!m)return;var x=m.textContent.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);if(!x)return;var p=document.createElement('div');p.className='bldmark';p.textContent='빌드 '+x[1].slice(2)+'.'+x[2]+'.'+x[3]+' '+x[4]+':'+x[5];p.style.cssText='text-align:center;font-size:11px;color:#9aa5ab;padding:10px 0 24px';document.body.appendChild(p)})();
 /* 11-25: 캠프 · 졸업연주 등 다른 접수 화면은 언제나 새 창으로 (기본 base target=_top 이라 같은 창으로 가던 것 막음) */
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';

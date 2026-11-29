@@ -1,4 +1,4 @@
-/* build: 20261129-213024 */
+/* build: 20261129-213437 */
 /**
  * 스즈키 회원관리 (앱스크립트 웹 앱) — 학원 · 교사 · 학생 · 연회비
  *
@@ -113,7 +113,7 @@ function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent
 
 function api(name, args) {
   const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply };
-  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, reqs, reqDo, delAcad, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
+  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
     if (!fns[name]) throw new UserError('알 수 없는 요청이에요.');
@@ -1379,7 +1379,9 @@ function tSaveAcad(sess, aid, d) {
 }
 
 /* ---------- 학원 서류 (10-28) — 관리자 전용 드라이브 폴더에 저장 ---------- */
-const DOC_KINDS = ['사업자등록증', '교육청인가증', '임대계약서', '등기부등본'], DOC_MIME = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' };
+const DOC_KINDS = ['사업자등록증', '교육청인가증', '임대계약서', '등기부등본', '학생 명단'], DOC_MIME = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' };
+/* 11-29 사용자: 원장이 학생 명단을 엑셀로 보냄(맞추기는 협회가 손으로) · 엑셀 · CSV 도 받음 · 지난 것도 지우지 않고 쌓음 */
+const XL_MIME = { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx', 'application/vnd.ms-excel': '.xls', 'text/csv': '.csv' };
 function docFolder_() {
   const s = settings_(); let id = String(s['서류 폴더'] || '');
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) { id = ''; } }
@@ -1389,14 +1391,15 @@ function docFolder_() {
 function docList_(aid) { const D = tbl_('학원서류'); return D.v.filter(r => r[1] === aid).map(r => ({ id: r[0], kind: r[2], name: r[4], mime: r[5], size: +r[6] || 0, at: r[7], by: r[8] })); }
 function docPut_(aid, kind, name, mime, b64, by) {
   if (DOC_KINDS.indexOf(kind) < 0) fail('서류 종류를 골라 주세요.');
-  if (!DOC_MIME[mime]) fail('PDF · JPG · PNG 파일만 올릴 수 있어요.');
+  const xl = kind === '학생 명단', ext = DOC_MIME[mime] || (xl ? XL_MIME[mime] : '');
+  if (!ext) fail(xl ? '엑셀(xlsx · xls) · CSV · PDF · 사진 파일만 올릴 수 있어요.' : 'PDF · JPG · PNG 파일만 올릴 수 있어요.');
   b64 = String(b64 || ''); if (!b64) fail('파일을 골라 주세요.'); if (b64.length > 14000000) fail('파일이 너무 커요. 10MB 아래로 올려 주세요.');
   const bytes = Utilities.base64Decode(b64), A = tbl_('학원'), an = A.get(A.find('학원ID', aid), '학원명') || aid;
-  const fname = an + '_' + kind + '_' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyMMdd') + DOC_MIME[mime];
+  const fname = an + '_' + kind + '_' + Utilities.formatDate(new Date(), 'Asia/Seoul', xl ? 'yyMMdd-HHmm' : 'yyMMdd') + ext;
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     const file = docFolder_().createFile(Utilities.newBlob(bytes, mime, fname));
-    const D = tbl_('학원서류'); const same = kind === '임대계약서' || kind === '등기부등본' ? ['임대계약서', '등기부등본'] : [kind];
+    const D = tbl_('학원서류'); const same = xl ? [] : kind === '임대계약서' || kind === '등기부등본' ? ['임대계약서', '등기부등본'] : [kind];
     D.v.map((r, i) => ({ r, i })).filter(x => x.r[1] === aid && same.indexOf(x.r[2]) >= 0).sort((a, b) => b.i - a.i).forEach(x => { try { DriveApp.getFileById(x.r[3]).setTrashed(true); } catch (e) {} D.sh.deleteRow(x.i + 2); });
     tbl_('학원서류').append({ '서류ID': 'D' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10), '학원ID': aid, '종류': kind, '파일ID': file.getId(), '파일명': String(name || fname).slice(0, 80), '형식': mime, '크기': bytes.length, '올린날': now_(), '올린사람': by });
     log_(by, '학원서류', aid, '서류 올림', kind + ' · ' + Math.round(bytes.length / 1024) + 'KB');
@@ -1410,6 +1413,9 @@ function tDocUp(sess, aid, kind, name, mime, b64) { const u = tsess_(sess); head
   return tAcad(sess, aid); }
 function tDocGet(sess, aid, did) { const u = tsess_(sess); headOf_(u, aid); return docRead_(aid, did); }
 function docList(who, aid) { return { docs: docList_(aid) }; }
+/** 관리자: 원장이 보낸 학생 명단 엑셀 전부 (학원 · 올린 때) */
+function stuSheets(who) { const A = tbl_('학원'), ac = col_(A), an = {}; A.v.forEach(r => an[r[ac['학원ID']]] = r[ac['학원명']]);
+  return { list: tbl_('학원서류').v.filter(r => r[2] === '학생 명단').map(r => ({ id: r[0], aid: r[1], acad: an[r[1]] || r[1], name: r[4], size: +r[6] || 0, at: r[7], by: r[8] })).sort((a, b) => String(b.at).localeCompare(String(a.at))) }; }
 function docUp(who, aid, kind, name, mime, b64) { docPut_(aid, kind, name, mime, b64, who.name + ' (관리자)'); return { docs: docList_(aid) }; }
 function docGet(who, did) { log_(who.name, '학원서류', did, '관리자 열람', ''); return docRead_('', did); }
 function docDel(who, did) { const D = tbl_('학원서류'), i = D.find('서류ID', did); if (i < 0) fail('서류를 찾지 못했어요.'); const aid = D.get(i, '학원ID');

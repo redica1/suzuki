@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261129-213024 -->
+<!-- build: 20261129-213437 -->
 <html lang="ko"><head>
 <base target="_top">
 <meta charset="utf-8">
@@ -775,10 +775,14 @@ function vPay(){var L=S.pays;if(!L)return '<div class="panel"><span><span class=
     var memo=String(x.memo||'').split(' · ').filter(function(m){return /입금 신고\(.*\): /.test(m)}).map(function(m){return m.replace(/^.*?입금 신고\([^)]*\): /,'')}).pop()||'';
     return '<tr>'+(st==='신고'?'<td class="ck"><input type="checkbox" data-pck="'+key+'" '+(S.pSel&&S.pSel[x.sid+'|'+x.year]?'checked':'')+' aria-label="선택"></td>':'')+'<td class="num cap">'+esc(String(x.at).slice(0,16))+'</td><td>'+esc(x.acad||'-')+'</td><td><b>'+esc(x.name)+'</b> <span class="cap num">'+esc(x.sid)+'</span>'+(memo?'<div class="cap" style="color:var(--rosin)">메모: '+esc(memo)+'</div>':'')+'</td><td class="num">'+esc(x.year)+'</td><td class="r num">'+won(x.paid)+'</td><td class="num">'+esc(x.date||'-')+'</td>'+act+'</tr>'};
   return '<div class="sec-h"><div><h2>학생 회비 입금 신고</h2><p>원장님이 학생 회비 입금을 신고한 목록이에요. 통장에서 실제 입금일과 금액을 확인하고 「입금 확인」을 누르면 <b>12개월</b> 회원 자격이 생겨요. 처음이면 <b>재원 시작 다음 달</b>부터, 계속 다니는 학생은 <b>앞 자격이 끝난 다음 달</b>부터 이어져요(늦게 내도 거슬러 계산).</p></div>'+
-    '<div class="row">'+['신고','확인','반려','전체'].map(function(k){return '<button class="btn small '+(st===k?'primary':'')+'" type="button" data-ps="'+k+'">'+nm[k]+' '+cnt(k)+'</button>'}).join('')+'<button class="btn small ghost" type="button" id="payRe">새로 고침</button><button class="btn small primary" type="button" id="dbOpen">학원 학생 회비 한꺼번에 넣기</button></div></div>'+vDuesBulk()+
+    '<div class="row">'+['신고','확인','반려','전체'].map(function(k){return '<button class="btn small '+(st===k?'primary':'')+'" type="button" data-ps="'+k+'">'+nm[k]+' '+cnt(k)+'</button>'}).join('')+'<button class="btn small ghost" type="button" id="payRe">새로 고침</button><button class="btn small primary" type="button" id="dbOpen">학원 학생 회비 한꺼번에 넣기</button></div></div>'+vDuesBulk()+vStuXl()+
     (st==='신고'&&list.length?'<div class="row note info" style="justify-content:space-between"><span>고른 신고를 <b>신고한 날짜 · 금액 그대로</b> 한꺼번에 확인해요. 통장과 다른 건 줄에서 고쳐서 하나씩 확인해 주세요.</span><span class="row"><button class="btn small" type="button" id="pAll">모두 고르기</button><button class="btn small primary" type="button" id="pOkMany">고른 '+Object.keys(S.pSel||{}).length+'건 입금 확인</button></span></div>':'')+'<div class="panel"><div class="tbl"><table><thead><tr>'+(st==='신고'?'<th class="ck"></th>':'')+'<th>신고한 때</th><th>학원</th><th>학생</th><th>년도</th><th class="r">신고 금액</th><th>신고 입금일</th><th>'+(st==='신고'?'확인한 입금일 · 금액':'확인 결과')+'</th><th></th></tr></thead><tbody>'+
     (list.length?list.map(function(x){return row(x,L.indexOf(x))}).join(''):'<tr><td colspan="9" class="cap">'+(st==='신고'?'확인할 신고가 없어요.':'없어요.')+'</td></tr>')+'</tbody></table></div>'+
     (st==='신고'&&list.length?'<p class="cap">예: 9월 1일 등록 · 12월 1일 입금 → 10월부터 자격(12월에 내도 이득 없음).</p>':'')+'</div>'}
+/* 11-29 원장님이 보낸 학생 명단 엑셀 (맞추기는 손으로 · 여기서 받아 봄) */
+function vStuXl(){if(!S.xl){if(!S.xlL){S.xlL=1;callS('stuSheets').then(function(r){S.xlL=0;if(r.ok){S.xl=r.list;if(S.tab==='pay')render()}})}return ''}if(!S.xl.length)return '';
+  return '<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">원장님이 보낸 학생 명단 엑셀 '+S.xl.length+'건</h3><button class="btn small ghost" type="button" id="xlRe">새로 고침</button></div><p class="cap">원장님이 「우리 학생 관리 › 학생 명단 엑셀로 보내기」로 올린 파일이에요. 받아서 학생정보에 넣은 뒤 위 「학원 학생 회비 한꺼번에 넣기」로 회비를 넣어요.</p><div class="tbl"><table><thead><tr><th>보낸 때</th><th>학원</th><th>파일</th><th>보낸 사람</th><th></th></tr></thead><tbody>'+
+    S.xl.map(function(x){return '<tr><td class="num cap">'+esc(String(x.at).slice(0,16))+'</td><td><b>'+esc(x.acad)+'</b></td><td>'+esc(x.name)+' <span class="cap">'+Math.max(1,Math.round((+x.size||0)/1024))+'KB</span></td><td class="cap">'+esc(x.by||'')+'</td><td><button class="btn small" type="button" data-dview="'+esc(x.id)+'">받기</button></td></tr>'}).join('')+'</tbody></table></div></div>'}
 /* 11-29 사용자: 한 학원 재원 학생 회비를 한꺼번에 「납부 · 확인」으로 (명단 보기 → 고르기 → 넣기) · 2026년에 낸 회비는 2027-03-31까지 */
 function vDuesBulk(){var B=S.db;if(!B)return '';var L=B.list,td=new Date(),dd=td.getFullYear()+'-'+('0'+(td.getMonth()+1)).slice(-2)+'-'+('0'+td.getDate()).slice(-2);
   var nSel=L?L.filter(function(x){return x.st!=='납부'&&B.sel[x.id]}).length:0;
@@ -1393,6 +1397,7 @@ document.addEventListener('click',function(e){
     callS('bankDues',S.bLink,lk).then(function(r){if(!r.ok){b.disabled=false;toast(r.msg);return}bankTake(r);if(r.pays){S.pays=r.pays.list;S.D.payN=r.pays.payN}S.bLink=null;render();toast(r.link)});return}
   if(b.id==='rosterGo'){b.disabled=true;callS('rosterNow').then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.roster=r;render();toast('행사용 명단을 만들었어요')});return}
   if(b.id==='payRe'){loadPay();render();return}
+  if(b.id==='xlRe'){S.xl=null;render();return}
   /* 11-29 학원 학생 회비 한꺼번에 */
   var dbv=function(){var g=function(id){var e=document.getElementById(id);return e?e.value.trim():''};if(S.db){S.db.a=g('dbA');S.db.y=g('dbY');S.db.d=g('dbD');S.db.m=g('dbM')}};
   if(b.id==='dbOpen'){S.db=S.db||{sel:{}};render();var dp=document.getElementById('dbPanel');if(dp)dp.scrollIntoView({block:'start',behavior:'smooth'});return}
@@ -1607,7 +1612,7 @@ document.addEventListener('keydown',function(e){var t=e.target;if(S.tab!=='prt'|
 </script>
 <style>table.prt th,table.prt td{text-align:left !important}table.prt th:first-child,table.prt td:first-child{text-align:center !important}table.prt th:nth-child(7),table.prt td:nth-child(7),table.prt th:nth-child(8),table.prt td:nth-child(8){text-align:center !important}table.prt td:nth-child(7) input,table.prt td:nth-child(8) input{text-align:center}table.prt tr.mutedrow td{color:var(--faint)}table.prt tr.mutedrow td b{color:var(--muted)}table.prt td{vertical-align:middle}table.prt td.padr{white-space:normal;min-width:220px;max-width:340px;line-height:1.4}</style>
 
-<div id="bldMark" hidden>빌드표시 20261129-213024 </div>
+<div id="bldMark" hidden>빌드표시 20261129-213437 </div>
 <script>(function(){var m=document.getElementById('bldMark');if(!m)return;var x=m.textContent.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);if(!x)return;var p=document.createElement('div');p.className='bldmark';p.textContent='빌드 '+x[1].slice(2)+'.'+x[2]+'.'+x[3]+' '+x[4]+':'+x[5];p.style.cssText='text-align:center;font-size:11px;color:#9aa5ab;padding:10px 0 24px';document.body.appendChild(p)})();
 /* 공문 편집: 칸을 고치면 모델만 바꾸고 미리보기만 다시 그림(글자 조합이 깨지지 않게) */
 function gmField(t){if(S.tab!=='gm'||!S.gm||S.gm['상태']==='발행')return false;var d=S.gm,c=d['내용'],ds=t.dataset||{};

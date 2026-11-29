@@ -44,6 +44,8 @@ rep("+(S.token?' · STG 실제 명단 · 캠프 신청은 STG 시트에 저장�
 rep('<p id="who">STG 시험</p>','<p id="who"></p>')
 rep('<p class="mock">','<p class="mock" id="mockNote">')
 s=s+'\n<script>if(!ENV.stg){var mn=document.getElementById(\'mockNote\');if(mn)mn.hidden=true}</script>\n'
+# 11-29 액자(camp/index.html)에 「화면이 떴어요」 신호 → 로딩 창을 걷음 (옛 화면 Index.html 과 같게)
+s=s+'<script>try{window.top.postMessage(\'suzuki-ready\',\'*\')}catch(e){}</script>\n'
 import re as _re
 # GAS 가 스크립트 안 // 를 주석으로 지움 (11-22) — 스크립트 안 // 는 \/\/ 로
 s=_re.sub(r'<script>([\s\S]*?)</script>',lambda m:'<script>'+m.group(1).replace('//','\\/\\/')+'</script>',s)

@@ -1,4 +1,4 @@
-/* build: 20261129-221246 */
+/* build: 20261129-230828 */
 /**
  * 스즈키 겨울 음악제(2027 · 27W) 캠프 접수 — 앱스크립트판 (시험: 마포스즈키만)
  *
@@ -2108,7 +2108,7 @@ function submitNew0_(token, sb) {
     const no = subNoNext_();
     sb.no = no; sb.createdAt = stamp_();
     sb.ppl.forEach(p => { p.id = no + p.id.slice(tmp.length); p.pay = '전'; p.paidAmt = 0; delete p.rep; p.addAt = sb.createdAt; });   /* 11-23 추가 일시 = 누른 시각 (화면 값 안 믿음) */
-    recalc_(sb); checkEns_(sb, all); mcCapChk_(all, [sb]);
+    recalc_(sb); checkEns_(sb, all); mcCapChk_(all, [sb]); eveAudChk_(null, sb);
     teacherDup_(all, sb);
     writeSub_(sb, 'append');
     if (sb.reqId) C.put('req_' + sb.reqId, no, 21600);
@@ -2195,7 +2195,7 @@ function saveSubs0_(token, subs) {
       famGate_(cur, sb);
       sb.ppl.forEach(p => { const c = cur.ppl.find(x => x.id === p.id); p.addAt = !c ? stamp_() : (c.status === '취소' && p.status !== '취소' && !(+c.paidAmt > 0)) ? stamp_() : (c.addAt || p.addAt || ''); });   /* 11-23 추가 일시 = 누른 시각 (새 사람 · 되살린 사람) · 있던 사람은 그대로 */
       roomPen_(cur, sb); roomCredit_(cur, sb);
-      recalc_(sb); mcCapChk_(all, [sb]);
+      recalc_(sb); mcCapChk_(all, [sb]); eveAudChk_(cur, sb);
       teacherDup_(all, sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
       stuDup_(all, sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
       if (JSON.stringify((sb.form || {}).ens || {}) !== JSON.stringify((cur.form || {}).ens || {})) checkEns_(sb, all);
@@ -5263,6 +5263,21 @@ function audAll_(subs, acads) {
   PRE.forEach(r => { if (used[r.id] || (acads && !acads.includes(r.acad))) return; out.push(Object.assign({}, r, { no: '', pid: '', owner: r.by, pre: true, early: true, inst: r.rinst, prog: '', song: (r.comp + ' ' + r.title).trim() + (r.dur ? ' · ' + r.dur + '분' : '') })); });
   return out;
 }
+/** 11-29 사용자: 이브닝 음원 필수 — 이번에 이브닝을 새로 고른 사람(새 사람 · 다른 음악회에서 바꾼 사람)만 검사.
+ *  이미 이브닝으로 접수돼 있던 사람 · 「음원 먼저 내기」로 낸 학생 · 「내 접수」에서 이미 넣은 사람은 통과. 음원을 받지 않는 설정이면 검사 안 함 */
+function eveAudChk_(cur, sb) {
+  const C = audCfg_(), info = ((sb.form || {}).info) || {}, oi = cur ? (((cur.form || {}).info) || {}) : {}, nmz = x => String(x || '').replace(/\s+/g, '');
+  let R0 = null; const rows = () => R0 || (R0 = audRows_());
+  sb.ppl.forEach(p => {
+    if (p.status === '취소') return;
+    const k = p.id.slice(sb.no.length + 1), i = info[k] || {}, con = String(i.concert || '');
+    const v = String(i.video || '').trim(); if (v && v !== String((oi[k] || {}).video || '').trim() && !audUrlOk_(v)) throw new Error(p.name + ': 음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요.');   /* 새로 넣거나 바꾼 주소만 */
+    if (!/이브닝/.test(con) || !C[con] || !C[con].on || v) return;
+    if (cur && String((oi[k] || {}).concert || '') === con && cur.ppl.some(c => c.id === p.id && c.status !== '취소')) return;
+    if (rows().some(r => r.pid === p.id || (!r.pid && r.sid && r.acad === sb.acad && (r.sid === k || nmz(r.name) === nmz(p.name))))) return;
+    throw new Error(p.name + ': 이브닝 음악회는 음원 주소를 꼭 넣어 주세요. (유튜브 또는 구글 드라이브)');
+  });
+}
 /** 신청자 화면용: 참가자ID → [{at, url, st}] · 결과 공개 전이면 st = 「심사 중」 */
 function audMine_(subs) {
   const C = audCfg_(), M = {};
@@ -5294,7 +5309,7 @@ function audPreFind_(u, id) {
 function durOf_(v) { const t = String(v == null ? '' : v).replace(/[^0-9]/g, ''); return t && +t >= 1 && +t <= 60 ? String(+t) : ''; }
 function audPreEdit(token, id, o) {
   const u = who_(token); o = o || {}; const url = String(o.url || '').trim(), con = String(o.con || ''), comp = String(o.comp || '').trim().slice(0, 60), title = String(o.title || '').trim().slice(0, 120);
-  if (!audUrlOk_(url)) throw new Error('주소를 https:' + '//' + ' 로 시작하게 넣어 주세요.');
+  if (!audUrlOk_(url)) throw new Error('음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요.');
   if (!title) throw new Error('곡명을 넣어 주세요.');
   const dur = durOf_(o.dur); if (!dur) throw new Error('소요시간을 분으로 넣어 주세요 (숫자만).');
   const C = audCfg_()[con]; if (!C || !C.pre) throw new Error((con || '그') + ' 음악회는 지금 음원을 받지 않아요.');
@@ -5409,7 +5424,7 @@ function audSet(token, id, st, memo) {
 function audEdit(token, id, o) {
   const a = adm_(token); need_(a, 'aud'); o = o || {};
   const url = String(o.url || '').trim(), comp = String(o.comp || '').trim().slice(0, 60), title = String(o.title || '').trim().slice(0, 120), con = String(o.con || '');
-  if (!audUrlOk_(url)) throw new Error('주소를 https:' + '//' + ' 로 시작하게 넣어 주세요.');
+  if (!audUrlOk_(url)) throw new Error('음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요.');
   const lock = lock_();
   try {
     const r = audRows_().find(x => x.id === String(id || '')); if (!r) throw new Error('시트에 없는 음원이에요(접수 때 넣은 주소는 신청서에서 고쳐요). 새로 불러와 주세요.');

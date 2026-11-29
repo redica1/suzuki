@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build: 20261129-221246 -->
+<!-- build: 20261129-230828 -->
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <base target="_top">
@@ -3588,7 +3588,7 @@ document.addEventListener('click',e=>{if(S.tab!=='aud')return;const a=e.target.c
   if(d.audedit){const x=S.AU.rows.find(r=>r.id===d.audedit);if(x)S.audEd={id:x.id,con:x.con,comp:x.comp||'',title:x.title||(x.comp?'':x.song||''),url:x.url||''};render();return}
   if(b.id==='audEdX'){S.audEd=null;render();return}
   if(b.id==='audEdSave'){const g=id=>((document.getElementById(id)||{}).value||'').trim(),e=S.audEd,o={con:g('audEdCon')||e.con,comp:g('audEdComp'),title:g('audEdTitle'),url:g('audEdUrl')};
-    if(!/^https?:\S{6,}$/i.test(o.url)){toast('주소를 https:\/\/ 로 시작하게 넣어 주세요');return}
+    if(!/^https?:\/\/(((www|m|music)\.)?(youtube\.com|youtu\.be)|(drive|docs)\.google\.com)\/\S+$/i.test(o.url)){toast('음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요');return}
     call('audEdit',[e.id,o],r=>{S.AU=r;S.audEd=null;render();toast('고쳤어요')},'저장하고 있어요…');return}
   if(d.auddel){const x=S.AU.rows.find(r=>r.id===d.auddel);if(!x)return;ask('이 음원을 지울까요?',`<b>${esc(x.name)}</b> · ${esc(x.con)} · ${esc(x.url)}<br>시트에서 줄을 지워요. 되돌릴 수 없어요.`,()=>call('audDel',[x.id],r=>{S.AU=r;S.audEd=null;render();toast('지웠어요')},'지우고 있어요…'),'지우기');return}
   if(b.id==='audFake'){call('devAud',[8],r=>{S.AU=r;S.audF={con:'',st:'',q:''};render();toast('가상 음원을 넣었어요 · '+(r.made||[]).join(', '))},'가상 음원을 만들고 있어요…');return}

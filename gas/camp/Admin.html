@@ -238,7 +238,7 @@ tr.off td{opacity:.5}
 .lstrow .lstbox{display:grid;gap:5px;margin-bottom:12px;min-width:0}.lsthd{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}.lsthd b{flex:1}.lsthd .cap{order:3;flex-basis:100%}.lsthd b{font-size:16px;white-space:nowrap}.lsthd .cap{flex:0 0 100%;min-width:0;margin:0}
 .lstrow .lstw{border:1px solid color-mix(in srgb,var(--lc) 35%,var(--line));border-radius:10px;overflow-x:auto}.lstrow table.lst{width:100%;border-collapse:collapse}.lstrow table.lst th{background:var(--ls);color:var(--li);font-size:12.5px;white-space:nowrap;padding:5px 7px;text-align:center}.lstrow table.lst td{padding:4px 6px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--line)}.lstrow table.lst td.l{text-align:left}.lstrow table.lst tbody tr:last-child td{border-bottom:0}.lstrow table.lst input[type=text]{width:100%;min-width:90px;margin:0!important;color:inherit!important;font-size:14px}.lstrow .onoff2 button[aria-pressed=true]{background:var(--lc)!important;color:#fff!important}.lstrow [data-lsave]{background:var(--lc)!important;border-color:var(--lc)!important}.lstrow tr.loff td{opacity:.55}
 .lstrow>.lsth{display:block;font-size:17px;margin:0 0 8px}.orflow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}.orflow b{color:#0B6F6C;background:#E0F4F2;border-radius:8px;padding:2px 8px}.orevs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}.orevs span:not(.cap){font-size:13px;border:1px solid var(--line);border-radius:8px;padding:2px 8px}
-.pchip.ovl,.pnm.ovl{outline:2px dashed #e0a000;outline-offset:-1px;border-radius:4px}.tgtop{display:flex!important;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 4px}.tgtop>*{flex:none;width:auto!important;white-space:nowrap}.tgtop input[type=number]{width:4.5em!important;min-width:0}.tgtop>.cap:last-child{white-space:normal;flex:1 1 160px}.tgc.all{font-weight:800}
+.pchip.ovl,.pnm.ovl{outline:2px dashed var(--bad);outline-offset:-1px;border-radius:4px}.rdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin:0 3px 0 1px;vertical-align:middle;flex:none}.tgtop{display:flex!important;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 4px}.tgtop>*{flex:none;width:auto!important;white-space:nowrap}.tgtop input[type=number]{width:4.5em!important;min-width:0}.tgtop>.cap:last-child{white-space:normal;flex:1 1 160px}.tgc.all{font-weight:800}
 .bls.con .it .ko,.bls.con .it .no{font-size:calc(8.2pt*var(--fsS,1))}.bls.con.ctp .r1{font-size:calc(8.6pt*var(--fsS,1))}.bls.con .it .en{font-size:calc(7pt*var(--fsE,1))}.bls.con.ctp .rows .L{font-size:calc(7.8pt*var(--fsE,1))}.bls.con .it .pp,.bls.con .it .pp2{font-size:calc(7.4pt*var(--fsP,1))}.bls.con.ctp .r1 .pf{font-size:calc(8.6pt*var(--fsP,1))}.bls.con.ctp .rows .R{font-size:calc(8pt*var(--fsP,1))}.bls.con .oh{font-size:calc(9.4pt*var(--fsG,1))}.bls.con .oh2,.bls.con .sec{font-size:calc(10.5pt*var(--fsG,1))}.bls.con h3{font-size:calc(10pt*var(--fsG,1))}
 .bls[data-csp][style*="--cil"] .it{row-gap:var(--cil)}.bls[data-csp][style*="--cld"] .it .ld{border-bottom-color:transparent!important;border-bottom-style:none!important}.bls[data-csp][style*="--cpt"]{padding-top:var(--cpt)!important}.bls[data-csp][style*="--cpb"]{padding-bottom:var(--cpb)!important}.cspsub{font-size:12.5px;font-weight:800;color:#4a5960;margin:8px 0 2px;border-top:1px dashed #d5dee2;padding-top:6px}
 .enschk{margin:0 0 8px;border-left:5px solid #0E9F9A}.enschk.warn{border-left-color:#d9822b;background:#fff8ee}.ensmiss{margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;font-size:13px}.ensmiss span{background:#fdebd0;border-radius:8px;padding:1px 8px}
@@ -1077,7 +1077,7 @@ function stats(){
   D.events.forEach(e=>e.ppl.forEach(p=>{if(gone(p.n))return;const x=get(p.n);x.days[e.d]=(x.days[e.d]||0)+1;x.roles[p.r]=(x.roles[p.r]||0)+1;x.cats[e.cat]=(x.cats[e.cat]||0)+1;x.total++;x.items.push({e,r:p.r})}));
   const clash=new Set(); /* eid|name */
   Object.values(st).forEach(x=>{for(let i=0;i<x.items.length;i++)for(let j=i+1;j<x.items.length;j++){const a=x.items[i].e,b=x.items[j].e;
-    if(a.d===b.d&&!ASST(x.items[i].r,a)&&!ASST(x.items[j].r,b)&&mins(a.s)<mins(b.e)&&mins(b.s)<mins(a.e)){clash.add(a.id+'|'+x.n);clash.add(b.id+'|'+x.n);x.clash=(x.clash||0)+1}}});
+    if(a.d===b.d&&!OKOV(x.n,x.items[i].r)&&!OKOV(x.n,x.items[j].r)&&mins(a.s)<mins(b.e)&&mins(b.s)<mins(a.e)){clash.add(a.id+'|'+x.n);clash.add(b.id+'|'+x.n);x.clash=(x.clash||0)+1}}});
   const off=new Set(); Object.values(st).forEach(x=>x.items.forEach(({e})=>{if((A.unav[x.n]||[]).includes(e.d)){off.add(e.id+'|'+x.n);x.off=(x.off||0)+1}}));
   return {st,clash,off};
 }
@@ -1091,11 +1091,11 @@ const gone=id=>{const p=pBy(id);return !p||!!p.cx||!!p.out};
 const goneTxt=id=>{const p=pBy(id);return p&&p.cx?'취소':'명단 밖'};
 function chip(e,p,i){const k=e.id+'|'+p.n;if(gone(p.n))return `<button type="button" class="pchip gone" data-achip="${e.id}|${i}" title="${esc(LB(p.n))} · ${goneTxt(p.n)} — 이 칸에서 빼고 다른 분을 넣어 주세요"><span class="rl">${p.r}</span>${esc(short(NAME(p.n)))} (${goneTxt(p.n)})</button>`;const bad=ST.clash.has(k)?'겹침':ST.off.has(k)?'못 오는 날':'';
   const sw=A.swap&&A.swap.eid===e.id&&A.swap.i===i,ov=ovTxt(e,p);
-  return `<button type="button" class="pchip ${bad?'bad':''} ${ov?'ovl':''} ${sw?'swapping':''} r-${p.r}" data-achip="${e.id}|${i}" title="${esc(LB(p.n))} · ${p.r}${bad?' · '+bad:''}${ov?' · '+esc(ov):''}"><span class="rl">${p.r}</span>${ov?'⚠ ':''}${esc(short(NAME(p.n)))}${TAG(p.n)?`<small class="dtag">${esc(TAG(p.n))}</small>`:''}</button>`}
+  return `<button type="button" class="pchip ${bad?'bad':''} ${ov?'ovl':''} ${sw?'swapping':''} r-${p.r}" data-achip="${e.id}|${i}" title="${esc(LB(p.n))} · ${p.r}${bad?' · '+bad:''}${ov?' · '+esc(ov):''}"><span class="rl">${p.r}</span>${ov?RDOT:''}${esc(short(NAME(p.n)))}${TAG(p.n)?`<small class="dtag">${esc(TAG(p.n))}</small>`:''}</button>`}
 /* 표 칸: 역할 하나에 이름을 쉼표로 (예: 연주 황선영, 곽은수, 오영근) · 이름을 누르면 바꾸기 */
 function chipsByRole(e){if(!e.ppl.length)return '';const G=[];e.ppl.forEach((p,i)=>{let g=G.find(x=>x.r===p.r);if(!g)G.push(g={r:p.r,L:[]});g.L.push({p,i})});
   return `<div class="rgls">${G.map(g=>`<div class="rgl"><span class="rl r-${esc(g.r)}">${esc(g.r)}</span> ${g.L.map(({p,i})=>{const k=e.id+'|'+p.n,go=gone(p.n),bad=ST.clash.has(k)?'겹침':ST.off.has(k)?'못 오는 날':'',sw=A.swap&&A.swap.eid===e.id&&A.swap.i===i,ov=ovTxt(e,p);
-    return `<button type="button" class="pnm ${go?'gone':''} ${bad?'bad':''} ${ov?'ovl':''} ${sw?'swapping':''}" data-achip="${e.id}|${i}" title="${esc(LB(p.n))} · ${esc(p.r)}${go?' · '+goneTxt(p.n):''}${bad?' · '+bad:''}${ov?' · '+esc(ov):''}${TAG(p.n)?' · '+esc(TAG(p.n)):''}">${ov?'⚠':''}${esc(short(NAME(p.n)))}${go?`(${goneTxt(p.n)})`:''}</button>`}).join('<span class="cm">, </span>')}</div>`).join('')}</div>`}
+    return `<button type="button" class="pnm ${go?'gone':''} ${bad?'bad':''} ${ov?'ovl':''} ${sw?'swapping':''}" data-achip="${e.id}|${i}" title="${esc(LB(p.n))} · ${esc(p.r)}${go?' · '+goneTxt(p.n):''}${bad?' · '+bad:''}${ov?' · '+esc(ov):''}${TAG(p.n)?' · '+esc(TAG(p.n)):''}">${ov?RDOT:''}${esc(short(NAME(p.n)))}${go?`(${goneTxt(p.n)})`:''}</button>`}).join('<span class="cm">, </span>')}</div>`).join('')}</div>`}
 const capOf=(d,room)=>+(((D.rooms[d]||[]).find(r=>r[0]===room)||[])[2])||0;
 const noPpl=e=>!e.ppl.length&&e.title!=='마스터클래스';
 function cellEv(e){const tt=tgTxt(e.tg);const first=[...(tt?[`<span class="tgline">${esc(tt)}</span>`]:[]),...e.desc.slice(0,tt?1:2).map(esc)].join('<br>');
@@ -1130,28 +1130,32 @@ function roomClash(d){const L=D.events.filter(e=>e.d===d&&e.room).slice().sort((
 const clashTxt=([a,b])=>`${a.room} · 「${a.title}」 ${a.s}~${a.e} ↔ 「${b.title}」 ${b.s}~${b.e}`;
 /* 겹침 막기: 같은 날 시간이 겹치는 다른 일정에 이미 있거나, 못 오는 날이면 넣을 수 없음 → 이유 글 (괜찮으면 '') */
 const ASST=r=>/^(orch\s*보조|연수\s*보조\s*교사)$/i.test(String(r||'').trim());   /* 11-21 Orch 보조 · 11-22 연수 보조교사도 시간이 겹쳐도 됨 (대신 경고) */
-const ovTxt=(e,p)=>{if(!ASST(p.r))return '';const o=D.events.find(o=>o.id!==e.id&&o.d===e.d&&o.ppl.some(z=>z.n===p.n)&&mins(o.s)<mins(e.e)&&mins(e.s)<mins(o.e));return o?`이 시간에 겹쳐 있어요: 「${o.title}」 ${o.s}~${o.e} ${o.room||''}`:''};
+/* 11-29: 사람 기준 겹침 허용 — Orch ABCD 명단에 「Orch 보조」로 들어간 선생님 · 연수생은 어느 일정이든 시간이 겹쳐도 넣을 수 있음 (대신 빨간 점 경고) */
+const FREE=id=>{const p=pBy(id);if(p&&p.kind==='연수생')return true;return Object.values(D.orRos||{}).some(L=>Array.isArray(L)&&L.some(q=>q&&q.n===id&&ASST(q.r)))};
+const OKOV=(id,r)=>ASST(r)||FREE(id);
+const RDOT='<i class="rdot" aria-hidden="true"></i>';
+const ovTxt=(e,p)=>{if(!OKOV(p.n,p.r))return '';const o=D.events.find(o=>o.id!==e.id&&o.d===e.d&&o.ppl.some(z=>z.n===p.n)&&mins(o.s)<mins(e.e)&&mins(e.s)<mins(o.e));return o?`이 시간에 겹쳐 있어요: 「${o.title}」 ${o.s}~${o.e} ${o.room||''}`:''};
 function confOf(e,id,skip,at,role){const d=at?at.d:e.d,s1=at?at.s:e.s,e1=at?at.e:e.e;skip=skip||[];if(role===undefined){const me=(e.ppl||[]).find(z=>z.n===id);role=me?me.r:''}
-  const o=ASST(role,e)?null:D.events.find(o=>o.id!==e.id&&!skip.includes(o.id)&&o.d===d&&o.ppl.some(z=>z.n===id&&!ASST(z.r,o))&&mins(o.s)<mins(e1)&&mins(s1)<mins(o.e));   /* 11-21: 역할 「Orch 보조」는 겹쳐도 됨 */
+  const o=OKOV(id,role)?null:D.events.find(o=>o.id!==e.id&&!skip.includes(o.id)&&o.d===d&&o.ppl.some(z=>z.n===id&&!ASST(z.r,o))&&mins(o.s)<mins(e1)&&mins(s1)<mins(o.e));   /* 11-21: 역할 「Orch 보조」는 겹쳐도 됨 */
   if(o)return `같은 시간 「${o.title}」 ${o.s}~${o.e} ${o.room}`;if((A.unav[id]||[]).includes(d))return '못 오는 날';
   const ls=lesAt(id,d,s1,e1);if(ls)return `같은 시간 개인레슨 ${ls.t}~`;return ''}
 /* 교수님 개인레슨(30분 칸)과 겹치는지 */
 function lesAt(id,d,s1,e1){const nm=NAME(id);return (D.lessons||[]).find(x=>x.d===d&&x.pr===nm&&mins(x.t)<mins(e1)&&mins(s1)<mins(x.t)+30)}
 function candRows(e){const q=A.pq.trim();const used=new Set(e.ppl.map(p=>p.n));
   return P().filter(p=>!gone(p.id)&&!used.has(p.id)&&(!q||p.n.includes(q)||(p.acad||'').includes(q)||(p.inst||'').includes(q)))
-    .map(p=>{const x=ST.st[p.id]||{total:0,roles:{},cats:{},days:D.days.map(()=>0)};const busy=D.events.some(o=>o.id!==e.id&&o.d===e.d&&o.ppl.some(z=>z.n===p.id)&&mins(o.s)<mins(e.e)&&mins(e.s)<mins(o.e))||!!lesAt(p.id,e.d,e.s,e.e);const off=(A.unav[p.id]||[]).includes(e.d);return {p,x,busy,off}})
+    .map(p=>{const x=ST.st[p.id]||{total:0,roles:{},cats:{},days:D.days.map(()=>0)};const busy=D.events.some(o=>o.id!==e.id&&o.d===e.d&&o.ppl.some(z=>z.n===p.id)&&mins(o.s)<mins(e.e)&&mins(e.s)<mins(o.e))||!!lesAt(p.id,e.d,e.s,e.e);const off=(A.unav[p.id]||[]).includes(e.d);const soft=busy&&FREE(p.id);return {p,x,busy:busy&&!soft,soft,off}})
     .sort((a,b)=>(a.busy||a.off)-(b.busy||b.off)||a.x.total-b.x.total||a.p.n.localeCompare(b.p.n,'ko'))}
 function addBox(e){const RL=roleList(e.cat);if(!A.addR||!RL.includes(A.addR))A.addR=e.ppl.length?(RL[1]||RL[0]):RL[0];A.pck=A.pck||{};
   return `<div class="addbox"><div class="row" style="gap:8px"><b>사람 넣기</b><label class="row" style="gap:4px">① 역할<select id="a_addR">${RL.map(r=>`<option ${r===A.addR?'selected':''}>${esc(r)}</option>`).join('')}</select></label><span class="cap" style="margin:0">② 이름을 적거나 아래 목록에서 체크 → ③ 한 번에 넣기</span></div>
   <div class="row" style="gap:6px;flex-wrap:nowrap"><input type="text" id="a_names" value="${esc(A.names||'')}" placeholder="이름을 쉼표(,)로 · 아래에서 체크하면 여기에 자동으로 올라가요" autocomplete="off" style="flex:1"><button class="btn small primary" type="button" id="a_namesAdd">${esc(A.addR)}(으)로 한 번에 넣기</button></div>
   ${A.namesMsg?`<div class="cap" style="margin:0">${A.namesMsg}</div>`:''}
   <input type="search" id="a_pq" value="${esc(A.pq)}" placeholder="목록에서 찾기: 이름·학원·악기 (적게 나온 사람이 위에)" autocomplete="off" style="width:100%">
-  <ul class="cands ckl">${candRows(e).slice(0,60).map(({p,x,busy,off})=>`<li><label class="${busy||off?'warn':''}" ${busy||off?`title="${busy?'이 시간 다른 일정이 있어 넣을 수 없어요':'못 오는 날이라 넣을 수 없어요'}"`:''}><input type="checkbox" data-apck="${esc(p.id)}" ${A.pck[p.id]&&!busy&&!off?'checked':''} ${busy||off?'disabled':''}><span><b>${LBH(p.id)}</b> <small>${esc(p.inst||'')} · ${esc(p.acad||'')}${p.kind!=='교사'?' · '+p.kind:''}</small></span>
-    <span class="row" style="gap:4px;flex-wrap:nowrap;margin-left:auto">${busy?'<span class="pill bad">이 시간 다른 일정</span>':''}${off?'<span class="pill bad">못 오는 날</span>':''}<span class="pill ${x.total?'mute':'due'}">${x.total?cnt3(x):'아직 0회'}</span></span></label></li>`).join('')||'<li class="cap" style="padding:8px">찾는 사람이 없어요.</li>'}</ul></div>`}
+  <ul class="cands ckl">${candRows(e).slice(0,60).map(({p,x,busy,soft,off})=>`<li><label class="${busy||off?'warn':''}" ${busy||off?`title="${busy?'이 시간 다른 일정이 있어 넣을 수 없어요':'못 오는 날이라 넣을 수 없어요'}"`:''}><input type="checkbox" data-apck="${esc(p.id)}" ${A.pck[p.id]&&!busy&&!off?'checked':''} ${busy||off?'disabled':''}><span><b>${LBH(p.id)}</b> <small>${esc(p.inst||'')} · ${esc(p.acad||'')}${p.kind!=='교사'?' · '+p.kind:''}</small></span>
+    <span class="row" style="gap:4px;flex-wrap:nowrap;margin-left:auto">${busy?'<span class="pill bad">이 시간 다른 일정</span>':''}${soft?`<span class="pill bad" title="Orch 보조 · 연수생은 겹쳐도 넣을 수 있어요">${RDOT}이 시간 다른 일정 · 겹쳐도 됨</span>`:''}${off?'<span class="pill bad">못 오는 날</span>':''}<span class="pill ${x.total?'mute':'due'}">${x.total?cnt3(x):'아직 0회'}</span></span></label></li>`).join('')||'<li class="cap" style="padding:8px">찾는 사람이 없어요.</li>'}</ul></div>`}
 /* 이름 → 사람: 띄어쓰기·대소문자 무시, 같은 이름이 여럿이면 고르게 */
-function addPeople(e,ids,role){const have=new Set(e.ppl.map(p=>p.n));let n=0;const warn=[];
-  ids.forEach(id=>{if(have.has(id))return;const c=confOf(e,id,null,null,role);if(c){warn.push(LB(id)+' — '+c);return}e.ppl.push({n:id,r:role});have.add(id);n++});
-  if(n)logIt(`넣음 (${role}): ${ids.map(LB).join(', ')} → ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`);return {n,warn}}
+function addPeople(e,ids,role){const have=new Set(e.ppl.map(p=>p.n));let n=0;const warn=[],ovw=[];
+  ids.forEach(id=>{if(have.has(id))return;const c=confOf(e,id,null,null,role);if(c){warn.push(LB(id)+' — '+c);return}e.ppl.push({n:id,r:role});have.add(id);n++;{const ov=ovTxt(e,{n:id,r:role});if(ov)ovw.push(LB(id)+' — '+ov)}});
+  if(n)logIt(`넣음 (${role}): ${ids.map(LB).join(', ')} → ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`);return {n,warn,ovw}}
 function editor(){
   const e=A.sel&&evById(A.sel); if(!e) return '';
   const rooms=D.rooms[e.d]||[];
@@ -1176,7 +1180,7 @@ function editor(){
       ${tgTxt(e.tg)?`<span class="cap" style="margin:0">표에 보이는 모양: ${esc(tgTxt(e.tg))}</span>`:''}</div>`}
     <div class="f" style="display:grid;gap:6px"><span>사람</span>
       ${e.ppl.map((p,i)=>{const x=ST.st[p.n]||{roles:{}};const k=e.id+'|'+p.n;return `<div class="prow ${ST.clash.has(k)||ST.off.has(k)?'bad':''}"><select data-aprole="${i}" aria-label="역할">${roleList(e.cat,p.r).map(r=>`<option ${r===p.r?'selected':''}>${esc(r)}</option>`).join('')}</select>
-        <b>${LBH(p.n)}</b>${ovTxt(e,p)?`<span class="pill due">⚠ ${esc(ovTxt(e,p))}</span>`:''}${gone(p.n)?`<span class="pill bad">${goneTxt(p.n)} · 빼고 다른 분을 넣어 주세요</span>`:''}<span class="cap" style="margin:0">${esc((pBy(p.n)||{}).acad||'')} · ${cnt3(x)}</span>
+        <b>${LBH(p.n)}</b>${ovTxt(e,p)?`<span class="pill bad">${RDOT}${esc(ovTxt(e,p))}</span>`:''}${gone(p.n)?`<span class="pill bad">${goneTxt(p.n)} · 빼고 다른 분을 넣어 주세요</span>`:''}<span class="cap" style="margin:0">${esc((pBy(p.n)||{}).acad||'')} · ${cnt3(x)}</span>
         ${ST.clash.has(k)?'<span class="pill bad">같은 시간 다른 일정</span>':''}${ST.off.has(k)?'<span class="pill bad">못 오는 날</span>':''}
         <span class="row" style="gap:4px;margin-left:auto"><button class="btn small" type="button" data-aswap="${e.id}|${i}">바꾸기</button><button class="btn small ghost" type="button" data-aprm="${i}">빼기</button></span></div>`}).join('')||'<p class="cap" style="margin:0">아직 사람이 없어요.</p>'}
       ${addBox(e)}</div>
@@ -1293,15 +1297,15 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;
     t.b=tgNorm(L.map(tkS));refresh();return}
   if(d.atg){const e=evById(A.sel);readEditor(e);const [k,f,v]=d.atg.split('|');e.tg=e.tg||{};const t=e.tg[k]=e.tg[k]||{b:[],x:[],m:''};t[f]=t[f]||[];const i=t[f].indexOf(v);if(i>=0)t[f].splice(i,1);else{t[f].push(v);if(f==='b'){const O=TG_BOOKS[k];t.b.sort((a,b)=>O.indexOf(a)-O.indexOf(b))}}refresh();return}
   if(d.aaddm){const e=evById(A.sel);readEditor(e);A.addM=d.aaddm;render();return}
-  if(b.id==='a_pckAdd'){const e=evById(A.sel);readEditor(e);const ids=Object.keys(A.pck||{}).filter(k=>A.pck[k]);const r=addPeople(e,ids,A.addR);A.pck={};A.pq='';refresh();toast(`${r.n}명을 ${A.addR}(으)로 넣었어요`+(r.warn.length?` · 못 넣음: ${r.warn.join(', ')}`:''));return}
+  if(b.id==='a_pckAdd'){const e=evById(A.sel);readEditor(e);const ids=Object.keys(A.pck||{}).filter(k=>A.pck[k]);const r=addPeople(e,ids,A.addR);A.pck={};A.pq='';refresh();toast(`${r.n}명을 ${A.addR}(으)로 넣었어요`+(r.ovw.length?` · ⚠ 시간 겹침(허용): ${r.ovw.join(', ')}`:'')+(r.warn.length?` · 못 넣음: ${r.warn.join(', ')}`:''));return}
   if(b.id==='a_namesAdd'){const e=evById(A.sel);readEditor(e);const el=document.getElementById('a_names');let raw=(el?el.value:A.names||'').split(/[,，、\n]+/).map(x=>x.trim()).filter(Boolean);
     const nm=x=>x.replace(/\s+/g,'').toLowerCase();const ok=[],miss=[],dup=[];
     const ckd=Object.keys(A.pck||{}).filter(k=>A.pck[k]);ckd.forEach(id=>{const j=raw.findIndex(x=>nm(x)===nm(NAME(id)));if(j>=0){raw.splice(j,1);ok.push(id)}});A.pck={};
     raw.forEach(x=>{const L=P().filter(p=>!gone(p.id)&&nm(p.n)===nm(x));if(L.length===1)ok.push(L[0].id);else if(L.length>1)dup.push({x,L});else miss.push(x)});
     const r=addPeople(e,ok,A.addR);A.names=miss.concat(dup.map(d=>d.x)).join(', ');
-    A.namesMsg=(r.n?`<span class="pill ok">${r.n}명 넣음</span> `:'')+(miss.length?`<span class="pill bad">명단에 없는 이름: ${miss.map(esc).join(', ')}</span> `:'')+(dup.length?dup.map(d=>`<span class="pill due">「${esc(d.x)}」 같은 이름 ${d.L.length}명 — 골라 주세요:</span> ${d.L.map(p=>`<button class="btn small" type="button" data-apick1="${esc(p.id)}">${esc(p.n)} <small>${esc(p.acad||'')}</small></button>`).join(' ')}`).join(' '):'')+(r.warn.length?` <span class="pill bad">겹쳐서 못 넣음: ${r.warn.map(esc).join(' / ')}</span>`:'');
+    A.namesMsg=(r.n?`<span class="pill ok">${r.n}명 넣음</span> `:'')+(miss.length?`<span class="pill bad">명단에 없는 이름: ${miss.map(esc).join(', ')}</span> `:'')+(dup.length?dup.map(d=>`<span class="pill due">「${esc(d.x)}」 같은 이름 ${d.L.length}명 — 골라 주세요:</span> ${d.L.map(p=>`<button class="btn small" type="button" data-apick1="${esc(p.id)}">${esc(p.n)} <small>${esc(p.acad||'')}</small></button>`).join(' ')}`).join(' '):'')+(r.ovw.length?` <span class="pill bad">${RDOT}시간 겹침 · 넣었어요: ${r.ovw.map(esc).join(' / ')}</span>`:'')+(r.warn.length?` <span class="pill bad">겹쳐서 못 넣음: ${r.warn.map(esc).join(' / ')}</span>`:'');
     refresh();setTimeout(()=>{const n=document.getElementById('a_names');if(n&&A.names)n.focus()});return}
-  if(d.apick1){const e=evById(A.sel);readEditor(e);const r=addPeople(e,[d.apick1],A.addR);A.namesMsg='';refresh();toast(r.n?`${LB(d.apick1)} 선생님을 넣었어요`:`못 넣었어요 · ${r.warn.join(', ')}`);return}
+  if(d.apick1){const e=evById(A.sel);readEditor(e);const r=addPeople(e,[d.apick1],A.addR);A.namesMsg='';refresh();toast(r.n?`${LB(d.apick1)} 선생님을 넣었어요`+(r.ovw.length?` · ⚠ ${r.ovw.join(', ')}`:''):`못 넣었어요 · ${r.warn.join(', ')}`);return}
   if(d.aaddp){const e=evById(A.sel);readEditor(e);const RL=roleList(e.cat);const r=(e.ppl.length?RL[1]:RL[0])||RL[0]||'담당';
     e.ppl.push({n:d.aaddp,r});logIt(`넣음: ${LB(d.aaddp)} → ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」 ${r}`);A.pq='';A.pqOpen=false;refresh();return}
   if(d.aprm!==undefined){const e=evById(A.sel);const p=e.ppl.splice(+d.aprm,1)[0];logIt(`뺌: ${LB(p.n)} ← ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」 ${p.r}`);refresh();return}

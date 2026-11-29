@@ -229,7 +229,9 @@ const PRG={'바이올린':['Pre-Twinkle','1권A 작은별 변주곡 ~ 무궁동'
 const SNG={'바이올린':['V02-10 가보트 (륄리)','V04-02 협주곡 5번 1악장 (자이츠)','V05-33 협주곡 사단조 3악장 (비발디)','V04-08 협주곡 가단조 1악장 (비발디)'],'첼로':['C04-12 소나타 다장조 2악장 (브레발)','C03-05 미뉴에트 3번 (바흐)'],'비올라':['A03-04 가보트 (베커)'],'플루트':['F02-06 미뉴에트 (바흐)','F04-03 가보트 (고섹)'],'기타':['G02-04 미뉴에트 (바흐)']};
 const instOf=x=>x.i||(MEMBERS.find(m=>m.n===x.n&&m.k===x.k)||MEMBERS.find(m=>m.n===x.n)||{}).i||'바이올린';
 const PROG={'이하나':'2권A ~ 헨델 부레','김하나':'3권A ~ 유모레스크','박두리':'4권B 비발디 협주곡 가단조 ~'};
-const I={'이하나|학생':{sex:'여성',age:'',no:false,add:0,p1:'',p2:'',cons:{},mc:false,mcP:[],mcS:{},prog:'2권A ~ 헨델 부레'}};function inf(x){const k=x.n+'|'+x.k;return I[k]||(I[k]={sex:x.sex||'',age:x.age||'',no:false,add:0,p1:'',p2:'',cons:{},mc:false,mcP:[],mcS:{},prog:x.prog||PROG[x.n]||'',...(x.w?{w:x.w}:{})})}
+const I={'이하나|학생':{sex:'여성',age:'',no:false,add:0,p1:'',p2:'',cons:{},mc:false,mcP:[],mcS:{},prog:'2권A ~ 헨델 부레'}};function inf(x){const k=x.n+'|'+x.k;if(I[k])return I[k];const o=I[k]={sex:x.sex||'',age:x.age||'',no:false,add:0,p1:'',p2:'',cons:{},mc:false,mcP:[],mcS:{},prog:x.prog||PROG[x.n]||'',...(x.w?{w:x.w}:{})};apPreFill(x,o);return o}
+/* 11-29 음원 먼저 내기로 낸 학생을 담으면 음악회 · 곡 · 음원을 미리 채움 (명단 학생 = 학생ID, 직접 넣은 학생 = 이름) */
+function apPreFill(x,o){try{if(x.done||NOPLAY(x.k))return;const M=(S.R&&S.R.audPre)||{},nz=v=>String(v||'').replace(/\s+/g,'');let a=x.id&&M[x.id];if(!a){const kk=Object.keys(M).find(q=>/^N:/.test(q)&&nz(q.slice(2))===nz(x.n));if(kk)a=M[kk]}if(!a||!a.con)return;o.cons={[a.con]:{song:'',nl:true,comp:a.comp||'',title:a.title||'',dur:String(a.dur||''),url:a.url||''}};o.apPre=a.con}catch(e){}}
 
 const MCFEE=150000;const SONGS=['V02-10 가보트 (륄리)','V04-02 협주곡 5번 1악장 (자이츠)','V05-33 협주곡 사단조 3악장 (비발디)','C04-12 소나타 다장조 2악장 (브레발)'];
 /* 11-25 학생 음악회: 칩은 오후 · 이브닝 두 개만 · 이브닝 = 오후와 같은 곡 입력 + 소요시간(분) + 음원 */

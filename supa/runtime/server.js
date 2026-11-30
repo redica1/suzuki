@@ -128,18 +128,40 @@ function makeServer(ctx) {
     }
     const err = out.error;
     logRun(fn, out.stat.ms, !err, out.stat.restarts, out.stat.locked, err ? String(err && err.message || err).slice(0, 500) : '');
-    if (out.after) await afterWork(out.after);
+    if (out.after) await afterWork(out.after, c);
     return out;
   }
   function logRun(fn, ms, ok, restarts, locked, err) { sql`insert into gs.runlog (fn, ms, ok, restarts, locked, err) values (${fn}, ${ms}, ${ok}, ${restarts}, ${locked}, ${err})`.catch(() => { }); }
-  async function afterWork(a) {
-    for (const m of a.mails) await sql`insert into gs.outbox (kind, body, status, note) values ('mail', ${sql.json(m)}, 'fail', 'MailApp 직접 메일은 아직 못 보냄 · 대신 보내기 설정 필요')`;
+  /* 저장이 끝난 뒤: 메일 · 바깥 POST 보내기
+   *  · MailApp 으로 보낸 메일도 「협회 메일 보내기」(MAIL_RELAY_URL · KEY)로 보냄
+   *  · 대신 보내기가 실패하면 그 앱 시트 「못 보낸 메일」에 남김 → 관리자 한눈에서 다시 보내기 (앱스크립트 때와 같은 자리) */
+  async function afterWork(a, c) {
+    if (!a.mails.length && !a.posts.length) return;
+    const pr = await sql`select k, v from gs.prop where k in ('MAIL_RELAY_URL', 'MAIL_RELAY_KEY')`; const P = {}; pr.forEach(x => P[x.k] = String(x.v || '').trim());
+    const fails = [];
+    for (const m of a.mails) {
+      const mail = { to: String(m.to || ''), subject: String(m.subject || '').slice(0, 250), body: String(m.body || m.htmlBody || ''), name: m.name || '한국스즈키음악협회' };
+      let status = 'fail', note = '대신 보내기 설정 없음 (MAIL_RELAY_URL · KEY)';
+      if (P.MAIL_RELAY_URL && P.MAIL_RELAY_KEY) {
+        try { const r = await fetch(P.MAIL_RELAY_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: P.MAIL_RELAY_KEY, op: 'send', mail }), redirect: 'follow' }); const t = await r.text(); let o = {}; try { o = JSON.parse(t); } catch (e) { } if (o.ok) { status = 'sent'; note = ''; } else note = '대신 보내기: ' + (o.msg || r.status + ' ' + t.slice(0, 120)); }
+        catch (e) { note = '대신 보내기: ' + String(e && e.message || e).slice(0, 200); }
+      }
+      await sql`insert into gs.outbox (kind, body, status, note, tries, sent_at) values ('mail', ${sql.json(mail)}, ${status}, ${note}, 1, now())`;
+      if (status !== 'sent') fails.push({ mail, note });
+    }
     for (const p of a.posts) {
       let status = 'sent', note = '';
-      try { const o = p.o || {}; const r = await fetch(p.url, { method: String(o.method || 'post').toUpperCase(), headers: Object.assign({ 'content-type': o.contentType || 'application/x-www-form-urlencoded' }, o.headers || {}), body: typeof o.payload === 'string' ? o.payload : new URLSearchParams(o.payload || {}).toString(), redirect: 'follow' }); note = r.status + ' ' + (await r.text()).slice(0, 300); if (r.status >= 300) status = 'fail'; }
+      try { const o = p.o || {}; const r = await fetch(p.url, { method: String(o.method || 'post').toUpperCase(), headers: Object.assign({ 'content-type': o.contentType || 'application/x-www-form-urlencoded' }, o.headers || {}), body: typeof o.payload === 'string' ? o.payload : new URLSearchParams(o.payload || {}).toString(), redirect: 'follow' }); const t = await r.text(); note = r.status + ' ' + t.slice(0, 300); if (r.status >= 300) status = 'fail';
+        if (P.MAIL_RELAY_URL && p.url === P.MAIL_RELAY_URL) { let j = {}; try { j = JSON.parse(t); } catch (e) { } if (!j.ok) status = 'fail'; } }
       catch (e) { status = 'fail'; note = String(e && e.message || e).slice(0, 300); }
       const body = Object.assign({}, p, { o: Object.assign({}, p.o, { payload: maskKey(p.o && p.o.payload) }) });
       await sql`insert into gs.outbox (kind, body, status, note, tries, sent_at) values ('post', ${sql.json(body)}, ${status}, ${note}, 1, now())`;
+      if (status !== 'sent' && P.MAIL_RELAY_URL && p.url === P.MAIL_RELAY_URL) { let pl = {}; try { pl = JSON.parse(p.o.payload); } catch (e) { } if (pl.mail) fails.push({ mail: pl.mail, note: '대신 보내기: ' + note }); }
+    }
+    if (fails.length && c && c.active_ss) {   /* 「못 보낸 메일」 탭이 있으면 끝에 붙임 (캠프 관리자 「다시 보내기」가 읽는 자리) */
+      const at = new Date(Date.now() + 9 * 3600000).toISOString().replace('T', ' ').slice(0, 19);
+      const rows = fails.map(f => [at, '메일', f.mail.to, f.mail.subject, f.mail.body, f.mail.name || '', String(f.note).slice(0, 300), '']);
+      try { await sql`update gs.sheet set rows = rows || ${sql.json(rows)}, rev = rev + 1, updated_at = now() where ss = ${c.active_ss} and name = '못 보낸 메일'`; } catch (e) { }
     }
   }
   const maskKey = s => typeof s === 'string' ? s.replace(/"key":"[^"]*"/, '"key":"***"') : s;

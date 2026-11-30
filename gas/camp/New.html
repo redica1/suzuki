@@ -147,6 +147,21 @@ button.pqBox{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointe
 /* 11-30 사용자: 휴대폰에서 신청한 가족방 표 → 방마다 카드 (가족 이름이 한 글자씩 세로로 쌓이던 것) */
 @media (max-width:640px){.famT,.famT tbody,.famT tfoot{display:block}.famT thead{display:none}.famT tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:12px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:12px}.famT tfoot tr{background:var(--sunk);font-weight:800}.famT td{display:block;padding:0!important;border:0!important;text-align:left!important;white-space:normal!important}.famT td:empty{display:none}.famT td:first-child{order:-2;flex:1 1 auto;font-size:16px}.famT td.st{order:-1}.famT td[data-l="가족"]{flex:0 0 100%;word-break:keep-all;line-height:1.5}.famT td[data-l]::before{content:attr(data-l) ' ';font-size:12.5px;font-weight:600;color:var(--muted)}.famT td[data-l="가족"]::before{display:block}.famT td:last-child:not([data-l]):not(.st){flex:0 0 100%;display:flex;gap:6px;flex-wrap:wrap}.famT td:last-child br{display:none}.famT tfoot td:first-child{flex:0 0 auto}}
 .sbox{position:relative;display:flex;width:100%;min-width:0}.sbox>input{flex:1;min-width:0;width:100%;padding-right:48px}.sgo{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:34px;border:0;border-radius:8px;background:var(--accent-soft,#e6f4f2);color:var(--accent,#0f8a80);display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+/* 11-30 사용자: 휴대폰 참가자 선택 표 5칸 (선택 · 이름(학생 칩 + 나이 / 이름 / 담당) · 전공 · 회비 · 추가) · 가운데 정렬 · 폭 고르게 */
+.rosT .mo{display:none}
+@media (max-width:640px){
+ .rosP .rosT .c3,.rosP .rosT .c5,.rosP .rosT .c6{display:none}
+ .rosP .rosT col.k3,.rosP .rosT col.k5,.rosP .rosT col.k6{width:0!important}
+ .rosP .rosT col.k1{width:12%!important}.rosP .rosT col.k2{width:34%!important}.rosP .rosT col.k4{width:14%!important}.rosP .rosT col.k7{width:20%!important}.rosP .rosT col.k8{width:20%!important}
+ .rosP .tbl{overflow-x:visible}.rosP .rosT{width:100%;table-layout:fixed}
+ .rosP .rosT td,.rosP .rosT thead th{text-align:center;padding:9px 2px}
+ .rosP .rosT td.nmc{white-space:normal}.rosP .rosT td.nmc b{font-size:16px;margin-top:2px}
+ .rosT .mo{display:inline}.rosT .mage{font-size:12.5px;font-weight:700;color:var(--muted);margin-left:4px}
+ .rosT .mt{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+ .rosP .rosT td.c4{font-weight:700;font-size:14.5px}
+ .rosP .rosT .btn.sm{padding:6px 8px;font-size:13px}
+}
 </style>
 
 <a class="helpfab" id="helpBtn" href="#" target="_blank" rel="noopener" aria-label="도움말 · 접수 안내 (새 창)"><span aria-hidden="true">?</span> 도움말</a>
@@ -392,14 +407,14 @@ function rosTables(ros){const st=x=>(P.picked.find(q=>q.n===x.n)||null),D='<span
  const ins=[...new Set(A.filter(o=>o.m.k!=='교사').map(o=>o.m.i||'기타'))].sort((x,y)=>(ORD.indexOf(x)+99)%99-(ORD.indexOf(y)+99)%99);
  ins.forEach(n=>G.push({k:'i_'+n,l:n,L:A.filter(o=>o.m.k!=='교사'&&(o.m.i||'기타')===n)}));
  const GG=G.filter(g=>g.L.length);
- const row=o=>{const m=o.m,stu=m.k!=='교사',on=has(m.n,m.a),G=o.g;return `<tr class="${G?'gone':on?'onr':''}" data-s="${esc(m.n)}"><td><input type="checkbox" data-rc="${o.i}" ${G?'disabled':on?'checked disabled':P.chk[o.i]?'checked':''} aria-label="${esc(m.n)} 선택"></td><td class="l nmc"><span class="kind ${stu?'ks':''}">${stu?'학생':'교사'}</span><b>${esc(m.n)}</b></td>
-  <td>${stu&&m.y?2027-1-m.y:D}</td><td>${esc(IAB[m.i]||m.i||'-')}</td><td>${stu&&m.t?esc(m.t):D}</td><td>${G?`<span class="gdone">${esc(String(G.at||'').slice(3,8).replace('.','/').replace(/^0/,''))}${G.owner||WHO?`<br><small>${esc(G.owner||WHO)}</small>`:''}</span>`:rcpt(m)}</td><td>${dues(m)}</td><td>${G||on?'':`<button class="btn sm" type="button" data-r1="${o.i}">추가</button>`}</td></tr>`};
+ const row=o=>{const m=o.m,stu=m.k!=='교사',on=has(m.n,m.a),G=o.g,gd=G?`<span class="gdone">${esc(String(G.at||'').slice(3,8).replace('.','/').replace(/^0/,''))}${G.owner||WHO?`<br><small>${esc(G.owner||WHO)}</small>`:''}</span>`:rcpt(m);return `<tr class="${G?'gone':on?'onr':''}" data-s="${esc(m.n)}"><td><input type="checkbox" data-rc="${o.i}" ${G?'disabled':on?'checked disabled':P.chk[o.i]?'checked':''} aria-label="${esc(m.n)} 선택"></td><td class="l nmc"><span class="kind ${stu?'ks':''}">${stu?'학생':'교사'}</span>${stu&&m.y?`<span class="mo mage">${2027-1-m.y}</span>`:''}<b>${esc(m.n)}</b>${stu&&m.t?`<small class="mo mt">${esc(m.t)}</small>`:''}</td>
+  <td class="c3">${stu&&m.y?2027-1-m.y:D}</td><td class="c4">${esc(IAB[m.i]||m.i||'-')}</td><td class="c5">${stu&&m.t?esc(m.t):D}</td><td class="c6">${gd}</td><td>${dues(m)}</td><td class="c8">${G?`<span class="mo">${gd}</span>`:on?'':`<button class="btn sm" type="button" data-r1="${o.i}">추가</button>`}</td></tr>`};
  const nck=Object.keys(P.chk).filter(k=>P.chk[k]).length,allOn=L=>{L=L.filter(o=>!o.g);return L.length&&L.every(o=>has(o.m.n,o.m.a)||P.chk[o.i])};
  const cur=S.rg&&GG.some(g=>g.k===S.rg)?S.rg:'';
  return `<div class="panel rosP">
  <div class="rgbar"><div class="kchips rgchips" role="group" aria-label="묶음으로 가기">${GG.map(g=>`<button type="button" data-rg="${g.k}" aria-pressed="${cur===g.k}">${esc(g.l)} <small>${g.L.length}</small></button>`).join('')}</div>
  <div class="row" style="gap:8px;margin-top:8px"><input id="pf" placeholder="이름으로 찾기 (초성도 돼요 · 예: ㄱㅁㅅ)" value="${esc(pf)}" style="flex:1;min-width:180px;max-width:320px"><button class="btn sm pri" type="button" data-act="rosAdd" ${nck?'':'disabled'}>${nck?`체크한 ${nck}명 신청 명단에 추가`:'체크하고 신청 명단에 추가'}</button></div></div>
- <div class="tbl"><table class="rosT rosFix"><colgroup><col style="width:30px"><col><col style="width:9%"><col style="width:9%"><col style="width:14%"><col style="width:14%"><col style="width:16%"><col style="width:58px"></colgroup><thead><tr><th><input type="checkbox" data-rall="a" ${allOn(A)?'checked':''} aria-label="전체 선택"></th><th class="l">이름</th><th>나이</th><th>전공</th><th>담당<span class="hm">교사</span></th><th>접수</th><th>회비</th><th></th></tr></thead>
+ <div class="tbl"><table class="rosT rosFix"><colgroup><col class="k1" style="width:30px"><col class="k2"><col class="k3" style="width:9%"><col class="k4" style="width:9%"><col class="k5" style="width:14%"><col class="k6" style="width:14%"><col class="k7" style="width:16%"><col class="k8" style="width:58px"></colgroup><thead><tr><th><input type="checkbox" data-rall="a" ${allOn(A)?'checked':''} aria-label="전체 선택"></th><th class="l">이름</th><th class="c3">나이</th><th class="c4">전공</th><th class="c5">담당<span class="hm">교사</span></th><th class="c6">접수</th><th>회비</th><th class="c8"></th></tr></thead>
  ${GG.map(g=>`<tbody><tr class="rgh" id="rg_${g.k}"><th colspan="8" class="l"><input type="checkbox" data-rgall="${g.k}" ${allOn(g.L)?'checked':''} aria-label="${esc(g.l)} 모두 선택"> ${esc(g.l)} ${g.L.length}명${g.L.some(o=>o.g)?` <span class="hint" style="font-weight:500">· 신청됨 ${g.L.filter(o=>o.g).length}</span>`:''}</th></tr>${g.L.map(row).join('')}</tbody>`).join('')}<tbody><tr id="pfNone" hidden><td colspan="8" class="hint">찾는 사람이 없어요.</td></tr></tbody></table></div>
  <button class="btn pri wide addSel" type="button" data-act="rosAdd" ${nck?'':'disabled'}>${nck?`선택한 ${nck}명 추가하기`:'선택한 사람 추가하기 (먼저 체크해요)'}</button></div>`}
 /* 11-23 우리 학원 전체: 접수한 선생님별 (옛 화면 「우리 학원 전체」 표) */

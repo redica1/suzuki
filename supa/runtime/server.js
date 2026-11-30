@@ -66,7 +66,7 @@ function makeServer(ctx) {
         return m;
       },
       async commit(ch, o) {
-        const empty = !ch.sheets.length && !ch.deleted.length && !ch.props.length && !ch.cache.length;   /* 쓰는 게 없으면 읽기 확인도 필요 없음 */
+        const empty = !ch.sheets.length && !ch.deleted.length && !ch.props.length && !ch.cache.length && !(ch.appends || []).length;   /* 쓰는 게 없으면 읽기 확인도 필요 없음 */
         if (empty) return {};
         const done = [];
         const work = async t => {
@@ -86,6 +86,7 @@ function makeServer(ctx) {
               done.push([s.ss + SEP + s.name, { rows: s.rows, sid: s.sid, rev: Number(r[0].rev) }]);
             }
           }
+          for (const a of ch.appends || []) await t`update gs.sheet set rows = rows || ${t.json(a.rows)}, rev = rev + 1, updated_at = now() where ss = ${a.ss} and name = ${a.name}`;   /* 덧붙이기만: rev 확인 없이 끝에 붙임 */
           for (const d of ch.deleted) await t`delete from gs.sheet where ss = ${d.ss} and name = ${d.name}`;
           for (const p of ch.props) { if (p.v == null) await t`delete from gs.prop where k = ${p.k}`; else await t`insert into gs.prop (k, v) values (${p.k}, ${p.v}) on conflict (k) do update set v = excluded.v, updated_at = now()`; }
           for (const c of ch.cache) { if (c.v == null) await t`delete from gs.cache where k = ${c.k}`; else await t`insert into gs.cache (k, v, exp) values (${c.k}, ${c.v}, to_timestamp(${c.exp / 1000})) on conflict (k) do update set v = excluded.v, exp = excluded.exp`; }

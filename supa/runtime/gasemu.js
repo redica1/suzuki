@@ -165,11 +165,13 @@
     /* ---------- 시트 ---------- */
     const key = (ss, name) => ss + '\u0000' + name;
     /* 이 실행에서만 쓰는 사본 (처음부터 다시 돌 때 앞 실행이 메모리에 쓴 것이 섞이지 않게) */
-    const local = new Map(), localIdx = new Map(), gone = new Set(), reads = new Map();
+    const local = new Map(), localIdx = new Map(), gone = new Set(), reads = new Map(), appends = new Map();   /* appends: 읽지 않고 덧붙이기만 한 탭 (기록 등) */
     function sheetData(ss, name) {
       const k = key(ss, name);
       if (local.has(k)) return local.get(k);
-      if (!gone.has(k) && store.sheets.has(k)) { const d = store.sheets.get(k); const c = { rows: d.rows.map(r => Array.isArray(r) ? r.slice() : []), sid: d.sid, rev: d.rev, isNew: !!d.isNew }; local.set(k, c); reads.set(k, d.rev); return c; }
+      if (!gone.has(k) && store.sheets.has(k)) { const d = store.sheets.get(k); const c = { rows: d.rows.map(r => Array.isArray(r) ? r.slice() : []), sid: d.sid, rev: d.rev, isNew: !!d.isNew }; local.set(k, c); reads.set(k, d.rev);
+        if (appends.has(k)) { const add = appends.get(k); appends.delete(k); for (const row of add) { let n = c.rows.length; while (n > 0 && !(c.rows[n - 1] || []).some(v => v !== '' && v != null)) n--; c.rows.length = n; c.rows.push(row); } touch(ss, name); }
+        return c; }
       throw need('sheet', k);
     }
     function sheetNames(ss) {
@@ -254,7 +256,7 @@
         return R(this, a, b, nr, nc);
       }
       getDataRange() { return R(this, 1, 1, Math.max(1, this.getLastRow()), Math.max(1, this.getLastColumn())); }
-      appendRow(arr) { const d = this._data(), at = this.getLastRow(); d.rows.length = at; d.rows.push(arr.map(v => enc(normIn(v)))); this._dirty(); return this; }
+      appendRow(arr) { const k = key(this.ss.id, this.name); if (!local.has(k)) { sheetNames(this.ss.id); if (!appends.has(k)) appends.set(k, []); appends.get(k).push(arr.map(v => enc(normIn(v)))); return this; } const d = this._data(), at = this.getLastRow(); d.rows.length = at; d.rows.push(arr.map(v => enc(normIn(v)))); this._dirty(); return this; }
       deleteRow(r) { const d = this._data(); if (r - 1 < d.rows.length) d.rows.splice(r - 1, 1); this._dirty(); return this; }
       deleteRows(r, n) { const d = this._data(); d.rows.splice(r - 1, n); this._dirty(); return this; }
       insertRowsAfter(r, n) { const d = this._data(); if (r < d.rows.length) d.rows.splice(r, 0, ...Array.from({ length: n }, () => [])); this._dirty(); return this; }
@@ -282,7 +284,7 @@
       getId() { return this.id; }
       getName() { return (store.names && store.names.get(this.id)) || this.id; }
       getUrl() { return 'https://docs.google.com/spreadsheets/d/' + this.id + '/edit'; }
-      getSheetByName(n) { const names = sheetNames(this.id); return names.indexOf(n) >= 0 ? (sheetData(this.id, n), S(this, n)) : null; }
+      getSheetByName(n) { const names = sheetNames(this.id); return names.indexOf(n) >= 0 ? S(this, n) : null; }
       getSheets() { return sheetNames(this.id).map(n => S(this, n)); }
       getSheetById(sid) { const n = sheetNames(this.id).find(x => sheetData(this.id, x).sid == sid); return n ? S(this, n) : null; }
       getActiveSheet() { return this.getSheets()[0] || null; }
@@ -399,12 +401,13 @@
     const ContentService = { createTextOutput: s => { const o = { _text: s || '', _mime: 'text/plain', setMimeType: m => { o._mime = m; return o; }, getContent: () => o._text, setContent: x => { o._text = x; return o; }, append: x => { o._text += x; return o; } }; return o; }, MimeType: { JSON: 'application/json', TEXT: 'text/plain', JAVASCRIPT: 'application/javascript' } };
 
     const globals = { Date: KDate, SpreadsheetApp, LockService, CacheService, PropertiesService, Utilities, MailApp, GmailApp, UrlFetchApp, Logger, console: consoleObj, Session, ScriptApp, DriveApp, HtmlService, ContentService, DocumentApp: DriveApp, Drive: DriveApp, Sheets: DriveApp };
-    return { globals, dirty, after, store, needs, local, gone, reads };
+    return { globals, dirty, after, store, needs, local, gone, reads, appends };
   }
 
   /* 바뀐 것만 뽑기 (index.ts 가 DB 에 씀) */
   function changes(env) {
-    const out = { sheets: [], created: [], deleted: [], props: [], cache: [], reads: [] };
+    const out = { sheets: [], created: [], deleted: [], props: [], cache: [], reads: [], appends: [] };
+    env.appends.forEach((rows, k) => { const [ss, name] = k.split('\u0000'); out.appends.push({ ss, name, rows }); });
     env.reads.forEach((rev, k) => { if (env.dirty.sheets.has(k)) return; const [ss, name] = k.split('\u0000'); out.reads.push({ ss, name, rev }); });
     env.dirty.sheets.forEach((_, k) => { const d = env.local.get(k); if (!d) return; const [ss, name] = k.split('\u0000'); let rows = d.rows; let n = rows.length; while (n > 0 && !(rows[n - 1] || []).some(v => v !== '' && v != null)) n--; rows = rows.slice(0, n).map(r => { r = (r || []).slice(); let m = r.length; while (m > 0 && (r[m - 1] === '' || r[m - 1] == null)) m--; return r.slice(0, m); }); out.sheets.push({ ss, name, rows, sid: d.sid, rev: d.rev || 0, isNew: !!d.isNew }); });
     env.dirty.deleted.forEach(k => { const [ss, name] = k.split('\u0000'); if (!env.local.has(k)) out.deleted.push({ ss, name }); });

@@ -25,7 +25,7 @@
   async function run(o) {
     const { db, activeId } = o, GasEmu = root.GasEmu;
     const fac = compile(o.code, o.codeTag || 'x');
-    const tag = o.fn;
+    const tag = o.tag || o.fn;
     const store = { sheets: new Map(), index: new Map(), props: new Map(), cache: new Map(), cacheMiss: new Set(), fetches: new Map(), names: new Map() };
     let locked = false, tries = 0, conflictRetries = 0;
     const t0 = Date.now(), stat = { restarts: 0, loads: 0, locked: false };

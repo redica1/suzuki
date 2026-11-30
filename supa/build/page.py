@@ -15,7 +15,12 @@ CFG = {
     'stg': {
         'api': 'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp',
         'env': {'stg': True, 'share': 'https://app.suzukimusickorea.org/camp/new.html?test', 'as': '', 'mem': 'https://app.suzukimusickorea.org/member/index.html?test'},
-        'out': 'camp-new-stg.html',
+        'out': 'camp-new-stg.html', 'dir': 'gas/camp', 'pages': [('New', 'camp-new-stg.html'), ('Admin', 'camp-admin-stg.html')],
+    },
+    'member-stg': {
+        'api': 'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp?app=member',
+        'env': {},
+        'dir': 'gas/member', 'pages': [('Teacher', 'member-stg.html'), ('Index', 'member-admin-stg.html')],
     },
 }[TARGET]
 
@@ -65,8 +70,8 @@ SHIM = r"""<script>
 
 import re
 def render(name, env):
-    src = open(os.path.join(ROOT, 'gas/camp', name + '.html'), encoding='utf-8').read()
-    src = re.sub(r"<\?!=\s*include\('(\w+)'\)\s*\?>", lambda m: open(os.path.join(ROOT, 'gas/camp', m.group(1) + '.html'), encoding='utf-8').read(), src)
+    src = open(os.path.join(ROOT, CFG['dir'], name + '.html'), encoding='utf-8').read()
+    src = re.sub(r"<\?!=\s*include\('(\w+)'\)\s*\?>", lambda m: open(os.path.join(ROOT, CFG['dir'], m.group(1) + '.html'), encoding='utf-8').read(), src)
     if '<?!= env ?>' in src:
         src = src.replace('<?!= env ?>', json.dumps(env, ensure_ascii=False).replace('/', '\\/'))
     if '<?' in src:
@@ -79,7 +84,7 @@ def render(name, env):
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + shim + src + '\n</html>\n')
 
 os.makedirs(os.path.join(ROOT, 'supa/pages'), exist_ok=True)
-for name, out in [('New', CFG['out']), ('Admin', CFG['out'].replace('camp-new', 'camp-admin'))]:
+for name, out in CFG['pages']:
     page = render(name, CFG['env'])
     path = os.path.join(ROOT, 'supa/pages', out)
     open(path, 'w', encoding='utf-8').write(page)

@@ -81,9 +81,42 @@ function moveCampOnce() {
   Logger.log('캠프 탭 ' + sent.length + '개를 보냈어요: ' + sent.join(', '));
 }
 
+/* ===================== 회원관리 옮기기 (11-30) =====================
+ * 회원관리도 Supabase 로 옮기면(같은 프로젝트) 캠프와 회원이 한 DB 를 바로 읽음 → 회원 탭 · 명단 보내기 · 행사보고 가져오기를 멈춤
+ * 순서: ① 회원관리 앱스크립트 속성의 RRN_KEY 값을 이 프로젝트 속성 RRN_KEY 로 복사 → sendMemberKey 실행 (값은 Supabase 로 가고 여기서는 지워짐)
+ *       ② moveMemberOnce 실행 (회원관리 시트 · 정산 정보 파일 · 행사용 명단을 통째로 보냄)  ③ 그 뒤 tick 은 Supabase 안의 5분 일만 돌림 */
+const MEMBER_FLAG = 'MEMBER_IN_SUPA';
+function memberMoved_() { return P().getProperty(MEMBER_FLAG) === '1'; }
+function payId_(memberId) { const v = SpreadsheetApp.openById(memberId).getSheetByName('설정').getDataRange().getDisplayValues(); const r = v.find(x => String(x[0]).trim() === '정산 정보 시트'); return r ? String(r[1]).trim() : ''; }
+/** 주민번호 암호 열쇠를 Supabase 회원관리 속성으로 (이 프로젝트 속성 RRN_KEY 를 먼저 넣고 실행) */
+function sendMemberKey() {
+  const k = String(P().getProperty('RRN_KEY') || '').trim(); if (!k) throw new Error('이 프로젝트 스크립트 속성에 RRN_KEY 를 먼저 넣어 주세요 (회원관리 앱스크립트 속성의 값 그대로).');
+  call_('prop', { app: 'member', props: { RRN_KEY: k } }); P().deleteProperty('RRN_KEY');
+  Logger.log('RRN_KEY 를 Supabase 회원관리로 넣었어요. 이 프로젝트에서는 지웠어요.');
+}
+/** 회원관리 전체를 Supabase 로 (회원관리 시트 · 정산 정보 파일 · 행사용 명단) */
+function moveMemberOnce() {
+  const ids = ids_(); if (!ids.member) throw new Error('캠프 설정에 「회원관리 시트」가 없어요.');
+  const pay = payId_(ids.member);
+  const H = hashes_(); [ids.member, pay, ids.roster].filter(Boolean).forEach(id => Object.keys(H).forEach(k => { if (k.indexOf(id.slice(0, 12) + '|') === 0) delete H[k]; })); hashSave_(H);
+  const a = push_(ids.member, null); Logger.log('회원관리 탭 ' + a.length + '개: ' + a.join(', '));
+  if (pay) { const b = push_(pay, null); Logger.log('정산 정보 탭 ' + b.length + '개'); } else Logger.log('정산 정보 파일이 설정에 없어요 (건너뜀)');
+  if (ids.roster) { const c = push_(ids.roster, null); Logger.log('행사용 명단 탭 ' + c.length + '개'); }
+  P().setProperty(MEMBER_FLAG, '1');
+  Logger.log('끝 · 이제 tick 은 회원 탭을 보내지 않고 Supabase 안에서 명단을 만들어요.');
+}
+/** 되돌리기: 다시 구글 회원관리를 원본으로 (회원 탭 보내기 다시 켬) */
+function memberBackToGoogle() { P().deleteProperty(MEMBER_FLAG); Logger.log('회원 탭 보내기를 다시 켰어요.'); }
+
 /** 5분마다 */
 function tick() {
   const ids = ids_(), log = [];
+  if (memberMoved_()) {   // 회원관리가 Supabase 에 있음 → Supabase 안에서 명단 만들기 · 캠프 맞추기만
+    const m = call_('tick', { app: 'member', fns: new Date().getMinutes() < 5 ? ['rosterTick', 'rosterHourly'] : ['rosterTick'] });
+    const t = call_('tick', { fns: ['memberSyncTick'] });
+    Logger.log('회원 5분 일: ' + JSON.stringify(m.res) + ' / 캠프 5분 일: ' + JSON.stringify(t.res));
+    return;
+  }
   if (ids.member) { const s = push_(ids.member, MEMBER_TABS); if (s.length) log.push('회원관리 ' + s.join('·')); }
   if (ids.roster) { const s = push_(ids.roster, null); if (s.length) log.push('명단 ' + s.join('·')); }
   if (ids.member) {   // Supabase 에 쌓인 행사보고 → 회원관리 시트

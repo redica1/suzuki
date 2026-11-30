@@ -20,19 +20,23 @@ function makeServer(ctx) {
     const text = await r.text(); files.set(k, { at: Date.now(), text }); return text;
   }
   let rtTag = '';
-  async function boot(c) {
+  /* 앱: camp (기본) · member. 앱마다 시트 ID · 코드 파일이 다름 (설정 키 앞에 「member.」) */
+  const appCfg = (c, app) => app === 'camp' ? { active: c.active_ss, path: c.code_path || 'gas/camp/Code.js' } : { active: c[app + '.active_ss'], path: c[app + '.code_path'] };
+  async function boot(c, app) {
     const rref = c.runtime_ref || 'supa', cref = c.code_ref || rref;
     const emu = await gh(rref, 'supa/runtime/gasemu.js'), run = await gh(rref, 'supa/runtime/runner.js');
     const tag = emu.length + ':' + run.length + ':' + hash(emu + run);
     if (tag !== rtTag) { (0, eval)(emu); (0, eval)(run); rtTag = tag; }
-    const code = await gh(cref, c.code_path || 'gas/camp/Code.js');
+    const ac = appCfg(c, app); if (!ac.active || !ac.path) throw new Error(app + ' 앱 설정이 없어요.');
+    const code = await gh(cref, ac.path);
     return { code, codeTag: cref + ':' + code.length + ':' + hash(code) };
   }
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
   /* ---------------- DB 어댑터 ---------------- */
   class Conflict extends Error { }
-  function adapter(q) {
+  function adapter(q, ns) {
+    ns = ns || '';   /* 앱마다 속성 · 캐시 이름 앞에 붙임 (캠프는 없음) */
     const pending = [];
     return {
       pending,
@@ -58,11 +62,13 @@ function makeServer(ctx) {
       },
       async loadLearned(tag) { const r = await q`select v from gs.prop where k = ${'__learn:' + tag}`; try { return r.length ? JSON.parse(r[0].v) : null; } catch (e) { return null; } },
       async saveLearned(tag, o) { await sql`insert into gs.prop (k, v) values (${'__learn:' + tag}, ${JSON.stringify(o)}) on conflict (k) do update set v = excluded.v, updated_at = now()`; },
-      async loadProps() { const r = await q`select k, v from gs.prop where k not like '\_\_learn:%'`; const m = new Map(); for (const x of r) m.set(x.k, x.v); return m; },
+      async loadProps() {
+        const r = ns ? await q`select k, v from gs.prop where k like ${ns + '%'} or k in ('MAIL_RELAY_URL', 'MAIL_RELAY_KEY')` : await q`select k, v from gs.prop where k not like '\_\_learn:%' and k !~ '^[a-z]+:'`;
+        const m = new Map(); for (const x of r) m.set(ns && x.k.indexOf(ns) === 0 ? x.k.slice(ns.length) : x.k, x.v); return m; },
       async loadCache(keys) {
         const m = new Map(); if (!keys.length) return m;
-        const r = await q`select k, v, (extract(epoch from exp) * 1000)::bigint as e from gs.cache where k = any(${keys}) and exp > now()`;
-        for (const x of r) m.set(x.k, { val: x.v, exp: Number(x.e) });
+        const r = await q`select k, v, (extract(epoch from exp) * 1000)::bigint as e from gs.cache where k = any(${keys.map(k => ns + k)}) and exp > now()`;
+        for (const x of r) m.set(x.k.slice(ns.length), { val: x.v, exp: Number(x.e) });
         return m;
       },
       async commit(ch, o) {
@@ -88,8 +94,8 @@ function makeServer(ctx) {
           }
           for (const a of ch.appends || []) await t`update gs.sheet set rows = rows || ${t.json(a.rows)}, rev = rev + 1, updated_at = now() where ss = ${a.ss} and name = ${a.name}`;   /* 덧붙이기만: rev 확인 없이 끝에 붙임 */
           for (const d of ch.deleted) await t`delete from gs.sheet where ss = ${d.ss} and name = ${d.name}`;
-          for (const p of ch.props) { if (p.v == null) await t`delete from gs.prop where k = ${p.k}`; else await t`insert into gs.prop (k, v) values (${p.k}, ${p.v}) on conflict (k) do update set v = excluded.v, updated_at = now()`; }
-          for (const c of ch.cache) { if (c.v == null) await t`delete from gs.cache where k = ${c.k}`; else await t`insert into gs.cache (k, v, exp) values (${c.k}, ${c.v}, to_timestamp(${c.exp / 1000})) on conflict (k) do update set v = excluded.v, exp = excluded.exp`; }
+          for (const p0 of ch.props) { const p = { k: (/^MAIL_RELAY_/.test(p0.k) ? '' : ns) + p0.k, v: p0.v }; if (p.v == null) await t`delete from gs.prop where k = ${p.k}`; else await t`insert into gs.prop (k, v) values (${p.k}, ${p.v}) on conflict (k) do update set v = excluded.v, updated_at = now()`; }
+          for (const c0 of ch.cache) { const c = Object.assign({}, c0, { k: ns + c0.k }); if (c.v == null) await t`delete from gs.cache where k = ${c.k}`; else await t`insert into gs.cache (k, v, exp) values (${c.k}, ${c.v}, to_timestamp(${c.exp / 1000})) on conflict (k) do update set v = excluded.v, exp = excluded.exp`; }
         };
         try {
           if (o && o.locked) await work(q); else await sql.begin(work);
@@ -101,7 +107,7 @@ function makeServer(ctx) {
       async locked(cb) {
         const BUSY = {}, t0 = Date.now();
         for (let k = 0; ; k++) {
-          let a; const r = await sql.begin(async tx => { const g = await tx`select pg_try_advisory_xact_lock(70017001) as ok`; if (!g[0].ok) return BUSY; a = adapter(tx); return cb(a); });
+          let a; const r = await sql.begin(async tx => { const g = await tx`select pg_try_advisory_xact_lock(70017001) as ok`; if (!g[0].ok) return BUSY; a = adapter(tx, ns); return cb(a); });
           if (r !== BUSY) { if (a) a.pending.forEach(([k2, v]) => sheetMem.set(k2, v)); return r; }
           if (Date.now() - t0 > 30000) throw new Error('BUSY');
           await new Promise(res => setTimeout(res, 20 + Math.random() * Math.min(200, 20 + k * 15)));
@@ -109,33 +115,34 @@ function makeServer(ctx) {
       },
     };
   }
-  const db = adapter(sql);
+  const dbs = {}; const dbOf = app => dbs[app] || (dbs[app] = adapter(sql, app === 'camp' ? '' : app + ':'));
 
   /* ---------------- 실행 ---------------- */
-  async function exec(c, fn, args, extra) {
-    const b = await boot(c);
+  async function exec(c, fn, args, extra, app) {
+    app = /^[a-z]+$/.test(app || '') ? app : 'camp';
+    const b = await boot(c, app), ac = appCfg(c, app), db = dbOf(app);
     const t0 = Date.now();
     let out;
     try {
       /* DB 연결이 잠깐 모자라면(동시 접속이 몰릴 때) 조금 기다렸다 다시 — 저장 전 단계라 다시 해도 안전 */
       for (let k = 0; ; k++) {
-        try { out = await globalThis.SuzukiRunner.run(Object.assign({ code: b.code, codeTag: b.codeTag, activeId: c.active_ss, fn, args, db, selfUrl: c.self_url || '' }, extra || {})); break; }
+        try { out = await globalThis.SuzukiRunner.run(Object.assign({ code: b.code, codeTag: b.codeTag, activeId: ac.active, fn, args, db, tag: app + ':' + fn, selfUrl: c.self_url || '' }, extra || {})); break; }
         catch (e) { const m = String(e && (e.code || '') + ' ' + (e.message || e)); if (k < 4 && /53300|connection slots|too many clients|ECONNRESET|CONNECTION_CLOSED|CONNECT_TIMEOUT|terminat/i.test(m)) { await new Promise(r => setTimeout(r, 300 + Math.random() * 700 * (k + 1))); continue; } throw e; }
       }
     } catch (e) {
-      logRun(fn, Date.now() - t0, false, 0, false, String(e && e.stack || e));
+      logRun(app + ':' + fn, Date.now() - t0, false, 0, false, String(e && e.stack || e));
       throw e;
     }
     const err = out.error;
-    logRun(fn, out.stat.ms, !err, out.stat.restarts, out.stat.locked, err ? String(err && err.message || err).slice(0, 500) : '');
-    if (out.after) await afterWork(out.after, c);
+    logRun(app + ':' + fn, out.stat.ms, !err, out.stat.restarts, out.stat.locked, err ? String(err && err.message || err).slice(0, 500) : '');
+    if (out.after) await afterWork(out.after, ac.active);
     return out;
   }
   function logRun(fn, ms, ok, restarts, locked, err) { sql`insert into gs.runlog (fn, ms, ok, restarts, locked, err) values (${fn}, ${ms}, ${ok}, ${restarts}, ${locked}, ${err})`.catch(() => { }); }
   /* 저장이 끝난 뒤: 메일 · 바깥 POST 보내기
    *  · MailApp 으로 보낸 메일도 「협회 메일 보내기」(MAIL_RELAY_URL · KEY)로 보냄
    *  · 대신 보내기가 실패하면 그 앱 시트 「못 보낸 메일」에 남김 → 관리자 한눈에서 다시 보내기 (앱스크립트 때와 같은 자리) */
-  async function afterWork(a, c) {
+  async function afterWork(a, activeId) {
     if (!a.mails.length && !a.posts.length) return;
     const pr = await sql`select k, v from gs.prop where k in ('MAIL_RELAY_URL', 'MAIL_RELAY_KEY')`; const P = {}; pr.forEach(x => P[x.k] = String(x.v || '').trim());
     const fails = [];
@@ -158,10 +165,10 @@ function makeServer(ctx) {
       await sql`insert into gs.outbox (kind, body, status, note, tries, sent_at) values ('post', ${sql.json(body)}, ${status}, ${note}, 1, now())`;
       if (status !== 'sent' && P.MAIL_RELAY_URL && p.url === P.MAIL_RELAY_URL) { let pl = {}; try { pl = JSON.parse(p.o.payload); } catch (e) { } if (pl.mail) fails.push({ mail: pl.mail, note: '대신 보내기: ' + note }); }
     }
-    if (fails.length && c && c.active_ss) {   /* 「못 보낸 메일」 탭이 있으면 끝에 붙임 (캠프 관리자 「다시 보내기」가 읽는 자리) */
+    if (fails.length && activeId) {   /* 「못 보낸 메일」 탭이 있으면 끝에 붙임 (캠프 관리자 「다시 보내기」가 읽는 자리) */
       const at = new Date(Date.now() + 9 * 3600000).toISOString().replace('T', ' ').slice(0, 19);
       const rows = fails.map(f => [at, '메일', f.mail.to, f.mail.subject, f.mail.body, f.mail.name || '', String(f.note).slice(0, 300), '']);
-      try { await sql`update gs.sheet set rows = rows || ${sql.json(rows)}, rev = rev + 1, updated_at = now() where ss = ${c.active_ss} and name = '못 보낸 메일'`; } catch (e) { }
+      try { await sql`update gs.sheet set rows = rows || ${sql.json(rows)}, rev = rev + 1, updated_at = now() where ss = ${activeId} and name = '못 보낸 메일'`; } catch (e) { }
     }
   }
   const maskKey = s => typeof s === 'string' ? s.replace(/"key":"[^"]*"/, '"key":"***"') : s;
@@ -201,15 +208,16 @@ function makeServer(ctx) {
     }
     if (op === 'revs') { const r = await sql`select ss, name, rev, src from gs.sheet order by ss, pos`; return { ok: true, tabs: r }; }
     if (op === 'prop') {   // 스크립트 속성 넣기 (메일 대신 보내기 주소 · 키 등)
-      for (const k of Object.keys(p.props || {})) { const v = p.props[k]; if (v == null || v === '') await sql`delete from gs.prop where k = ${k}`; else await sql`insert into gs.prop (k, v) values (${k}, ${String(v)}) on conflict (k) do update set v = excluded.v, updated_at = now()`; }
+      const pre = p.app && p.app !== 'camp' ? p.app + ':' : '';
+      for (const k0 of Object.keys(p.props || {})) { const v = p.props[k0], k = (/^MAIL_RELAY_/.test(k0) ? '' : pre) + k0; if (v == null || v === '') await sql`delete from gs.prop where k = ${k}`; else await sql`insert into gs.prop (k, v) values (${k}, ${String(v)}) on conflict (k) do update set v = excluded.v, updated_at = now()`; }
       return { ok: true };
     }
     if (op === 'tick') {   // 시간 트리거 대신 (예: memberSyncTick)
       const res = {};
-      for (const fn of p.fns || []) { try { const o = await exec(c, fn, p.args || []); res[fn] = o.error ? { err: String(o.error.message || o.error) } : { ok: true, ms: o.stat.ms }; } catch (e) { res[fn] = { err: String(e.message || e) }; } }
+      for (const fn of p.fns || []) { try { const o = await exec(c, fn, p.args || [], null, p.app); res[fn] = o.error ? { err: String(o.error.message || o.error) } : { ok: true, ms: o.stat.ms }; } catch (e) { res[fn] = { err: String(e.message || e) }; } }
       return { ok: true, res };
     }
-    if (op === 'run') { const o = await exec(c, p.fn, p.args || []); return { ok: !o.error, r: o.result, e: o.error ? String(o.error.message || o.error) : '', stat: o.stat }; }
+    if (op === 'run') { const o = await exec(c, p.fn, p.args || [], null, p.app); return { ok: !o.error, r: o.result, e: o.error ? String(o.error.message || o.error) : '', stat: o.stat }; }
     if (op === 'log') { const r = await sql`select at, fn, ms, ok, restarts, locked, err from gs.runlog order by id desc limit ${Math.min(+p.n || 50, 500)}`; return { ok: true, rows: r }; }
     return { ok: false, msg: 'op' };
   }
@@ -231,14 +239,14 @@ function makeServer(ctx) {
       else if (/x-www-form-urlencoded/.test(ct)) { for (const [k, v] of new URLSearchParams(raw)) param[k] = v; }
       const parameters = {}; Object.keys(param).forEach(k => parameters[k] = [param[k]]);
       const e = { parameter: param, parameters, postData: { contents: raw, type: ct, length: raw.length }, contentLength: raw.length, queryString: url.search.slice(1) };
-      const o = await exec(c, 'doPost', [e]);
+      const o = await exec(c, 'doPost', [e], null, q.app);
       if (o.error) return json({ ok: false, msg: String(o.error.message || o.error) }, 500);
       const r = o.result; return new Response(r && r._text != null ? r._text : JSON.stringify(r), { headers: { 'content-type': (r && r._mime) || 'application/json' } });
     }
     let body; try { body = await req.json(); } catch (e) { return json({ ok: false, e: { message: '요청을 읽지 못했어요.' } }, 400); }
     const fn = String(body.fn || ''), args = Array.isArray(body.args) ? body.args : [];
     if (!/^[A-Za-z][\w$]*$/.test(fn) || /_$/.test(fn) || /^(doGet|doPost|setup|setupTrigger)$/.test(fn)) return json({ ok: false, e: { message: 'Script function not found: ' + fn } });
-    const o = await exec(c, fn, args);
+    const o = await exec(c, fn, args, null, q.app || body.app);
     if (o.error) return json({ ok: false, e: { message: String(o.error && o.error.message || o.error) } });
     return json({ ok: true, r: o.result });
   }

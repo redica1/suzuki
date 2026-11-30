@@ -165,11 +165,11 @@
     /* ---------- 시트 ---------- */
     const key = (ss, name) => ss + '\u0000' + name;
     /* 이 실행에서만 쓰는 사본 (처음부터 다시 돌 때 앞 실행이 메모리에 쓴 것이 섞이지 않게) */
-    const local = new Map(), localIdx = new Map(), gone = new Set();
+    const local = new Map(), localIdx = new Map(), gone = new Set(), reads = new Map();
     function sheetData(ss, name) {
       const k = key(ss, name);
       if (local.has(k)) return local.get(k);
-      if (!gone.has(k) && store.sheets.has(k)) { const d = store.sheets.get(k); const c = { rows: d.rows.map(r => Array.isArray(r) ? r.slice() : []), sid: d.sid, rev: d.rev, isNew: !!d.isNew }; local.set(k, c); return c; }
+      if (!gone.has(k) && store.sheets.has(k)) { const d = store.sheets.get(k); const c = { rows: d.rows.map(r => Array.isArray(r) ? r.slice() : []), sid: d.sid, rev: d.rev, isNew: !!d.isNew }; local.set(k, c); reads.set(k, d.rev); return c; }
       throw need('sheet', k);
     }
     function sheetNames(ss) {
@@ -320,7 +320,8 @@
     };
 
     /* ---------- 잠금 ---------- */
-    const lockObj = { waitLock() { if (!opt.locked) throw need('lock', 'script'); }, tryLock() { if (!opt.locked) throw need('lock', 'script'); return true; }, releaseLock() { }, hasLock() { return !!opt.locked; } };
+    /* 잠금: 보통은 잡지 않고 끝까지 돌린 뒤, 저장할 때 읽은 탭이 그새 바뀌었는지 확인 (바뀌었으면 진짜 잠금으로 다시) */
+    const lockObj = { waitLock() { }, tryLock() { return true; }, releaseLock() { }, hasLock() { return true; } };
     const LockService = { getScriptLock: () => lockObj, getDocumentLock: () => lockObj, getUserLock: () => lockObj };
 
     /* ---------- 캐시 (DB gs_cache) ---------- */
@@ -398,12 +399,13 @@
     const ContentService = { createTextOutput: s => { const o = { _text: s || '', _mime: 'text/plain', setMimeType: m => { o._mime = m; return o; }, getContent: () => o._text, setContent: x => { o._text = x; return o; }, append: x => { o._text += x; return o; } }; return o; }, MimeType: { JSON: 'application/json', TEXT: 'text/plain', JAVASCRIPT: 'application/javascript' } };
 
     const globals = { Date: KDate, SpreadsheetApp, LockService, CacheService, PropertiesService, Utilities, MailApp, GmailApp, UrlFetchApp, Logger, console: consoleObj, Session, ScriptApp, DriveApp, HtmlService, ContentService, DocumentApp: DriveApp, Drive: DriveApp, Sheets: DriveApp };
-    return { globals, dirty, after, store, needs, local, gone };
+    return { globals, dirty, after, store, needs, local, gone, reads };
   }
 
   /* 바뀐 것만 뽑기 (index.ts 가 DB 에 씀) */
   function changes(env) {
-    const out = { sheets: [], created: [], deleted: [], props: [], cache: [] };
+    const out = { sheets: [], created: [], deleted: [], props: [], cache: [], reads: [] };
+    env.reads.forEach((rev, k) => { if (env.dirty.sheets.has(k)) return; const [ss, name] = k.split('\u0000'); out.reads.push({ ss, name, rev }); });
     env.dirty.sheets.forEach((_, k) => { const d = env.local.get(k); if (!d) return; const [ss, name] = k.split('\u0000'); let rows = d.rows; let n = rows.length; while (n > 0 && !(rows[n - 1] || []).some(v => v !== '' && v != null)) n--; rows = rows.slice(0, n).map(r => { r = (r || []).slice(); let m = r.length; while (m > 0 && (r[m - 1] === '' || r[m - 1] == null)) m--; return r.slice(0, m); }); out.sheets.push({ ss, name, rows, sid: d.sid, rev: d.rev || 0, isNew: !!d.isNew }); });
     env.dirty.deleted.forEach(k => { const [ss, name] = k.split('\u0000'); if (!env.local.has(k)) out.deleted.push({ ss, name }); });
     env.dirty.props.forEach((v, k) => out.props.push({ k, v }));

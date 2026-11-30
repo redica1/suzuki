@@ -66,10 +66,16 @@ function makeServer(ctx) {
         return m;
       },
       async commit(ch, o) {
-        const empty = !ch.sheets.length && !ch.deleted.length && !ch.props.length && !ch.cache.length;
+        const empty = !ch.sheets.length && !ch.deleted.length && !ch.props.length && !ch.cache.length;   /* 쓰는 게 없으면 읽기 확인도 필요 없음 */
         if (empty) return {};
         const done = [];
         const work = async t => {
+          if (ch.reads && ch.reads.length && (ch.sheets.length || ch.deleted.length || ch.props.length)) {   /* 읽기만 한 탭도 그새 바뀌었으면 충돌 (잠금 없이 돌린 결과를 믿을 수 없음) */
+            const ss = ch.reads.map(x => x.ss), nm = ch.reads.map(x => x.name);
+            const r = await t`select s.ss, s.name, s.rev from gs.sheet s join unnest(${ss}::text[], ${nm}::text[]) as k(ss, name) on s.ss = k.ss and s.name = k.name for share of s`;
+            const m = new Map(r.map(x => [x.ss + SEP + x.name, Number(x.rev)]));
+            for (const x of ch.reads) if (m.get(x.ss + SEP + x.name) !== Number(x.rev)) throw new Conflict('read ' + x.name);
+          }
           for (const s of ch.sheets) {
             if (s.isNew) {
               const r = await t`insert into gs.sheet (ss, name, sid, pos, rows, rev) values (${s.ss}, ${s.name}, ${s.sid}, (select coalesce(max(pos), 0) + 1 from gs.sheet where ss = ${s.ss}), ${t.json(s.rows)}, 1) on conflict do nothing returning rev`;

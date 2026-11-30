@@ -22,7 +22,7 @@
 
   /* 값 저장 형식: 문자열 · 숫자 · 참거짓 그대로, 날짜는 {$d: ISO} */
   const enc = v => v instanceof Date ? { $d: v.toISOString() } : (v == null ? '' : v);
-  const dec = v => (v && typeof v === 'object' && v.$d) ? new Date(v.$d) : v;
+  const dec = v => (v && typeof v === 'object' && v.$d) ? new KDate(v.$d) : v;
 
   /* ---------------- 날짜 (Utilities.formatDate) ---------------- */
   const TZ_OFF = { 'Asia/Seoul': 540, 'GMT': 0, 'UTC': 0, 'Etc/GMT': 0, 'GMT+9': 540, 'GMT+09:00': 540 };
@@ -44,7 +44,7 @@
       const tok = ch.repeat(n);
       switch (ch) {
         case 'y': out += n === 2 ? pad(p.y % 100) : String(p.y); break;
-        case 'M': out += n >= 2 ? pad(p.M) : String(p.M); break;
+        case 'M': out += n >= 3 ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][p.M - 1] : n >= 2 ? pad(p.M) : String(p.M); break;
         case 'd': out += n >= 2 ? pad(p.d) : String(p.d); break;
         case 'H': out += n >= 2 ? pad(p.H) : String(p.H); break;
         case 'h': { const h = p.H % 12 || 12; out += n >= 2 ? pad(h) : String(h); break; }
@@ -59,6 +59,40 @@
       i += n;
     }
     return out;
+  }
+
+
+  /* ---------------- 한국 시간 Date (서버 시간대가 UTC 여도 앱스크립트처럼 서울 시간으로) ---------------- */
+  const KOFF = 9 * 3600000;
+  const NoZone = s => !/(Z|[+-]\d{2}:?\d{2}|GMT|UTC)\s*$/i.test(s);
+  class KDate extends Date {
+    constructor(...a) {
+      if (a.length === 0) super();
+      else if (a.length === 1) {
+        const v = a[0];
+        if (typeof v === 'string') {
+          const s = v.trim();
+          if (/^\d{4}-\d{2}-\d{2}$/.test(s)) super(s);                       // 날짜만 = UTC (표준과 같음)
+          else if (NoZone(s)) { const t = Date.parse(s); super(isNaN(t) ? NaN : t - new Date(t).getTimezoneOffset() * 60000 - KOFF); }   // 시간대 없는 글자 = 서울 시간
+          else super(s);
+        } else super(v instanceof Date ? v.getTime() : v);
+      } else super(Date.UTC(a[0], a[1], a.length > 2 ? a[2] : 1, a[3] || 0, a[4] || 0, a[5] || 0, a[6] || 0) - KOFF);
+    }
+    _k() { return new Date(this.getTime() + KOFF); }
+    _s(f) { const t = this._k(); f(t); this.setTime(t.getTime() - KOFF); return this.getTime(); }
+    getFullYear() { return this._k().getUTCFullYear(); } getMonth() { return this._k().getUTCMonth(); } getDate() { return this._k().getUTCDate(); }
+    getDay() { return this._k().getUTCDay(); } getHours() { return this._k().getUTCHours(); } getMinutes() { return this._k().getUTCMinutes(); }
+    getSeconds() { return this._k().getUTCSeconds(); } getMilliseconds() { return this._k().getUTCMilliseconds(); } getYear() { return this.getFullYear() - 1900; }
+    setFullYear(y, m, d) { return this._s(t => t.setUTCFullYear(y, m == null ? t.getUTCMonth() : m, d == null ? t.getUTCDate() : d)); }
+    setMonth(m, d) { return this._s(t => t.setUTCMonth(m, d == null ? t.getUTCDate() : d)); }
+    setDate(d) { return this._s(t => t.setUTCDate(d)); }
+    setHours(h, m, s, ms) { return this._s(t => t.setUTCHours(h, m == null ? t.getUTCMinutes() : m, s == null ? t.getUTCSeconds() : s, ms == null ? t.getUTCMilliseconds() : ms)); }
+    setMinutes(m, s, ms) { return this._s(t => t.setUTCMinutes(m, s == null ? t.getUTCSeconds() : s, ms == null ? t.getUTCMilliseconds() : ms)); }
+    setSeconds(s, ms) { return this._s(t => t.setUTCSeconds(s, ms == null ? t.getUTCMilliseconds() : ms)); }
+    getTimezoneOffset() { return -540; }
+    toDateString() { const t = this._k(); return t.toUTCString().slice(0, 16); }
+    toString() { return isNaN(this.getTime()) ? 'Invalid Date' : formatDate(this, 'Asia/Seoul', "EEE MMM dd yyyy HH:mm:ss 'GMT+0900 (Korean Standard Time)'"); }
+    static parse(s) { return new KDate(s).getTime(); }
   }
 
   /* ---------------- SHA-256 (동기) ---------------- */
@@ -122,7 +156,7 @@
   function makeEnv(store, opt) {
     opt = opt || {};
     const ACTIVE = opt.activeId;            // 이 앱의 「캠프 DB」 스프레드시트 ID
-    const now = () => new Date();
+    
     const dirty = { sheets: new Map(), props: new Map(), cache: new Map(), created: new Set(), deleted: new Set() };
     const after = { mails: [], posts: [], logs: [] };
     const needs = [];
@@ -358,7 +392,7 @@
     const HtmlService = { createHtmlOutput: html, createHtmlOutputFromFile: () => html(''), createTemplateFromFile: () => html(''), createTemplate: () => html(''), XFrameOptionsMode: { ALLOWALL: 1, DEFAULT: 0 }, SandboxMode: {} };
     const ContentService = { createTextOutput: s => { const o = { _text: s || '', _mime: 'text/plain', setMimeType: m => { o._mime = m; return o; }, getContent: () => o._text, setContent: x => { o._text = x; return o; }, append: x => { o._text += x; return o; } }; return o; }, MimeType: { JSON: 'application/json', TEXT: 'text/plain', JAVASCRIPT: 'application/javascript' } };
 
-    const globals = { SpreadsheetApp, LockService, CacheService, PropertiesService, Utilities, MailApp, GmailApp, UrlFetchApp, Logger, console: consoleObj, Session, ScriptApp, DriveApp, HtmlService, ContentService, DocumentApp: DriveApp, Drive: DriveApp, Sheets: DriveApp };
+    const globals = { Date: KDate, SpreadsheetApp, LockService, CacheService, PropertiesService, Utilities, MailApp, GmailApp, UrlFetchApp, Logger, console: consoleObj, Session, ScriptApp, DriveApp, HtmlService, ContentService, DocumentApp: DriveApp, Drive: DriveApp, Sheets: DriveApp };
     return { globals, dirty, after, store };
   }
 
@@ -372,5 +406,5 @@
     return out;
   }
 
-  root.GasEmu = { makeEnv, changes, Need, formatDate, sha256, b64enc };
+  root.GasEmu = { makeEnv, changes, Need, formatDate, sha256, b64enc, KDate };
 })(globalThis);

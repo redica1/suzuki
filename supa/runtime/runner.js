@@ -9,7 +9,7 @@
  * ===================================================================== */
 (function (root) {
   'use strict';
-  const GAS_NAMES = ['SpreadsheetApp', 'LockService', 'CacheService', 'PropertiesService', 'Utilities', 'MailApp', 'GmailApp', 'UrlFetchApp', 'Logger', 'console', 'Session', 'ScriptApp', 'DriveApp', 'HtmlService', 'ContentService', 'DocumentApp', 'Drive', 'Sheets'];
+  const GAS_NAMES = ['Date', 'SpreadsheetApp', 'LockService', 'CacheService', 'PropertiesService', 'Utilities', 'MailApp', 'GmailApp', 'UrlFetchApp', 'Logger', 'console', 'Session', 'ScriptApp', 'DriveApp', 'HtmlService', 'ContentService', 'DocumentApp', 'Drive', 'Sheets'];
   const factories = new Map();   // 코드 해시 → 컴파일한 함수
 
   function compile(code, tag) {

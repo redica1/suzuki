@@ -1159,7 +1159,7 @@ function bundle_(acads, owner) {
   const preq = parentFor_(acads.filter(a => a !== GUEST_ACAD && a !== STAFF_ACAD && a !== NOACAD)), pbank = acadBanks_(acads);
   const ppilot = acads.filter(a => a !== GUEST_ACAD && a !== STAFF_ACAD && a !== NOACAD && parentOk_(a));
   let pqPre = ''; try { pqPre = regPre_(); } catch (x) {}   /* 11-27 접수 시작 전이면 학부모 신청 「접수에 담기」를 막음 */
-  return { jfWait: (() => { try { return jfWaitFor_(owner); } catch (x) { return []; } })(), pqPre, pqEarly: pqPre ? earlyAcads_().filter(a => acads.includes(a)) : [], aud, audPre, preq, pbank, ppilot, plink: ppilot.reduce((o, x) => { o[x] = parentLink_(x); return o; }, {}), rosters, subs: vis, taken, teams: teams_(all), bank: bankInfo_(), today: today_(), profs, camp, myPay: (() => { try { const me = ts.filter(t => t.name === owner); return myPay_(me.length === 1 ? me[0].id : '', owner); } catch (x) { return null; } })() };
+  return { campAcads: campAcads_(all), jfWait: (() => { try { return jfWaitFor_(owner); } catch (x) { return []; } })(), pqPre, pqEarly: pqPre ? earlyAcads_().filter(a => acads.includes(a)) : [], aud, audPre, preq, pbank, ppilot, plink: ppilot.reduce((o, x) => { o[x] = parentLink_(x); return o; }, {}), rosters, subs: vis, taken, teams: teams_(all), bank: bankInfo_(), today: today_(), profs, camp, myPay: (() => { try { const me = ts.filter(t => t.name === owner); return myPay_(me.length === 1 ? me[0].id : '', owner); } catch (x) { return null; } })() };
 }
 
 
@@ -1677,6 +1677,11 @@ function parentMark(token, id) {   /* 11-27부터 화면에서 안 부름 (담�
 }
 
 /* ---------------- 접수 읽고 쓰기 ---------------- */
+/* 11-30 사용자: 앙상블 「함께하는 학원」 찾기 = 캠프 신청한 학원 (취소만 남은 접수 · 비회원 · 관계자 빼고) */
+function campAcads_(all) {
+  const set = {}; (all || []).forEach(sb => { if (sb && sb.acad && (sb.ppl || []).some(p => p.status !== '취소')) set[sb.acad] = 1; });
+  return Object.keys(set).filter(x => x !== GUEST_ACAD && x !== STAFF_ACAD && x !== NOACAD).sort((x, y) => x.localeCompare(y, 'ko'));
+}
 function loadSubs_() {
   const admin = adminMap_(); let cn = null; try { cn = profCanon_(); } catch (e) {}
   return rows_(SH.SUB).filter(r => r['접수번호']).map(r => {

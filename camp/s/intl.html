@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en"><head>
+<script>
+/* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
+ * 주소에 ?test 가 있으면 STG 서버, 없으면 메인 서버 (공개 주소 규칙과 같음) */
+(function(){
+  var T = /[?&]test\b/i.test(location.search);
+  var API = (T ? "https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp" : "https://qpwetxotaremspjmskbs.supabase.co/functions/v1/camp") + "";
+  window.__SUPA_STG = T;
+  function call(fn, args, ok, bad, uo, tries){
+    var body = JSON.stringify({ fn: fn, args: Array.prototype.slice.call(args).map(function(a){ return a === undefined ? null : a; }) });
+    fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
+      .then(function(r){ return r.json().catch(function(){ return { ok: false, e: { message: '서버 응답을 읽지 못했어요 (' + r.status + ')' } }; }).then(function(j){ j = j || {}; j.__st = r.status; return j; }); })
+      .then(function(j){
+        /* 서버가 잠깐 바빠서(5xx · 연결 모자람) 처리 못 했으면 조금 쉬었다 다시 — 접수는 reqId 로 두 번 안 들어감 */
+        var busy = j && !j.ok && (j.__st >= 500 || j.code === 'WORKER_RESOURCE_LIMIT' || /BUSY|connection|too many clients/i.test((j.e && j.e.message) || j.message || ''));
+        if (busy && (tries || 0) < 4) { setTimeout(function(){ call(fn, args, ok, bad, uo, (tries || 0) + 1); }, 500 + Math.random() * 1000 * ((tries || 0) + 1)); return; }
+        if (j && j.ok) { if (ok) ok(j.r, uo); return; }
+        var e = new Error((j && j.e && j.e.message) || (j && j.message) || '서버 오류'); e.name = 'ScriptError';
+        if (bad) bad(e, uo); else console.error(e);
+      })
+      .catch(function(x){
+        if ((tries || 0) < 2) { setTimeout(function(){ call(fn, args, ok, bad, uo, (tries || 0) + 1); }, 800 * ((tries || 0) + 1)); return; }
+        var e = new Error('인터넷 연결을 확인해 주세요. (' + (x && x.message || x) + ')'); e.name = 'NetworkError';
+        if (bad) bad(e, uo); else console.error(e);
+      });
+  }
+  function runner(ok, bad, uo){
+    return new Proxy({}, { get: function(t, name){
+      if (name === 'withSuccessHandler') return function(f){ return runner(f, bad, uo); };
+      if (name === 'withFailureHandler') return function(f){ return runner(ok, f, uo); };
+      if (name === 'withUserObject') return function(o){ return runner(ok, bad, o); };
+      if (typeof name !== 'string') return undefined;
+      return function(){ call(name, arguments, ok, bad, uo); };
+    }});
+  }
+  var q = {}; location.search.replace(/^\?/, '').split('&').forEach(function(p){ if (!p) return; var i = p.indexOf('='); q[decodeURIComponent(i < 0 ? p : p.slice(0, i))] = i < 0 ? '' : decodeURIComponent(p.slice(i + 1)); });
+  window.google = window.google || {};
+  window.google.script = {
+    run: runner(null, null, undefined),
+    history: { push: function(s, p, h){ try { history.pushState(s || null, '', h ? '#' + h : location.hash); } catch (e) {} }, replace: function(s, p, h){ try { history.replaceState(s || null, '', h ? '#' + h : location.hash); } catch (e) {} },
+      setChangeHandler: function(f){ window.addEventListener('popstate', function(ev){ f({ state: ev.state, location: { parameter: q, hash: location.hash.slice(1) } }); }); } },
+    url: { getLocation: function(f){ f({ parameter: q, parameters: Object.keys(q).reduce(function(o, k){ o[k] = [q[k]]; return o; }, {}), hash: location.hash.slice(1) }); } },
+    host: { close: function(){}, setHeight: function(){}, setWidth: function(){}, editor: { focus: function(){} } }
+  };
+})();
+</script>
+
+<!-- build: 20261130-000333 -->
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<title>Suzuki Winter Music Camp · Overseas Registration</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 해외 단체 영어 접수 (10-31) — 캠프 색(청록) · Pretendard. 화면 글은 영어, 저장 값(악기 · 성별 · 참가 구분)은 한국어 그대로 */
+:root{--bg:#f2fafa;--surface:#fff;--sunk:#e6f4f3;--line:#cdebe9;--ink:#132a2c;--muted:#4f6668;--accent:#0b7a78;--accent-soft:#e3f5f4;--band:#0f9d9a;--band-ink:#fff;--bad:#b4423a;--bad-soft:#f8e4e2;--ok:#2f7a4b;--ok-soft:#e1f1e6;--warn-soft:#fff3d6;
+  --body:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1918;--surface:#132423;--sunk:#182e2d;--line:#24403e;--ink:#e4f2f1;--muted:#9fbcba;--accent:#5fd4cf;--accent-soft:#163634;--band:#0b4f4d;--bad:#ec8a80;--bad-soft:#3d1f1c;--ok:#6cc58c;--ok-soft:#173326;--warn-soft:#3a2e18;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--body);letter-spacing:.01em}
+[hidden]{display:none!important}
+header{background:var(--band);color:var(--band-ink)}.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+header .wrap{padding-top:18px;padding-bottom:18px}header small{opacity:.85;font-size:14px}header h1{margin:4px 0 2px;font-size:28px;font-weight:800;line-height:1.25}header p{margin:0;font-size:15px;opacity:.92}
+main{padding:20px 0 60px}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{margin:0 0 6px;font-size:21px;font-weight:800}h3{margin:0 0 6px;font-size:18px}.hint{color:var(--muted);font-size:15px}
+label{display:grid;gap:4px;font-size:15px;font-weight:600}input,select,textarea{font:inherit;font-size:16px;font-weight:400;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.small{min-height:36px;padding:0 12px;font-size:15px}.btn.ghost{background:transparent}.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.spread{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.err{color:var(--bad);font-weight:600}.note{background:var(--warn-soft);border-radius:10px;padding:12px 14px;font-size:15px}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700;background:var(--sunk);color:var(--muted)}.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.due{background:var(--bad-soft);color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:13px;font-weight:700}td.r,th.r{text-align:right}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.person{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface)}.person.new{border-color:var(--accent)}
+.sticky{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px;z-index:5}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:9}
+.busy{position:fixed;inset:0;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:10;color:#fff;font-weight:700}
+.mcbox{grid-column:1/-1;display:grid;gap:6px;padding:8px 10px;border:1px dashed #cfe0de;border-radius:10px}.kchips{display:flex;gap:6px;flex-wrap:wrap}.kchips button{font:inherit;font-size:15px;font-weight:700;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}.kchips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.mcl{display:flex;gap:8px;align-items:center;font-weight:500}.mcl>input[type=checkbox]{width:20px;height:20px;flex:none}.mcl input{width:20px;height:20px}
+.person .grid>label{align-content:start}.cap{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 5px;min-height:2.7em;line-height:1.35}.cap .hint{font-weight:500;font-size:13.5px}   /* 11-29 칸 제목 높이를 맞춰 상자 위쪽을 가지런히 */
+.ldgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.ldc{display:grid;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.ldc small{color:var(--accent);font-weight:700;margin-right:4px}.ldc .btn{width:100%;justify-content:center}
+.rchip{font:inherit;font-size:14.5px;font-weight:600;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:40px;cursor:pointer}.rchip.on{background:var(--accent);border-color:var(--accent);color:#fff}.rchip:disabled{opacity:.45;cursor:default}.rchip small{font-weight:400}
+.addbot{display:grid;gap:8px;margin-top:12px;padding:12px;border:1.5px dashed #9fd3cf;border-radius:12px;background:#f3faf9}.addrow{flex-wrap:wrap;gap:6px}
+</style></head>
+<body>
+<header><div class="wrap"><small>Korea Suzuki Music Association</small><h1 id="ttl">Suzuki Winter Music Camp</h1><p id="when">Overseas group registration</p></div></header>
+<main class="wrap" id="app"></main>
+<div class="toast" id="toast" hidden></div><div class="busy" id="busy" hidden>Saving…</div>
+<script>
+var S={tok:'',D:null,list:[],dirty:false,err:'',rep:{cur:'USD'}};
+var TYPES=[['해외 학생','Student (plays an instrument)'],['해외 교사','Teacher'],['해외 보호자','Parent / guardian'],['해외 동반가족','Accompanying family member (no instrument)'],['해외 15개월 미만','Infant (under 15 months)']];
+var TL={};TYPES.forEach(function(t){TL[t[0]]=t[1]});
+var CONEN={'오후':'Afternoon','트와일라잇':'Twilight','이브닝':'Evening'};
+function conEn(c){c=String(c||'').trim();if(CONEN[c])return CONEN[c]+' concert';for(var k in CONEN){if(c.indexOf(k)>-1)return CONEN[k]+' concert';}if(/저녁/.test(c))return 'Evening concert';if(!/[가-힣]/.test(c))return /concert/i.test(c)?c:c+' concert';return 'Concert';}
+var INST=[['바이올린','Violin'],['첼로','Cello'],['비올라','Viola'],['플루트','Flute']];   /* 11-29 사용자: 전공에서 피아노 뺌 */var IL={};INST.forEach(function(t){IL[t[0]]=t[1]});
+var BOOK=[['Pre-Twinkle','Pre-Twinkle'],['1권','Book 1'],['2권','Book 2'],['3권','Book 3'],['4권','Book 4'],['5권','Book 5'],['6권','Book 6'],['7권','Book 7'],['8권','Book 8'],['9권','Book 9'],['10권','Book 10'],['10권 이상','Above Book 10']];
+var BL={};BOOK.forEach(function(t){BL[t[0]]=t[1]});
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function won(n){return 'USD '+(Math.round((+n||0)*100)/100).toLocaleString('en-US')}
+function thisYear(){return +String((S.D&&S.D.today)||new Date().toISOString()).slice(0,4)||2026}
+function ageOf(by){by=+by;return by>1900&&by<=thisYear()?String(thisYear()-by):''}
+function byHint(by){return /^(19|20)\d{2}$/.test(String(by||''))?'Born in '+by:'Enter age in years (0 for babies)'}
+function songsFor(p){return ((S.D&&S.D.songs)||{})[p.inst]||[]}
+/* 11-28 곡 목록 영어 표시: 시트 「곡목록」 E칸(영어 곡명) · F칸(영어 작곡가). 영어가 없으면 원래 곡명, 한글 작곡가는 빼요 */
+function songLbl(s){var M=((S.D&&S.D.songMeta)||{})[s]||{},m=String(s).match(/^([A-Z]\d\d-\d\d) (.+?)(?: \(([^()]*)\))?$/),c=M.ec||(m&&m[3]&&!/[가-힣]/.test(m[3])?m[3]:'');return (m?m[1]+' ':'')+(M.en||(m?m[2]:s))+(c?' ('+c+')':'')}
+/* 11-28 한국 신청서와 같게: 곡 목록에서 고르기 · 「목록에 없는 곡」 체크하면 작곡가 · 곡명 직접 (10권 이상 등) */
+function songBox(p,i){if(!p.inst)return '<label>Piece *<select disabled><option>Choose the instrument first</option></select></label>';var L=songsFor(p),own=p.other||!L.length;
+  return (/오후/.test(p.concert)?'<p class="hint" style="margin:4px 0 0;grid-column:1/-1">Afternoon concert: up to Book 10, Suzuki repertoire only. Book 10 and above: up to the recapitulation.</p>':'')+
+  (L.length&&!own?'<label>Piece *<select data-f="song" data-i="'+i+'">'+opt(L.map(function(s){return [s,songLbl(s)]}),p.song||'','Choose a piece')+'</select></label>':'')+
+  (L.length?'<label class="mcl" style="grid-column:1/-1'+(p.song&&!p.other?';opacity:.45':'')+'"><input type="checkbox" data-other="'+i+'"'+(p.other?' checked':'')+(p.song&&!p.other?' disabled':'')+'><span>My piece is not on the list <span class="hint">(e.g. Book 10 and above)</span></span></label>':'<p class="hint" style="margin:4px 0 0">There is no piece list for this instrument. Please enter the composer and title.</p>')+
+  (own?'<label>Composer *<input data-f="oc" data-i="'+i+'" value="'+esc(p.oc||'')+'" maxlength="80" placeholder="e.g. A. Vivaldi"></label><label>Title (in the original language) *<input data-f="ot" data-i="'+i+'" value="'+esc(p.ot||'')+'" maxlength="120" placeholder="e.g. Violin Concerto in A minor, RV 356, 1st mvt."></label>':'')}
+function opt(L,v,ph){return (ph?'<option value="">'+ph+'</option>':'')+L.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},2600)}
+function busy(on,m){var b=document.getElementById('busy');b.textContent=m||'Saving…';b.hidden=!on}
+function run(fn,args,ok){busy(true);google.script.run.withSuccessHandler(function(r){busy(false);if(r&&r.ok===false){S.err=r.msg;render();toast(r.msg);return}ok(r)}).withFailureHandler(function(e){busy(false);var m=(e&&e.message)||String(e);S.err=m;render();toast(m)})[fn].apply(null,args)}
+function setD(r){S.D=r;S.list=(r.ppl||[]).map(function(p){return {key:p.key,first:p.first,last:p.last,type:p.type,gender:p.gender,by:p.by,inst:p.inst,prog:p.prog,note:p.note,room:p.room||'',lessons:+p.lessons||0,mc:p.mc||[],concert:p.concert||'없음',song:p.song||'',other:!!p.other,oc:p.oc||'',ot:p.ot||'',video:p.video||'',dur:p.dur||'',fee:p.fee,paid:p.paid,pay:p.pay,noBase:!!p.noBase,conOff:p.type==='해외 학생'&&!!p.key&&(!p.concert||p.concert==='없음')}});S.list.forEach(conDef);S.dirty=false;S.err='';
+  var c=r.camp||{};document.getElementById('ttl').textContent=(c.name?c.name.replace('스즈키 겨울 음악제','Suzuki Winter Music Camp'):'Suzuki Winter Music Camp');
+  document.getElementById('when').textContent=(c.start||'')+' ~ '+(c.end||'')+' · Overseas group registration · '+r.group.name}
+function agBox(){return '<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" id="ag" style="width:22px;min-height:22px;margin-top:3px"><span>I agree that the association collects and uses the participants’ names, gender, birth year, instrument and level to run the camp (room assignment, lessons, name tags), and shares names and gender with the camp hotel. I confirm that guardians of participants under 14 have agreed. The data is deleted after the camp settlement.</span></label>'}
+/* 코드 없이 새 단체 (11-15) */
+function vNew(){return '<div class="card" style="max-width:520px"><h2>Register a new group</h2>'+
+  '<p class="hint">No access code needed. Enter your group and leader details, and you can start registering right away. We will show you an access code and also email it to you, so you can sign in again later.</p>'+
+  '<div style="display:grid;gap:12px;margin-top:10px"><label>Group name<input type="text" id="ng" maxlength="40" placeholder="e.g. Taipei Suzuki Strings"></label><label>Country<input type="text" id="nc" maxlength="30" placeholder="e.g. Taiwan"></label><label>Leader name<input type="text" id="nl" maxlength="40"></label><label>Email<input type="email" id="ne" autocomplete="email" inputmode="email"></label>'+agBox()+
+  (S.err?'<p class="err">'+esc(S.err)+'</p>':'')+'<button class="btn primary" type="button" id="ngo">Register and start</button><button class="btn ghost" type="button" id="tosign">I already have an access code</button></div></div>'}
+/* Questions board (11-15): no sign-in · name + email · replies come by email and show under 「My questions」 */
+function askCard(){return '<div class="card" style="max-width:520px;margin-top:16px"><h2>Questions?</h2><p class="hint">Ask us anything about the camp. No sign-in needed: just your name and email. We reply by email.</p><button class="btn primary" type="button" id="toask">Ask a question</button></div>'}
+function vAsk(){var Q=S.ask||(S.ask={});var mine=Q.mine;
+  return '<div class="card" style="max-width:620px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Questions</h2><button class="btn small" type="button" id="askback">Back</button></div>'+
+  '<p class="hint">Only you and the camp office can see your questions. We reply by email; you can also check replies here with the same name and email.</p>'+
+  '<div style="display:grid;gap:12px;margin-top:10px"><label>Your name<input type="text" id="qn" maxlength="40" value="'+esc(Q.name||'')+'" autocomplete="name"></label>'+
+  '<label>Email<input type="email" id="qe" maxlength="80" value="'+esc(Q.email||'')+'" autocomplete="email" inputmode="email"></label>'+
+  '<label>Question<textarea id="qt" rows="5" maxlength="2000" placeholder="Group name, country and your question">'+esc(Q.text||'')+'</textarea></label>'+
+  '<input type="text" id="qhp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">'+
+  (S.err?'<p class="err">'+esc(S.err)+'</p>':'')+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="asksend">Send question</button><button class="btn" type="button" id="askmine">My questions</button></div></div>'+
+  (mine?'<h3 style="margin:18px 0 6px">My questions ('+mine.length+')</h3>'+(mine.length?mine.map(function(x){return '<div class="note" style="margin:8px 0;display:grid;gap:6px"><div><b>'+esc(x.no)+'</b> <span class="hint">'+esc(String(x.at).slice(0,16))+'</span> · '+(x.reply?'<b style="color:#0f766e">Answered</b>':'<span class="hint">Waiting for reply</span>')+'</div><div style="white-space:pre-wrap">'+esc(x.text)+'</div>'+(x.reply?'<div style="white-space:pre-wrap;border-left:3px solid #0f766e;padding-left:10px"><b>Reply</b><br>'+esc(x.reply)+'</div>':'')+'</div>'}).join(''):'<p class="hint">No questions yet with this name and email.</p>'):'')+'</div>'}
+function vLogin(){if(S.mode==='ask')return vAsk();var E=S.ent||(S.ent={});
+  return '<div class="card" style="max-width:520px"><h2>Group registration</h2>'+
+  '<p class="hint">One leader registers everyone in the group: students, teachers, parents and family. No access code is needed. Use the same email and group name to come back later and add or change people.</p>'+
+  '<div style="display:grid;gap:12px;margin-top:10px"><label>Email<input type="email" id="em" autocomplete="email" inputmode="email" value="'+esc(E.email||'')+'"></label>'+
+  '<label>Group (school / studio) name<input type="text" id="gn" maxlength="40" value="'+esc(E.name||'')+'" placeholder="e.g. Manila Suzuki Studio"></label>'+
+  (S.needNew?'<div class="note">New group: please add these too.</div><label>Country<input type="text" id="gc" maxlength="30" value="'+esc(E.country||'')+'"></label><label>Leader name<input type="text" id="gl" maxlength="40" value="'+esc(E.lead||'')+'"></label>':'')+
+  agBox()+
+  (S.err?'<p class="err">'+esc(S.err)+'</p>':'')+'<button class="btn primary" type="button" id="enter">'+(S.needNew?'Create group and continue':'Continue')+'</button>'+
+  (S.test?'<button class="btn" type="button" id="tgo" style="border-style:dashed">STG 시험: 시험 단체로 바로 로그인</button>':'')+'</div></div>'+askCard()}
+/* 11-29 가족방 만들기: 방을 만들고 사람을 눌러 넣음 (저장은 예전처럼 사람마다 같은 방 이름) */
+function roomNames(){var L=[],seen={};S.list.forEach(function(p){var t=String(p.room||'').trim();if(t&&!seen[t.toLowerCase()]){seen[t.toLowerCase()]=1;L.push(t)}});(S.rEmpty||[]).forEach(function(t){if(!seen[t.toLowerCase()]){seen[t.toLowerCase()]=1;L.push(t)}});return L}
+/* 11-29 한국과 같게: 학생 음악회 칩은 오후 · 이브닝 두 개 */
+function sCons(){return ((S.D&&S.D.cons)||[]).filter(function(c){return /오후|이브닝/.test(c)})}
+/* 학생은 음악회 필수 · 기본 = 오후 */
+function conDef(p){if(p.type==='해외 학생'&&!p.conOff&&(!p.concert||p.concert==='없음'))p.concert=sCons().filter(function(c){return /오후/.test(c)})[0]||sCons()[0]||'없음';return p}
+function rooms(){var g={};S.list.forEach(function(p,i){var t=String(p.room||'').trim().toLowerCase();if(t)(g[t]=g[t]||[]).push(i)});return g}
+function roomFeeOf(){var g=rooms(),out={},cap=S.D.roomCap||4;Object.keys(g).forEach(function(t){out[t]={n:g[t].length,fee:Math.max(0,cap-g[t].length)*(S.D.roomEmptyUsd||0),over:g[t].length>(S.D.roomMax||6),first:g[t][0]}});return out}
+function mcFor(p){var M=(S.D.mcs||[]).filter(function(m){return m.i===p.inst});return M}
+function mcUsd(p){if(!(p.type==='해외 학생'||p.type==='해외 교사'))return 0;return (p.mc||[]).reduce(function(t,n){var m=mcFor(p).find(function(x){return x.n===n});return t+(m?m.usd:0)},0)}
+function sum(){var L=S.list,by={},tot=0,paid=0,room=0,les=0,mcT=0,mcN=0;L.forEach(function(p){by[p.type]=(by[p.type]||0)+1;var f=(S.D.fees[p.type]||0)+((p.type==='해외 학생'||p.type==='해외 교사')?(+p.lessons||0)*(S.D.lessonUsd||45):0)+mcUsd(p);tot+=f;mcT+=mcUsd(p);mcN+=mcUsd(p)?(p.mc||[]).filter(function(n){return mcFor(p).some(function(m){return m.n===n})}).length:0;paid+=+p.paid||0;if(p.type==='해외 학생'||p.type==='해외 교사')les+=+p.lessons||0});var R=roomFeeOf();Object.keys(R).forEach(function(t){room+=R[t].fee});return {by:by,tot:tot+room,paid:paid,room:room,rooms:R,les:les,mcT:mcT,mcN:mcN}}
+function vPerson(p,i){var plays=p.type==='해외 학생'||p.type==='해외 교사';
+  return '<div class="person'+(p.key?'':' new')+'"><div class="spread"><b>'+(i+1)+'. '+esc((p.first||'')+' '+(p.last||'')).trim()+(p.key?'':' <span class="pill">new</span>')+'</b><div class="row">'+(p.paid>0?'<span class="pill ok">paid '+won(p.paid)+'</span>':'')+'<span class="num">'+won((S.D.fees[p.type]||0)+(plays?(+p.lessons||0)*(S.D.lessonUsd||45):0)+mcUsd(p))+'</span>'+(p.paid>0?'':'<button class="btn small ghost" type="button" data-rm="'+i+'">Remove</button>')+'</div></div>'+
+  '<div class="grid" style="margin-top:8px">'+
+  '<label>First name *<input data-f="first" data-i="'+i+'" value="'+esc(p.first)+'"></label>'+
+  '<label>Last name *<input data-f="last" data-i="'+i+'" value="'+esc(p.last)+'"></label>'+
+  '<label>Type *<select data-f="type" data-i="'+i+'"'+(p.paid>0?' disabled':'')+'>'+opt(TYPES.filter(function(t){return t[0]===p.type||((S.D&&S.D.hide)||[]).indexOf(t[0])<0}),p.type,'Choose')+'</select></label>'+
+  '<label>Gender *<select data-f="gender" data-i="'+i+'">'+opt([['남','Male'],['여','Female'],['기타','Other'],['답변 안 함','Prefer not to say']],p.gender,'Choose')+'</select></label>'+
+  /* 11-28 사용자: 출생연도 대신 나이(숫자)만 넣고, 출생연도는 계산해서 보여 줌 (한국 신청서 「만 나이 → 출생연도」와 같게) */
+  '<label>Age *<input data-age="'+i+'" value="'+esc(ageOf(p.by))+'" inputmode="numeric" maxlength="2" placeholder="e.g. 10"><small class="hint" id="byh_'+i+'">'+byHint(p.by)+'</small></label>'+
+  (plays?'<label>Instrument *<select data-f="inst" data-i="'+i+'">'+opt(INST,p.inst,'Choose')+'</select></label>':'')+
+  (p.type==='해외 학생'?'<label>Current book *<select data-f="prog" data-i="'+i+'">'+opt(BOOK,p.prog,'Choose')+'</select></label>':'')+
+  (plays?'<div class="grid" style="grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:end">':'')+(plays?'<label>Extra private lessons<select data-f="lessons" data-i="'+i+'"'+(p.noBase?' disabled':'')+'>'+opt([0,1,2,3,4,5].slice(0,(S.D.lessonMax||5)+1).map(function(n){return [String(n),n?n+' × '+won(S.D.lessonUsd||45)+' = '+won(n*(S.D.lessonUsd||45)):'None']}),String(p.lessons||0))+'</select><small class="hint">'+(p.type==='해외 학생'?'1 private lesson is already included in the student fee. ':'')+'Extra lessons: 30 min · '+won(S.D.lessonUsd||45)+' each</small></label>'+(p.type==='해외 학생'?'<label class="mcl" style="align-self:center"><input type="checkbox" data-nob="'+i+'"'+(p.noBase?' checked':'')+'><span>No private lesson <span class="hint">(the 1 lesson included in the fee)</span></span></label>':'')+'</div>':'')+   /* 11-29 사용자: 기본 개인레슨 안 받아요 · 추가 레슨 같은 줄 */
+  /* 11-28 사용자: 한국 신청서처럼 음악회는 학생만 (교사 · 가족은 Concert 칸 없음) */
+  (p.type==='해외 학생'?(p.conOff?'':'<div style="grid-column:1/-1"><b>Concert *</b> <span class="hint">(to perform)</span><div class="kchips" style="margin-top:6px">'+(S.D.cons||[]).map(function(c){return '<button type="button" data-con="'+i+'" data-c="'+esc(c)+'" aria-pressed="'+(p.concert===c)+'">'+esc(conEn(c))+'</button>'}).join('')+'</div></div>')   /* 11-29 사용자: 한국처럼 칩 · 오후 기본 */+(p.conOff?'':
+    (p.concert&&p.concert!=='없음'?songBox(p,i)+(/오후/.test(p.concert)?'':(/이브닝/.test(p.concert)?'<label>Playing time (minutes) *<input data-f="dur" data-i="'+i+'" value="'+esc(p.dur||'')+'" inputmode="numeric" maxlength="2" placeholder="e.g. 4" style="max-width:120px"><small class="hint">Numbers only</small></label>':'')+'<label style="grid-column:1/-1">Video link'   /* 11-29 사용자: 이브닝 연주시간(분) 숫자만 */+(/이브닝/.test(p.concert)?' *':'')+' <span class="hint">(YouTube or Google Drive only'+(/이브닝/.test(p.concert)?' · required for the Evening concert audition':'')+')</span><input data-f="video" data-i="'+i+'" value="'+esc(p.video||'')+'" placeholder="https:\/\/youtu.be\/…  or  https:\/\/drive.google.com\/…"></label>'+(/이브닝/.test(p.concert)?'<p class="hint" style="margin:4px 0 0;grid-column:1/-1">YouTube: set to Unlisted. Google Drive: share as \u201cAnyone with the link\u201d.</p>':''))+'':''))+'<label class="mcl" style="grid-column:1/-1;margin-top:2px"><input type="checkbox" data-coff="'+i+'"'+(p.conOff?' checked':'')+'> Not performing at a concert</label>':'')+   /* 11-29 사용자: 곡 · 음원 밑에 */
+  (plays?'<div class="mcbox"><b>Masterclass</b> <span class="hint">(optional · several allowed)</span><p class="err" style="margin:0;font-size:14.5px">Masterclasses are for Book 10 and above only.</p>'+(!p.inst?'<p class="hint" style="margin:4px 0 0">Choose the instrument first.</p>':mcFor(p).length?mcFor(p).map(function(m){return '<label class="mcl"><input type="checkbox" data-mc="'+i+'" value="'+esc(m.n)+'"'+((p.mc||[]).indexOf(m.n)>=0?' checked':(m.left!=null&&m.left<=0?' disabled':''))+'> '+esc(m.en||m.n)+' <span class="hint">'+m.min+' min · '+won(m.usd)+((p.mc||[]).indexOf(m.n)>=0||m.left==null?'':m.left<=0?' · <b>Full</b>':' · '+m.left+' left')+'</span></label>'}).join(''):'<p class="hint" style="margin:4px 0 0">No masterclass for this instrument yet.</p>')+'</div>':'')+
+  /* 11-29 사용자: 가족방은 아래 「Family rooms」에서만 묶음 (사람 칸에서 뺌) */
+  '</div></div>'}   /* 11-29 사용자: Note 칸 뺌 (이미 적힌 메모는 그대로 저장됨) */
+function vMain(){var D=S.D,s=sum();
+  var fee='<table><thead><tr><th>Participant type</th><th class="r">Fee</th><th class="r">People</th></tr></thead><tbody>'+TYPES.filter(function(t){return (D.hide||[]).indexOf(t[0])<0||s.by[t[0]]}).map(function(t){return '<tr><td>'+esc(t[1])+'</td><td class="r num">'+won(D.fees[t[0]]||0)+'</td><td class="r num">'+(s.by[t[0]]||0)+'</td></tr>'}).join('')+
+    (s.les?'<tr><td>Extra private lessons ('+s.les+' × '+won(D.lessonUsd||45)+')</td><td class="r num">'+won(s.les*(D.lessonUsd||45))+'</td><td></td></tr>':'')+
+    (s.mcT?'<tr><td>Masterclasses ('+s.mcN+')</td><td class="r num">'+won(s.mcT)+'</td><td></td></tr>':'')+
+    (s.room?'<tr><td>Family room empty bed spots</td><td class="r num">'+won(s.room)+'</td><td></td></tr>':'')+
+    '<tr><td><b>Total</b></td><td class="r num"><b>'+won(s.tot)+'</b></td><td class="r num"><b>'+S.list.length+'</b></td></tr></tbody></table>';
+  var RR=s.rooms,rk=Object.keys(RR),cap=D.roomCap||4;
+  /* 11-29 사용자: 가족방 = 한국과 같게 — 신청한 가족방 표 · 「+ Family room」 → ① 대표 고르기(학생 · 교사) → ② 가족 추가 */
+  var LEADT=['해외 학생','해외 교사'],nmOf=function(p,i){return esc(((p.first||'')+' '+(p.last||'')).trim()||('Person '+(i+1)))},TLB={'해외 학생':'Student','해외 교사':'Teacher','해외 보호자':'Parent','해외 동반가족':'Family','해외 15개월 미만':'Infant'};
+  var inRoom=function(nm){var k=nm.toLowerCase();return S.list.map(function(p,i){return {p:p,i:i}}).filter(function(o){return String(o.p.room||'').trim().toLowerCase()===k})};
+  var leadOf=function(nm){var L=inRoom(nm),b=nm.replace(/ family( \d+)?$/i,'');return L.filter(function(o){return ((o.p.first||'')+' '+(o.p.last||'')).trim()===b})[0]||L.filter(function(o){return LEADT.indexOf(o.p.type)>=0})[0]||L[0]};
+  var RE=S.rEd,rows=roomNames().filter(function(nm){return inRoom(nm).length}).map(function(nm){var k=nm.toLowerCase(),x=RR[k]||{n:0,fee:0},L=inRoom(nm),ld=leadOf(nm),M=L.filter(function(o){return !ld||o.i!==ld.i});
+    return '<tr><td><b>'+(ld?nmOf(ld.p,ld.i):'-')+'</b>'+(ld?'<br><small class="hint">'+TLB[ld.p.type]+'</small>':'')+'</td><td>'+(M.length?M.map(function(o){return nmOf(o.p,o.i)+' <small class="hint">· '+TLB[o.p.type]+'</small>'}).join('<br>'):'<span class="hint">-</span>')+'</td><td class="r num">'+x.n+'</td><td class="r num">'+(Math.max(0,cap-x.n)||'-')+'</td><td class="r num">'+won(x.fee)+(x.over?'<br><span class="pill due">max '+(D.roomMax||6)+'</span>':'')+'</td><td class="r" style="white-space:nowrap"><button class="btn small ghost" type="button" data-redit="'+esc(nm)+'">Edit</button> <button class="btn small ghost" type="button" data-rdel="'+esc(nm)+'" style="color:#b4423a">Delete</button></td></tr>'}).join('');
+  var editor='';
+  if(RE){var curL=RE.name?inRoom(RE.name):[],ld0=RE.name?leadOf(RE.name):null,free=S.list.map(function(p,i){return {p:p,i:i}}).filter(function(o){return !String(o.p.room||'').trim()&&String(o.p.first||'').trim()});
+    editor='<div class="person" style="border:2px solid var(--accent);display:grid;gap:10px"><div class="spread"><b style="font-size:17px">'+(RE.isNew?'New family room':'Edit family room')+'</b><span class="pill">'+curL.length+(curL.length===1?' person':' people')+'</span></div>'+
+      '<p class="hint" style="margin:0">A family room is for '+cap+' people. Each empty bed spot costs '+won(D.roomEmptyUsd||0)+'.</p>'+
+      (curL.length?'<div class="row" style="gap:6px">'+curL.map(function(o){return '<span class="rchip on" style="display:inline-flex;gap:6px;align-items:center">'+(ld0&&o.i===ld0.i?'<small>Lead</small> ':'')+nmOf(o.p,o.i)+(ld0&&o.i===ld0.i?'':' <button type="button" class="btn small ghost" data-rrm="'+o.i+'" style="min-height:0;padding:0 6px;border:0;color:#fff" aria-label="Remove">×</button>')+'</span>'}).join('')+'</div>':'<p class="hint" style="margin:0">Choose the lead below (①). Then add the family (②).</p>')+
+      '<div class="row" style="justify-content:flex-end;gap:8px"><button class="btn small ghost" type="button" id="rcancel">'+(RE.isNew?'Cancel':'Close')+'</button><button class="btn small primary" type="button" id="rdone"'+(curL.length?'':' disabled')+'>Done</button></div></div>'+
+      (RE.name?'':'<div class="person" style="display:grid;gap:8px"><b>① Choose the lead</b><span class="hint">The lead must be a student or a teacher, from your participants.</span><div class="ldgrid">'+free.filter(function(o){return LEADT.indexOf(o.p.type)>=0}).map(function(o){return '<div class="ldc"><span><small>'+TLB[o.p.type]+'</small> <b>'+nmOf(o.p,o.i)+'</b></span><button class="btn small primary" type="button" data-rlead="'+o.i+'">Lead</button></div>'}).join('')+'</div>'+(free.some(function(o){return LEADT.indexOf(o.p.type)>=0})?'':'<p class="hint">No student or teacher left without a room.</p>')+'</div>')+
+      '<div class="person" style="display:grid;gap:8px'+(RE.name?'':';opacity:.5')+'"><b>② Add family</b><span class="hint">Add people from your participants'+(RE.name?'':' (choose the lead first)')+'.</span><div class="ldgrid">'+free.map(function(o){return '<div class="ldc"><span><small>'+TLB[o.p.type]+'</small> <b>'+nmOf(o.p,o.i)+'</b></span><button class="btn small" type="button" data-radd2="'+o.i+'"'+(RE.name?'':' disabled')+'>+ Add</button></div>'}).join('')+(free.length?'':'<p class="hint" style="grid-column:1/-1">Everyone is already in a room.</p>')+'</div></div>'}
+  var roomBox='<div class="card"><div class="spread"><h2>Family rooms'+(rows?' <span class="hint">'+roomNames().filter(function(nm){return inRoom(nm).length}).length+'</span>':'')+'</h2>'+(RE?'':'<button class="btn small primary" type="button" id="radd">+ Family room</button>')+'</div><p class="hint">Only for a family. People not in a family room stay in the group rooms (usually 5 per room). Add everyone under Participants first.</p>'+
+    (rows?'<div class="tbl"><table><thead><tr><th>Lead</th><th>Family</th><th class="r">People</th><th class="r">Empty</th><th class="r">Fee</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':(RE?'':'<p class="hint">No family rooms yet.</p>'))+editor+'</div>';
+
+  return (S.newCode?'<div class="note" style="margin-bottom:16px"><b>Your group is ready.</b> Your access code is <b style="font-size:20px;letter-spacing:.08em">'+esc(S.newCode)+'</b>. Please keep it: you need your email and this code to sign in again. We also emailed it to '+esc(D.group.email)+'.</div>':'')+'<div class="card"><div class="spread"><div><h2>'+esc(D.group.name)+'</h2><span class="hint">'+esc(D.group.country)+(D.group.lead?' · leader '+esc(D.group.lead):'')+' · '+esc(D.group.email)+(D.no?' · registration '+esc(D.no):'')+'</span></div><button class="btn small ghost" type="button" id="out">Sign out</button></div>'+
+    '<p class="hint" style="margin-top:8px">Camp: '+esc(D.camp.start)+' ~ '+esc(D.camp.end)+(D.camp.place&&D.camp.place!=='추후 안내'?' · '+esc(D.camp.place):'')+'. Fees include the camp program, room and meals. No membership fee for overseas participants.</p>'+fee+'</div>'+
+    '<div class="card"><div class="spread"><h2>Participants</h2>'+(S.list.length?'':'<div class="row addrow"><button class="btn small" type="button" data-add="해외 학생">+ Student</button><button class="btn small" type="button" data-add="해외 교사">+ Teacher</button><button class="btn small" type="button" data-add="해외 보호자">+ Parent</button><button class="btn small" type="button" data-add="해외 동반가족">+ Family</button><button class="btn small" type="button" data-add="해외 15개월 미만">+ Infant</button></div>')+'</div>'+
+    '<p class="hint">Enter every person who will come. Names in English as in the passport. You can come back later to add or change people. People whose payment is confirmed cannot be removed here.</p>'+
+    (S.list.length?S.list.map(vPerson).join('')+'<div class="addbot"><b>Add another person</b>'+'<div class="row addrow"><button class="btn small" type="button" data-add="해외 학생">+ Student</button><button class="btn small" type="button" data-add="해외 교사">+ Teacher</button><button class="btn small" type="button" data-add="해외 보호자">+ Parent</button><button class="btn small" type="button" data-add="해외 동반가족">+ Family</button><button class="btn small" type="button" data-add="해외 15개월 미만">+ Infant</button></div>'+'</div>':'<p class="hint">No one yet. Use the buttons above to add people.</p>')+'</div>'+
+    roomBox+
+    /* 11-28 사용자: 해외 단체는 송금 · 신고 없이 캠프 현장에서 현금으로 냄 */
+    '<div class="card"><h2>Fees</h2><p class="hint"><b>Please pay in cash at the camp registration desk</b> when you arrive. You do not need to send money or report a transfer before the camp. The fee is the same whenever you register.</p>'+
+    '<div class="spread" style="margin-top:10px"><b>Estimated total '+won(s.tot)+'</b><span class="hint">'+S.list.length+' people'+(s.room?' · incl. family room empty bed spots '+won(s.room):'')+'</span></div></div>'+
+    '<div class="sticky"><div class="spread wrap" style="padding:0"><span>'+S.list.length+' people · <b>'+won(s.tot)+'</b>'+(S.dirty?' · <span class="err">not saved</span>':'')+'</span><button class="btn primary" type="button" id="save"'+(S.dirty?'':' disabled')+'>Save list</button></div>'+(S.err?'<p class="err" style="margin:6px 0 0">'+esc(S.err)+'</p>':'')+'</div>'}
+/* 11-29 사람 칸 제목(글 + 작은 안내)을 한 묶음(.cap)으로 · 높이를 같게 해서 입력 상자 위쪽이 한 줄로 맞게 */
+function capWrap(){document.querySelectorAll('.person .grid>label:not(.mcl)').forEach(function(l){var c=document.createElement('span');c.className='cap';while(l.firstChild&&!(l.firstChild.nodeType===1&&/^(INPUT|SELECT|TEXTAREA)$/.test(l.firstChild.tagName)))c.appendChild(l.firstChild);l.insertBefore(c,l.firstChild)})}
+function render(){document.getElementById('app').innerHTML=S.D?vMain():vLogin();capWrap();   /* 11-28 캠프 설정에서 뺀 참가자격은 「+ 추가」 버튼을 숨김 */
+  if(S.D&&(S.D.hide||[]).length)document.querySelectorAll('[data-add]').forEach(function(b){if(S.D.hide.indexOf(b.dataset.add)>=0)b.remove()})}
+document.addEventListener('input',function(e){var t=e.target;if(t.dataset&&t.dataset.f==='dur'){var dv=t.value.replace(/\D/g,'').slice(0,2);if(dv!==t.value)t.value=dv}if(t.dataset&&t.dataset.age!==undefined){var q=S.list[+t.dataset.age],v=t.value.replace(/\D/g,'').slice(0,2);if(v!==t.value)t.value=v;q.by=v===''?'':String(thisYear()-(+v));var h=document.getElementById('byh_'+t.dataset.age);if(h)h.textContent=byHint(q.by);S.dirty=true;var sb=document.getElementById('save');if(sb)sb.disabled=false;return}if(t.dataset&&t.dataset.f!==undefined){var p=S.list[+t.dataset.i];p[t.dataset.f]=t.value;S.dirty=true;var b=document.getElementById('save');if(b)b.disabled=false}});
+document.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.rname!==undefined){var o=t.dataset.rname,v=t.value.trim().slice(0,40);if(!v||v===o){t.value=o;return}if(roomNames().some(function(x){return x.toLowerCase()===v.toLowerCase()&&x.toLowerCase()!==o.toLowerCase()})){toast('There is already a room with this name.');t.value=o;return}S.list.forEach(function(p){if(String(p.room||'').trim().toLowerCase()===o.toLowerCase())p.room=v});S.rEmpty=(S.rEmpty||[]).map(function(x){return x===o?v:x});if(S.rAuto)delete S.rAuto[o];S.dirty=true;render();return}if(t.dataset&&t.dataset.other!==undefined){var o=S.list[+t.dataset.other];o.other=t.checked;S.dirty=true;render();return}if(t.dataset&&t.dataset.coff!==undefined){var o2=S.list[+t.dataset.coff];o2.conOff=t.checked;o2.concert=t.checked?'없음':'';if(!t.checked)conDef(o2);S.dirty=true;render();return}if(t.dataset&&t.dataset.nob!==undefined){var o3=S.list[+t.dataset.nob];o3.noBase=t.checked;if(t.checked)o3.lessons=0;S.dirty=true;render();return}   /* 11-29 사용자: 한국처럼 음악회 신청 안 해요 · 기본 개인레슨 안 받아요 */if(t.dataset&&t.dataset.mc!==undefined){var q=S.list[+t.dataset.mc];q.mc=(q.mc||[]).filter(function(n){return n!==t.value});if(t.checked)q.mc.push(t.value);S.dirty=true;render();return}if(t.dataset&&t.dataset.f!==undefined&&(t.tagName==='SELECT'||t.dataset.f==='room')){var p=S.list[+t.dataset.i];p[t.dataset.f]=t.value;if(t.dataset.f==='type')conDef(p);S.dirty=true;render()}});
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+  if(b.id==='go'){var em=document.getElementById('em').value.trim(),cd=document.getElementById('cd').value.trim(),ag=document.getElementById('ag').checked;if(!em||!cd){S.err='Please enter your email and access code.';render();return}if(!ag){S.err='Please agree to the collection and use of personal information.';render();return}
+    run('intlLogin',[em,cd,true],function(r){S.tok=r.token;setD(r);render()});return}
+  if(b.id==='toask'){S.mode='ask';S.err='';render();window.scrollTo(0,0);return}
+  if(b.id==='askback'){S.mode='';S.err='';render();return}
+  if(b.id==='asksend'||b.id==='askmine'){var Q=S.ask||(S.ask={});Q.name=document.getElementById('qn').value.trim();Q.email=document.getElementById('qe').value.trim();Q.text=document.getElementById('qt').value;
+    if(!Q.name||!Q.email){S.err='Please enter your name and email.';render();return}S.err='';
+    if(b.id==='askmine'){run('intlMine',[Q.name,Q.email],function(r){Q.mine=r.mine;render()});return}
+    if(Q.text.trim().length<2){S.err='Please write your question.';render();return}
+    run('intlAsk',[{name:Q.name,email:Q.email,text:Q.text,hp:document.getElementById('qhp').value,env:navigator.userAgent.slice(0,120)}],function(r){Q.text='';Q.mine=r.mine;render();toast('Sent. We will reply by email.')});return}
+  if(b.id==='enter'){var E=S.ent||(S.ent={}),g=function(id){var x=document.getElementById(id);return x?x.value.trim():''};E.email=g('em');E.name=g('gn');if(S.needNew){E.country=g('gc');E.lead=g('gl')}var ag=document.getElementById('ag').checked;
+    if(!E.email||!E.name){S.err='Please enter your email and group name.';render();return}if(!ag){S.err='Please agree to the collection and use of personal information.';render();return}S.err='';
+    busy(true);google.script.run.withSuccessHandler(function(r){busy(false);if(r&&r.ok===false){if(r.need)S.needNew=true;S.err=r.msg;render();return}S.needNew=false;S.tok=r.token;setD(r);render()}).withFailureHandler(function(e){busy(false);S.err=(e&&e.message)||String(e);render()}).intlEnter({email:E.email,name:E.name,country:E.country||'',lead:E.lead||''},true);return}
+  if(b.id==='tonew'||b.id==='tosign'){S.mode=b.id==='tonew'?'new':'';S.err='';render();return}
+  if(b.id==='ngo'){var v=function(id){return document.getElementById(id).value.trim()},ag=document.getElementById('ag').checked;if(!ag){S.err='Please agree to the collection and use of personal information.';render();return}
+    run('intlSignup',[{name:v('ng'),country:v('nc'),lead:v('nl'),email:v('ne')},true],function(r){S.tok=r.token;S.newCode=r.code||'';S.mode='';setD(r);render()});return}
+  if(b.id==='tgo'){run('intlTestLogin',[],function(r){S.tok=r.token;setD(r);render()});return}
+  if(b.id==='out'){if(S.dirty&&!confirm('You have unsaved changes. Sign out anyway?'))return;S.tok='';S.D=null;S.err='';S.newCode='';render();return}
+  if(b.id==='radd'){if(!S.list.length){toast('Add participants first.');return}S.rEd={name:'',isNew:true};render();return}   /* 11-29 사용자: 한국처럼 ① 대표 → ② 가족 */
+  if(b.id==='rcancel'){var E0=S.rEd;if(E0&&E0.isNew&&E0.name){var ck=E0.name.toLowerCase();S.list.forEach(function(p){if(String(p.room||'').trim().toLowerCase()===ck)p.room=''})}S.rEd=null;render();return}
+  if(b.id==='rdone'){S.rEd=null;render();return}
+  if(d.rlead!==undefined){var lp=S.list[+d.rlead],base=((lp.first||'')+' '+(lp.last||'')).trim(),nm2=base+' family',n2=2;while(roomNames().some(function(t){return t.toLowerCase()===nm2.toLowerCase()}))nm2=base+' family '+(n2++);lp.room=nm2;S.rEd.name=nm2;S.dirty=true;render();return}
+  if(d.radd2!==undefined){var ap=S.list[+d.radd2],cnt=S.list.filter(function(p){return String(p.room||'').trim().toLowerCase()===S.rEd.name.toLowerCase()}).length;if(cnt>=(S.D.roomMax||6)){toast('A family room can have up to '+(S.D.roomMax||6)+' people.');return}ap.room=S.rEd.name;S.dirty=true;render();return}
+  if(d.rrm!==undefined){S.list[+d.rrm].room='';S.dirty=true;render();return}
+  if(d.redit!==undefined){S.rEd={name:d.redit,isNew:false};render();return}
+  if(d.rdel!==undefined){var dk=d.rdel.toLowerCase(),has=S.list.some(function(p){return String(p.room||'').trim().toLowerCase()===dk});if(has&&!confirm('Delete '+d.rdel+'? The people in it will go back to the group rooms.'))return;S.list.forEach(function(p){if(String(p.room||'').trim().toLowerCase()===dk)p.room=''});S.rEmpty=(S.rEmpty||[]).filter(function(t){return t.toLowerCase()!==dk});if(has)S.dirty=true;render();return}
+  if(d.rp!==undefined){var q=S.list[+d.rp],rn=d.rn,rk=rn.toLowerCase(),inR=String(q.room||'').trim().toLowerCase()===rk;
+    if(!inR){var cnt=S.list.filter(function(p){return String(p.room||'').trim().toLowerCase()===rk}).length;if(cnt>=(S.D.roomMax||6)){toast('A family room can have up to '+(S.D.roomMax||6)+' people.');return}
+      if(S.rAuto&&S.rAuto[rn]&&!cnt&&String(q.last||'').trim()){var nn2=String(q.last).trim()+' family';if(!roomNames().some(function(t){return t.toLowerCase()===nn2.toLowerCase()})){delete S.rAuto[rn];S.rEmpty=(S.rEmpty||[]).filter(function(t){return t!==rn});rn=nn2}}
+      q.room=rn;S.rEmpty=(S.rEmpty||[]).filter(function(t){return t.toLowerCase()!==rn.toLowerCase()})}
+    else{q.room='';if(!S.list.some(function(p){return String(p.room||'').trim().toLowerCase()===rk})){S.rEmpty=S.rEmpty||[];S.rEmpty.push(rn)}}
+    S.dirty=true;render();return}
+  if(d.con!==undefined){var q=S.list[+d.con];q.concert=d.c;S.dirty=true;render();return}
+  if(d.add){S.list.push({key:'',first:'',last:'',type:d.add,gender:'',by:'',inst:'',prog:'',note:'',lessons:0,mc:[],concert:'없음',song:'',other:false,oc:'',ot:'',video:'',paid:0});conDef(S.list[S.list.length-1]);S.dirty=true;render();var L=document.querySelectorAll('[data-f="first"]');if(L.length)L[L.length-1].focus();return}
+  if(d.rm!==undefined){var p=S.list[+d.rm];if(p.key&&!confirm('Remove '+((p.first||'')+' '+(p.last||'')).trim()+'?'))return;S.list.splice(+d.rm,1);S.dirty=true;render();return}
+  if(b.id==='save'){var nc=S.list.filter(function(p){return p.type==='해외 학생'&&!p.conOff&&(!p.concert||p.concert==='없음')});if(nc.length){S.err=((nc[0].first||'')+' '+(nc[0].last||'')).trim()+': please choose a concert.';render();return}
+    var YT=function(u){return /^https?:\/\/(((www|m|music)\.)?(youtube\.com|youtu\.be)|(drive|docs)\.google\.com)\/\S+$/i.test(String(u||'').trim())};var nv=S.list.filter(function(p){return p.type==='해외 학생'&&/이브닝/.test(p.concert)&&!String(p.video||'').trim()});if(nv.length){S.err=((nv[0].first||'')+' '+(nv[0].last||'')).trim()+': the Evening concert needs a video link (YouTube or Google Drive).';render();return}var nd=S.list.filter(function(p){return p.type==='해외 학생'&&/이브닝/.test(p.concert)&&!(+p.dur>=1&&+p.dur<=30)});if(nd.length){S.err=((nd[0].first||'')+' '+(nd[0].last||'')).trim()+': please enter the playing time in minutes (numbers only).';render();return}var bv=S.list.filter(function(p){return p.type==='해외 학생'&&/이브닝/.test(p.concert)&&!YT(p.video)});if(bv.length){S.err=((bv[0].first||'')+' '+(bv[0].last||'')).trim()+': video link must be YouTube or Google Drive.';render();return}   /* 11-29 사용자: 해외도 이브닝 음원 필수 · 유튜브/드라이브만 */
+    run('intlSave',[S.tok,S.list.map(function(p){return {noBase:!!p.noBase,conOff:!!p.conOff,key:p.key,first:p.first,last:p.last,type:p.type,gender:p.gender,by:p.by,inst:p.inst,prog:p.prog,note:p.note,room:p.room,concert:p.concert||'없음',song:p.other||!songsFor(p).length?'':(p.song||''),other:!!p.other||!songsFor(p).length,oc:p.oc||'',ot:p.ot||'',video:/이브닝/.test(p.concert)?(p.video||''):'',dur:/이브닝/.test(p.concert)?(p.dur||''):'',lessons:+p.lessons||0,mc:(p.mc||[]).filter(function(n){return mcFor(p).some(function(m){return m.n===n})})}})],function(r){setD(r);render();toast('Saved · '+r.ppl.length+' people')});return}
+  if(b.id==='rep'){S.rep={date:document.getElementById('rd').value,cur:document.getElementById('rc').value,amt:document.getElementById('ra').value,name:document.getElementById('rn').value};
+    if(!S.rep.date||!S.rep.amt){toast('Please enter the date and amount.');return}
+    run('intlReport',[S.tok,S.rep],function(r){S.rep={cur:S.rep.cur};var keep=S.dirty?S.list:null;setD(r);if(keep){S.list=keep;S.dirty=true}render();toast('Transfer reported. Thank you!')});return}});
+window.addEventListener('beforeunload',function(e){if(S.dirty){e.preventDefault();e.returnValue=''}});
+render();
+google.script.run.withSuccessHandler(function(r){if(r&&r.test){S.test=true;if(!S.D)render()}}).intlTestInfo();
+</script>
+</body></html>

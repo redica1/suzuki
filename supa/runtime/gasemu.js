@@ -164,13 +164,17 @@
 
     /* ---------- 시트 ---------- */
     const key = (ss, name) => ss + '\u0000' + name;
+    /* 이 실행에서만 쓰는 사본 (처음부터 다시 돌 때 앞 실행이 메모리에 쓴 것이 섞이지 않게) */
+    const local = new Map(), localIdx = new Map(), gone = new Set();
     function sheetData(ss, name) {
       const k = key(ss, name);
-      if (store.sheets.has(k)) return store.sheets.get(k);
+      if (local.has(k)) return local.get(k);
+      if (!gone.has(k) && store.sheets.has(k)) { const d = store.sheets.get(k); const c = { rows: d.rows.map(r => Array.isArray(r) ? r.slice() : []), sid: d.sid, rev: d.rev, isNew: !!d.isNew }; local.set(k, c); return c; }
       throw need('sheet', k);
     }
     function sheetNames(ss) {
-      if (store.index.has(ss)) { const v = store.index.get(ss); if (v === null) throw new Error('Exception: 문서를 찾을 수 없어요 (' + ss + ')'); return v; }
+      if (localIdx.has(ss)) return localIdx.get(ss);
+      if (store.index.has(ss)) { const v = store.index.get(ss); if (v === null) throw new Error('Exception: 문서를 찾을 수 없어요 (' + ss + ')'); const c = v.slice(); localIdx.set(ss, c); return c; }
       throw need('index', ss);
     }
     function touch(ss, name) { dirty.sheets.set(key(ss, name), true); }
@@ -261,7 +265,7 @@
       deleteColumn(c) { return this.deleteColumns(c, 1); }
       clear() { this._data().rows = []; this._dirty(); return this; }
       clearContents() { return this.clear(); }
-      setName(n) { const ssid = this.ss.id, old = this.name, d = this._data(); const names = sheetNames(ssid); names[names.indexOf(old)] = n; store.sheets.delete(key(ssid, old)); store.sheets.set(key(ssid, n), d); dirty.deleted.add(key(ssid, old)); dirty.created.add(key(ssid, n)); this.name = n; this._dirty(); return this; }
+      setName(n) { const ssid = this.ss.id, old = this.name, d = this._data(); const names = sheetNames(ssid); names[names.indexOf(old)] = n; local.delete(key(ssid, old)); gone.add(key(ssid, old)); local.set(key(ssid, n), d); gone.delete(key(ssid, n)); dirty.deleted.add(key(ssid, old)); dirty.created.add(key(ssid, n)); this.name = n; this._dirty(); return this; }
       isSheetHidden() { return false; }
       getRowHeight() { return 21; } getColumnWidth() { return 100; }
       getFrozenRows() { return 1; } getFrozenColumns() { return 0; }
@@ -287,10 +291,10 @@
         const names = sheetNames(this.id); if (typeof n !== 'string' || !n) n = 'Sheet' + (names.length + 1);
         if (names.indexOf(n) >= 0) throw new Error('A sheet with the name "' + n + '" already exists. Please enter another name.');
         let sid = 1; for (const x of names) { try { sid = Math.max(sid, (sheetData(this.id, x).sid || 0) + 1); } catch (e) { if (e instanceof Need) throw e; } }
-        names.push(n); store.sheets.set(key(this.id, n), { rows: [], sid, rev: 0, isNew: true }); dirty.created.add(key(this.id, n)); touch(this.id, n);
+        names.push(n); local.set(key(this.id, n), { rows: [], sid, rev: 0, isNew: true }); gone.delete(key(this.id, n)); dirty.created.add(key(this.id, n)); touch(this.id, n);
         return S(this, n);
       }
-      deleteSheet(sh) { const n = sh.getName(), names = sheetNames(this.id), i = names.indexOf(n); if (i >= 0) names.splice(i, 1); store.sheets.delete(key(this.id, n)); dirty.deleted.add(key(this.id, n)); dirty.sheets.delete(key(this.id, n)); }
+      deleteSheet(sh) { const n = sh.getName(), names = sheetNames(this.id), i = names.indexOf(n); if (i >= 0) names.splice(i, 1); local.delete(key(this.id, n)); gone.add(key(this.id, n)); dirty.deleted.add(key(this.id, n)); dirty.sheets.delete(key(this.id, n)); }
       getRange(a1) { const s = String(a1); const i = s.indexOf('!'); const sn = i >= 0 ? s.slice(0, i).replace(/^'|'$/g, '') : sheetNames(this.id)[0]; const sh = this.getSheetByName(sn); return sh.getRange(i >= 0 ? s.slice(i + 1) : s); }
       setActiveSheet(sh) { return sh; } moveActiveSheet() { } toast() { } getSpreadsheetTimeZone() { return 'Asia/Seoul'; }
       getOwner() { return null; } getEditors() { return []; } addEditor() { return this; } addViewer() { return this; }
@@ -394,14 +398,14 @@
     const ContentService = { createTextOutput: s => { const o = { _text: s || '', _mime: 'text/plain', setMimeType: m => { o._mime = m; return o; }, getContent: () => o._text, setContent: x => { o._text = x; return o; }, append: x => { o._text += x; return o; } }; return o; }, MimeType: { JSON: 'application/json', TEXT: 'text/plain', JAVASCRIPT: 'application/javascript' } };
 
     const globals = { Date: KDate, SpreadsheetApp, LockService, CacheService, PropertiesService, Utilities, MailApp, GmailApp, UrlFetchApp, Logger, console: consoleObj, Session, ScriptApp, DriveApp, HtmlService, ContentService, DocumentApp: DriveApp, Drive: DriveApp, Sheets: DriveApp };
-    return { globals, dirty, after, store, needs };
+    return { globals, dirty, after, store, needs, local, gone };
   }
 
   /* 바뀐 것만 뽑기 (index.ts 가 DB 에 씀) */
   function changes(env) {
     const out = { sheets: [], created: [], deleted: [], props: [], cache: [] };
-    env.dirty.sheets.forEach((_, k) => { const d = env.store.sheets.get(k); if (!d) return; const [ss, name] = k.split('\u0000'); let rows = d.rows; let n = rows.length; while (n > 0 && !(rows[n - 1] || []).some(v => v !== '' && v != null)) n--; rows = rows.slice(0, n).map(r => { r = (r || []).slice(); let m = r.length; while (m > 0 && (r[m - 1] === '' || r[m - 1] == null)) m--; return r.slice(0, m); }); out.sheets.push({ ss, name, rows, sid: d.sid, rev: d.rev || 0, isNew: !!d.isNew }); });
-    env.dirty.deleted.forEach(k => { const [ss, name] = k.split('\u0000'); if (!env.store.sheets.has(k)) out.deleted.push({ ss, name }); });
+    env.dirty.sheets.forEach((_, k) => { const d = env.local.get(k); if (!d) return; const [ss, name] = k.split('\u0000'); let rows = d.rows; let n = rows.length; while (n > 0 && !(rows[n - 1] || []).some(v => v !== '' && v != null)) n--; rows = rows.slice(0, n).map(r => { r = (r || []).slice(); let m = r.length; while (m > 0 && (r[m - 1] === '' || r[m - 1] == null)) m--; return r.slice(0, m); }); out.sheets.push({ ss, name, rows, sid: d.sid, rev: d.rev || 0, isNew: !!d.isNew }); });
+    env.dirty.deleted.forEach(k => { const [ss, name] = k.split('\u0000'); if (!env.local.has(k)) out.deleted.push({ ss, name }); });
     env.dirty.props.forEach((v, k) => out.props.push({ k, v }));
     env.dirty.cache.forEach((v, k) => out.cache.push({ k, v: v ? v.val : null, exp: v ? v.exp : 0 }));
     return out;

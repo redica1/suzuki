@@ -587,7 +587,8 @@ function useTest(name,acad){ACAD=acad;ACADS[0]=acad;const r=fakeDB(name,acad);LI
  r.teachers.forEach(t=>MEMBERS.push({n:t.n,k:'교사',i:t.i,a:acad,r:t.r,p:t.p}));MY.forEach(m=>MEMBERS.push({...m,k:'학생'}));
  S.others=null;P.picked=[];Object.keys(I).forEach(k=>delete I[k]);S.mem=[];S.list=[];S.rep='';S.prep={};S.rck={};S.rv={};S.mck={};P.q='';P.hit=null;S.q.a=acad;S.tab=S.after||'home';S.after='';render();scrollTo(0,0)}
 /* 11-23 첫 화면 맨 위 보라 「음원 먼저 내기」 상자 → 누르면 로그인 → 로그인하면 바로 음원 화면 */
-function audBig(home){const L=home?audOpenIn():S.apOpen;if(Array.isArray(L)&&!L.length)return '';const ds=(L||[]).map(x=>x.end).filter(Boolean).sort()[0],md=v=>+v.slice(5,7)+'/'+ +v.slice(8,10);
+function audBig(home){return '';   /* 11-30 사용자: 예전 「음원 먼저 내기」 버튼 아예 없앰 (로딩 중에 보이던 것) */
+ const L=home?audOpenIn():S.apOpen;if(Array.isArray(L)&&!L.length)return '';const ds=(L||[]).map(x=>x.end).filter(Boolean).sort()[0],md=v=>+v.slice(5,7)+'/'+ +v.slice(8,10);
  return `<button type="button" class="audBig" ${home?'data-tab="audp"':'data-mode="member" data-after="audp"'}><span class="ico" aria-hidden="true">♪</span><span class="tx"><b>음원 먼저 내기</b><span>${L&&L.length?esc(L.map(x=>x.name).join(' · '))+' 음원을 캠프 신청 전에 먼저 받아요.':'오후 · 이브닝 음악회 음원을 캠프 신청 전에 먼저 받아요.'} ${home?'음악회 → 학생 → 음원 주소 순서로 내요.':'선생님 회원 로그인 후 음악회 → 학생 → 음원 주소 순서로 내요.'}</span></span><span class="go">${ds?md(ds)+'까지 · ':''}${home?'음원 내기':'로그인하고 내기'} →</span></button>`}
 /* 11-24 겨울음악제 포스터 (로그인 전 첫 화면 · 음원 먼저 내기 아래 · 가로폭 가득) */
 function posterCard(){return `<div class="poster"><img src="https:\/\/app.suzukimusickorea.org/camp/poster-27w.jpg" alt="2027 한국스즈키 겨울음악제 · 2027년 1월 11일(월)~15일(금) · 덕산 스플라스 리솜리조트 · 2026년 12월 1일부터 접수" loading="lazy"></div>`}
@@ -855,7 +856,8 @@ function vHome(){let sum=0;P.picked.forEach(x=>sum+=feeOf(x));const rm=S.list.fi
  ${box('new','3','가족방 신청','캠프에 신청한 사람끼리 가족으로 묶어 한 방을 써요.',rm?`${rm}가족 신청됨 →`:'신청 안 함 →')}
  ${box('ens','4','앙상블 신청','여러 학원이 한 팀이 돼요. 팀을 만든 학원 한 곳에서만 신청해요.',E.on==='rep'&&E.done?`「${esc(E.name)}」 팀 만듦 →`:E.on==='mem'&&E.team?`「${esc(E.team)}」 팀에 함께 →`:'신청 안 함 →')}${(S.orch||[]).length?box('orchv','5','내 오케스트라 · 악보','배정된 오케스트라 수업 시간과 악보를 받아요.',S.orch.map(o=>o.o).join(' · ')+' →'):''}</div>`}
 function audOpenIn(){const A=(S.camp&&S.camp.aud)||{};if(!S.camp)return S.apOpen||null;if(preShut())return [];return Object.keys(A).filter(k=>A[k]&&A[k].on&&A[k].pre).map(k=>({name:k,end:audDue(k)||''}))}
-function audDoor(){const A=(S.camp&&S.camp.aud)||{},L=preShut()?[]:Object.keys(A).filter(k=>A[k]&&A[k].on&&A[k].pre);
+function audDoor(){return '';   /* 11-30 사용자: 「음원 먼저 내기」 없앰 */
+ const A=(S.camp&&S.camp.aud)||{},L=preShut()?[]:Object.keys(A).filter(k=>A[k]&&A[k].on&&A[k].pre);
   return L.length?`<button type="button" class="hbox" data-tab="audp"><span class="no">♪</span><b>음원 먼저 내기</b><p>캠프 신청 전에 ${esc(L.join(' · '))} 음원만 먼저 내요. 신청 때 그 학생에게 저절로 이어져요.</p><span class="st">${mdK(L.map(k=>audDue(k)).sort()[0])}까지 →</span></button>`
    :`<div class="hbox" style="opacity:.6;cursor:default"><span class="no">♪</span><b>음원 먼저 내기</b><p>지금 먼저 받는 음악회가 없어요. 음원은 캠프 신청하기에서 학생마다 넣어요.</p><span class="st">닫힘</span></div>`}
 /* 11-23 음원 먼저 내기: 새 화면 안에서 (따로 로그인 없음 · 지금 로그인한 선생님으로) — 서버 audPreList · audPreAddMany 그대로 */

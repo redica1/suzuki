@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-/* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30) */
+/* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
+ * 주소에 ?test 가 있으면 STG 서버, 없으면 메인 서버 (공개 주소 규칙과 같음) */
 (function(){
-  var API = "https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp";
+  var T = /[?&]test\b/i.test(location.search);
+  var API = (T ? "https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp" : "https://qpwetxotaremspjmskbs.supabase.co/functions/v1/camp") + "";
+  window.__SUPA_STG = T;
   function call(fn, args, ok, bad, uo, tries){
     var body = JSON.stringify({ fn: fn, args: Array.prototype.slice.call(args).map(function(a){ return a === undefined ? null : a; }) });
     fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
@@ -45,7 +48,7 @@
   };
 })();
 </script>
-<title>스즈키 겨울 음악제 접수</title><script>var ENV={"stg": true, "share": "https:\/\/app.suzukimusickorea.org\/camp\/new.html?test", "as": "", "mem": "https:\/\/app.suzukimusickorea.org\/member\/index.html?test"};var TQ=ENV.stg?'?test':'',TA=ENV.stg?'&test':'';</script>
+<title>스즈키 겨울 음악제 접수</title><script>var ENV=(/[?&]test\b/i.test(location.search)?{"stg": true, "share": "https:\/\/app.suzukimusickorea.org\/camp\/new.html?test", "as": "", "mem": "https:\/\/app.suzukimusickorea.org\/member\/index.html?test"}:{"stg": false, "share": "https:\/\/app.suzukimusickorea.org\/camp\/new.html", "as": "", "mem": "https:\/\/app.suzukimusickorea.org\/member\/index.html"});var TQ=ENV.stg?'?test':'',TA=ENV.stg?'&test':'';</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>

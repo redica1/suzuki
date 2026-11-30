@@ -1,33 +1,42 @@
 #!/usr/bin/env python3
-"""앱스크립트 화면(gas/camp/New.html)을 Supabase 서버를 부르는 보통 웹페이지로 만듦 (2026-11-30)
+"""앱스크립트 화면을 Supabase 서버를 부르는 보통 웹페이지로 만듦 (2026-11-30)
 
-  python3 -I supa/build/page.py stg   → supa/pages/camp-new-stg.html
-  python3 -I supa/build/page.py main  → supa/pages/camp-new.html
+  python3 -I supa/build/page.py   → supa/pages/camp/*.html · supa/pages/member/*.html
+     (한 파일이 주소에 ?test 가 있으면 STG 서버, 없으면 메인 서버를 부름 — 지금 공개 주소들과 같은 규칙)
 
   · google.script.run 을 똑같이 흉내 내는 작은 스크립트를 맨 앞에 붙임 (화면 코드는 그대로)
-  · 템플릿 칸 <?!= env ?> 은 ENV JSON 으로 채움
+  · 템플릿 칸: include('X') 는 그 파일 내용, env 는 STG/메인 ENV
 """
-import json, os, sys
+import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TARGET = sys.argv[1] if len(sys.argv) > 1 else 'stg'
-CFG = {
-    'stg': {
-        'api': 'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp',
-        'env': {'stg': True, 'share': 'https://app.suzukimusickorea.org/camp/new.html?test', 'as': '', 'mem': 'https://app.suzukimusickorea.org/member/index.html?test'},
-        'out': 'camp-new-stg.html', 'dir': 'gas/camp', 'pages': [('New', 'camp-new-stg.html'), ('Admin', 'camp-admin-stg.html')],
+STG_API = 'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp'
+MAIN_API = 'https://qpwetxotaremspjmskbs.supabase.co/functions/v1/camp'
+SITE = 'https://app.suzukimusickorea.org'
+
+APPS = {
+    'camp': {
+        'dir': 'gas/camp', 'app': '',
+        'pages': [('New', 'new.html'), ('Admin', 'admin.html'), ('Parent', 'parent.html'), ('Intl', 'intl.html'), ('Find', 'find.html'), ('Meal', 'meal.html')],
+        'env': {
+            'stg': {'stg': True, 'share': SITE + '/camp/new.html?test', 'as': '', 'mem': SITE + '/member/index.html?test'},
+            'main': {'stg': False, 'share': SITE + '/camp/new.html', 'as': '', 'mem': SITE + '/member/index.html'},
+        },
     },
-    'member-stg': {
-        'api': 'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp?app=member',
-        'env': {},
-        'dir': 'gas/member', 'pages': [('Teacher', 'member-stg.html'), ('Index', 'member-admin-stg.html')],
+    'member': {
+        'dir': 'gas/member', 'app': 'member',
+        'pages': [('Teacher', 'index.html'), ('Index', 'admin.html')],
+        'env': {'stg': {}, 'main': {}},
     },
-}[TARGET]
+}
 
 SHIM = r"""<script>
-/* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30) */
+/* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
+ * 주소에 ?test 가 있으면 STG 서버, 없으면 메인 서버 (공개 주소 규칙과 같음) */
 (function(){
-  var API = %(api)s;
+  var T = /[?&]test\b/i.test(location.search);
+  var API = (T ? %(stg)s : %(main)s) + %(app)s;
+  window.__SUPA_STG = T;
   function call(fn, args, ok, bad, uo, tries){
     var body = JSON.stringify({ fn: fn, args: Array.prototype.slice.call(args).map(function(a){ return a === undefined ? null : a; }) });
     fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
@@ -68,24 +77,28 @@ SHIM = r"""<script>
 </script>
 """
 
-import re
-def render(name, env):
-    src = open(os.path.join(ROOT, CFG['dir'], name + '.html'), encoding='utf-8').read()
-    src = re.sub(r"<\?!=\s*include\('(\w+)'\)\s*\?>", lambda m: open(os.path.join(ROOT, CFG['dir'], m.group(1) + '.html'), encoding='utf-8').read(), src)
+
+def render(A, name):
+    d = os.path.join(ROOT, A['dir'])
+    src = open(os.path.join(d, name + '.html'), encoding='utf-8').read()
+    src = re.sub(r"<\?!=\s*include\('(\w+)'\)\s*\?>", lambda m: open(os.path.join(d, m.group(1) + '.html'), encoding='utf-8').read(), src)
     if '<?!= env ?>' in src:
-        src = src.replace('<?!= env ?>', json.dumps(env, ensure_ascii=False).replace('/', '\\/'))
+        js = lambda o: json.dumps(o, ensure_ascii=False).replace('/', '\\/')
+        src = src.replace('<?!= env ?>', '(/[?&]test\\b/i.test(location.search)?' + js(A['env']['stg']) + ':' + js(A['env']['main']) + ')')
     if '<?' in src:
         raise SystemExit(name + ': 남은 템플릿 칸이 있어요: ' + src[src.index('<?'):src.index('<?') + 60])
-    shim = SHIM % {'api': json.dumps(CFG['api'])}
-    if re.search(r'<head[^>]*>', src[:2000], re.I):   # 이미 온전한 문서 (Admin)
+    shim = SHIM % {'stg': json.dumps(STG_API), 'main': json.dumps(MAIN_API), 'app': json.dumps('?app=' + A['app'] if A['app'] else '')}
+    if re.search(r'<head[^>]*>', src[:3000], re.I):   # 이미 온전한 문서
         src = re.sub(r'(<head[^>]*>)', lambda m: m.group(1) + '\n' + shim, src, count=1, flags=re.I)
         return src.replace('<base target="_top">', '')
     return ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + shim + src + '\n</html>\n')
 
-os.makedirs(os.path.join(ROOT, 'supa/pages'), exist_ok=True)
-for name, out in CFG['pages']:
-    page = render(name, CFG['env'])
-    path = os.path.join(ROOT, 'supa/pages', out)
-    open(path, 'w', encoding='utf-8').write(page)
-    print(path, len(page))
+
+for key, A in APPS.items():
+    outdir = os.path.join(ROOT, 'supa/pages', key)
+    os.makedirs(outdir, exist_ok=True)
+    for name, out in A['pages']:
+        page = render(A, name)
+        open(os.path.join(outdir, out), 'w', encoding='utf-8').write(page)
+        print(key + '/' + out, len(page))

@@ -1961,7 +1961,7 @@ function famFind(token, acad, q) { const u = who_(token); q = String(q || '').tr
   const P = famPeople_(loadSubs_()); return Object.values(P).filter(p => (u.guest ? p.owner === u.name : (p.acad === acad || (p.acad === GUEST_ACAD && p.w === acad))) && (!q || p.name.indexOf(q) >= 0)).slice(0, 60).map(p => ({ id: p.id, name: p.name, acad: p.acad, kind: p.kind, inst: p.inst })); }
 /** 11-30 사용자: 다른 학원 가족 찾기 — 이름을 정확히 다 쳐야 (띄어쓰기 무시) · 이름 · 학원 · 구분만 · 최대 5명 · 비회원 · 우리 학원 빼고 */
 function famFindName(token, name) { const u = who_(token); name = String(name || '').replace(/\s+/g, ''); if (name.length < 2 || u.guest) return [];
-  const P = famPeople_(loadSubs_()); return Object.values(P).filter(p => p.acad !== GUEST_ACAD && !(u.acads || []).includes(p.acad) && String(p.name).replace(/\s+/g, '') === name).slice(0, 5).map(p => ({ id: p.id, name: p.name, acad: p.acad, kind: p.kind })); }
+  const P = famPeople_(loadSubs_()); return Object.values(P).filter(p => p.acad !== GUEST_ACAD && !(u.acads || []).includes(p.acad) && String(p.name).replace(/\s+/g, '') === name).slice(0, 5).map(p => ({ id: p.id, name: p.name, acad: p.acad, kind: p.kind, inst: p.inst || '' })); }
 function famSave(token, room) {
   const u = who_(token); { const E = earlyAcads_(); if (!(u.acads || []).some(a => E.includes(a))) regGate_(); }
   const lock = lock_();

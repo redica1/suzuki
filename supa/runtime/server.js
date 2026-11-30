@@ -58,7 +58,7 @@ function makeServer(ctx) {
       },
       async loadLearned(tag) { const r = await q`select v from gs.prop where k = ${'__learn:' + tag}`; try { return r.length ? JSON.parse(r[0].v) : null; } catch (e) { return null; } },
       async saveLearned(tag, o) { await sql`insert into gs.prop (k, v) values (${'__learn:' + tag}, ${JSON.stringify(o)}) on conflict (k) do update set v = excluded.v, updated_at = now()`; },
-      async loadProps() { const r = await q`select k, v from gs.prop`; const m = new Map(); for (const x of r) m.set(x.k, x.v); return m; },
+      async loadProps() { const r = await q`select k, v from gs.prop where k not like '\_\_learn:%'`; const m = new Map(); for (const x of r) m.set(x.k, x.v); return m; },
       async loadCache(keys) {
         const m = new Map(); if (!keys.length) return m;
         const r = await q`select k, v, (extract(epoch from exp) * 1000)::bigint as e from gs.cache where k = any(${keys}) and exp > now()`;

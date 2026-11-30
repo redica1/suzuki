@@ -48,7 +48,13 @@
     }
     async function fill(api, need) {
       stat.loads++;
-      if (need.kind === 'sheet') { const got = await api.loadSheets([need.key]); if (!got.has(need.key)) { const [ss, n] = need.key.split('\u0000'); throw new Error('탭을 읽지 못했어요: ' + n); } got.forEach((v, k) => store.sheets.set(k, v)); }
+      if (need.kind === 'sheet') {
+        /* 한 번에 그 스프레드시트의 아직 안 읽은 탭을 모두 읽음 → 다시 실행 횟수(=CPU)를 줄임 (Edge Function CPU 2초 제한) */
+        const ss = need.key.split('\u0000')[0], names = store.index.get(ss) || [];
+        const keys = [need.key].concat(names.map(n => ss + '\u0000' + n).filter(k => k !== need.key && !store.sheets.has(k)));
+        const got = await api.loadSheets(keys); if (!got.has(need.key)) { throw new Error('탭을 읽지 못했어요: ' + need.key.split('\u0000')[1]); }
+        got.forEach((v, k) => store.sheets.set(k, v));
+      }
       else if (need.kind === 'index') { const idx = await api.loadIndex([need.key]); store.index.set(need.key, idx.has(need.key) ? idx.get(need.key) : null); }
       else if (need.kind === 'cache') { const cg = await api.loadCache([need.key]); if (cg.has(need.key)) store.cache.set(need.key, cg.get(need.key)); else store.cacheMiss.add(need.key); }
       else if (need.kind === 'fetch') { let code = 0, text = ''; try { const r = await fetch(need.key); code = r.status; text = await r.text(); } catch (e) { code = 0; text = String(e && e.message || e); } store.fetches.set('GET ' + need.key, { code, text }); }

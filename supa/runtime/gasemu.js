@@ -160,17 +160,18 @@
     const dirty = { sheets: new Map(), props: new Map(), cache: new Map(), created: new Set(), deleted: new Set() };
     const after = { mails: [], posts: [], logs: [] };
     const needs = [];
+    const need = (kind, k) => { const e = new Need(kind, k); needs.push(e.need); return e; };   /* 코드가 try/catch 로 삼켜도 여기 남음 */
 
     /* ---------- 시트 ---------- */
     const key = (ss, name) => ss + '\u0000' + name;
     function sheetData(ss, name) {
       const k = key(ss, name);
       if (store.sheets.has(k)) return store.sheets.get(k);
-      throw new Need('sheet', k);
+      throw need('sheet', k);
     }
     function sheetNames(ss) {
       if (store.index.has(ss)) { const v = store.index.get(ss); if (v === null) throw new Error('Exception: 문서를 찾을 수 없어요 (' + ss + ')'); return v; }
-      throw new Need('index', ss);
+      throw need('index', ss);
     }
     function touch(ss, name) { dirty.sheets.set(key(ss, name), true); }
 
@@ -302,7 +303,7 @@
 
     const SpreadsheetApp = {
       getActive: () => openSS(ACTIVE), getActiveSpreadsheet: () => openSS(ACTIVE),
-      openById: id => { id = String(id || '').trim(); if (!id) throw new Error('스프레드시트 ID가 비어 있어요.'); if (!store.index.has(id)) throw new Need('index', id); if (store.index.get(id) === null) throw new Error('Exception: 문서를 찾을 수 없어요 (' + id + ')'); return openSS(id); },
+      openById: id => { id = String(id || '').trim(); if (!id) throw new Error('스프레드시트 ID가 비어 있어요.'); if (!store.index.has(id)) throw need('index', id); if (store.index.get(id) === null) throw new Error('Exception: 문서를 찾을 수 없어요 (' + id + ')'); return openSS(id); },
       openByUrl: url => { const m = String(url).match(/\/d\/([-\w]{20,})/); return SpreadsheetApp.openById(m ? m[1] : url); },
       create: () => { throw new Error('이 서버에서는 새 시트 파일을 만들지 않아요.'); },
       flush: () => { },
@@ -315,7 +316,7 @@
     };
 
     /* ---------- 잠금 ---------- */
-    const lockObj = { waitLock() { if (!opt.locked) throw new Need('lock', 'script'); }, tryLock() { if (!opt.locked) throw new Need('lock', 'script'); return true; }, releaseLock() { }, hasLock() { return !!opt.locked; } };
+    const lockObj = { waitLock() { if (!opt.locked) throw need('lock', 'script'); }, tryLock() { if (!opt.locked) throw need('lock', 'script'); return true; }, releaseLock() { }, hasLock() { return !!opt.locked; } };
     const LockService = { getScriptLock: () => lockObj, getDocumentLock: () => lockObj, getUserLock: () => lockObj };
 
     /* ---------- 캐시 (DB gs_cache) ---------- */
@@ -323,7 +324,7 @@
       if (dirty.cache.has(k)) { const v = dirty.cache.get(k); return v && v.exp > Date.now() ? v.val : null; }
       if (store.cache.has(k)) { const v = store.cache.get(k); return v && v.exp > Date.now() ? v.val : null; }
       if (store.cacheMiss.has(k)) return null;
-      throw new Need('cache', k);
+      throw need('cache', k);
     }
     const cacheObj = {
       get: k => cGet(String(k)),
@@ -372,7 +373,7 @@
       if (method !== 'get') { after.posts.push({ url, o }); return resp(200, '{"ok":true,"queued":true}'); }
       const k = 'GET ' + url;
       if (store.fetches.has(k)) { const r = store.fetches.get(k); return resp(r.code, r.text); }
-      throw new Need('fetch', url);
+      throw need('fetch', url);
     }
     function resp(code, text) { return { getResponseCode: () => code, getContentText: () => text, getContent: () => toSigned(TE.encode(text)), getBlob: () => new Blob(text), getHeaders: () => ({}), getAllHeaders: () => ({}) }; }
     const UrlFetchApp = { fetch: fetchSync, fetchAll: rs => rs.map(r => typeof r === 'string' ? fetchSync(r) : fetchSync(r.url, r)) };
@@ -393,7 +394,7 @@
     const ContentService = { createTextOutput: s => { const o = { _text: s || '', _mime: 'text/plain', setMimeType: m => { o._mime = m; return o; }, getContent: () => o._text, setContent: x => { o._text = x; return o; }, append: x => { o._text += x; return o; } }; return o; }, MimeType: { JSON: 'application/json', TEXT: 'text/plain', JAVASCRIPT: 'application/javascript' } };
 
     const globals = { Date: KDate, SpreadsheetApp, LockService, CacheService, PropertiesService, Utilities, MailApp, GmailApp, UrlFetchApp, Logger, console: consoleObj, Session, ScriptApp, DriveApp, HtmlService, ContentService, DocumentApp: DriveApp, Drive: DriveApp, Sheets: DriveApp };
-    return { globals, dirty, after, store };
+    return { globals, dirty, after, store, needs };
   }
 
   /* 바뀐 것만 뽑기 (index.ts 가 DB 에 씀) */

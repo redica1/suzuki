@@ -67,12 +67,15 @@
           result = f.apply(null, JSON.parse(JSON.stringify(o.args || [])));
           if (o.after) result = o.after(result, pick, env);
         } catch (e) {
-          if (e instanceof GasEmu.Need) {
-            stat.restarts++;
-            if (e.need.kind === 'lock') { if (!locked) return { relock: true }; }
-            else { await fill(api, e.need); continue; }
-          }
-          error = e;
+          if (!(e instanceof GasEmu.Need)) error = e;
+        }
+        /* 모자란 것이 있었으면 (코드가 try/catch 로 삼켰어도) 채우고 처음부터 다시 */
+        if (env.needs.length) {
+          stat.restarts++;
+          if (env.needs.some(n => n.kind === 'lock') && !locked) return { relock: true };
+          const seen = new Set();
+          for (const n of env.needs) { if (n.kind === 'lock') continue; const k = n.kind + '|' + n.key; if (seen.has(k)) continue; seen.add(k); await fill(api, n); }
+          continue;
         }
         /* 오류가 나도 앱스크립트처럼 그때까지 쓴 건 남음 (예: 기록 탭). 다만 Need 가 아닌 진짜 오류만 */
         const ch = GasEmu.changes(env);

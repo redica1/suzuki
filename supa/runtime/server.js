@@ -228,6 +228,12 @@ function makeServer(ctx) {
     const url = new URL(req.url), q = Object.fromEntries(url.searchParams);
     if (req.method === 'GET') {
       if (q.ping) return json({ ok: true, at: new Date().toISOString(), runtime: c.runtime_ref || 'supa', code: c.code_ref || '' });
+      if (q.page === 'songs' && !q.app) {   // 11-30 공개 곡 목록 camp/songs.html — 캠프 doGet 중 ?page=songs (JSON · 개인정보 없음) 만 엶
+        const e = { parameter: { page: 'songs' }, parameters: { page: ['songs'] }, queryString: 'page=songs' };
+        const o = await exec(c, 'doGet', [e], null, '');
+        if (o.error) return json({ ok: false, msg: String(o.error.message || o.error) }, 500);
+        const r = o.result; return new Response(r && r._text != null ? r._text : JSON.stringify(r), { headers: { 'content-type': (r && r._mime) || 'application/json', 'cache-control': 'public, max-age=60' } });
+      }
       return json({ ok: true, msg: 'POST only' });
     }
     if (q.op) { let p = {}; try { p = await req.json(); } catch (e) { } return json(await bridge(q.op, p, c)); }

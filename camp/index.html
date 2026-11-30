@@ -70,8 +70,8 @@
 <iframe id="app" title="2027 스즈키 겨울 음악제 접수" allow="clipboard-write; screen-wake-lock" hidden></iframe>
 <script>
 (function () {
-  var PROD = 'https://script.google.com/macros/s/AKfycbzrzYgEsPnHVcBIjobN9xB6nGBcZ7nPYMX7hDtx3OoI7WYokszGDLhcO0lHWYz9rWAt7w/exec';   // 메인 (실제 접수)
-  var STG  = 'https://script.google.com/macros/s/AKfycby2WK6m-LkmOgUM3V2P_yA0f2kobvlfJw7qmNE36Tzxg6xvj6dQPKJuVFmT68zP7_55/exec';   // 테스트 (STG)
+  var PROD = '/camp/s/new.html?w=1';   // 메인 (실제 접수)
+  var STG  = '/camp/s-test/new.html?test=1';   // 테스트 (STG)
   var APP = (/[?&]test\b/i.test(location.search) ? STG : PROD);
   var ua = navigator.userAgent || '', here = location.href.split('#')[0];
   var android = /Android/i.test(ua);
@@ -103,7 +103,7 @@
   var AS = (location.search.match(/[?&]as=(staff|member|guest)\b/) || [])[1];   /* 회원관리 「행사 참여」에서 오면 그 로그인 화면으로 바로 */
   var EXTRA = (/[?&]board\b/.test(location.search) ? 'board=1' : /[?&]guide\b/.test(location.search) ? 'guide=1' : /[?&]aud\b/.test(location.search) ? 'aud=1' : '');   /* ?board = 게시판 바로 · ?guide = 접수 안내 창 */
   if (/[?&]old\b/.test(location.search)) { APP += (APP.indexOf('?') < 0 ? '?' : '&') + 'page=old'; document.getElementById('direct').href = APP; }   /* 11-23 옛 접수 화면 (새 화면 메인 전환 뒤) */
-  if (AS) { APP += '?as=' + AS; document.getElementById('direct').href = APP; }
+  if (AS) { APP += '&as=' + AS; document.getElementById('direct').href = APP; }
   if (EXTRA) { APP += (APP.indexOf('?') < 0 ? '?' : '&') + EXTRA; document.getElementById('direct').href = APP; }
   /* STG 시험 체크에서 오면 ?test&tl=시험 선생님&go=화면 → 그 선생님으로 바로 들어가 그 화면으로 (11-15) */
   if (/[?&]test\b/i.test(location.search)) { var TL = (location.search.match(/[?&]tl=([^&#]*)/) || [])[1], GO = (location.search.match(/[?&]go=([a-z]+)/) || [])[1];

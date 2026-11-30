@@ -51,6 +51,7 @@
   var STG  = '/camp/s-test/new.html?test=1';   // 테스트 (STG)
   var T = /[?&]test\b/i.test(location.search);   /* 11-24: 기본 메인 · ?test 면 STG (원장님 학원 관리를 12/1 전에 쓰려고) */
   var APP = (T ? STG : PROD) + location.search.replace(/^\?/, '&');
+  APP += (APP.indexOf('?') < 0 ? '?' : '&') + 'v=' + Math.floor(Date.now() / 60000);   // 11-30 고친 화면이 휴대폰 캐시에 막히지 않게 (1분마다 새 주소)
   var ua = navigator.userAgent || '', here = location.href.split('#')[0];
   var android = /Android/i.test(ua);
   var kakao = /KAKAOTALK/i.test(ua), line = / Line\//i.test(ua);

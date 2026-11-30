@@ -51,6 +51,7 @@
   var PROD = '/camp/s/parent.html?w=1';   // 메인 (실제 접수)
   var STG  = '/camp/s-test/parent.html?test=1';   // 테스트 (STG)
   var APP = (/[?&]test\b/i.test(location.search) ? STG : PROD);
+  APP += (APP.indexOf('?') < 0 ? '?' : '&') + 'v=' + Math.floor(Date.now() / 60000);   // 11-30 고친 화면이 휴대폰 캐시에 막히지 않게 (1분마다 새 주소)
   /* 11-26 404 길잡이: 새로 켠 학원의 영어 주소 /camp/p/<영어>.html 이 아직 파일이 없을 때도 열리게 (서버가 영어 → 학원 이름으로 찾음) */
   var m = location.pathname.match(/^\/camp\/p\/([a-z0-9-]+)\.html$/);
   if (!m) { document.title = '페이지를 찾을 수 없어요'; document.body.innerHTML = '<div class="msg"><b>페이지를 찾을 수 없어요</b><a class="btn" href="/">처음으로</a></div>'; return; }

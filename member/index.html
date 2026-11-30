@@ -63,6 +63,7 @@
   var STG  = '/member/s-test/index.html?test=1';   // 11-30 Supabase STG (시험 화면 s-test)
   var isTest = /[?&]test\b/i.test(location.search);
   var APP = isTest ? STG : PROD;
+  APP += (APP.indexOf('?') < 0 ? '?' : '&') + 'v=' + Math.floor(Date.now() / 60000);   // 11-30 고친 화면이 휴대폰 캐시에 막히지 않게 (1분마다 새 주소)
   /* 주소 뒤 ?ask (문의 게시판) · ?guide (가입 안내) 등은 회원 화면에 그대로 넘김 */
   var pass = location.search.replace(/^\?/, '').split('&').filter(function (x) { return x && !/^(test|openExternalBrowser)(=|$)/i.test(x); }).map(function (x) { return x.indexOf('=') < 0 ? x + '=1' : x; });
   if (APP && pass.length) APP += (APP.indexOf('?') < 0 ? '?' : '&') + pass.join('&');

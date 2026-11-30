@@ -52,6 +52,7 @@
   var PROD = '/camp/s/parent.html?w=1';   // 메인 (실제 접수)
   var STG  = '/camp/s-test/parent.html?test=1';   // 테스트 (STG)
   var APP = (/[?&]test\b/i.test(location.search) ? STG : PROD);
+  APP += (APP.indexOf('?') < 0 ? '?' : '&') + 'v=' + Math.floor(Date.now() / 60000);   // 11-30 고친 화면이 휴대폰 캐시에 막히지 않게 (1분마다 새 주소)
   APP += '&a=' + encodeURIComponent('헬리오스즈키');   // 헬리오스즈키 학부모 신청 (영어 주소 helrio)
   var ua = navigator.userAgent || '', here = location.href.split('#')[0];
   var android = /Android/i.test(ua);

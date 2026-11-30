@@ -46,6 +46,7 @@
   var STG  = '/member/s-test/admin.html?test=1';   // 11-30 Supabase STG (시험 화면 s-test)
   var isTest = /[?&]test\b/i.test(location.search);
   var APP = isTest ? STG : PROD;
+  APP += (APP.indexOf('?') < 0 ? '?' : '&') + 'v=' + Math.floor(Date.now() / 60000);   // 11-30 고친 화면이 휴대폰 캐시에 막히지 않게 (1분마다 새 주소)
   /* 11-30 Supabase: 관리자 화면 파일이 따로라 ?page=admin 필요 없음 */
   if (!APP) {   // 아직 배포 전
     var w = document.getElementById('wait'); w.hidden = false;

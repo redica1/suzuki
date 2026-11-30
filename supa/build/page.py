@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""앱스크립트 화면(gas/camp/New.html)을 Supabase 서버를 부르는 보통 웹페이지로 만듦 (2026-11-30)
+
+  python3 -I supa/build/page.py stg   → supa/pages/camp-new-stg.html
+  python3 -I supa/build/page.py main  → supa/pages/camp-new.html
+
+  · google.script.run 을 똑같이 흉내 내는 작은 스크립트를 맨 앞에 붙임 (화면 코드는 그대로)
+  · 템플릿 칸 <?!= env ?> 은 ENV JSON 으로 채움
+"""
+import json, os, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+TARGET = sys.argv[1] if len(sys.argv) > 1 else 'stg'
+CFG = {
+    'stg': {
+        'api': 'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp',
+        'env': {'stg': True, 'share': 'https://app.suzukimusickorea.org/camp/new.html?test', 'as': '', 'mem': 'https://app.suzukimusickorea.org/member/index.html?test'},
+        'out': 'camp-new-stg.html',
+    },
+}[TARGET]
+
+SHIM = r"""<script>
+/* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30) */
+(function(){
+  var API = %(api)s;
+  function call(fn, args, ok, bad, uo, tries){
+    var body = JSON.stringify({ fn: fn, args: Array.prototype.slice.call(args).map(function(a){ return a === undefined ? null : a; }) });
+    fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
+      .then(function(r){ return r.json().catch(function(){ return { ok: false, e: { message: '서버 응답을 읽지 못했어요 (' + r.status + ')' } }; }); })
+      .then(function(j){
+        if (j && j.ok) { if (ok) ok(j.r, uo); return; }
+        var e = new Error((j && j.e && j.e.message) || '서버 오류'); e.name = 'ScriptError';
+        if (bad) bad(e, uo); else console.error(e);
+      })
+      .catch(function(x){
+        if ((tries || 0) < 2) { setTimeout(function(){ call(fn, args, ok, bad, uo, (tries || 0) + 1); }, 800 * ((tries || 0) + 1)); return; }
+        var e = new Error('인터넷 연결을 확인해 주세요. (' + (x && x.message || x) + ')'); e.name = 'NetworkError';
+        if (bad) bad(e, uo); else console.error(e);
+      });
+  }
+  function runner(ok, bad, uo){
+    return new Proxy({}, { get: function(t, name){
+      if (name === 'withSuccessHandler') return function(f){ return runner(f, bad, uo); };
+      if (name === 'withFailureHandler') return function(f){ return runner(ok, f, uo); };
+      if (name === 'withUserObject') return function(o){ return runner(ok, bad, o); };
+      if (typeof name !== 'string') return undefined;
+      return function(){ call(name, arguments, ok, bad, uo); };
+    }});
+  }
+  var q = {}; location.search.replace(/^\?/, '').split('&').forEach(function(p){ if (!p) return; var i = p.indexOf('='); q[decodeURIComponent(i < 0 ? p : p.slice(0, i))] = i < 0 ? '' : decodeURIComponent(p.slice(i + 1)); });
+  window.google = window.google || {};
+  window.google.script = {
+    run: runner(null, null, undefined),
+    history: { push: function(s, p, h){ try { history.pushState(s || null, '', h ? '#' + h : location.hash); } catch (e) {} }, replace: function(s, p, h){ try { history.replaceState(s || null, '', h ? '#' + h : location.hash); } catch (e) {} },
+      setChangeHandler: function(f){ window.addEventListener('popstate', function(ev){ f({ state: ev.state, location: { parameter: q, hash: location.hash.slice(1) } }); }); } },
+    url: { getLocation: function(f){ f({ parameter: q, parameters: Object.keys(q).reduce(function(o, k){ o[k] = [q[k]]; return o; }, {}), hash: location.hash.slice(1) }); } },
+    host: { close: function(){}, setHeight: function(){}, setWidth: function(){}, editor: { focus: function(){} } }
+  };
+})();
+</script>
+"""
+
+src = open(os.path.join(ROOT, 'gas/camp/New.html'), encoding='utf-8').read()
+assert '<?!= env ?>' in src, 'New.html 에 <?!= env ?> 이 없어요'
+src = src.replace('<?!= env ?>', json.dumps(CFG['env'], ensure_ascii=False).replace('/', '\\/'))
+if '<?' in src:
+    raise SystemExit('남은 템플릿 칸이 있어요: ' + src[src.index('<?'):src.index('<?') + 60])
+
+head = ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        + SHIM % {'api': json.dumps(CFG['api'])})
+page = head + src + '\n</html>\n'
+os.makedirs(os.path.join(ROOT, 'supa/pages'), exist_ok=True)
+out = os.path.join(ROOT, 'supa/pages', CFG['out'])
+open(out, 'w', encoding='utf-8').write(page)
+print(out, len(page))

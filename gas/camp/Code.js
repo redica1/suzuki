@@ -1159,7 +1159,7 @@ function bundle_(acads, owner) {
   const preq = parentFor_(acads.filter(a => a !== GUEST_ACAD && a !== STAFF_ACAD && a !== NOACAD)), pbank = acadBanks_(acads);
   const ppilot = acads.filter(a => a !== GUEST_ACAD && a !== STAFF_ACAD && a !== NOACAD && parentOk_(a));
   let pqPre = ''; try { pqPre = regPre_(); } catch (x) {}   /* 11-27 접수 시작 전이면 학부모 신청 「접수에 담기」를 막음 */
-  return { campAcads: campAcads_(all), jfWait: (() => { try { return jfWaitFor_(owner); } catch (x) { return []; } })(), pqPre, pqEarly: pqPre ? earlyAcads_().filter(a => acads.includes(a)) : [], aud, audPre, preq, pbank, ppilot, plink: ppilot.reduce((o, x) => { o[x] = parentLink_(x); return o; }, {}), rosters, subs: vis, taken, teams: teams_(all), bank: bankInfo_(), today: today_(), profs, camp, myPay: (() => { try { const me = ts.filter(t => t.name === owner); return myPay_(me.length === 1 ? me[0].id : '', owner); } catch (x) { return null; } })() };
+  return { campAcads: campAcads_(all), allAcads: (() => { try { const L = guestAcads_(); JF_VIRT.forEach(v => { if (!L.includes(v)) L.push(v); }); return L; } catch (x) { return null; } })(), jfWait: (() => { try { return jfWaitFor_(owner); } catch (x) { return []; } })(), pqPre, pqEarly: pqPre ? earlyAcads_().filter(a => acads.includes(a)) : [], aud, audPre, preq, pbank, ppilot, plink: ppilot.reduce((o, x) => { o[x] = parentLink_(x); return o; }, {}), rosters, subs: vis, taken, teams: teams_(all), bank: bankInfo_(), today: today_(), profs, camp, myPay: (() => { try { const me = ts.filter(t => t.name === owner); return myPay_(me.length === 1 ? me[0].id : '', owner); } catch (x) { return null; } })() };
 }
 
 

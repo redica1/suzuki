@@ -108,7 +108,11 @@ function makeServer(ctx) {
     const t0 = Date.now();
     let out;
     try {
-      out = await globalThis.SuzukiRunner.run(Object.assign({ code: b.code, codeTag: b.codeTag, activeId: c.active_ss, fn, args, db, selfUrl: c.self_url || '' }, extra || {}));
+      /* DB 연결이 잠깐 모자라면(동시 접속이 몰릴 때) 조금 기다렸다 다시 — 저장 전 단계라 다시 해도 안전 */
+      for (let k = 0; ; k++) {
+        try { out = await globalThis.SuzukiRunner.run(Object.assign({ code: b.code, codeTag: b.codeTag, activeId: c.active_ss, fn, args, db, selfUrl: c.self_url || '' }, extra || {})); break; }
+        catch (e) { const m = String(e && (e.code || '') + ' ' + (e.message || e)); if (k < 4 && /53300|connection slots|too many clients|ECONNRESET|CONNECTION_CLOSED|CONNECT_TIMEOUT|terminat/i.test(m)) { await new Promise(r => setTimeout(r, 300 + Math.random() * 700 * (k + 1))); continue; } throw e; }
+      }
     } catch (e) {
       logRun(fn, Date.now() - t0, false, 0, false, String(e && e.stack || e));
       throw e;

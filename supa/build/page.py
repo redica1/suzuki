@@ -26,10 +26,13 @@ SHIM = r"""<script>
   function call(fn, args, ok, bad, uo, tries){
     var body = JSON.stringify({ fn: fn, args: Array.prototype.slice.call(args).map(function(a){ return a === undefined ? null : a; }) });
     fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
-      .then(function(r){ return r.json().catch(function(){ return { ok: false, e: { message: '서버 응답을 읽지 못했어요 (' + r.status + ')' } }; }); })
+      .then(function(r){ return r.json().catch(function(){ return { ok: false, e: { message: '서버 응답을 읽지 못했어요 (' + r.status + ')' } }; }).then(function(j){ j = j || {}; j.__st = r.status; return j; }); })
       .then(function(j){
+        /* 서버가 잠깐 바빠서(5xx · 연결 모자람) 처리 못 했으면 조금 쉬었다 다시 — 접수는 reqId 로 두 번 안 들어감 */
+        var busy = j && !j.ok && (j.__st >= 500 || j.code === 'WORKER_RESOURCE_LIMIT' || /BUSY|connection|too many clients/i.test((j.e && j.e.message) || j.message || ''));
+        if (busy && (tries || 0) < 4) { setTimeout(function(){ call(fn, args, ok, bad, uo, (tries || 0) + 1); }, 500 + Math.random() * 1000 * ((tries || 0) + 1)); return; }
         if (j && j.ok) { if (ok) ok(j.r, uo); return; }
-        var e = new Error((j && j.e && j.e.message) || '서버 오류'); e.name = 'ScriptError';
+        var e = new Error((j && j.e && j.e.message) || (j && j.message) || '서버 오류'); e.name = 'ScriptError';
         if (bad) bad(e, uo); else console.error(e);
       })
       .catch(function(x){

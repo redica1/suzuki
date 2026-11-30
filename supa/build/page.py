@@ -85,7 +85,7 @@ def render(A, name):
     if '<?!= env ?>' in src:
         js = lambda o: json.dumps(o, ensure_ascii=False).replace('/', '\\/')
         src = src.replace('<?!= env ?>', '(/[?&]test\\b/i.test(location.search)?' + js(A['env']['stg']) + ':' + js(A['env']['main']) + ')')
-    if name == 'Index':   # 11-30 옛 접수 화면: 템플릿 값은 서버 oldBoot 에서 (페이지 열 때 한 번 · 동기)
+    if name == 'Index' and A['dir'] == 'gas/camp':   # 11-30 옛 접수 화면: 템플릿 값은 서버 oldBoot 에서 (페이지 열 때 한 번 · 동기)
         M = [('shareUrl', '__B.share'), ('loginPw', '__B.loginPw'), ('memberUrl', '__B.memberUrl'), ('newUi', 'false'), ('testNames', '__B.testNames'), ('testLogin', '__B.testLogin'), ('campJson', '__B.camp')]
         def tpl(m):
             for k, v in M:

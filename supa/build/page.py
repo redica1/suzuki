@@ -63,17 +63,24 @@ SHIM = r"""<script>
 </script>
 """
 
-src = open(os.path.join(ROOT, 'gas/camp/New.html'), encoding='utf-8').read()
-assert '<?!= env ?>' in src, 'New.html 에 <?!= env ?> 이 없어요'
-src = src.replace('<?!= env ?>', json.dumps(CFG['env'], ensure_ascii=False).replace('/', '\\/'))
-if '<?' in src:
-    raise SystemExit('남은 템플릿 칸이 있어요: ' + src[src.index('<?'):src.index('<?') + 60])
+import re
+def render(name, env):
+    src = open(os.path.join(ROOT, 'gas/camp', name + '.html'), encoding='utf-8').read()
+    src = re.sub(r"<\?!=\s*include\('(\w+)'\)\s*\?>", lambda m: open(os.path.join(ROOT, 'gas/camp', m.group(1) + '.html'), encoding='utf-8').read(), src)
+    if '<?!= env ?>' in src:
+        src = src.replace('<?!= env ?>', json.dumps(env, ensure_ascii=False).replace('/', '\\/'))
+    if '<?' in src:
+        raise SystemExit(name + ': 남은 템플릿 칸이 있어요: ' + src[src.index('<?'):src.index('<?') + 60])
+    shim = SHIM % {'api': json.dumps(CFG['api'])}
+    if re.search(r'<head[^>]*>', src[:2000], re.I):   # 이미 온전한 문서 (Admin)
+        src = re.sub(r'(<head[^>]*>)', lambda m: m.group(1) + '\n' + shim, src, count=1, flags=re.I)
+        return src.replace('<base target="_top">', '')
+    return ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + shim + src + '\n</html>\n')
 
-head = ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        + SHIM % {'api': json.dumps(CFG['api'])})
-page = head + src + '\n</html>\n'
 os.makedirs(os.path.join(ROOT, 'supa/pages'), exist_ok=True)
-out = os.path.join(ROOT, 'supa/pages', CFG['out'])
-open(out, 'w', encoding='utf-8').write(page)
-print(out, len(page))
+for name, out in [('New', CFG['out']), ('Admin', CFG['out'].replace('camp-new', 'camp-admin'))]:
+    page = render(name, CFG['env'])
+    path = os.path.join(ROOT, 'supa/pages', out)
+    open(path, 'w', encoding='utf-8').write(page)
+    print(path, len(page))

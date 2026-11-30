@@ -1,0 +1,111 @@
+/**
+ * 스즈키 캠프 — 구글 ↔ Supabase 다리 (2026-11-30)
+ *
+ * 하는 일
+ *  · 5분마다: 회원관리 시트(계정 · 교사 · 설정 · 공문)와 「행사용 명단」 파일을 Supabase 로 보냄 (바뀐 탭만)
+ *             Supabase 에 쌓인 「행사보고」 줄을 회원관리 시트로 가져옴
+ *             Supabase 에서 캠프의 5분 일(memberSyncTick: 명단 맞춤 · 차수 다시 셈)을 돌림
+ *  · 처음 한 번: 캠프 접수 시트 전체를 Supabase 로 옮김 (moveCampOnce)
+ *  · 주민번호 · 계좌가 든 「정산 정보」 파일은 보내지 않음
+ *
+ * 놓는 법 (캠프 · 회원관리 시트를 볼 수 있는 계정으로 한 번만)
+ *  1. script.google.com → 새 프로젝트 → 이름 「Supabase 다리 (STG)」 → 이 내용을 Code.gs 에 붙여 넣고 저장
+ *  2. 프로젝트 설정(톱니) → 스크립트 속성 → 두 줄 추가
+ *       SUPA_URL = https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp
+ *       SUPA_KEY = Supabase gs.config 의 sync_key (채팅 · 깃허브에 올리지 않기)
+ *  3. 함수 「check」 실행 → 권한 허용 → 실행 로그에 시트 이름들이 나오면 성공
+ *  4. 함수 「moveCampOnce」 실행 (캠프 시트를 통째로 옮김 — STG 에서 다시 해도 됨, Supabase 쪽 캠프 데이터를 덮어씀)
+ *  5. 함수 「tick」 한 번 실행 → 함수 「startTrigger」 실행 (5분마다 tick)
+ */
+const CAMP_SS = '1u9UCUziF1SBVbVfxy3iF4Zsx6_w46xs4lVy7V9SGF1A';   // [STG] 2027 겨울 음악제 접수 DB
+const MEMBER_TABS = ['계정', '교사', '설정', '공문'];             // 캠프가 회원관리 시트에서 읽는 탭
+const INBOX = '행사보고';                                          // 캠프가 회원관리로 보내는 줄 (Supabase → 구글)
+const P = () => PropertiesService.getScriptProperties();
+
+function cfg_() {
+  const url = String(P().getProperty('SUPA_URL') || '').trim(), key = String(P().getProperty('SUPA_KEY') || '').trim();
+  if (!url || !key) throw new Error('스크립트 속성 SUPA_URL · SUPA_KEY 를 먼저 넣어 주세요.');
+  return { url, key };
+}
+function call_(op, body) {
+  const c = cfg_();
+  const r = UrlFetchApp.fetch(c.url + '?op=' + op, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(Object.assign({ key: c.key }, body || {})) });
+  let o; try { o = JSON.parse(r.getContentText()); } catch (e) { throw new Error(op + ' 응답을 못 읽었어요 (' + r.getResponseCode() + '): ' + r.getContentText().slice(0, 300)); }
+  if (!o.ok) throw new Error(op + ' 실패: ' + (o.msg || (o.e && o.e.message) || JSON.stringify(o).slice(0, 300)));
+  return o;
+}
+/* 탭 값 → JSON (날짜는 {$d}) */
+function rows_(sh) {
+  const lr = sh.getLastRow(), lc = sh.getLastColumn(); if (lr < 1 || lc < 1) return [];
+  return sh.getRange(1, 1, lr, lc).getValues().map(r => r.map(v => v instanceof Date ? { $d: v.toISOString() } : v));
+}
+function tabs_(ss, names) {
+  return ss.getSheets().filter(sh => !names || names.indexOf(sh.getName()) >= 0).map((sh, i) => ({ name: sh.getName(), sid: sh.getSheetId(), pos: i + 1, rows: rows_(sh) }));
+}
+function digest_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)); }
+/* 바뀐 탭만 보냄. 너무 크면 몇 탭씩 나눔 */
+function push_(ssId, names) {
+  const ss = SpreadsheetApp.openById(ssId), all = tabs_(ss, names), send = [];
+  all.forEach(t => { const k = 'h_' + ssId.slice(0, 12) + '_' + t.name, h = digest_(JSON.stringify(t)); if (P().getProperty(k) !== h) { send.push(t); t._k = k; t._h = h; } });
+  let batch = [], size = 0;
+  const flush = () => { if (!batch.length) return; call_('put', { ss: ssId, file: ss.getName(), tabs: batch.map(t => ({ name: t.name, sid: t.sid, pos: t.pos, rows: t.rows })) }); batch.forEach(t => P().setProperty(t._k, t._h)); batch = []; size = 0; };
+  send.forEach(t => { const n = JSON.stringify(t.rows).length; if (size + n > 8e6) flush(); batch.push(t); size += n; });
+  flush();
+  return send.map(t => t.name);
+}
+function ids_() {
+  const v = SpreadsheetApp.openById(CAMP_SS).getSheetByName('설정').getDataRange().getDisplayValues();
+  const get = k => { const r = v.find(x => String(x[0]).trim() === k); const s = r ? String(r[1]).trim() : ''; const m = s.match(/\/d\/([a-zA-Z0-9_-]{20,})/); return m ? m[1] : s; };
+  return { member: get('회원관리 시트'), roster: get('회원 명단 파일') };
+}
+
+/** 연결 확인 */
+function check() {
+  const o = call_('revs', {}); const ids = ids_();
+  Logger.log('Supabase 연결 됨 · 탭 ' + o.tabs.length + '개');
+  Logger.log('캠프 시트: ' + SpreadsheetApp.openById(CAMP_SS).getName());
+  Logger.log('회원관리 시트: ' + (ids.member ? SpreadsheetApp.openById(ids.member).getName() : '(설정에 없음)'));
+  Logger.log('행사용 명단: ' + (ids.roster ? SpreadsheetApp.openById(ids.roster).getName() : '(설정에 없음)'));
+}
+
+/** 처음 한 번: 캠프 시트 전체를 Supabase 로 (해시 무시하고 모두 보냄) */
+function moveCampOnce() {
+  const ss = SpreadsheetApp.openById(CAMP_SS);
+  ss.getSheets().forEach(sh => P().deleteProperty('h_' + CAMP_SS.slice(0, 12) + '_' + sh.getName()));
+  const sent = push_(CAMP_SS, null);
+  Logger.log('캠프 탭 ' + sent.length + '개를 보냈어요: ' + sent.join(', '));
+}
+
+/** 5분마다 */
+function tick() {
+  const ids = ids_(), log = [];
+  if (ids.member) { const s = push_(ids.member, MEMBER_TABS); if (s.length) log.push('회원관리 ' + s.join('·')); }
+  if (ids.roster) { const s = push_(ids.roster, null); if (s.length) log.push('명단 ' + s.join('·')); }
+  if (ids.member) {   // Supabase 에 쌓인 행사보고 → 회원관리 시트
+    const o = call_('take', { ss: ids.member, name: INBOX });
+    if (o.rows && o.rows.length) {
+      const sh = SpreadsheetApp.openById(ids.member).getSheetByName(INBOX) || SpreadsheetApp.openById(ids.member).insertSheet(INBOX);
+      if (sh.getLastRow() < 1 && o.head && o.head.length) sh.getRange(1, 1, 1, o.head.length).setValues([o.head]);
+      const w = Math.max.apply(null, o.rows.map(r => r.length));
+      sh.getRange(sh.getLastRow() + 1, 1, o.rows.length, w).setValues(o.rows.map(r => { r = r.map(v => v && v.$d ? new Date(v.$d) : v); while (r.length < w) r.push(''); return r; }));
+      log.push('행사보고 ' + o.rows.length + '줄 가져옴');
+    }
+  }
+  const t = call_('tick', { fns: ['memberSyncTick'] });
+  log.push('캠프 5분 일: ' + JSON.stringify(t.res));
+  Logger.log(log.join(' / '));
+}
+function startTrigger() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'tick').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('tick').timeBased().everyMinutes(5).create();
+  Logger.log('5분마다 tick 을 켰어요.');
+}
+function stopTrigger() { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'tick').forEach(t => ScriptApp.deleteTrigger(t)); Logger.log('껐어요.'); }
+
+/** 메일 대신 보내기 주소 · 키를 Supabase 쪽 스크립트 속성으로 넣기 (이 프로젝트 속성 MAIL_RELAY_URL · MAIL_RELAY_KEY 를 먼저 적고 실행) */
+function sendMailRelaySetting() {
+  call_('prop', { props: { MAIL_RELAY_URL: P().getProperty('MAIL_RELAY_URL') || '', MAIL_RELAY_KEY: P().getProperty('MAIL_RELAY_KEY') || '' } });
+  Logger.log('넣었어요.');
+}
+/** 최근 실행 기록 보기 */
+function recentLog() { const o = call_('log', { n: 30 }); o.rows.forEach(r => Logger.log([r.at, r.fn, r.ms + 'ms', r.ok ? 'ok' : 'ERR', r.restarts, r.locked ? 'L' : '', r.err].join(' | '))); }

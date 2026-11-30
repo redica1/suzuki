@@ -23,7 +23,8 @@ function makeServer(ctx) {
   /* 앱: camp (기본) · member. 앱마다 시트 ID · 코드 파일이 다름 (설정 키 앞에 「member.」) */
   const appCfg = (c, app) => app === 'camp' ? { active: c.active_ss, path: c.code_path || 'gas/camp/Code.js' } : { active: c[app + '.active_ss'], path: c[app + '.code_path'] };
   async function boot(c, app) {
-    const rref = c.runtime_ref || 'supa', cref = c.code_ref || rref;
+    /* 앱별 코드 버전: camp 밖의 앱은 「<앱>.code_ref」가 있으면 그것, 없으면 공용 code_ref (졸업연주 따로 배포) */
+    const rref = c.runtime_ref || 'supa', cref = (app !== 'camp' && c[app + '.code_ref']) || c.code_ref || rref;
     const emu = await gh(rref, 'supa/runtime/gasemu.js'), run = await gh(rref, 'supa/runtime/runner.js');
     const tag = emu.length + ':' + run.length + ':' + hash(emu + run);
     if (tag !== rtTag) { (0, eval)(emu); (0, eval)(run); rtTag = tag; }

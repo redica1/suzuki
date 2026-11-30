@@ -3,7 +3,17 @@
 // (gs.config 의 runtime_ref = 커밋 · 가지 이름). Code.js 도 깃허브에서 받음 (code_ref).
 import postgres from 'npm:postgres@3.4.4';
 
-const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 4, idle_timeout: 20 });
+// 연결은 「트랜잭션 풀러」로 (동시 접속이 몰려도 DB 연결 수가 넘치지 않게). 풀러 주소를 못 만들면 직접 연결
+function poolUrl(): string {
+  const raw = Deno.env.get('SUPABASE_DB_URL')!;
+  try {
+    const u = new URL(raw), ref = new URL(Deno.env.get('SUPABASE_URL')!).hostname.split('.')[0];
+    if (/pooler\.supabase\.com$/.test(u.hostname)) return raw;
+    u.username = 'postgres.' + ref; u.hostname = Deno.env.get('POOL_HOST') || 'aws-1-ap-northeast-2.pooler.supabase.com'; u.port = '6543';
+    return u.toString();
+  } catch (_e) { return raw; }
+}
+const sql = postgres(poolUrl(), { prepare: false, max: 3, idle_timeout: 10, connect_timeout: 10 });
 const REPO = 'https://raw.githubusercontent.com/redica1/suzuki/';
 let loaded: { ref: string; at: number; server: any } | null = null;
 

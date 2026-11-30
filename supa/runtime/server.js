@@ -97,7 +97,16 @@ function makeServer(ctx) {
           return {};
         } catch (e) { if (e instanceof Conflict) return { conflict: true, what: e.message }; throw e; }
       },
-      async locked(cb) { let a; const r = await sql.begin(async tx => { await tx`select pg_advisory_xact_lock(70017001)`; a = adapter(tx); return cb(a); }); if (a) a.pending.forEach(([k, v]) => sheetMem.set(k, v)); return r; },
+      /* 잠금: 기다리는 동안 DB 연결을 붙잡지 않게 「잡아 보고 안 되면 잠깐 쉬었다 다시」 (풀러 연결 수가 적어서) */
+      async locked(cb) {
+        const BUSY = {}, t0 = Date.now();
+        for (let k = 0; ; k++) {
+          let a; const r = await sql.begin(async tx => { const g = await tx`select pg_try_advisory_xact_lock(70017001) as ok`; if (!g[0].ok) return BUSY; a = adapter(tx); return cb(a); });
+          if (r !== BUSY) { if (a) a.pending.forEach(([k2, v]) => sheetMem.set(k2, v)); return r; }
+          if (Date.now() - t0 > 30000) throw new Error('BUSY');
+          await new Promise(res => setTimeout(res, 20 + Math.random() * Math.min(200, 20 + k * 15)));
+        }
+      },
     };
   }
   const db = adapter(sql);

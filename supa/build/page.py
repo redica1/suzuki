@@ -17,7 +17,7 @@ SITE = 'https://app.suzukimusickorea.org'
 APPS = {
     'camp': {
         'dir': 'gas/camp', 'app': '',
-        'pages': [('New', 'new.html'), ('Admin', 'admin.html'), ('Parent', 'parent.html'), ('Intl', 'intl.html'), ('Find', 'find.html'), ('Meal', 'meal.html')],
+        'pages': [('New', 'new.html'), ('Admin', 'admin.html'), ('Parent', 'parent.html'), ('Intl', 'intl.html'), ('Find', 'find.html'), ('Meal', 'meal.html'), ('Index', 'old.html')],
         'env': {
             'stg': {'stg': True, 'share': SITE + '/camp/new.html?test', 'as': '', 'mem': SITE + '/member/index.html?test'},
             'main': {'stg': False, 'share': SITE + '/camp/new.html', 'as': '', 'mem': SITE + '/member/index.html'},
@@ -85,6 +85,17 @@ def render(A, name):
     if '<?!= env ?>' in src:
         js = lambda o: json.dumps(o, ensure_ascii=False).replace('/', '\\/')
         src = src.replace('<?!= env ?>', '(/[?&]test\\b/i.test(location.search)?' + js(A['env']['stg']) + ':' + js(A['env']['main']) + ')')
+    if name == 'Index':   # 11-30 옛 접수 화면: 템플릿 값은 서버 oldBoot 에서 (페이지 열 때 한 번 · 동기)
+        M = [('shareUrl', '__B.share'), ('loginPw', '__B.loginPw'), ('memberUrl', '__B.memberUrl'), ('newUi', 'false'), ('testNames', '__B.testNames'), ('testLogin', '__B.testLogin'), ('campJson', '__B.camp')]
+        def tpl(m):
+            for k, v in M:
+                if k in m.group(1): return v
+            raise SystemExit('Index: 모르는 템플릿 칸 ' + m.group(1)[:60])
+        src = re.sub(r"<\?!=(?!\s*include)(.*?)\?>", tpl, src, flags=re.S)
+        boot = ('<script>var __B=(function(){var T=/[?&]test\\b/i.test(location.search),U=(T?' + json.dumps(STG_API) + ':' + json.dumps(MAIN_API) + '),o={camp:null,loginPw:"",memberUrl:"",testLogin:"",testNames:""};'
+                'try{var x=new XMLHttpRequest();x.open("POST",U,false);x.setRequestHeader("content-type","application/json");x.send(JSON.stringify({fn:"oldBoot",args:[]}));var r=JSON.parse(x.responseText);if(r&&r.ok&&r.r)o=r.r}catch(e){}'
+                'o.share=location.origin+"/camp/"+(T?"?test":"");return o})();</script>')
+        src = re.sub(r'(<head[^>]*>)', lambda m: m.group(1) + '\n' + boot, src, count=1, flags=re.I) if re.search(r'<head[^>]*>', src[:3000], re.I) else boot + src
     if '<?' in src:
         raise SystemExit(name + ': 남은 템플릿 칸이 있어요: ' + src[src.index('<?'):src.index('<?') + 60])
     shim = SHIM % {'stg': json.dumps(STG_API), 'main': json.dumps(MAIN_API), 'app': json.dumps('?app=' + A['app'] if A['app'] else '')}

@@ -188,7 +188,7 @@ function makeServer(ctx) {
       return json({ ok: true, msg: 'POST only' });
     }
     if (q.op) { let p = {}; try { p = await req.json(); } catch (e) { } return json(await bridge(q.op, p, c)); }
-    if (q.jf) {   // 제이폼 웹훅 → Code.js doPost(e)
+    if (q.jf || q.gas) {   // 제이폼 웹훅 · 앱스크립트 웹앱 POST 와 같은 입구 → Code.js doPost(e)
       const ct = req.headers.get('content-type') || '';
       const raw = await req.text();
       const param = Object.assign({}, q);

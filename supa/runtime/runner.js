@@ -32,6 +32,7 @@
 
     async function preload(api) {
       store.props = await api.loadProps();
+      if (!learned.has(tag) && api.loadLearned) { const o = await api.loadLearned(tag); if (o) learned.set(tag, { sheets: new Set(o.sheets || []), index: new Set(o.index || []), cache: new Set(o.cache || []), saved: (o.sheets || []).length + (o.index || []).length + (o.cache || []).length }); }
       const L = learned.get(tag);
       const ids = new Set([activeId]); if (L) L.index.forEach(x => ids.add(x));
       const idx = await api.loadIndex([...ids]); idx.forEach((v, k) => store.index.set(k, v));
@@ -99,6 +100,7 @@
       }
     }
     stat.ms = Date.now() - t0;
+    { const L = learned.get(tag); if (L && db.saveLearned) { const n = L.sheets.size + L.index.size + L.cache.size; if (n !== L.saved) { L.saved = n; db.saveLearned(tag, { sheets: [...L.sheets], index: [...L.index], cache: [...L.cache] }).catch(() => { }); } } }
     return { result: out.result, error: out.error, after: out.env ? out.env.after : null, stat };
   }
 

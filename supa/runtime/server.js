@@ -10,6 +10,7 @@ function makeServer(ctx) {
   const { sql, REPO } = ctx;
   const SEP = '\u0000';
   const files = new Map();   // ref+path → { at, text }
+  const sheetMem = new Map(); // ss·탭 → { rows, sid, rev } (이 인스턴스가 마지막으로 읽은 것)
 
   async function gh(ref, path) {
     const pinned = /^[0-9a-f]{7,40}$/.test(ref), k = ref + ':' + path, f = files.get(k);
@@ -32,7 +33,9 @@ function makeServer(ctx) {
   /* ---------------- DB 어댑터 ---------------- */
   class Conflict extends Error { }
   function adapter(q) {
+    const pending = [];
     return {
+      pending,
       async loadIndex(ids) {
         const out = new Map(); if (!ids.length) return out;
         const r = await q`select ss, name from gs.sheet where ss = any(${ids}) order by ss, pos, name`;
@@ -40,12 +43,21 @@ function makeServer(ctx) {
         return out;
       },
       async loadSheets(keys) {
+        /* rev 만 먼저 보고, 이 인스턴스가 같은 rev 를 기억하면 그대로 씀 (큰 명단 탭을 매번 안 읽게) */
         const out = new Map(); if (!keys.length) return out;
         const ss = keys.map(k => k.split(SEP)[0]), nm = keys.map(k => k.split(SEP)[1]);
-        const r = await q`select s.ss, s.name, s.sid, s.rev, s.rows from gs.sheet s join unnest(${ss}::text[], ${nm}::text[]) as k(ss, name) on s.ss = k.ss and s.name = k.name`;
-        for (const x of r) out.set(x.ss + SEP + x.name, { rows: Array.isArray(x.rows) ? x.rows : [], sid: Number(x.sid), rev: Number(x.rev) });
+        const revs = await q`select s.ss, s.name, s.rev from gs.sheet s join unnest(${ss}::text[], ${nm}::text[]) as k(ss, name) on s.ss = k.ss and s.name = k.name`;
+        const want = [];
+        for (const x of revs) { const k = x.ss + SEP + x.name, c = sheetMem.get(k); if (c && c.rev === Number(x.rev)) out.set(k, c); else want.push(k); }
+        if (want.length) {
+          const s2 = want.map(k => k.split(SEP)[0]), n2 = want.map(k => k.split(SEP)[1]);
+          const r = await q`select s.ss, s.name, s.sid, s.rev, s.rows from gs.sheet s join unnest(${s2}::text[], ${n2}::text[]) as k(ss, name) on s.ss = k.ss and s.name = k.name`;
+          for (const x of r) { const k = x.ss + SEP + x.name, v = { rows: Array.isArray(x.rows) ? x.rows : [], sid: Number(x.sid), rev: Number(x.rev) }; out.set(k, v); sheetMem.set(k, v); }
+        }
         return out;
       },
+      async loadLearned(tag) { const r = await q`select v from gs.prop where k = ${'__learn:' + tag}`; try { return r.length ? JSON.parse(r[0].v) : null; } catch (e) { return null; } },
+      async saveLearned(tag, o) { await sql`insert into gs.prop (k, v) values (${'__learn:' + tag}, ${JSON.stringify(o)}) on conflict (k) do update set v = excluded.v, updated_at = now()`; },
       async loadProps() { const r = await q`select k, v from gs.prop`; const m = new Map(); for (const x of r) m.set(x.k, x.v); return m; },
       async loadCache(keys) {
         const m = new Map(); if (!keys.length) return m;
@@ -56,6 +68,7 @@ function makeServer(ctx) {
       async commit(ch, o) {
         const empty = !ch.sheets.length && !ch.deleted.length && !ch.props.length && !ch.cache.length;
         if (empty) return {};
+        const done = [];
         const work = async t => {
           for (const s of ch.sheets) {
             if (s.isNew) {
@@ -64,6 +77,7 @@ function makeServer(ctx) {
             } else {
               const r = await t`update gs.sheet set rows = ${t.json(s.rows)}, rev = rev + 1, updated_at = now() where ss = ${s.ss} and name = ${s.name} and rev = ${s.rev} returning rev`;
               if (!r.length) throw new Conflict(s.name);
+              done.push([s.ss + SEP + s.name, { rows: s.rows, sid: s.sid, rev: Number(r[0].rev) }]);
             }
           }
           for (const d of ch.deleted) await t`delete from gs.sheet where ss = ${d.ss} and name = ${d.name}`;
@@ -72,10 +86,11 @@ function makeServer(ctx) {
         };
         try {
           if (o && o.locked) await work(q); else await sql.begin(work);
+          if (o && o.locked) pending.push(...done); else done.forEach(([k, v]) => sheetMem.set(k, v));   /* 잠금 모드는 트랜잭션이 끝난 뒤에 기억 */
           return {};
         } catch (e) { if (e instanceof Conflict) return { conflict: true, what: e.message }; throw e; }
       },
-      locked(cb) { return sql.begin(async tx => { await tx`select pg_advisory_xact_lock(70017001)`; return cb(adapter(tx)); }); },
+      async locked(cb) { let a; const r = await sql.begin(async tx => { await tx`select pg_advisory_xact_lock(70017001)`; a = adapter(tx); return cb(a); }); if (a) a.pending.forEach(([k, v]) => sheetMem.set(k, v)); return r; },
     };
   }
   const db = adapter(sql);

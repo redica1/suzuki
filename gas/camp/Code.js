@@ -5267,6 +5267,8 @@ function audRows_() {
     rv: String(r['심사자'] || ''), rd: dstr_(r['심사일']), memo: String(r['메모'] || ''), sid: String(r['학생ID'] || ''), comp: String(r['작곡가'] || ''), title: String(r['곡명'] || ''), rinst: String(r['악기'] || ''), dur: String(r['소요시간'] || ''), fb: String(r['전달'] || ''), _row: r._row }));
 }
 /** 접수 → 음원 목록 (시트 줄 + 접수 때 넣은 주소). 정상 참가자 · 받는 음악회만 */
+/** 12-01 사용자: 음원 심사에 연주시간 — 신청 때 넣은 소요시간(분) → 없으면 곡목록 「시간(분)」 */
+function audDur_(d, i) { const n = parseInt(String(d || '').replace(/[^\d]/g, ''), 10); if (n > 0) return String(n); try { if (i && !i.other && i.song) { const x = songMeta_()[String(i.song).trim()]; if (x && +x.mn > 0) return String(+x.mn); } } catch (e) {} return ''; }
 function audAll_(subs, acads) {
   const C = audCfg_(), R0 = audRows_(), PRE = R0.filter(r => !r.pid && r.sid), R = R0.filter(r => r.pid || !r.sid), out = [], used = {};
   subs.forEach(sb => { const info = ((sb.form || {}).info) || {};
@@ -5275,15 +5277,15 @@ function audAll_(subs, acads) {
       const k0 = p.id.slice(sb.no.length + 1), nmz = x => String(x || '').replace(/\s+/g, ''), direct = /^(x|f|t_n)\d/.test(k0), aOk = r => r.acad === sb.acad || (sb.acad === GUEST_ACAD && String(i.w || '') === r.acad);
       const pre = p.kind === '가족' ? [] : PRE.filter(r => !used[r.id] && aOk(r) && (r.sid === k0 || (nmz(r.name) === nmz(p.name) && (/^N:/.test(r.sid) || direct))));
       pre.forEach(r => used[r.id] = 1);
-      const early = r => Object.assign({}, r, { pid: p.id, no: sb.no, early: true, owner: sb.owner, inst: String(p.inst || i.inst || r.rinst), prog: String(i.prog || ''), song: (r.comp + ' ' + r.title).trim() + (r.dur ? ' · ' + r.dur + '분' : '') });
+      const early = r => Object.assign({}, r, { pid: p.id, no: sb.no, early: true, owner: sb.owner, inst: String(p.inst || i.inst || r.rinst), prog: String(i.prog || ''), song: (r.comp + ' ' + r.title).trim(), dur: audDur_(r.dur, i) });
       if (!C[con] || !C[con].on) { pre.forEach(r => out.push(early(r))); return; }
       pre.filter(r => r.con !== con).forEach(r => out.push(early(r)));   /* 다른 음악회로 먼저 낸 음원은 그 음악회 이름 그대로 */
       const mine = R.filter(r => r.pid === p.id).concat(pre.filter(r => r.con === con).map(r => Object.assign({}, r, { pid: p.id, no: sb.no, early: true }))), v = String(i.video || '').trim();
-      if (v && !mine.some(r => r.url === v)) out.push({ id: 'V:' + p.id, at: '', no: sb.no, pid: p.id, name: p.name, acad: sb.acad, owner: sb.owner, con, url: v, by: sb.owner, st: '심사 전', rv: '', rd: '', memo: '', first: true, inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '')) + (i.dur ? ' · ' + i.dur + '분' : '') });
-      mine.forEach(r => out.push(Object.assign({}, r, { owner: sb.owner, con, inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '')) + (i.dur ? ' · ' + i.dur + '분' : '') })));
-      if (!v && !mine.length) out.push({ id: '', no: sb.no, pid: p.id, name: p.name, acad: sb.acad, owner: sb.owner, con, url: '', st: '', none: true, inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '')) + (i.dur ? ' · ' + i.dur + '분' : '') });
+      if (v && !mine.some(r => r.url === v)) out.push({ id: 'V:' + p.id, at: '', no: sb.no, pid: p.id, name: p.name, acad: sb.acad, owner: sb.owner, con, url: v, by: sb.owner, st: '심사 전', rv: '', rd: '', memo: '', first: true, inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '')), dur: audDur_(i.dur, i)  });
+      mine.forEach(r => out.push(Object.assign({}, r, { owner: sb.owner, con, inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '')), dur: audDur_(i.dur, i)  })));
+      if (!v && !mine.length) out.push({ id: '', no: sb.no, pid: p.id, name: p.name, acad: sb.acad, owner: sb.owner, con, url: '', st: '', none: true, inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '')), dur: audDur_(i.dur, i)  });
     }); });
-  PRE.forEach(r => { if (used[r.id] || (acads && !acads.includes(r.acad))) return; out.push(Object.assign({}, r, { no: '', pid: '', owner: r.by, pre: true, early: true, inst: r.rinst, prog: '', song: (r.comp + ' ' + r.title).trim() + (r.dur ? ' · ' + r.dur + '분' : '') })); });
+  PRE.forEach(r => { if (used[r.id] || (acads && !acads.includes(r.acad))) return; out.push(Object.assign({}, r, { no: '', pid: '', owner: r.by, pre: true, early: true, inst: r.rinst, prog: '', song: (r.comp + ' ' + r.title).trim(), dur: audDur_(r.dur, {}) })); });
   return out;
 }
 /** 11-29 사용자: 이브닝 음원 필수 — 이번에 이브닝을 새로 고른 사람(새 사람 · 다른 음악회에서 바꾼 사람)만 검사.
@@ -6114,7 +6116,7 @@ function judgeList(key) {
   const g = judgeGroup_(key), C = audCfg_(), subs = loadSubs_(), age = {};
   subs.forEach(sb => { const info = ((sb.form || {}).info) || {}; sb.ppl.forEach(p => { const i = info[p.id.slice(sb.no.length + 1)] || {}; age[p.id] = i.age || ''; }); });
   const rows = audAll_(subs).filter(x => /이브닝/.test(x.con) && C[x.con] && C[x.con].on && !x.pre && JUDGE_G[g].ok(String(x.inst || '')))
-    .map(x => ({ id: x.id, pid: x.pid, name: x.name, acad: x.acad, inst: x.inst, prog: x.prog, age: age[x.pid] || '', song: x.song, url: x.url, at: x.at, st: x.none ? '' : (x.st || '심사 전'), none: !!x.none, rv: x.rv || '', rd: x.rd || '', memo: x.memo || '', fb: x.fb || '', con: x.con }))
+    .map(x => ({ id: x.id, pid: x.pid, name: x.name, acad: x.acad, inst: x.inst, prog: x.prog, age: age[x.pid] || '', song: x.song, dur: x.dur || '', url: x.url, at: x.at, st: x.none ? '' : (x.st || '심사 전'), none: !!x.none, rv: x.rv || '', rd: x.rd || '', memo: x.memo || '', fb: x.fb || '', con: x.con }))
     .sort((a, b) => String(a.acad).localeCompare(String(b.acad), 'ko') || String(a.name).localeCompare(String(b.name), 'ko') || String(a.at).localeCompare(String(b.at)));
   const con = Object.keys(C).find(k => /이브닝/.test(k) && C[k].on) || '';
   return { g, label: JUDGE_G[g].label + (g === 'vn' ? ' · 비올라' : ''), con, end: con ? C[con].end : '', rows };

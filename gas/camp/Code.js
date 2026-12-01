@@ -5006,11 +5006,12 @@ function nrgSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getShe
   return sh; }
 const nrgT_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm:ss') : String(v || '');
 function nrgState_() {
-  const out = { base: { room: null, lesson: null }, snap: { room: {}, lesson: {} }, ok: {}, lcnt: {} };
+  const out = { base: { room: null, lesson: null }, snap: { room: {}, lesson: {} }, ok: {}, lcnt: {}, rd: {} };
   rows_(NRG_SH).forEach(r => { const k = String(r['종류'] || ''), key = String(r['키'] || '');
     if (k === 'base' && (key === 'room' || key === 'lesson')) out.base[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') };
     else if (k === 'room' || k === 'lesson') out.snap[k][key] = k === 'lesson' ? +r['값'] || 0 : 1;
-    else if (k === 'roomOk') out.ok[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') }; });
+    else if (k === 'roomOk') out.ok[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') };
+    else if (k === 'reqRead') out.rd[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') }; });
   if (!out.base.room) out.snap.room = {}; if (!out.base.lesson) out.snap.lesson = {};
   try { lessons_().forEach(x => out.lcnt[x.pid] = (out.lcnt[x.pid] || 0) + 1); } catch (x) {}
   return out;
@@ -5050,6 +5051,21 @@ function nrgClear_(sh, test) {
 function nrgUnbase(token, w) {
   const a = adm_(token); if (w !== 'room' && w !== 'lesson') throw new Error('잘못된 요청이에요.'); need_(a, w === 'room' ? 'room' : 'tt');
   const lock = lock_(); try { nrgClear_(nrgSheet_(), x => x === w || (x === 'roomOk' && w === 'room') || x === 'base:' + w); log_('관리자 ' + a.name, '배정 완료 기준 풂', w); } finally { lock.releaseLock(); }
+  return nrgState_();
+}
+/** 12-01 사용자: 방배정 › 신청서 방 요청 메모 「읽음」 표시 · 풀기 (keys = 접수번호|글 지문 · 글을 고치면 지문이 바뀌어 다시 안 읽음) */
+function reqRead(token, keys, on) {
+  const a = adm_(token); need_(a, 'room');
+  const L = [...new Set((Array.isArray(keys) ? keys : []).map(String).filter(k => /^[^|]{3,40}\|[a-z0-9]{1,16}$/.test(k)))].slice(0, 500);
+  if (!L.length) throw new Error('표시할 요청이 없어요.');
+  const lock = lock_();
+  try { const sh = nrgSheet_(), at = stamp_();
+    const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, NRG_HEAD.length).getValues() : [];
+    const keep = v.filter(r => !(String(r[0]) === 'reqRead' && L.includes(String(r[1]))));
+    if (on) L.forEach(k => keep.push(['reqRead', k, '읽음', at, a.name]));
+    if (v.length) sh.getRange(2, 1, v.length, NRG_HEAD.length).clearContent();
+    if (keep.length) sh.getRange(2, 1, keep.length, NRG_HEAD.length).setValues(keep.map(r => r.map(nrgT_)));
+  } finally { lock.releaseLock(); }
   return nrgState_();
 }
 /** 방 처리 완료 표시 · 풀기: keys = ['참가자ID|add' …] */

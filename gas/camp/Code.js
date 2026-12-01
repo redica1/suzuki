@@ -3614,7 +3614,7 @@ function memberSync_(force) {
   const ss = SpreadsheetApp.getActive();
   const put = (name, head, rows) => {
     let sh = ss.getSheetByName(name); if (!sh) sh = ss.insertSheet(name);
-    if (!P.getProperty('memberBackup_' + name) && sh.getLastRow() > 1) { const b = sh.copyTo(ss); b.setName(name + '_이전(' + Utilities.formatDate(new Date(), TZ, 'MMdd') + ')'); P.setProperty('memberBackup_' + name, b.getName()); }
+    if (!P.getProperty('memberBackup_' + name) && sh.getLastRow() > 1) { let bn = '없음'; try { const b = sh.copyTo(ss); bn = name + '_이전(' + Utilities.formatDate(new Date(), TZ, 'MMdd') + ')'; b.setName(bn); } catch (e) {} P.setProperty('memberBackup_' + name, bn); }   /* 12-01 Supabase 에는 copyTo 가 없어 명단 맞춤이 통째로 멈췄던 것 → 백업은 되면 하고 안 되면 건너뜀 */
     sh.clearContents(); const data = [head].concat(rows); sh.getRange(1, 1, data.length, head.length).setNumberFormat('@').setValues(data); sh.setFrozenRows(1); sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
   };
   const lock = lock_();

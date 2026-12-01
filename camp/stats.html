@@ -33,9 +33,9 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
 .ft{font-size:12px;color:#8a949a;text-align:center;padding:4px 0 20px}.err{color:#b4423a}
 .a2h{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:9}.a2h[hidden]{display:none}
 .a2h .box{background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:480px;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
-.a2h .hd2{display:flex;gap:12px;align-items:center}.a2h img{width:48px;height:48px;border-radius:12px}.a2h p{color:#4d5a61;font-size:14.5px}
-.a2h .ios{background:#f3f7f7;border-radius:12px;padding:10px;font-size:14.5px;margin-bottom:12px}
-.a2h .row{display:flex;gap:8px}.a2h button{flex:1;font:inherit;font-weight:800;border-radius:12px;padding:12px;border:1.5px solid var(--line);background:#fff}.a2h .go{background:var(--acc);color:#fff;border-color:var(--acc)}
+.a2h .hd2{display:flex;gap:12px;align-items:center}.a2h b{font-size:18px}.a2h small{font-size:14.5px;color:#5f6b73}.a2h img{width:48px;height:48px;border-radius:12px}.a2h p{color:#4d5a61;font-size:16.5px}
+.a2h .ios{background:#f3f7f7;border-radius:12px;padding:10px;font-size:16.5px;margin-bottom:12px}
+.a2h .row{display:flex;gap:8px}.a2h button{flex:1;font:inherit;font-size:17px;font-weight:800;border-radius:12px;padding:12px;border:1.5px solid var(--line);background:#fff}.a2h .go{background:var(--acc);color:#fff;border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -43,10 +43,10 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
 <button type="button" class="save" id="saveBtn" aria-label="바탕화면에 바로가기 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>바탕화면</button></header>
 <main class="b" id="out"></main>
 <div class="a2h" id="a2h" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="a2hT">
-  <div class="hd2"><img src="app/stats-192.png" alt=""><div><b id="a2hT">바탕화면에 바로가기를 만들까요?</b><br><small style="color:#5f6b73">접수 통계를 앱처럼 바로 열 수 있어요</small></div></div>
+  <div class="hd2"><img src="app/stats-192.png" alt=""><div><b id="a2hT">바탕화면에 저장할까요?</b><br><small>접수 통계를 앱처럼 바로 열 수 있어요</small></div></div>
   <p>휴대폰 바탕화면에 아이콘이 생겨요.</p>
   <div class="ios" id="a2hIos" hidden></div>
-  <div class="row"><button type="button" id="a2hNo">닫기</button><button type="button" class="go" id="a2hGo">저장하기</button></div>
+  <div class="row"><button type="button" id="a2hNo">다음에</button><button type="button" class="go" id="a2hGo">저장하기</button></div>
 </div></div>
 <script>
 (function(){
@@ -82,21 +82,26 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
   function load(){fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fn:'liveStats',args:[]})}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.e&&j.e.message)||'서버 오류');render(j.r)}).catch(function(e){dot.className='live off';at.textContent='불러오지 못했어요 · 잠시 뒤 다시';if(!out.innerHTML)out.innerHTML='<p class="err">'+esc(e.message)+'</p>'})}
   load();setInterval(load,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
 })();
-/* 바탕화면 바로가기 */
+/* 바탕화면 바로가기 — 12-01 사용자: 화면을 열면 바로 「바탕화면에 저장할까요?」 */
 (function(){
   var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,btn=document.getElementById('saveBtn');
   if(standalone){btn.hidden=true;return}
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('stats-sw.js',{scope:'./stats'})}catch(x){}
   var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),inapp=/KAKAOTALK| Line\/|NAVER\(inapp|Instagram|FBAN|FBAV|BAND\/|DaumApps|; wv\)/i.test(ua);
-  var box=document.getElementById('a2h'),go=document.getElementById('a2hGo'),no=document.getElementById('a2hNo'),tip=document.getElementById('a2hIos'),ev=null;
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e});
+  var box=document.getElementById('a2h'),go=document.getElementById('a2hGo'),no=document.getElementById('a2hNo'),tip=document.getElementById('a2hIos'),ev=null,K='statsA2hNo',shown=false;
+  function later(){try{localStorage.setItem(K,String(Date.now()))}catch(x){}}
+  function snoozed(){try{return Date.now()-(+localStorage.getItem(K)||0)<3*86400000}catch(x){return false}}
+  function show(){shown=true;
+    if(ev){tip.hidden=true;go.textContent='저장하기';go.onclick=function(){var e=ev;ev=null;box.hidden=true;e.prompt();(e.userChoice||Promise.resolve({})).then(function(c){if(!(c&&c.outcome==='accepted'))later()})}}
+    else{tip.hidden=false;go.textContent='알겠어요';go.onclick=function(){box.hidden=true;later()};
+      tip.innerHTML=inapp?'카카오톡 · 밴드 안에서는 저장이 안 돼요.<br>오른쪽 위 메뉴(⋮ 또는 공유)에서 <b>다른 브라우저로 열기</b> 뒤 다시 열어 주세요.':ios?'아래(또는 위) <b>공유 버튼 ⬆︎</b>을 누르고<br>「<b>홈 화면에 추가</b>」를 눌러 주세요.':'브라우저 오른쪽 위 메뉴(⋮)에서<br>「<b>홈 화면에 추가</b>」 또는 「<b>앱 설치</b>」를 눌러 주세요.'}
+    box.hidden=false}
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;if(!shown&&!snoozed())setTimeout(show,300)});
   window.addEventListener('appinstalled',function(){box.hidden=true;btn.hidden=true});
-  no.onclick=function(){box.hidden=true};
-  btn.onclick=function(){
-    if(ev){ev.prompt();(ev.userChoice||Promise.resolve({})).then(function(){ev=null});return}
-    tip.hidden=false;go.textContent='알겠어요';go.onclick=function(){box.hidden=true};
-    tip.innerHTML=inapp?'카카오톡 · 밴드 안에서는 저장이 안 돼요.<br>오른쪽 위 메뉴(⋮ 또는 공유)에서 <b>다른 브라우저로 열기</b> 뒤 다시 눌러 주세요.':ios?'아래(또는 위) <b>공유 버튼 ⬆︎</b>을 누르고<br>「<b>홈 화면에 추가</b>」를 눌러 주세요.':'브라우저 오른쪽 위 메뉴(⋮)에서<br>「<b>홈 화면에 추가</b>」 또는 「<b>앱 설치</b>」를 눌러 주세요.';
-    box.hidden=false};
+  no.onclick=function(){box.hidden=true;later()};
+  btn.onclick=show;
+  /* 저절로 묻기: 아이폰 · 카톡 안은 1초 뒤, 안드로이드는 설치 신호를 2.5초까지 기다렸다가 */
+  if(!snoozed())setTimeout(function(){if(!shown)show()},(ios||inapp)?1000:2500);
 })();
 </script>
 </body>

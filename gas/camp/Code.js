@@ -3156,11 +3156,15 @@ function mcApps_() {
     (i.mc || []).forEach(n => { (A[n] = A[n] || []).push({ pid: p.id, n: p.name, a: sb.acad, ins: p.inst || i.inst || '', by: i.by || '' }); }); }));
   return A;
 }
+/** 12-01 사용자: 마스터클래스 세션을 교사 일정 프로그램표에도 보이게 (읽기만) — 시작 + 줄마다 분(휴식 15 · 기본 1인 분), 줄 없으면 1인 분 */
+function mcSlots_(c) { const O = (c || actCfg_()).mcOrder || { s: [] }, mm = t => { const m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : 0; }, hm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+  return (O.s || []).filter(x => x && x.prof && /^\d{1,2}:\d{2}$/.test(String(x.s || ''))).map(x => { const a = mm(x.s); let t = 0; (x.rows || []).forEach(r => { if (r.t !== 'n') t += +r.min || (r.t === 'b' ? 15 : +x.min || 30); });
+    return { d: +x.d || 0, s: hm(a), e: hm(a + (t || +x.min || 30)), room: String(x.room || ''), prof: String(x.prof), n: (x.rows || []).filter(r => r.t === 'p').length }; }); }
 function mcData(token) {
   const a = adm_(token); if (!a.sup && !['mcs', 'book'].some(k => ['보기', '편집'].includes(a.perms[k]))) throw new Error('마스터클래스 권한이 있어야 볼 수 있어요.');
   const c = actCfg_(), C = camp_();
   return { ok: true, edit: a.sup || a.perms.mcs === '편집', profs: profs_().filter(p => p.mc).map(p => ({ n: p.name, i: p.inst, min: p.min || 0, room: p.room || '', en: p.en || '', on: p.on })),
-    apps: mcApps_(), order: c.mcOrder || { s: [] }, days: c.days || [], start: C.base.start || '',
+    apps: mcApps_(), order: c.mcOrder || { s: [] }, days: c.days || [], rooms: c.rooms || {}, start: C.base.start || '',
     orph: (() => { const A = mcApps_(), on = {}; profs_().filter(p => p.mc && p.on).forEach(p => on[p.name] = 1); return Object.keys(A).filter(n => !on[n]).map(n => ({ n, ppl: A[n] })); })() };   /* 교수진에 없는(또는 꺼진) 교수 이름으로 된 신청 (11-28) */
 }
 function mcSave(token, order) {
@@ -4516,7 +4520,8 @@ function schedData(token) {
   see_(adm_(token), ['act', 'tt', 'book', 'con', 'mcs', 'ens', 'room']);
   const c = actCfg_();
   const log = rows_(SH.ACTLOG).slice(-300).reverse().map(r => ({ at: String(r['일시'] instanceof Date ? Utilities.formatDate(r['일시'], TZ, 'M/d HH:mm') : r['일시']).replace(/^\d{4}-0?(\d+)-0?(\d+)/, '$1/$2'), t: (r['관리자'] ? r['관리자'] + ' · ' : '') + String(r['내용'] || '') }));
-  return { days: c.days || [], rooms: c.rooms || {}, meals: Array.isArray(c.meals) ? c.meals : mealGen_(camp_().meals, (c.days || []).length), rows: c.rows || {}, people: actPeople_(c.people), unav: c.unav || {}, req: c.req || {}, target: c.target || { min: 2, max: 6 }, kinds: Array.isArray(c.kinds) && c.kinds.length ? c.kinds : ACT_KINDS, stages: Array.isArray(c.stages) && c.stages.length ? c.stages : ACT_STAGES, roleSets: c.roleSets && typeof c.roleSets === 'object' ? orchMerge_(c.roleSets, c.orchParts) : ACT_ROLESETS, tgSongs: c.tgSongs && typeof c.tgSongs === 'object' ? c.tgSongs : null, en: c.en || ACT_EN, bookDesc: c.bookDesc || ACT_BOOKDESC, dayNotes: c.dayNotes || [], roleShort: c.roleShort || {}, cellSty: c.cellSty || {}, orRos: c.orRos || {}, pvHide: c.pvHide || {}, rev: +c.rev || 0, events: actEvents_(), log, lessons: (() => { try { return lessons_().map(x => ({ d: x.d, t: x.t, pr: x.pr })); } catch (e) { return []; } })() };
+  let mcs = []; try { mcs = mcSlots_(c); } catch (e) {}
+  return { mcs, days: c.days || [], rooms: c.rooms || {}, meals: Array.isArray(c.meals) ? c.meals : mealGen_(camp_().meals, (c.days || []).length), rows: c.rows || {}, people: actPeople_(c.people), unav: c.unav || {}, req: c.req || {}, target: c.target || { min: 2, max: 6 }, kinds: Array.isArray(c.kinds) && c.kinds.length ? c.kinds : ACT_KINDS, stages: Array.isArray(c.stages) && c.stages.length ? c.stages : ACT_STAGES, roleSets: c.roleSets && typeof c.roleSets === 'object' ? orchMerge_(c.roleSets, c.orchParts) : ACT_ROLESETS, tgSongs: c.tgSongs && typeof c.tgSongs === 'object' ? c.tgSongs : null, en: c.en || ACT_EN, bookDesc: c.bookDesc || ACT_BOOKDESC, dayNotes: c.dayNotes || [], roleShort: c.roleShort || {}, cellSty: c.cellSty || {}, orRos: c.orRos || {}, pvHide: c.pvHide || {}, rev: +c.rev || 0, events: actEvents_(), log, lessons: (() => { try { return lessons_().map(x => ({ d: x.d, t: x.t, pr: x.pr })); } catch (e) { return []; } })() };
 }
 function schedSave(token, b) {
   const a = adm_(token); need_(a, 'act');

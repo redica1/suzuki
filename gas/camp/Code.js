@@ -6041,3 +6041,33 @@ function qaSave(q) {
     return { ok: true, at };
   } finally { l.releaseLock(); }
 }
+
+/* ---------------- 12-01 접수 통계 (공개 · 숫자만) ----------------
+ * camp/stats.html 이 1분마다 부름. 이름 · 연락처 · 금액은 보내지 않음. */
+function liveStats() {
+  const AB = { '바이올린': 'Vn', '첼로': 'Vc', '비올라': 'Va' }, ab = v => AB[String(v || '').trim()] || (String(v || '').trim() ? '기타' : '미정');
+  const live = rows_(SH.P).filter(r => r['참가자ID'] && String(r['상태'] || '정상') === '정상');
+  const roleOf = {}; try { teachers_().forEach(t => t.acads.concat(['']).forEach(a => roleOf[t.name + '|' + a] = t.role)); } catch (e) {}
+  const day = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v || '').slice(0, 10);
+  const td = today_(), inc = (o, k, n) => { o[k] = (o[k] || 0) + (n === undefined ? 1 : n); };
+  const kind = { 교사: 0, 학생: 0, 가족: 0 }, inst = {}, prog = {}, tch = {}, acad = {}, pay = { 전: 0, 신고: 0, 확인: 0 }, mc = {};
+  let todayN = 0, aft = 0, eve = 0, les = 0, rooms = 0;
+  live.forEach(r => {
+    const k = String(r['구분'] || '') === '교사' ? '교사' : String(r['구분'] || '') === '가족' ? '가족' : '학생', a = String(r['학원'] || '-'), i = ab(r['악기']);
+    kind[k]++; if (day(r['추가 일시']) === td) todayN++;
+    acad[a] = acad[a] || { t: 0, s: 0, f: 0 }; acad[a][k === '교사' ? 't' : k === '학생' ? 's' : 'f']++;
+    if (k !== '가족') { inst[i] = inst[i] || { s: 0, t: 0 }; inst[i][k === '교사' ? 't' : 's']++; }
+    if (k === '학생') { const m = String(r['현재 진도'] || '').match(/(\d+)\s*권/); const g = m ? (+m[1] >= 10 ? '10권 이상' : m[1] + '권') : '미정'; prog[g] = prog[g] || {}; inc(prog[g], i); }
+    if (k === '교사') { const ty = String(r['참가 구분'] || ''), nm = String(r['이름'] || ''); const role = /연수/.test(ty) ? '연수생' : /원장/.test(roleOf[nm + '|' + a] || roleOf[nm + '|'] || '') ? '원장' : '선생님'; tch[role] = tch[role] || {}; inc(tch[role], i); }
+    const p = String(r['입금 상태'] || '전'); pay[p in pay ? p : '전']++;
+    const c = String(r['음악회'] || ''); if (/오후/.test(c)) aft++; if (/이브닝/.test(c)) eve++;
+    les += +String(r['추가 레슨'] || '').replace(/[^\d]/g, '') || 0;
+    String(r['마스터클래스'] || '').split(/[,·]/).map(x => x.trim()).filter(Boolean).forEach(n => inc(mc, n));
+    if (/^대표/.test(String(r['가족방'] || ''))) rooms++;
+  });
+  let ens = 0; try { ens = teams_(loadSubs_()).length; } catch (e) {}
+  let camp = {}; try { const c = camp_().base || {}; camp = { name: c.name || '', start: c.start || '', end: c.end || '' }; } catch (e) {}
+  return { at: Utilities.formatDate(nowD_(), TZ, 'yyyy-MM-dd HH:mm'), camp, total: live.length, acadN: Object.keys(acad).length, today: todayN, kind, inst, prog, tch, pay,
+    acad: Object.keys(acad).map(n => Object.assign({ n }, acad[n])).sort((x, y) => (y.t + y.s + y.f) - (x.t + x.s + x.f) || x.n.localeCompare(y.n, 'ko')),
+    aft, eve, les, mc: Object.keys(mc).map(n => ({ n, c: mc[n] })).sort((x, y) => y.c - x.c || x.n.localeCompare(y.n, 'ko')), rooms, ens };
+}

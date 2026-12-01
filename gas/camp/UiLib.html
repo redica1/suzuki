@@ -158,7 +158,7 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
     return a}
   const DK=[];
   function fit(){const vh=window.innerHeight,T=topH();DK.length=0;
-    document.querySelectorAll('.uihead').forEach(h=>{h.classList.remove('uihead');h.style.top='';h.style.boxShadow='';h.style.background=''});
+    document.querySelectorAll('.uihead').forEach(h=>{h.classList.remove('uihead');h.style.top='';h.style.boxShadow='';h.style.background='';h.style.transform=''});
     document.querySelectorAll('.uidock>table>thead th').forEach(x=>{x.style.transform=''});
     document.querySelectorAll(SEL).forEach(box=>{
       if(box.classList.contains('nodock')||!vis(box)||!box.querySelector('table'))return;
@@ -167,11 +167,13 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
       box.classList.add('uidock');const t=box.querySelector('table'),hs=heads(box,vh*0.45),bg=bgOf(box);
       let y=T;hs.forEach((h,k)=>{const nx=k<hs.length-1?hs[k+1]:box,gap=Math.max(0,nx.getBoundingClientRect().top-h.getBoundingClientRect().bottom);
         h.classList.add('uihead');h.style.top=Math.round(y)+'px';h.style.background=bg;h.style.boxShadow=gap?'0 '+Math.ceil(gap)+'px 0 0 '+bg:'';y+=h.getBoundingClientRect().height+gap});
-      DK.push({box:box,t:t,line:Math.round(y)})});
+      const lh=hs[hs.length-1];DK.push({box:box,t:t,line:Math.round(y),hs:hs,gl:lh?Math.round(y)-Math.round(parseFloat(lh.style.top))-lh.getBoundingClientRect().height:0})});
     move()}
   function move(){DK.forEach(d=>{const th=d.t.tHead;if(!th||!d.t.isConnected)return;const r=th.getBoundingClientRect(),tr=d.t.getBoundingClientRect(),cur=d.off||0;
     const top0=r.top;
-    const o=Math.max(0,Math.min(d.line-top0,tr.bottom-top0-r.height));if(o!==cur){d.off=o;[...th.querySelectorAll('th')].forEach(x=>{x.style.transform=o?'translateY('+o+'px)':''})}})}
+    const tg=Math.min(d.line,tr.bottom-r.height),o=Math.max(0,tg-top0);if(o!==cur){d.off=o;[...th.querySelectorAll('th')].forEach(x=>{x.style.transform=o?'translateY('+o+'px)':''})}
+    /* 12-01 짧은 표: 표 끝이 올라오면 위 필터 · 탭도 머리줄과 함께 밀려 올라감 (필터가 머리줄 밑으로 내려가 줄을 가리던 것) */
+    const lh=d.hs&&d.hs[d.hs.length-1];if(lh){const sh=d.sh||0,nb=lh.getBoundingClientRect().bottom+sh,want=top0+o-d.gl,x=Math.max(0,Math.round(nb-want));if(x!==sh){d.sh=x;d.hs.forEach(h=>{h.style.transform=x?'translateY('+(-x)+'px)':''})}}})}
   let raf=0;window.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;move()})},{passive:true});
   const later=()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,60)};
   new MutationObserver(later).observe(document.body,{childList:true,subtree:true});window.addEventListener('resize',later);window.addEventListener('load',later);later();

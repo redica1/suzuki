@@ -65,6 +65,12 @@ function makeServer(ctx) {
       async loadProps() {
         const r = ns ? await q`select k, v from gs.prop where k like ${ns + '%'} or k in ('MAIL_RELAY_URL', 'MAIL_RELAY_KEY')` : await q`select k, v from gs.prop where k not like '\_\_learn:%' and k !~ '^[a-z]+:'`;
         const m = new Map(); for (const x of r) m.set(ns && x.k.indexOf(ns) === 0 ? x.k.slice(ns.length) : x.k, x.v); return m; },
+      /* 12-01 오늘(서울) 보낸 · 못 보낸 메일 수 — 캠프 · 회원관리가 같은 「협회 메일 보내기」 계정을 씀 */
+      async mailStat() {
+        const r = await q`select count(*) filter (where status = 'sent')::int as sent, count(*) filter (where status <> 'sent')::int as fail from gs.outbox where kind = 'mail' and sent_at >= (date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul')`;
+        let limit = 1500; try { const l = await q`select v from gs.prop where k = 'MAIL_DAILY_LIMIT'`; if (l[0] && +String(l[0].v).replace(/\D/g, '') > 0) limit = +String(l[0].v).replace(/\D/g, ''); } catch (e) { }
+        return { sent: (r[0] || {}).sent || 0, fail: (r[0] || {}).fail || 0, limit };
+      },
       async loadCache(keys) {
         const m = new Map(); if (!keys.length) return m;
         const r = await q`select k, v, (extract(epoch from exp) * 1000)::bigint as e from gs.cache where k = any(${keys.map(k => ns + k)}) and exp > now()`;

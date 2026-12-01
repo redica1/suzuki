@@ -388,9 +388,12 @@ function sha256(bytes) {
     };
 
     /* ---------- 메일 · 바깥 연결 ---------- */
+    const mstat = () => { if (store.mailStat) return store.mailStat; throw need('mailstat', 'today'); };
     const MailApp = {
       sendEmail: function (a, b, c, d) { let m = typeof a === 'object' ? Object.assign({}, a) : Object.assign({ to: a, subject: b, body: c }, d || {}); delete m.attachments; after.mails.push(m); },
-      getRemainingDailyQuota: () => 1500,
+      /* 12-01 사용자: 남은 수가 늘 1500 이던 것 → 오늘(서울) gs.outbox 에 보낸 메일 수로 셈 (협회 메일 보내기 계정 한도 = gs.prop MAIL_DAILY_LIMIT, 없으면 1500) */
+      getRemainingDailyQuota: () => { const s = mstat(); return Math.max(0, s.limit - s.sent); },
+      supaStat: () => mstat(),
     };
     const GmailApp = { sendEmail: MailApp.sendEmail };
     function fetchSync(url, o) {

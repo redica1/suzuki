@@ -4334,6 +4334,9 @@ function sendMail_(m) {
 }
 /** 관리자 한눈에: 오늘 남은 수 · 보내는 계정 · 못 보낸 메일 */
 function mailStatus_() {
+  /* 12-01 새 서버(Supabase): 오늘 보낸 메일 기록으로 셈 (예전엔 남은 수가 늘 1500) · 못 보낸 메일은 「협회 메일 보내기」 앱 시트에 남음 */
+  let st = null; try { if (typeof MailApp.supaStat === 'function') st = MailApp.supaStat(); } catch (e) {}
+  if (st) return { via: '협회 메일 보내기', left: Math.max(0, st.limit - st.sent), own: null, sent: st.sent, limit: st.limit, fail: 0, failToday: st.fail, relay: true, supa: true };
   let left = null, via = 'Apps Script 계정', rl = null;
   const R = mailProps_(); if (R.url && R.key) { rl = relaySend_(null); if (rl.ok) { via = rl.from ? rl.from + ' (대신 보내기)' : '협회 계정 (대신 보내기)'; left = rl.left; } else via = '대신 보내기 안 됨: ' + rl.msg + ' → Apps Script 계정'; }
   let own = null; try { own = MailApp.getRemainingDailyQuota(); } catch (e) {}

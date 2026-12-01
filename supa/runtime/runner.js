@@ -57,6 +57,7 @@
       }
       else if (need.kind === 'index') { const idx = await api.loadIndex([need.key]); store.index.set(need.key, idx.has(need.key) ? idx.get(need.key) : null); }
       else if (need.kind === 'cache') { const cg = await api.loadCache([need.key]); if (cg.has(need.key)) store.cache.set(need.key, cg.get(need.key)); else store.cacheMiss.add(need.key); }
+      else if (need.kind === 'mailstat') { store.mailStat = await api.mailStat(); }   /* 12-01 오늘 보낸 메일 수 */
       else if (need.kind === 'fetch') { let code = 0, text = ''; try { const r = await fetch(need.key); code = r.status; text = await r.text(); } catch (e) { code = 0; text = String(e && e.message || e); } store.fetches.set('GET ' + need.key, { code, text }); }
       remember(need.kind, need.key);
     }

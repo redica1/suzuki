@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261201-140930 -->
+<!-- build: 20261201-162408 -->
 <html lang="ko"><head>
 <script>
 /* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
@@ -226,7 +226,7 @@ th .trz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;
 </div></div>
 <div class="toast" id="toast" hidden></div>
 <script>var UI_KEY='member';var UI_TABLES='table.stt,table.stu:not(.tedit),table.wtab';var UI_DOCK='.tbl,.stbl';
-/* build: 20261201-140930 */
+/* build: 20261201-162408 */
 /* 공통 화면 라이브러리 — 원본은 gas/common/UiLib.html 하나. 고칠 때는 원본만 고치고 python3 -I gas/common/sync.py 로 각 앱 폴더에 복사
  * 캠프 · 회원관리 화면이 같이 씀. 페이지에서 먼저 var UI_KEY='camp' 처럼 저장 이름 앞글자를 정함
  * 4) 프로그램표 UI.grid · 칸 팝업 UI.gridDet  5) 이름 · 비밀번호 기억하기 svBox · svSet · svId · svPw
@@ -234,7 +234,7 @@ th .trz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;
  * 화면 스크립트 안에서는 슬래시 두 개를 쓰지 말 것 (구글이 주석으로 보고 지움) */
 /* 어떤 표에 붙일지: 페이지에서 var UI_TABLES='table.stt,table.stu' 처럼 (기본 table.mtbl). 스타일은 여기서 넣음 */
 const UI_SEL=window.UI_TABLES||'table.mtbl';
-(function(){const c=document.createElement('style');c.textContent='.uix th .colrz{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:4;touch-action:none}.uix th .colrz:hover,.uix th .colrz.on{background:#0e8a86;opacity:.35}table.uix.colfix{table-layout:fixed;min-width:0}table.uix.colfix td,table.uix.colfix th{overflow:hidden;text-overflow:ellipsis}.uix th.sortable{cursor:pointer;user-select:none}.uix th.sortable:hover{text-decoration:underline}.sarr{font-size:11px;opacity:.6}.tfind{display:flex;align-items:center;gap:8px;margin:0 0 8px}.tfind input{flex:1;max-width:320px;font:inherit;font-size:14.5px;padding:6px 10px;border:1px solid #cfdede;border-radius:8px;background:#fff;color:inherit}.tfn{font-size:13px;opacity:.7}';document.head.appendChild(c)})();
+(function(){const c=document.createElement('style');c.textContent='.uix th .colrz{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:4;touch-action:none}.uix th .colrz:hover,.uix th .colrz.on{background:#0e8a86;opacity:.35}table.uix.colfix{table-layout:fixed;min-width:0}table.uix.colfix td,table.uix.colfix th{overflow:hidden;text-overflow:ellipsis}table.uix.colfix tfoot td{overflow:visible;text-overflow:clip}table.uix.colfix td.num,table.uix.colfix td.r,table.uix.colfix tfoot td{white-space:nowrap}.uix th.sortable{cursor:pointer;user-select:none}.uix th.sortable:hover{text-decoration:underline}.sarr{font-size:11px;opacity:.6}.tfind{display:flex;align-items:center;gap:8px;margin:0 0 8px}.tfind input{flex:1;max-width:320px;font:inherit;font-size:14.5px;padding:6px 10px;border:1px solid #cfdede;border-radius:8px;background:#fff;color:inherit}.tfn{font-size:13px;opacity:.7}';document.head.appendChild(c)})();
 /* 표 칸 너비 늘리고 줄이기 (11-03): 모든 표 머리줄 칸 오른쪽 끝을 끌어서. 두 번 누르면 원래대로. 이 브라우저에 표마다 기억 */
 const COLW_KEY=(window.UI_KEY||'ui')+'ColW2';
 function colwAll(){try{return JSON.parse(localStorage.getItem(COLW_KEY)||'{}')||{}}catch(e){return {}}}
@@ -242,7 +242,24 @@ function colwSave(o){try{localStorage.setItem(COLW_KEY,JSON.stringify(o))}catch(
 const tblKey=t=>[...t.querySelectorAll('thead th')].map(th=>th.dataset.lb||th.textContent.replace(/[▲▼]/g,'').trim()).join('|');
 function colwApply(){document.querySelectorAll(UI_SEL).forEach(t=>{const ths=[...t.querySelectorAll('thead tr:first-child th')];if(!ths.length)return;t.classList.add('uix');
   ths.forEach((th,i)=>{if(!th.querySelector('.colrz')){if(getComputedStyle(th).position==='static')th.style.position='relative';const h=document.createElement('span');h.className='colrz';h.dataset.ci=i;h.setAttribute('aria-hidden','true');th.appendChild(h)}});
-  const W=colwAll()[tblKey(t)];if(W&&W.length===ths.length){t.classList.add('colfix');t.style.width=W.reduce((a,b)=>a+b,0)+'px';ths.forEach((th,i)=>{th.style.width=W[i]+'px'})}})}
+  /* 11-15: 휴대폰(760px 미만)에서는 저장한 열 너비를 쓰지 않음 — 큰 화면에서 끈 너비 · 맞춤 계산이 휴대폰 표(이름 한 글자씩 · …)를 망가뜨리던 것 */
+  if(window.innerWidth<760){if(t.classList.contains('colfix')){t.classList.remove('colfix');t.style.width='';ths.forEach(th=>th.style.width='')}return}
+  const W=colwAll()[tblKey(t)];if(W&&W.length===ths.length){t.classList.add('colfix');const set=V=>{t.style.width=V.reduce((a,b)=>a+b,0)+'px';ths.forEach((th,i)=>{th.style.width=V[i]+'px'})};set(W);const F=colFit(t,ths,W.slice());if(F)set(F)}})}
+/* 저장한 열 너비를 다시 쓸 때 (11-15 사용자: 넓이 맞추기 · 합계는 무조건 보이게): 금액 · 숫자 칸(.num · .r)과 합계 줄은 글자가 잘리지 않게 넓히고, 표가 상자보다 넓으면 다른 칸을 줄여 상자에 맞춤 */
+function colFit(t,ths,W){const n=W.length,need=W.map(()=>36),hard=W.map(()=>false);
+  /* 11-15 사용자: 접수 시간 · 체크 · 보기 칸이 너무 넓고 이름 · 악기는 잘림 → 칸마다 글 너비(need)를 재서, 남는 칸은 글 너비+16 까지 줄이고 잘린 글 칸에 나눠 줌 · 금액(.num · .r) · 합계 칸은 절대 안 자름 */
+  /* 칸마다 글이 다 들어가는 너비(need) = 잠깐 max-content 로 펼쳐서 머리줄 칸 너비를 잼 (버튼 줄 · 태그도 정확) */
+  const keep={c:t.classList.contains('colfix'),w:t.style.width,tw:ths.map(th=>th.style.width)};t.classList.remove('colfix');t.style.width='max-content';ths.forEach(th=>th.style.width='');
+  ths.forEach((th,i)=>{need[i]=Math.max(36,Math.ceil(th.getBoundingClientRect().width))});
+  if(keep.c)t.classList.add('colfix');t.style.width=keep.w;ths.forEach((th,i)=>th.style.width=keep.tw[i]);
+  t.querySelectorAll('tbody tr,tfoot tr').forEach(tr=>{if(tr.offsetParent===null)return;let c=0;[...tr.children].forEach(td=>{const sp=+td.colSpan||1,foot=!!td.closest('tfoot');
+    if(sp===1&&c<n&&(foot||td.classList.contains('num')||td.classList.contains('r')||td.classList.contains('nm')||td.querySelector('.num,button,input[type=checkbox]')))hard[c]=true;c+=sp})});   /* .nm = 이름 칸: 무조건 다 보이게 (11-15) */
+  const V=W.map((w,i)=>hard[i]?Math.max(need[i],Math.min(w,need[i]+8)):Math.min(w,need[i]+8));
+  const box=t.closest('.mtblw')||t.parentElement,cw=box?box.clientWidth:0;let tot=V.reduce((a,b)=>a+b,0);
+  if(cw>200&&tot<cw){let room=cw-tot;const gap=V.map((v,i)=>Math.max(0,need[i]-v)),G=gap.reduce((a,b)=>a+b,0);if(G>0){const k=Math.min(1,room/G);for(let i=0;i<n;i++)if(gap[i])V[i]=Math.round(V[i]+gap[i]*k)}}
+  tot=V.reduce((a,b)=>a+b,0);
+  if(cw>200&&tot>cw){const ex=tot-cw,sl=V.map((w,i)=>hard[i]?0:Math.max(0,w-48)),S=sl.reduce((a,b)=>a+b,0);if(S>0){const k=Math.min(1,ex/S);for(let i=0;i<n;i++)if(sl[i])V[i]=Math.round(V[i]-sl[i]*k)}}
+  return V.some((v,i)=>v!==W[i])?V:null}
 new MutationObserver(()=>{clearTimeout(colwApply.t);colwApply.t=setTimeout(colwApply,30)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.colrz');if(!h)return;e.preventDefault();e.stopPropagation();
   const t=h.closest('table'),ths=[...t.querySelectorAll('thead tr:first-child th')],i=+h.dataset.ci,W=ths.map(th=>th.getBoundingClientRect().width);
@@ -259,23 +276,48 @@ const TBLS={};
 const tkey=(t,i)=>i+'|'+[...t.querySelectorAll('thead th')].map(th=>th.dataset.lb||th.textContent.trim()).join('/');
 const sval=x=>{const v=String(x||'').replace(/\s+/g,' ').trim(),m=v.match(/^[+\-]?[\d,]*\d(\.\d+)?/);if(m&&!/^[\/.:\-]/.test(v.slice(m[0].length))&&!/^\d{4}\.\d/.test(v))return {n:+m[0].replace(/[,+]/g,'')};   /* 숫자 뒤에 작은 글씨(참가 550,000 등)가 붙어도 앞 숫자로 정렬 */
   if(/^\d{2,4}[.\-]\d/.test(v))return {s:v.replace(/\d+/g,d=>d.padStart(4,'0'))};return {s:v}};
+/* 칸 값 (11-14): 입력칸 · 고르기 · 체크가 든 칸(관리자 편집 표)은 화면에 보이는 값으로 정렬 · 찾기. 그런 칸이 없으면 글자 그대로 */
+const UI_F='input,select,textarea';
+const cval=n=>{if(!n)return '';if(!n.querySelector(UI_F))return n.textContent;let s='';const w=x=>{if(x.nodeType===3){s+=x.nodeValue;return}if(x.nodeType!==1)return;const T=x.tagName;if(T==='BUTTON'||T==='SCRIPT'||T==='STYLE'||T==='OPTION')return;
+  if(T==='SELECT'){const o=x.options[x.selectedIndex];s+=' '+(o&&o.value!==''?o.text:'')+' ';return}if(T==='TEXTAREA'){s+=' '+x.value+' ';return}if(T==='INPUT'){s+=' '+(x.type==='checkbox'||x.type==='radio'?(x.checked?'✓':''):x.value)+' ';return}x.childNodes.forEach(w)};w(n);return s};
+const rval=r=>r.querySelector(UI_F)?[...r.cells].map(cval).join(' '):r.textContent;
 function tblApply(t,st){const tb=t.tBodies[0];if(!tb)return;const rows=[...tb.rows];
-  if(st.s&&st.s.i!=null&&!t.querySelector('tbody td[colspan]')){const i=st.s.i,d=st.s.d;rows.sort((a,b)=>{const x=sval(a.cells[i]&&a.cells[i].textContent),y=sval(b.cells[i]&&b.cells[i].textContent);
+  if(st.s&&st.s.i!=null&&!t.querySelector('tbody td[colspan]')){const i=st.s.i,d=st.s.d;rows.sort((a,b)=>{const ga=a.dataset.g||'',gb=b.dataset.g||'';if(ga!==gb)return ga<gb?-1:1;   /* 줄에 data-g 가 있으면 그 묶음 순서가 먼저 (예: 참가한 사람 늘 위) */
+    const x=sval(cval(a.cells[i])),y=sval(cval(b.cells[i]));const ex=x.n==null&&!String(x.s).trim(),ey=y.n==null&&!String(y.s).trim();if(ex!==ey)return ex?1:-1;   /* 빈 칸은 늘 아래로 */
+    
     const r=(x.n!=null&&y.n!=null)?x.n-y.n:(x.n!=null?-1:y.n!=null?1:String(x.s).localeCompare(String(y.s),'ko',{numeric:true}));return d*r});rows.forEach(r=>tb.appendChild(r))}
-  const q=String(st.q||'').replace(/\s+/g,'').toLowerCase();let n=0;rows.forEach(r=>{const ok=!q||r.textContent.replace(/\s+/g,'').toLowerCase().includes(q);r.style.display=ok?'':'none';if(ok)n++});
-  const c=(t.closest('.mtblw'+(window.UI_DOCK?','+window.UI_DOCK:''))||t).previousElementSibling;if(c&&c.classList.contains('tfind')){const m=c.querySelector('.tfn');if(m)m.textContent=q?n+'건':''}
+  const q=String(st.q||'').replace(/\s+/g,'').toLowerCase();let n=0;rows.forEach(r=>{const ok=!q||rval(r).replace(/\s+/g,'').toLowerCase().includes(q);r.style.display=ok?'':'none';if(ok)n++});
+  const c0=(t.closest('.mtblw'+(window.UI_DOCK?','+window.UI_DOCK:''))||t).previousElementSibling,c=c0&&(c0.classList.contains('tfind')?c0:c0.querySelector('.tfindslot>.tfind'));if(c){const m=c.querySelector('.tfn');if(m){m.textContent=q?n+'건':'';if(q&&!n&&typeof window.UI_FIND_MISS==='function'){const h=window.UI_FIND_MISS(String(st.q||'').trim(),t);if(h){const e=document.createElement('span');e.className='tfmiss';e.innerHTML=' '+h;m.appendChild(e)}}}}
   t.querySelectorAll('thead th').forEach((th,j)=>{const a=th.querySelector('.sarr');if(a)a.textContent=st.s&&st.s.i===j?(st.s.d>0?' ▲':' ▼'):''})}
 function tblEnhance(){document.querySelectorAll(UI_SEL.split(',').map(x=>x.trim()+':not(.nosort):not([data-enh])').join(',')).forEach((t,_)=>{t.dataset.enh='1';
   const all=[...document.querySelectorAll(UI_SEL.split(',').map(x=>x.trim()+':not(.nosort)').join(','))],k=tkey(t,all.indexOf(t)),st=TBLS[k]||(TBLS[k]={q:'',s:null});
   t.querySelectorAll('thead th').forEach((th,j)=>{if(th.querySelector('input')||!th.textContent.trim())return;th.dataset.lb=th.dataset.lb||th.textContent.trim();th.classList.add('sortable');th.insertAdjacentHTML('beforeend','<span class="sarr"></span>');
     th.addEventListener('click',e=>{if(e.target.closest('.colrz'))return;st.s=st.s&&st.s.i===j?(st.s.d>0?{i:j,d:-1}:null):{i:j,d:1};tblApply(t,st)})});
   const w=t.closest('.mtblw'+(window.UI_DOCK?','+window.UI_DOCK:''))||t;if((t.tBodies[0]||{rows:[]}).rows.length>=3){const f=document.createElement('div');f.className='tfind';f.innerHTML='<input type="search" placeholder="표에서 찾기 (이름 · 학원 · 악기 …)" aria-label="표에서 찾기"><span class="tfn hint"></span>';
-    const inp=f.querySelector('input');inp.value=st.q||'';inp.addEventListener('input',()=>{st.q=inp.value;tblApply(t,st)});w.parentNode.insertBefore(f,w)}
+    const inp=f.querySelector('input');inp.value=st.q||'';inp.addEventListener('input',()=>{st.q=inp.value;tblApply(t,st)});
+    /* 표 바로 위 줄에 .tfindslot 이 있으면 찾기칸을 그 자리에 (버튼 · 필터와 한 줄로) */
+    const pv=w.previousElementSibling,sl=pv&&pv.querySelector('.tfindslot');if(sl){sl.innerHTML='';sl.appendChild(f)}else w.parentNode.insertBefore(f,w)}
   if(st.q||st.s)tblApply(t,st)})}
 new MutationObserver(()=>{clearTimeout(tblEnhance.t);tblEnhance.t=setTimeout(tblEnhance,40)}).observe(document.body,{childList:true,subtree:true});
 /* 프로그램표(.ttg) 칸 너비: 엑셀처럼 장소 칸 오른쪽 끝을 끌어서 (높이 끌기는 뺌). 두 번 누르면 원래대로. 이 브라우저에 기억
  * 만드는 쪽: <div class="ttg" data-r="줄 수"> 안에 <div class="ttgh" data-col="장소 이름"> 머리 칸, <div class="ttgt"> 시간 칸(30분 = 3줄)
  * 너비 · 높이는 UI.gridW(이름) · UI.gridH() 로 읽어서 grid-template 을 만들면 됨 */
+
+/* 이메일 칸 나누기 (11-15 사용자: 모든 신청서 이메일 = 아이디 @ 주소 고르기 · 직접 입력). <input data-esplit> 를 그대로 두고(숨김) 옆에 칸을 만들어 값을 맞춰 줌 → 원래 코드는 .value 를 그대로 읽으면 됨 */
+const UI_DOMAINS=['naver.com','gmail.com','daum.net','hanmail.net','kakao.com','nate.com','icloud.com','hotmail.com'];
+function uiEsplit(el){if(el.dataset.esdone)return;el.dataset.esdone='1';const D=UI_DOMAINS,w=document.createElement('span');w.className='esplit';
+  w.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%';
+  w.innerHTML='<input type="text" class="esU" placeholder="아이디" autocomplete="username" autocapitalize="off" spellcheck="false" aria-label="이메일 아이디" style="flex:1 1 40%;min-width:90px;width:auto"><span style="color:inherit;opacity:.6">@</span><select class="esD" aria-label="이메일 주소" style="flex:1 1 40%;min-width:110px;width:auto"><option value="-">선택하기</option>'+D.map(x=>'<option>'+x+'</option>').join('')+'<option value="">직접 입력</option></select><input type="text" class="esX" placeholder="예: school.ac.kr" autocapitalize="off" spellcheck="false" aria-label="이메일 주소 직접 입력" hidden style="flex:1 1 100%;width:auto">';
+  el.after(w);el.hidden=true;el.style.display='none';const U=w.querySelector('.esU'),S=w.querySelector('.esD'),X=w.querySelector('.esX');
+  const proto=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  const show=v=>{v=String(v||'');const at=v.indexOf('@'),u=at>=0?v.slice(0,at):v,d=at>=0?v.slice(at+1):'',k=D.includes(d);U.value=u;S.value=!d?'-':k?d:'';X.value=k?'':d;X.hidden=!(d&&!k)&&S.value!==''};
+  const pull=()=>{const u=U.value.trim(),dv=S.value,d=dv==='-'?'':(dv||X.value.trim());const v=u.includes('@')?u:(u&&d?u+'@'+d.replace(/^@/,''):u);proto.set.call(el,v.toLowerCase());el.dispatchEvent(new Event('input',{bubbles:true}))};
+  Object.defineProperty(el,'value',{configurable:true,get(){return proto.get.call(el)},set(v){proto.set.call(el,v);show(v)}});
+  show(proto.get.call(el));U.addEventListener('input',pull);X.addEventListener('input',pull);S.addEventListener('change',()=>{X.hidden=S.value!=='';if(S.value==='')X.focus();pull()});
+  U.addEventListener('keydown',e=>{if(e.key==='Enter'){pull();el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}})}
+function uiEsplitAll(){document.querySelectorAll('input[data-esplit]:not([data-esdone])').forEach(uiEsplit)}
+new MutationObserver(()=>{clearTimeout(uiEsplitAll.t);uiEsplitAll.t=setTimeout(uiEsplitAll,20)}).observe(document.documentElement,{childList:true,subtree:true});
+try{uiEsplitAll()}catch(e){}
 const GRID_KEY=(window.UI_KEY||'ui')+'Grid';
 const UI=window.UI||(window.UI={});
 UI.gridGet=()=>{try{return JSON.parse(localStorage.getItem(GRID_KEY)||'{}')||{}}catch(e){return {}}};
@@ -344,7 +386,7 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
     return a}
   const DK=[];
   function fit(){const vh=window.innerHeight,T=topH();DK.length=0;
-    document.querySelectorAll('.uihead').forEach(h=>{h.classList.remove('uihead');h.style.top='';h.style.boxShadow='';h.style.background=''});
+    document.querySelectorAll('.uihead').forEach(h=>{h.classList.remove('uihead');h.style.top='';h.style.boxShadow='';h.style.background='';h.style.transform=''});
     document.querySelectorAll('.uidock>table>thead th').forEach(x=>{x.style.transform=''});
     document.querySelectorAll(SEL).forEach(box=>{
       if(box.classList.contains('nodock')||!vis(box)||!box.querySelector('table'))return;
@@ -353,18 +395,20 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
       box.classList.add('uidock');const t=box.querySelector('table'),hs=heads(box,vh*0.45),bg=bgOf(box);
       let y=T;hs.forEach((h,k)=>{const nx=k<hs.length-1?hs[k+1]:box,gap=Math.max(0,nx.getBoundingClientRect().top-h.getBoundingClientRect().bottom);
         h.classList.add('uihead');h.style.top=Math.round(y)+'px';h.style.background=bg;h.style.boxShadow=gap?'0 '+Math.ceil(gap)+'px 0 0 '+bg:'';y+=h.getBoundingClientRect().height+gap});
-      DK.push({box:box,t:t,line:Math.round(y)})});
+      const lh=hs[hs.length-1];DK.push({box:box,t:t,line:Math.round(y),hs:hs,gl:lh?Math.round(y)-Math.round(parseFloat(lh.style.top))-lh.getBoundingClientRect().height:0})});
     move()}
   function move(){DK.forEach(d=>{const th=d.t.tHead;if(!th||!d.t.isConnected)return;const r=th.getBoundingClientRect(),tr=d.t.getBoundingClientRect(),cur=d.off||0;
     const top0=r.top;
-    const o=Math.max(0,Math.min(d.line-top0,tr.bottom-top0-r.height));if(o!==cur){d.off=o;[...th.querySelectorAll('th')].forEach(x=>{x.style.transform=o?'translateY('+o+'px)':''})}})}
+    const tg=Math.min(d.line,tr.bottom-r.height),o=Math.max(0,tg-top0);if(o!==cur){d.off=o;[...th.querySelectorAll('th')].forEach(x=>{x.style.transform=o?'translateY('+o+'px)':''})}
+    /* 12-01 짧은 표: 표 끝이 올라오면 위 필터 · 탭도 머리줄과 함께 밀려 올라감 (필터가 머리줄 밑으로 내려가 줄을 가리던 것) */
+    const lh=d.hs&&d.hs[d.hs.length-1];if(lh){const sh=d.sh||0,nb=lh.getBoundingClientRect().bottom+sh,want=top0+o-d.gl,x=Math.max(0,Math.round(nb-want));if(x!==sh){d.sh=x;d.hs.forEach(h=>{h.style.transform=x?'translateY('+(-x)+'px)':''})}}})}
   let raf=0;window.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;move()})},{passive:true});
   const later=()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,60)};
   new MutationObserver(later).observe(document.body,{childList:true,subtree:true});window.addEventListener('resize',later);window.addEventListener('load',later);later();
   UI.dockFit=fit})();
 
 </script>
-<script>/* build: 20261201-140930 */
+<script>/* build: 20261201-162408 */
 /* 공문 편집 라이브러리 — 원본 gas/common/DocLib.html (sync.py 가 camp · member 로 복사). 캠프 관리자 · 회원관리 공문이 같이 씀 */
 (function(){var UI=window.UI||(window.UI={});
 /* 6) 공문 미리보기에서 바로 고치기 UI.docEd (11-11) — 행사책자 「고쳐 쓰는 중」과 같은 도구 막대.
@@ -569,7 +613,7 @@ document.addEventListener('scroll',function(e){var m=document.querySelector('#ap
   if(!near)return;S._moreBusy=true;S.page++;render();setTimeout(function(){S._moreBusy=false},150)},true);
 function issueBar(){if(!S.issue)return '';var x=issues().filter(function(i){return i[1]===S.issue})[0];return x?'<div class="note info row" style="justify-content:space-between"><span>「'+esc(x[2])+'」만 보는 중 · '+x[3]+'개</span><button class="btn small" type="button" id="clrIssue">모두 보기</button></div>':''}
 function sel(id,opts,v,label){return '<select id="'+id+'" aria-label="'+esc(label)+'">'+opts.map(function(o){var k=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(k)+'" '+(String(k)===String(v||'')?'selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select>'}
-function bulkBar(kind){var n=Object.keys(S.sel).length;return n?'<div class="row note info"><b>'+n+'개 선택</b>'+(S.tab==='tch'?'<span class="cap">한꺼번에 바꾸기</span>'+sel('bKind',[['*','회원 종류 그대로'],['정식 교사','교사회원'],['중급 연수','연수교사 · 중급'],['초급 연수','연수교사 · 초급'],['확인 전','확인 전'],['비회원','비회원'],['외국인','외국인']],'*','회원 종류')+sel('bCamp',[['*','캠프교수 그대로'],['예','캠프교수 예'],['아니오','캠프교수 아니오']],'*','캠프교수')+sel('bFree',[['*','회비면제 그대로'],['면제','회비면제 예'],['납부','회비면제 아니오']],'*','회비면제')+'<button class="btn small primary" type="button" id="bApply">선택한 '+n+'명에게 적용</button><span class="cap">· 확인 표시:</span>':'')+'<button class="btn small primary" type="button" data-bulk="확인">확인으로</button><button class="btn small" type="button" data-bulk="확인 필요">확인 필요로</button><button class="btn small ghost" type="button" data-bulk="확인 전">확인 전으로</button>'+(S.tab==='stu'?'<button class="btn small" type="button" id="bDelStu" style="color:var(--bad)">선택 삭제</button>':'')+'<button class="btn small ghost" type="button" id="selClr">선택 풀기</button></div>':''}
+function bulkBar(kind){var n=Object.keys(S.sel).length;return n?'<div class="row note info"><b>'+n+'개 선택</b>'+(S.tab==='tch'?'<span class="cap">한꺼번에 바꾸기</span>'+sel('bKind',[['*','회원 종류 그대로'],['정식 교사','교사회원'],['초급 연수','연수교사 · 초급'],['확인 전','확인 전'],['비회원','비회원'],['외국인','외국인']],'*','회원 종류')+sel('bCamp',[['*','캠프교수 그대로'],['예','캠프교수 예'],['아니오','캠프교수 아니오']],'*','캠프교수')+sel('bFree',[['*','회비면제 그대로'],['면제','회비면제 예'],['납부','회비면제 아니오']],'*','회비면제')+'<button class="btn small primary" type="button" id="bApply">선택한 '+n+'명에게 적용</button><span class="cap">· 확인 표시:</span>':'')+'<button class="btn small primary" type="button" data-bulk="확인">확인으로</button><button class="btn small" type="button" data-bulk="확인 필요">확인 필요로</button><button class="btn small ghost" type="button" data-bulk="확인 전">확인 전으로</button>'+(S.tab==='stu'?'<button class="btn small" type="button" id="bDelStu" style="color:var(--bad)">선택 삭제</button>':'')+'<button class="btn small ghost" type="button" id="selClr">선택 풀기</button></div>':''}
 function q(){return S.q.trim()}
 
 /* ---------- 학원 ---------- */
@@ -702,17 +746,17 @@ function stuTiles(list){var cur=list.filter(function(x){return x['상태']==='�
   return '<div class="tiles igrid" style="grid-template-columns:repeat('+w+',minmax(118px,1fr))">'+
     tileH('<b>학생</b>',n,'재원 학생'+(list.length!==S.D.stu.length?' · 지금 고른 조건':''),0,'','stu|st=재원')+INSTS.map(function(k){return tileH(k,by[k]||0,pct(by[k]||0,n),0,'','stu|st=재원&ins='+k)}).join('')+tileH('전공 없음',none,none?'학생정보에서 채워 주세요':'',none>0,'','stu|st=재원&ins=-')+
     feeRow('학생 회비',due,paid,done,un,'재원 학생 2026 부과 합계','일부 납부 · 기록 없음 포함','stu|st=재원')+'</div>'}
-var KGRP=[['회원','회원'],['비회원','비회원'],['외국인','외국인'],['외부인','관계자']],KSUB=[['확인 전','확인 전'],['정식 교사','교사회원'],['중급 연수','연수교사 · 중급'],['초급 연수','연수교사 · 초급']];
+var KGRP=[['회원','회원'],['비회원','비회원'],['외국인','외국인'],['외부인','관계자']],KSUB=[['확인 전','확인 전'],['정식 교사','교사회원'],['초급 연수','연수교사 · 초급']];
 function kGrp(k){return k==='비회원'||k==='외국인'||k==='외부인'?k:'회원'}
 function kindBox(t){var k=t['회원구분']||'확인 전',g=kGrp(k);var o=function(L,v){return L.map(function(x){return '<option value="'+x[0]+'" '+(x[0]===v?'selected':'')+'>'+x[1]+'</option>'}).join('')};
   return '<div class="f"><span>구분 <span class="cap">회원 · 비회원 · 외국인 · 관계자 · 명단 자격: '+esc(t['명단자격']||'없음')+(t['명단취득']?' · '+esc(t['명단취득']):'')+'</span></span><div class="row" style="flex-wrap:nowrap"><select id="kGrp" aria-label="구분" style="width:auto;flex:none">'+o(KGRP,g)+'</select><select id="kSub" aria-label="회원 종류" style="flex:1"'+(g==='회원'?'':' disabled hidden')+'>'+o(KSUB,g==='회원'?k:'확인 전')+'</select></div>'+
     '<input type="hidden" id="e_회원구분" value="'+esc(k)+'"><p class="cap" id="kNote"'+(g==='회원'?' hidden':'')+'>회원이 아니면 연회비 면제로 저장돼요. 관계자는 「관계자정보」 탭으로 옮겨 가요.</p></div>'}
-function kindSync(){var g=document.getElementById('kGrp').value,sb=document.getElementById('kSub');sb.disabled=g!=='회원';sb.hidden=g!=='회원';document.getElementById('e_회원구분').value=g==='회원'?sb.value:g;var nt=document.getElementById('kNote');if(nt)nt.hidden=g==='회원';var xf=document.getElementById('extF');if(xf)xf.hidden=g!=='외부인'}
+function kindSync(){var g=document.getElementById('kGrp').value,sb=document.getElementById('kSub');sb.disabled=g!=='회원';sb.hidden=g!=='회원';document.getElementById('e_회원구분').value=g==='회원'?sb.value:g;var nt=document.getElementById('kNote');if(nt)nt.hidden=g==='회원';var xf=document.getElementById('extF');if(xf)xf.hidden=g!=='외부인';var lk=g==='회원'&&sb.value==='초급 연수';document.querySelectorAll('[data-acert],[data-acy]').forEach(function(x){x.disabled=lk});var al=document.getElementById('acertLk');if(al)al.hidden=!lk}   /* 12-01 사용자: 연수교사 · 초급은 보유 자격을 못 누름 */
 function vTeachers(){var list=tchList(),per=50,page=list.slice(0,(S.page+1)*per);
-  return '<div class="sec-h"><div><h2>교사정보</h2><p>회원 구분(정식 교사 · 중급 연수 · 초급 연수)은 짐작하지 않고 「확인 전」으로 두었어요. 명단 자격은 원본 그대로예요.</p></div><button class="btn primary" type="button" data-new="tch">+ 교사 추가</button></div>'+
+  return '<div class="sec-h"><div><h2>교사정보</h2><p>회원 구분(정식 교사 · 초급 연수)은 짐작하지 않고 「확인 전」으로 두었어요. 명단 자격은 원본 그대로예요.</p></div><button class="btn primary" type="button" data-new="tch">+ 교사 추가</button></div>'+
   (S.edit&&S.edit.kind==='tch'?tchEditor():'')+tchTiles(list)+issueBar()+
   '<div class="panel"><div class="filters"><input type="search" id="q" value="'+esc(S.q)+'" placeholder="이름·전화·학원" style="width:min(220px,100%)">'+
-    sel('fac',acadOpts('학원 전체'),S.f.ac,'학원')+sel('fins',[['','전공 전체']].concat(T_INSTS,[['-','전공 없음']]),S.f.ins,'전공')+sel('frl',[['','직급 전체'],'원장','강사',['-','없음']],S.f.rl,'직급')+sel('fcp',[['','캠프교수 전체'],['예','캠프교수 예'],['아니오','캠프교수 아니오']],S.f.cp,'캠프교수')+sel('ffr',[['','회비면제 전체'],['예','회비면제 예'],['아니오','회비면제 아니오']],S.f.fr,'회비면제')+sel('fdu',[['','2026 회비 전체'],'납부','미납'],S.f.du,'회비')+sel('fpw',[['','납부 방법 전체'],'자동이체','직접입금','단체납부','면제'],S.f.pw,'납부 방법')+sel('fct',[['','협회 계약 전체'],['예','계약 체결'],['아니오','계약 안 함'],['-','계약 확인 전']],S.f.ct,'협회 계약')+sel('fkd',[['','회원 종류 전체'],['정식 교사','교사회원'],['중급 연수','연수교사 · 중급'],['초급 연수','연수교사 · 초급'],['-','확인 전'],'비회원','외국인'],S.f.kd,'회원 종류')+sel('fck',[['','확인 전체']].concat(CHECKS),S.f.ck,'확인')+'</div>'+bulkBar()+
+    sel('fac',acadOpts('학원 전체'),S.f.ac,'학원')+sel('fins',[['','전공 전체']].concat(T_INSTS,[['-','전공 없음']]),S.f.ins,'전공')+sel('frl',[['','직급 전체'],'원장','강사',['-','없음']],S.f.rl,'직급')+sel('fcp',[['','캠프교수 전체'],['예','캠프교수 예'],['아니오','캠프교수 아니오']],S.f.cp,'캠프교수')+sel('ffr',[['','회비면제 전체'],['예','회비면제 예'],['아니오','회비면제 아니오']],S.f.fr,'회비면제')+sel('fdu',[['','2026 회비 전체'],'납부','미납'],S.f.du,'회비')+sel('fpw',[['','납부 방법 전체'],'자동이체','직접입금','단체납부','면제'],S.f.pw,'납부 방법')+sel('fct',[['','협회 계약 전체'],['예','계약 체결'],['아니오','계약 안 함'],['-','계약 확인 전']],S.f.ct,'협회 계약')+sel('fkd',[['','회원 종류 전체'],['정식 교사','교사회원'],['초급 연수','연수교사 · 초급'],['-','확인 전'],'비회원','외국인'],S.f.kd,'회원 종류')+sel('fck',[['','확인 전체']].concat(CHECKS),S.f.ck,'확인')+'</div>'+bulkBar()+
   '<div class="tbl"><table><thead><tr><th class="ck"><input type="checkbox" id="ckAll" aria-label="이 쪽 모두 선택"></th><th>번호</th><th>회원 종류</th><th>이름</th><th>소속 학원</th><th>직급</th><th>전공</th><th>휴대전화</th><th>2026 회비</th><th>계정</th><th>협회 계약</th></tr></thead><tbody>'+
   page.map(function(t){var id=t['교사ID'];return '<tr class="click '+(S.edit&&S.edit.id===id?'on':'')+'" data-edit="tch|'+id+'"><td class="ck"><input type="checkbox" data-ck="'+id+'" '+(S.sel[id]?'checked':'')+' aria-label="선택"></td><td class="num cap">'+id+'</td><td>'+kindPill(t['회원구분'])+'</td><td><b>'+nm(t)+'</b>'+needTip(t)+'</td><td>'+acadShort(t)+'</td><td>'+esc(t['직급']||'-')+'</td><td>'+esc(t['전공'])+'</td><td class="num">'+(fmt(t['휴대전화'])||'<span class="pill due">없음</span>')+'</td><td>'+duesState('교사',id,t)+'</td><td>'+accPill(id)+'</td><td>'+(t['계약체결']==='예'?'<span class="pill ok">체결</span>':'<span class="pill mute">미체결</span>')+'</td></tr>'}).join('')+
   '</tbody></table></div>'+pager(list.length,per)+'</div>'}
@@ -783,7 +827,7 @@ function headTelFill(){var cb=document.getElementById('telHead');if(!cb)return;v
 function telBoxA(v,lock){var p=telParts(v);var dis=lock?' disabled':'';return '<label class="f" for="telR"><span>교실 대표번호 <span class="cap">지역번호를 고르고 나머지 번호</span></span><div class="row" style="flex-wrap:nowrap"><select id="telA" style="width:auto;flex:none"'+dis+'><option value="">지역번호</option>'+AREAS.concat([AREA_NONE]).map(function(x){return '<option '+(x===p[0]?'selected':'')+'>'+x+'</option>'}).join('')+'</select><input type="tel" id="telR" value="'+esc(p[1])+'" inputmode="numeric" placeholder="1234-5678" style="flex:1"'+dis+'></div><input type="hidden" id="e_교실대표번호" value="'+esc(String(v||'').replace(/\D/g,''))+'"></label>'}
 function telSync(){var a=document.getElementById('telA').value,r=document.getElementById('telR').value.replace(/\D/g,''),h=document.getElementById('e_교실대표번호');h.value=a===AREA_NONE||!a?r:a+r}
 /* ---------- 기간별 회비 (10-28) ---------- */
-var RATE_KINDS=[['','전체'],['정식 교사','교사회원'],['초급 연수','연수교사 · 초급'],['중급 연수','연수교사 · 중급']];
+var RATE_KINDS=[['','전체'],['정식 교사','교사회원'],['초급 연수','연수교사 · 초급']];
 function rateRow(target,year,mk){var m=String(year)+'-01',R=(S.D.rates||[]).filter(function(r){return r['대상']===target&&r['시작']<=m&&(!r['종료']||r['종료']>=m)});
   return R.filter(function(r){return r['회원종류']&&r['회원종류']===mk})[0]||R.filter(function(r){return !r['회원종류']})[0]||null}
 function rateFor(target,year,mk){var r=rateRow(target,year,mk);return r?+r['금액']:(target==='학생'?30000:300000)}
@@ -1136,7 +1180,7 @@ function bAcOpts(){return acadOpts('').slice(1).concat(S.D.acad.filter(function(
 function vBankHead(){var v=S.bv||'list',A=bAcOptsK();
   var seg='<div class="row" style="margin:0 0 8px">'+[['list','거래 내역'],['camp','캠프 입금 맞추기'],['sum','합계표'],['pay','지급 (인건비)'],['set','통장 · 행사 · 구분']].map(function(x){return '<button class="btn'+(v===x[0]?' primary':'')+'" type="button" data-bv="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
   return '<div class="sec-h"><div><h2>통장</h2><p>은행 거래내역 엑셀(xls · xlsx · csv)을 <b>어느 통장 것인지 골라</b> 올리면 겹치는 거래는 건너뛰고 새 거래만 더해요. 거래마다 <b>구분</b>(사업 › 항목)을 정하면 기간 · 통장에 맞는 <b>행사</b>로 저절로 묶여요. 캠프 입금은 「캠프 입금 맞추기」에서 신고와 맞추고, 교사회비 · 학생회비는 「회비」 버튼으로 회원 회비까지 이어요.</p></div>'+
-    '<div class="row">'+(A.length?sel('bAcct',[['','어느 통장?']].concat(A),S.bAcct,'올릴 통장'):'')+'<label class="btn primary" for="bankFile" style="cursor:pointer">'+(S.bBusy?'<span class="spin"></span> 읽는 중…':'은행 엑셀 올리기')+'</label><input type="file" id="bankFile" accept=".xls,.xlsx,.csv" hidden><button class="btn" type="button" id="bankOld">예전 통장 시트 가져오기</button><button class="btn small ghost" type="button" id="bankRe">새로 고침</button></div></div>'+
+    '<div class="row">'+(A.length?sel('bAcct',[['','어느 통장?']].concat(A),S.bAcct,'올릴 통장'):'')+'<label class="btn primary" for="bankFile" style="cursor:pointer">'+(S.bBusy?'<span class="spin"></span> 읽는 중…':'은행 엑셀 올리기')+'</label><input type="file" id="bankFile" accept=".xls,.xlsx,.csv" hidden><button class="btn" type="button" id="bankOld">예전 통장 시트 가져오기</button><button class="btn small ghost" type="button" id="bankRe">새로 고침</button></div></div>'+bPrevBox()+
     (S.bOld?'<div class="panel" style="border-color:var(--accent)"><b>예전 통장 구글시트 가져오기</b><p class="cap">거래일시 · 보낸분/받는분 · 출금액 · 입금액 · 비고(구분) · 학원명 칸이 있는 시트의 모든 탭을 읽어요. 비고에 적힌 구분과 학원명을 그대로 옮기고, 처리 칸이 「입력 · 적용」인 회비는 이미 반영된 것으로 표시해요. 날짜가 없는 줄은 건너뛰어요. 같은 거래를 두 번 가져와도 한 번만 들어가요.'+(A.length?' <b>위에서 고른 통장</b>으로 들어가요.':'')+'</p><div class="row"><input type="url" id="bankOldUrl" value="'+esc(S.bOldUrl||'')+'" placeholder="구글시트 주소" style="flex:1;min-width:240px"><button class="btn primary" type="button" id="bankOldGo">가져오기</button><button class="btn" type="button" id="bankOldNo">닫기</button></div></div>':'')+seg}
 function vBankSet(){var A=S.bAccts||[],P=S.bProjs||[],R=S.bCatRows||[],all=S.bank||[],cntA={},noA=[],pt={},kc={};
   all.forEach(function(o){if(o['통장ID'])cntA[o['통장ID']]=(cntA[o['통장ID']]||0)+1;else noA.push(o['거래ID']);var p=bProj(o);if(p){var x=pt[p.id]=pt[p.id]||{n:0,i:0,o:0};x.n++;x.i+=bIn(o);x.o+=bOut(o)}if(o['구분'])kc[o['구분']]=(kc[o['구분']]||0)+1});
@@ -1367,9 +1411,18 @@ function bankUpload(file){S.bBusy=true;render();
   xlsxLib().then(function(X){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){try{var wb=X.read(new Uint8Array(fr.result),{type:'array',cellDates:false});var rows=null;wb.SheetNames.some(function(n){rows=bankParse(X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}));return rows&&rows.length});res(rows||[])}catch(e){rej(e)}};fr.onerror=function(){rej(new Error('파일을 읽지 못했어요'))};fr.readAsArrayBuffer(file)})})
   .then(function(rows){if(!rows.length){S.bBusy=false;render();toast('「거래일시」 · 「입금」 칸이 있는 표를 찾지 못했어요. 은행 거래내역 엑셀인지 확인해 주세요');return}
     if((S.bAccts||[]).length&&!S.bAcct){S.bBusy=false;render();toast('어느 통장 거래내역인지 위에서 먼저 골라 주세요');return}
-    return callS('bankImport',rows,S.bAcct||'').then(function(r){S.bBusy=false;if(!r.ok){render();toast(r.msg);return}bankTake(r);render();var msg='새 거래 '+r.added+'건 더했어요'+(r.skip?' · 이미 있던 '+r.skip+'건은 건너뜀':'')+(r.bad?' · 읽지 못한 '+r.bad+'줄':'');toast(msg);
-      return bCampAuto(r.added).then(function(n){if(n){render();toast(msg+' · 캠프 참가비 '+n+'묶음은 저절로 이었어요')}})})})
+    return callS('bankImport',rows,S.bAcct||'',true).then(function(r){S.bBusy=false;if(!r.ok){render();toast(r.msg);return}S.bPrev={rows:rows,acct:S.bAcct||'',name:file.name,p:r.preview};render();scrollTo(0,0)})})
   .catch(function(e){S.bBusy=false;render();toast(e.message||String(e))})}
+/* 12-01 사용자: 통장 엑셀은 미리보기 → 「적용」을 눌러야 더함 */
+function bankApply(){var P=S.bPrev;if(!P)return;S.bBusy=true;S.bPrev=null;render();
+  callS('bankImport',P.rows,P.acct).then(function(r){S.bBusy=false;if(!r.ok){render();toast(r.msg);return}bankTake(r);render();var msg='새 거래 '+r.added+'건 더했어요'+(r.skip?' · 이미 있던 '+r.skip+'건은 건너뜀':'')+(r.bad?' · 읽지 못한 '+r.bad+'줄':'');toast(msg);
+      return bCampAuto(r.added).then(function(n){if(n){render();toast(msg+' · 캠프 참가비 '+n+'묶음은 저절로 이었어요')}})})
+  .catch(function(e){S.bBusy=false;render();toast(e.message||String(e))})}
+function bPrevBox(){var P=S.bPrev;if(!P)return '';var p=P.p||{},an=P.acct?((S.bAccts||[]).filter(function(a){return a['통장ID']===P.acct})[0]||{})['이름']||'':'';
+  return '<div class="panel" style="border:2px solid var(--accent,#0f8a86)"><div class="spread"><b>올리기 전에 확인해 주세요 · '+esc(P.name||'')+'</b><span class="cap">'+(an?'통장 「'+esc(an)+'」':'')+'</span></div>'+
+    '<div class="row" style="gap:16px;margin:8px 0;flex-wrap:wrap"><span>새 거래 <b>'+p.added+'건</b></span><span class="cap">이미 있던 거래 '+(p.skip||0)+'건은 건너뜀</span>'+(p.bad?'<span class="cap" style="color:var(--bad,#c0392b)">읽지 못한 줄 '+p.bad+'</span>':'')+'<span>입금 '+(p.inN||0)+'건 <b class="num">'+won(p.inSum||0)+'</b></span><span>출금 '+(p.outN||0)+'건 <b class="num">'+won(p.outSum||0)+'</b></span>'+(p.from?'<span class="cap">'+esc(String(p.from).slice(0,10))+' ~ '+esc(String(p.to).slice(0,10))+'</span>':'')+'</div>'+
+    (p.sample&&p.sample.length?'<div class="tbl"><table class="nosort"><thead><tr><th>거래일시</th><th>보낸분 · 받는분</th><th class="r">입금</th><th class="r">출금</th></tr></thead><tbody>'+p.sample.map(function(o){return '<tr><td class="num">'+esc(String(o.at).slice(2,16).replace(/-/g,'.'))+'</td><td>'+esc(o.who)+'</td><td class="r num">'+(o['in']?won(o['in']):'')+'</td><td class="r num">'+(o.out?won(o.out):'')+'</td></tr>'}).join('')+'</tbody></table></div><p class="cap" style="margin:4px 0 0">새 거래 가운데 최근 '+p.sample.length+'건</p>':'')+
+    '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn" type="button" id="bPrevNo">취소</button><button class="btn primary" type="button" id="bPrevGo"'+(p.added?'':' disabled')+'>적용 (새 거래 '+p.added+'건 더하기)</button></div>'+(p.added?'':'<p class="cap">더할 새 거래가 없어요.</p>')+'</div>'}
 function bankSave(ids,o,msg){return callS('bankSet',ids,o).then(function(r){if(!r.ok){toast(r.msg);render();return}if(r.all)bankTake(r);else bankUpd(r);render();if(msg)toast(msg.replace('%n',r.n))})}
 function loadReqs(){S.reqs=null;callS('reqs').then(function(r){if(r.ok){S.reqs=objs(r);S.D.reqN=S.reqs.filter(function(q){return q['상태']==='대기'}).length;if(S.tab==='req')render()}else toast(r.msg)})}
 function vReq(){var L=S.reqs;if(!L)return '<div class="panel"><span><span class="spin"></span> 불러오는 중…</span></div>';
@@ -1510,10 +1563,10 @@ function listOf(){return S.tab==='acad'?acadList():S.tab==='tch'?tchList():stuLi
 function readEd(table){var o={};document.querySelectorAll('[id^="e_"]').forEach(function(el){o[el.id.slice(2)]=el.value.trim()});return o}
 var CERTS=['초급','중급','티처트레이너','국민대학원','대구가톨릭대학원','전주대학원'];
 function parseCerts(txt){var o={};String(txt||'').split(',').forEach(function(x){x=x.trim();if(!x)return;var m=x.match(/^(.+?)\s+((?:19|20)\d{2})$/);var n=m?m[1]:x;n=n.replace('카톨릭','가톨릭');if(CERTS.indexOf(n)>=0)o[n]=m?m[2]:''});return o}
-function certAdmin(t){var c=parseCerts(t['본인자격']),ys=[''];for(var y=new Date().getFullYear();y>=1985;y--)ys.push(String(y));
-  return '<div class="f wide" style="grid-column:1/-1"><span>보유 자격 <span class="cap">취득 년도 필수 · 관리자 기준 · 티처트레이너는 관리자만 넣어요 · 명단 원본: '+esc(t['명단자격']||'없음')+'</span></span><div class="row">'+
-    CERTS.map(function(n){var on=n in c;return '<label class="pill '+(on?'info':'mute')+'" style="display:inline-flex;gap:6px;align-items:center;padding:4px 10px"><input type="checkbox" data-acert="'+n+'" '+(on?'checked':'')+'> '+n+
-      ' <select data-acy="'+n+'" aria-label="'+n+' 취득 년도" style="padding:2px 4px">'+ys.map(function(y){return '<option value="'+y+'" '+(c[n]===y&&on?'selected':'')+'>'+(y||'년도')+'</option>'}).join('')+'</select></label>'}).join('')+'</div></div>'}
+function certAdmin(t){var c=parseCerts(t['본인자격']),ys=[''],lk=t['회원구분']==='초급 연수';for(var y=new Date().getFullYear();y>=1985;y--)ys.push(String(y));
+  return '<div class="f wide" id="acertBox" style="grid-column:1/-1"><span>보유 자격 <span class="cap">취득 년도 필수 · 관리자 기준 · 티처트레이너는 관리자만 넣어요 · 명단 원본: '+esc(t['명단자격']||'없음')+'</span> <span class="cap" id="acertLk" style="color:var(--bad)"'+(lk?'':' hidden')+'>연수교사 · 초급은 보유 자격을 넣지 않아요</span></span><div class="row">'+
+    CERTS.map(function(n){var on=n in c;return '<label class="pill '+(on?'info':'mute')+'" style="display:inline-flex;gap:6px;align-items:center;padding:4px 10px"><input type="checkbox" data-acert="'+n+'" '+(on?'checked':'')+(lk?' disabled':'')+'> '+n+
+      ' <select data-acy="'+n+'" aria-label="'+n+' 취득 년도" style="padding:2px 4px"'+(lk?' disabled':'')+'>'+ys.map(function(y){return '<option value="'+y+'" '+(c[n]===y&&on?'selected':'')+'>'+(y||'년도')+'</option>'}).join('')+'</select></label>'}).join('')+'</div></div>'}
 function readAdminCerts(){var out=[];document.querySelectorAll('[data-acert]').forEach(function(x){if(x.checked){var y=document.querySelector('[data-acy="'+x.dataset.acert+'"]').value;out.push(x.dataset.acert+(y?' '+y:''))}});return out.join(', ')}
 function saveEd(ok){var table=kindOf(),k=keyOf(table),id=S.edit.id,o=readEd(table);var noY=[];document.querySelectorAll('[data-acert]').forEach(function(x){if(x.checked&&!document.querySelector('[data-acy="'+x.dataset.acert+'"]').value)noY.push(x.dataset.acert)});if(noY.length){var ee=document.getElementById('edErr');ee.textContent=noY.join(', ')+' 취득 년도를 골라 주세요. 보유 자격은 년도가 꼭 있어야 해요.';ee.scrollIntoView({block:'center'});return}if(table==='교사'&&document.querySelector('[data-acert]'))o['본인자격']=readAdminCerts();if(ok)o['확인']='확인';
   if(id!=='new')o[k]=id;var cur=id!=='new'?(table==='학원'?A:table==='교사'?T:ST)[id]:null;
@@ -1643,7 +1696,7 @@ document.addEventListener('click',function(e){
   if(b.id==='bankOldGo'){var ou=document.getElementById('bankOldUrl').value.trim();S.bOldUrl=ou;b.disabled=true;b.innerHTML='<span class="spin"></span> 가져오는 중… (1~2분)';
     if((S.bAccts||[]).length&&!S.bAcct){b.disabled=false;b.textContent='가져오기';toast('어느 통장 거래인지 위에서 먼저 골라 주세요');return}
     callS('bankFromSheet',ou,S.bAcct||'').then(function(r){if(!r.ok){b.disabled=false;b.textContent='가져오기';toast(r.msg);return}bankTake(r);S.bOld=false;render();toast('가져왔어요 · 새 거래 '+r.added+'건'+(r.skip?' · 이미 있던 '+r.skip+'건 건너뜀':'')+(r.noDate?' · 날짜 없는 '+r.noDate+'줄 건너뜀':'')+' ('+r.per.join(', ')+')')});return}
-  if(b.id==='bankRe'){S.bSel={};loadBank();render();return}
+  if(b.id==='bPrevNo'){S.bPrev=null;render();toast('올리기를 취소했어요');return}if(b.id==='bPrevGo'){bankApply();return}if(b.id==='bankRe'){S.bSel={};loadBank();render();return}
   if(d.bok){bankSave([d.bok],{confirm:true},'확정했어요');return}
   if(b.id==='bRecOk'){var rids=bankList().filter(function(o){return o['상태']==='추천'}).map(function(o){return o['거래ID']});if(!confirm('보이는 추천 '+rids.length+'건을 그대로 확정할까요?'))return;b.disabled=true;bankSave(rids,{confirm:true},'%n건 확정했어요');return}
   if(b.id==='bBkGo'){var bk=document.getElementById('bBk').value,bpe=document.getElementById('bBp'),bae=document.getElementById('bBa'),bo2={},sids=Object.keys(S.bSel||{});if(bk)bo2['구분']=bk;if(bpe&&bpe.value)bo2['프로젝트ID']=bpe.value==='*'?'':bpe.value;if(bae&&bae.value)bo2['통장ID']=bae.value;var bace=document.getElementById('bBac');if(bace&&bace.value)bo2['학원ID']=bace.value==='-'?'':bace.value;if(!Object.keys(bo2).length){toast('바꿀 것을 골라 주세요');return}b.disabled=true;bankSave(sids,bo2,'%n줄 바꿨어요').then(function(){S.bSel={};render()});return}
@@ -1918,7 +1971,7 @@ document.addEventListener('keydown',function(e){var t=e.target;if(S.tab!=='prt'|
 </script>
 <style>table.prt th,table.prt td{text-align:left !important}table.prt th:first-child,table.prt td:first-child{text-align:center !important}table.prt th:nth-child(7),table.prt td:nth-child(7),table.prt th:nth-child(8),table.prt td:nth-child(8){text-align:center !important}table.prt td:nth-child(7) input,table.prt td:nth-child(8) input{text-align:center}table.prt tr.mutedrow td{color:var(--faint)}table.prt tr.mutedrow td b{color:var(--muted)}table.prt td{vertical-align:middle}table.prt td.padr{white-space:normal;min-width:220px;max-width:340px;line-height:1.4}</style>
 
-<div id="bldMark" hidden>빌드표시 20261201-140930 </div>
+<div id="bldMark" hidden>빌드표시 20261201-162408 </div>
 <script>(function(){var m=document.getElementById('bldMark');if(!m)return;var x=m.textContent.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);if(!x)return;var p=document.createElement('div');p.className='bldmark';p.textContent='빌드 '+x[1].slice(2)+'.'+x[2]+'.'+x[3]+' '+x[4]+':'+x[5];p.style.cssText='text-align:center;font-size:11px;color:#9aa5ab;padding:10px 0 24px';document.body.appendChild(p)})();
 /* 공문 편집: 칸을 고치면 모델만 바꾸고 미리보기만 다시 그림(글자 조합이 깨지지 않게) */
 function gmField(t){if(S.tab!=='gm'||!S.gm||S.gm['상태']==='발행')return false;var d=S.gm,c=d['내용'],ds=t.dataset||{};

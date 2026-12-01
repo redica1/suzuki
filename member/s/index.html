@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261201-140930 -->
+<!-- build: 20261201-162408 -->
 <html lang="ko"><head>
 <script>
 /* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
@@ -277,7 +277,7 @@ h1,h2,h3,.band h1,.sec>h2,.card h2{font-weight:800;letter-spacing:0}
 <div class="homebar"><div class="wrap"><button class="btn ghost" type="button" id="homeBtn">&#8962; 처음</button><button class="btn ghost" type="button" id="backBtn">이전</button></div></div>
 <div class="toast" id="toast" hidden></div>
 <script>var UI_KEY='member';var UI_TABLES='table.stt,table.stu:not(.tedit),table.wtab';var UI_DOCK='.tbl,.stbl';
-/* build: 20261201-140930 */
+/* build: 20261201-162408 */
 /* 공통 화면 라이브러리 — 원본은 gas/common/UiLib.html 하나. 고칠 때는 원본만 고치고 python3 -I gas/common/sync.py 로 각 앱 폴더에 복사
  * 캠프 · 회원관리 화면이 같이 씀. 페이지에서 먼저 var UI_KEY='camp' 처럼 저장 이름 앞글자를 정함
  * 4) 프로그램표 UI.grid · 칸 팝업 UI.gridDet  5) 이름 · 비밀번호 기억하기 svBox · svSet · svId · svPw
@@ -285,7 +285,7 @@ h1,h2,h3,.band h1,.sec>h2,.card h2{font-weight:800;letter-spacing:0}
  * 화면 스크립트 안에서는 슬래시 두 개를 쓰지 말 것 (구글이 주석으로 보고 지움) */
 /* 어떤 표에 붙일지: 페이지에서 var UI_TABLES='table.stt,table.stu' 처럼 (기본 table.mtbl). 스타일은 여기서 넣음 */
 const UI_SEL=window.UI_TABLES||'table.mtbl';
-(function(){const c=document.createElement('style');c.textContent='.uix th .colrz{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:4;touch-action:none}.uix th .colrz:hover,.uix th .colrz.on{background:#0e8a86;opacity:.35}table.uix.colfix{table-layout:fixed;min-width:0}table.uix.colfix td,table.uix.colfix th{overflow:hidden;text-overflow:ellipsis}.uix th.sortable{cursor:pointer;user-select:none}.uix th.sortable:hover{text-decoration:underline}.sarr{font-size:11px;opacity:.6}.tfind{display:flex;align-items:center;gap:8px;margin:0 0 8px}.tfind input{flex:1;max-width:320px;font:inherit;font-size:14.5px;padding:6px 10px;border:1px solid #cfdede;border-radius:8px;background:#fff;color:inherit}.tfn{font-size:13px;opacity:.7}';document.head.appendChild(c)})();
+(function(){const c=document.createElement('style');c.textContent='.uix th .colrz{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:4;touch-action:none}.uix th .colrz:hover,.uix th .colrz.on{background:#0e8a86;opacity:.35}table.uix.colfix{table-layout:fixed;min-width:0}table.uix.colfix td,table.uix.colfix th{overflow:hidden;text-overflow:ellipsis}table.uix.colfix tfoot td{overflow:visible;text-overflow:clip}table.uix.colfix td.num,table.uix.colfix td.r,table.uix.colfix tfoot td{white-space:nowrap}.uix th.sortable{cursor:pointer;user-select:none}.uix th.sortable:hover{text-decoration:underline}.sarr{font-size:11px;opacity:.6}.tfind{display:flex;align-items:center;gap:8px;margin:0 0 8px}.tfind input{flex:1;max-width:320px;font:inherit;font-size:14.5px;padding:6px 10px;border:1px solid #cfdede;border-radius:8px;background:#fff;color:inherit}.tfn{font-size:13px;opacity:.7}';document.head.appendChild(c)})();
 /* 표 칸 너비 늘리고 줄이기 (11-03): 모든 표 머리줄 칸 오른쪽 끝을 끌어서. 두 번 누르면 원래대로. 이 브라우저에 표마다 기억 */
 const COLW_KEY=(window.UI_KEY||'ui')+'ColW2';
 function colwAll(){try{return JSON.parse(localStorage.getItem(COLW_KEY)||'{}')||{}}catch(e){return {}}}
@@ -293,7 +293,24 @@ function colwSave(o){try{localStorage.setItem(COLW_KEY,JSON.stringify(o))}catch(
 const tblKey=t=>[...t.querySelectorAll('thead th')].map(th=>th.dataset.lb||th.textContent.replace(/[▲▼]/g,'').trim()).join('|');
 function colwApply(){document.querySelectorAll(UI_SEL).forEach(t=>{const ths=[...t.querySelectorAll('thead tr:first-child th')];if(!ths.length)return;t.classList.add('uix');
   ths.forEach((th,i)=>{if(!th.querySelector('.colrz')){if(getComputedStyle(th).position==='static')th.style.position='relative';const h=document.createElement('span');h.className='colrz';h.dataset.ci=i;h.setAttribute('aria-hidden','true');th.appendChild(h)}});
-  const W=colwAll()[tblKey(t)];if(W&&W.length===ths.length){t.classList.add('colfix');t.style.width=W.reduce((a,b)=>a+b,0)+'px';ths.forEach((th,i)=>{th.style.width=W[i]+'px'})}})}
+  /* 11-15: 휴대폰(760px 미만)에서는 저장한 열 너비를 쓰지 않음 — 큰 화면에서 끈 너비 · 맞춤 계산이 휴대폰 표(이름 한 글자씩 · …)를 망가뜨리던 것 */
+  if(window.innerWidth<760){if(t.classList.contains('colfix')){t.classList.remove('colfix');t.style.width='';ths.forEach(th=>th.style.width='')}return}
+  const W=colwAll()[tblKey(t)];if(W&&W.length===ths.length){t.classList.add('colfix');const set=V=>{t.style.width=V.reduce((a,b)=>a+b,0)+'px';ths.forEach((th,i)=>{th.style.width=V[i]+'px'})};set(W);const F=colFit(t,ths,W.slice());if(F)set(F)}})}
+/* 저장한 열 너비를 다시 쓸 때 (11-15 사용자: 넓이 맞추기 · 합계는 무조건 보이게): 금액 · 숫자 칸(.num · .r)과 합계 줄은 글자가 잘리지 않게 넓히고, 표가 상자보다 넓으면 다른 칸을 줄여 상자에 맞춤 */
+function colFit(t,ths,W){const n=W.length,need=W.map(()=>36),hard=W.map(()=>false);
+  /* 11-15 사용자: 접수 시간 · 체크 · 보기 칸이 너무 넓고 이름 · 악기는 잘림 → 칸마다 글 너비(need)를 재서, 남는 칸은 글 너비+16 까지 줄이고 잘린 글 칸에 나눠 줌 · 금액(.num · .r) · 합계 칸은 절대 안 자름 */
+  /* 칸마다 글이 다 들어가는 너비(need) = 잠깐 max-content 로 펼쳐서 머리줄 칸 너비를 잼 (버튼 줄 · 태그도 정확) */
+  const keep={c:t.classList.contains('colfix'),w:t.style.width,tw:ths.map(th=>th.style.width)};t.classList.remove('colfix');t.style.width='max-content';ths.forEach(th=>th.style.width='');
+  ths.forEach((th,i)=>{need[i]=Math.max(36,Math.ceil(th.getBoundingClientRect().width))});
+  if(keep.c)t.classList.add('colfix');t.style.width=keep.w;ths.forEach((th,i)=>th.style.width=keep.tw[i]);
+  t.querySelectorAll('tbody tr,tfoot tr').forEach(tr=>{if(tr.offsetParent===null)return;let c=0;[...tr.children].forEach(td=>{const sp=+td.colSpan||1,foot=!!td.closest('tfoot');
+    if(sp===1&&c<n&&(foot||td.classList.contains('num')||td.classList.contains('r')||td.classList.contains('nm')||td.querySelector('.num,button,input[type=checkbox]')))hard[c]=true;c+=sp})});   /* .nm = 이름 칸: 무조건 다 보이게 (11-15) */
+  const V=W.map((w,i)=>hard[i]?Math.max(need[i],Math.min(w,need[i]+8)):Math.min(w,need[i]+8));
+  const box=t.closest('.mtblw')||t.parentElement,cw=box?box.clientWidth:0;let tot=V.reduce((a,b)=>a+b,0);
+  if(cw>200&&tot<cw){let room=cw-tot;const gap=V.map((v,i)=>Math.max(0,need[i]-v)),G=gap.reduce((a,b)=>a+b,0);if(G>0){const k=Math.min(1,room/G);for(let i=0;i<n;i++)if(gap[i])V[i]=Math.round(V[i]+gap[i]*k)}}
+  tot=V.reduce((a,b)=>a+b,0);
+  if(cw>200&&tot>cw){const ex=tot-cw,sl=V.map((w,i)=>hard[i]?0:Math.max(0,w-48)),S=sl.reduce((a,b)=>a+b,0);if(S>0){const k=Math.min(1,ex/S);for(let i=0;i<n;i++)if(sl[i])V[i]=Math.round(V[i]-sl[i]*k)}}
+  return V.some((v,i)=>v!==W[i])?V:null}
 new MutationObserver(()=>{clearTimeout(colwApply.t);colwApply.t=setTimeout(colwApply,30)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.colrz');if(!h)return;e.preventDefault();e.stopPropagation();
   const t=h.closest('table'),ths=[...t.querySelectorAll('thead tr:first-child th')],i=+h.dataset.ci,W=ths.map(th=>th.getBoundingClientRect().width);
@@ -310,23 +327,48 @@ const TBLS={};
 const tkey=(t,i)=>i+'|'+[...t.querySelectorAll('thead th')].map(th=>th.dataset.lb||th.textContent.trim()).join('/');
 const sval=x=>{const v=String(x||'').replace(/\s+/g,' ').trim(),m=v.match(/^[+\-]?[\d,]*\d(\.\d+)?/);if(m&&!/^[\/.:\-]/.test(v.slice(m[0].length))&&!/^\d{4}\.\d/.test(v))return {n:+m[0].replace(/[,+]/g,'')};   /* 숫자 뒤에 작은 글씨(참가 550,000 등)가 붙어도 앞 숫자로 정렬 */
   if(/^\d{2,4}[.\-]\d/.test(v))return {s:v.replace(/\d+/g,d=>d.padStart(4,'0'))};return {s:v}};
+/* 칸 값 (11-14): 입력칸 · 고르기 · 체크가 든 칸(관리자 편집 표)은 화면에 보이는 값으로 정렬 · 찾기. 그런 칸이 없으면 글자 그대로 */
+const UI_F='input,select,textarea';
+const cval=n=>{if(!n)return '';if(!n.querySelector(UI_F))return n.textContent;let s='';const w=x=>{if(x.nodeType===3){s+=x.nodeValue;return}if(x.nodeType!==1)return;const T=x.tagName;if(T==='BUTTON'||T==='SCRIPT'||T==='STYLE'||T==='OPTION')return;
+  if(T==='SELECT'){const o=x.options[x.selectedIndex];s+=' '+(o&&o.value!==''?o.text:'')+' ';return}if(T==='TEXTAREA'){s+=' '+x.value+' ';return}if(T==='INPUT'){s+=' '+(x.type==='checkbox'||x.type==='radio'?(x.checked?'✓':''):x.value)+' ';return}x.childNodes.forEach(w)};w(n);return s};
+const rval=r=>r.querySelector(UI_F)?[...r.cells].map(cval).join(' '):r.textContent;
 function tblApply(t,st){const tb=t.tBodies[0];if(!tb)return;const rows=[...tb.rows];
-  if(st.s&&st.s.i!=null&&!t.querySelector('tbody td[colspan]')){const i=st.s.i,d=st.s.d;rows.sort((a,b)=>{const x=sval(a.cells[i]&&a.cells[i].textContent),y=sval(b.cells[i]&&b.cells[i].textContent);
+  if(st.s&&st.s.i!=null&&!t.querySelector('tbody td[colspan]')){const i=st.s.i,d=st.s.d;rows.sort((a,b)=>{const ga=a.dataset.g||'',gb=b.dataset.g||'';if(ga!==gb)return ga<gb?-1:1;   /* 줄에 data-g 가 있으면 그 묶음 순서가 먼저 (예: 참가한 사람 늘 위) */
+    const x=sval(cval(a.cells[i])),y=sval(cval(b.cells[i]));const ex=x.n==null&&!String(x.s).trim(),ey=y.n==null&&!String(y.s).trim();if(ex!==ey)return ex?1:-1;   /* 빈 칸은 늘 아래로 */
+    
     const r=(x.n!=null&&y.n!=null)?x.n-y.n:(x.n!=null?-1:y.n!=null?1:String(x.s).localeCompare(String(y.s),'ko',{numeric:true}));return d*r});rows.forEach(r=>tb.appendChild(r))}
-  const q=String(st.q||'').replace(/\s+/g,'').toLowerCase();let n=0;rows.forEach(r=>{const ok=!q||r.textContent.replace(/\s+/g,'').toLowerCase().includes(q);r.style.display=ok?'':'none';if(ok)n++});
-  const c=(t.closest('.mtblw'+(window.UI_DOCK?','+window.UI_DOCK:''))||t).previousElementSibling;if(c&&c.classList.contains('tfind')){const m=c.querySelector('.tfn');if(m)m.textContent=q?n+'건':''}
+  const q=String(st.q||'').replace(/\s+/g,'').toLowerCase();let n=0;rows.forEach(r=>{const ok=!q||rval(r).replace(/\s+/g,'').toLowerCase().includes(q);r.style.display=ok?'':'none';if(ok)n++});
+  const c0=(t.closest('.mtblw'+(window.UI_DOCK?','+window.UI_DOCK:''))||t).previousElementSibling,c=c0&&(c0.classList.contains('tfind')?c0:c0.querySelector('.tfindslot>.tfind'));if(c){const m=c.querySelector('.tfn');if(m){m.textContent=q?n+'건':'';if(q&&!n&&typeof window.UI_FIND_MISS==='function'){const h=window.UI_FIND_MISS(String(st.q||'').trim(),t);if(h){const e=document.createElement('span');e.className='tfmiss';e.innerHTML=' '+h;m.appendChild(e)}}}}
   t.querySelectorAll('thead th').forEach((th,j)=>{const a=th.querySelector('.sarr');if(a)a.textContent=st.s&&st.s.i===j?(st.s.d>0?' ▲':' ▼'):''})}
 function tblEnhance(){document.querySelectorAll(UI_SEL.split(',').map(x=>x.trim()+':not(.nosort):not([data-enh])').join(',')).forEach((t,_)=>{t.dataset.enh='1';
   const all=[...document.querySelectorAll(UI_SEL.split(',').map(x=>x.trim()+':not(.nosort)').join(','))],k=tkey(t,all.indexOf(t)),st=TBLS[k]||(TBLS[k]={q:'',s:null});
   t.querySelectorAll('thead th').forEach((th,j)=>{if(th.querySelector('input')||!th.textContent.trim())return;th.dataset.lb=th.dataset.lb||th.textContent.trim();th.classList.add('sortable');th.insertAdjacentHTML('beforeend','<span class="sarr"></span>');
     th.addEventListener('click',e=>{if(e.target.closest('.colrz'))return;st.s=st.s&&st.s.i===j?(st.s.d>0?{i:j,d:-1}:null):{i:j,d:1};tblApply(t,st)})});
   const w=t.closest('.mtblw'+(window.UI_DOCK?','+window.UI_DOCK:''))||t;if((t.tBodies[0]||{rows:[]}).rows.length>=3){const f=document.createElement('div');f.className='tfind';f.innerHTML='<input type="search" placeholder="표에서 찾기 (이름 · 학원 · 악기 …)" aria-label="표에서 찾기"><span class="tfn hint"></span>';
-    const inp=f.querySelector('input');inp.value=st.q||'';inp.addEventListener('input',()=>{st.q=inp.value;tblApply(t,st)});w.parentNode.insertBefore(f,w)}
+    const inp=f.querySelector('input');inp.value=st.q||'';inp.addEventListener('input',()=>{st.q=inp.value;tblApply(t,st)});
+    /* 표 바로 위 줄에 .tfindslot 이 있으면 찾기칸을 그 자리에 (버튼 · 필터와 한 줄로) */
+    const pv=w.previousElementSibling,sl=pv&&pv.querySelector('.tfindslot');if(sl){sl.innerHTML='';sl.appendChild(f)}else w.parentNode.insertBefore(f,w)}
   if(st.q||st.s)tblApply(t,st)})}
 new MutationObserver(()=>{clearTimeout(tblEnhance.t);tblEnhance.t=setTimeout(tblEnhance,40)}).observe(document.body,{childList:true,subtree:true});
 /* 프로그램표(.ttg) 칸 너비: 엑셀처럼 장소 칸 오른쪽 끝을 끌어서 (높이 끌기는 뺌). 두 번 누르면 원래대로. 이 브라우저에 기억
  * 만드는 쪽: <div class="ttg" data-r="줄 수"> 안에 <div class="ttgh" data-col="장소 이름"> 머리 칸, <div class="ttgt"> 시간 칸(30분 = 3줄)
  * 너비 · 높이는 UI.gridW(이름) · UI.gridH() 로 읽어서 grid-template 을 만들면 됨 */
+
+/* 이메일 칸 나누기 (11-15 사용자: 모든 신청서 이메일 = 아이디 @ 주소 고르기 · 직접 입력). <input data-esplit> 를 그대로 두고(숨김) 옆에 칸을 만들어 값을 맞춰 줌 → 원래 코드는 .value 를 그대로 읽으면 됨 */
+const UI_DOMAINS=['naver.com','gmail.com','daum.net','hanmail.net','kakao.com','nate.com','icloud.com','hotmail.com'];
+function uiEsplit(el){if(el.dataset.esdone)return;el.dataset.esdone='1';const D=UI_DOMAINS,w=document.createElement('span');w.className='esplit';
+  w.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%';
+  w.innerHTML='<input type="text" class="esU" placeholder="아이디" autocomplete="username" autocapitalize="off" spellcheck="false" aria-label="이메일 아이디" style="flex:1 1 40%;min-width:90px;width:auto"><span style="color:inherit;opacity:.6">@</span><select class="esD" aria-label="이메일 주소" style="flex:1 1 40%;min-width:110px;width:auto"><option value="-">선택하기</option>'+D.map(x=>'<option>'+x+'</option>').join('')+'<option value="">직접 입력</option></select><input type="text" class="esX" placeholder="예: school.ac.kr" autocapitalize="off" spellcheck="false" aria-label="이메일 주소 직접 입력" hidden style="flex:1 1 100%;width:auto">';
+  el.after(w);el.hidden=true;el.style.display='none';const U=w.querySelector('.esU'),S=w.querySelector('.esD'),X=w.querySelector('.esX');
+  const proto=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  const show=v=>{v=String(v||'');const at=v.indexOf('@'),u=at>=0?v.slice(0,at):v,d=at>=0?v.slice(at+1):'',k=D.includes(d);U.value=u;S.value=!d?'-':k?d:'';X.value=k?'':d;X.hidden=!(d&&!k)&&S.value!==''};
+  const pull=()=>{const u=U.value.trim(),dv=S.value,d=dv==='-'?'':(dv||X.value.trim());const v=u.includes('@')?u:(u&&d?u+'@'+d.replace(/^@/,''):u);proto.set.call(el,v.toLowerCase());el.dispatchEvent(new Event('input',{bubbles:true}))};
+  Object.defineProperty(el,'value',{configurable:true,get(){return proto.get.call(el)},set(v){proto.set.call(el,v);show(v)}});
+  show(proto.get.call(el));U.addEventListener('input',pull);X.addEventListener('input',pull);S.addEventListener('change',()=>{X.hidden=S.value!=='';if(S.value==='')X.focus();pull()});
+  U.addEventListener('keydown',e=>{if(e.key==='Enter'){pull();el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}})}
+function uiEsplitAll(){document.querySelectorAll('input[data-esplit]:not([data-esdone])').forEach(uiEsplit)}
+new MutationObserver(()=>{clearTimeout(uiEsplitAll.t);uiEsplitAll.t=setTimeout(uiEsplitAll,20)}).observe(document.documentElement,{childList:true,subtree:true});
+try{uiEsplitAll()}catch(e){}
 const GRID_KEY=(window.UI_KEY||'ui')+'Grid';
 const UI=window.UI||(window.UI={});
 UI.gridGet=()=>{try{return JSON.parse(localStorage.getItem(GRID_KEY)||'{}')||{}}catch(e){return {}}};
@@ -395,7 +437,7 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
     return a}
   const DK=[];
   function fit(){const vh=window.innerHeight,T=topH();DK.length=0;
-    document.querySelectorAll('.uihead').forEach(h=>{h.classList.remove('uihead');h.style.top='';h.style.boxShadow='';h.style.background=''});
+    document.querySelectorAll('.uihead').forEach(h=>{h.classList.remove('uihead');h.style.top='';h.style.boxShadow='';h.style.background='';h.style.transform=''});
     document.querySelectorAll('.uidock>table>thead th').forEach(x=>{x.style.transform=''});
     document.querySelectorAll(SEL).forEach(box=>{
       if(box.classList.contains('nodock')||!vis(box)||!box.querySelector('table'))return;
@@ -404,11 +446,13 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
       box.classList.add('uidock');const t=box.querySelector('table'),hs=heads(box,vh*0.45),bg=bgOf(box);
       let y=T;hs.forEach((h,k)=>{const nx=k<hs.length-1?hs[k+1]:box,gap=Math.max(0,nx.getBoundingClientRect().top-h.getBoundingClientRect().bottom);
         h.classList.add('uihead');h.style.top=Math.round(y)+'px';h.style.background=bg;h.style.boxShadow=gap?'0 '+Math.ceil(gap)+'px 0 0 '+bg:'';y+=h.getBoundingClientRect().height+gap});
-      DK.push({box:box,t:t,line:Math.round(y)})});
+      const lh=hs[hs.length-1];DK.push({box:box,t:t,line:Math.round(y),hs:hs,gl:lh?Math.round(y)-Math.round(parseFloat(lh.style.top))-lh.getBoundingClientRect().height:0})});
     move()}
   function move(){DK.forEach(d=>{const th=d.t.tHead;if(!th||!d.t.isConnected)return;const r=th.getBoundingClientRect(),tr=d.t.getBoundingClientRect(),cur=d.off||0;
     const top0=r.top;
-    const o=Math.max(0,Math.min(d.line-top0,tr.bottom-top0-r.height));if(o!==cur){d.off=o;[...th.querySelectorAll('th')].forEach(x=>{x.style.transform=o?'translateY('+o+'px)':''})}})}
+    const tg=Math.min(d.line,tr.bottom-r.height),o=Math.max(0,tg-top0);if(o!==cur){d.off=o;[...th.querySelectorAll('th')].forEach(x=>{x.style.transform=o?'translateY('+o+'px)':''})}
+    /* 12-01 짧은 표: 표 끝이 올라오면 위 필터 · 탭도 머리줄과 함께 밀려 올라감 (필터가 머리줄 밑으로 내려가 줄을 가리던 것) */
+    const lh=d.hs&&d.hs[d.hs.length-1];if(lh){const sh=d.sh||0,nb=lh.getBoundingClientRect().bottom+sh,want=top0+o-d.gl,x=Math.max(0,Math.round(nb-want));if(x!==sh){d.sh=x;d.hs.forEach(h=>{h.style.transform=x?'translateY('+(-x)+'px)':''})}}})}
   let raf=0;window.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;move()})},{passive:true});
   const later=()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,60)};
   new MutationObserver(later).observe(document.body,{childList:true,subtree:true});window.addEventListener('resize',later);window.addEventListener('load',later);later();
@@ -418,7 +462,7 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
 <script>
 var INSTS=['바이올린','첼로','비올라','플루트','피아노'];
 var T_INSTS=INSTS.concat(['지휘','기타']);
-var KINDS=['정식 교사','중급 연수','초급 연수'];
+var KINDS=['정식 교사','초급 연수'];
 function kindLabel(k){return {'정식 교사':'교사회원','중급 연수':'연수교사 · 중급','초급 연수':'연수교사 · 초급','외부인':'관계자'}[k]||k}
 var EXT_ROLES=['초빙교수','반주자','지휘자','통역','초청강사','스태프','기타'];
 var CERTS=['초급','중급','국민대학원','대구가톨릭대학원','전주대학원'];   /* 티처트레이너는 관리자만 넣음 */
@@ -516,7 +560,7 @@ function vConfirm(){var j=S.j,nw=S.look!=='found',ext=nw&&S.mode==='ext';if(!j.p
   var body='<div class="card"><h3>'+(ext?'관계자 등록':nw?'가입 신청':'내 정보')+'</h3>'+
     '<div class="two"><label class="f">이름<input type="text" value="'+esc(S.name)+'" disabled></label><label class="f">휴대전화<input type="text" value="'+esc(fmtPh(S.phone))+'" disabled></label></div>'+
     (ext?extFields():'<div class="f"><span>회원 종류 <span class="req">*</span></span>'+seg('type',[['교사회원','교사회원'],['연수교사회원','연수교사']],j.type)+'<p class="hint">스즈키 교사 자격이 있으면 교사회원, 지금 초급 연수 중이면 연수교사예요.</p>'+fe('type')+'</div>'+
-      (j.type==='연수교사회원'?'<p class="hint">연수 과정: <b>'+(j.course==='중급'?'중급 (협회 명단 기준)':'초급')+'</b></p>':''))+
+      (j.type==='연수교사회원'?'<p class="hint">연수 과정: <b>'+'초급'+'</b></p>':''))+
     (ext?'':'<div class="f"><span>성별 <span class="req">*</span></span>'+seg('sex',[['남','남'],['여','여']],j.sex)+fe('sex')+'</div>'+acadFields()+
     ''+
     '<label class="f" for="jIns">악기 <span class="req">*</span><select id="jIns" '+bad('inst')+'><option value="">선택</option>'+T_INSTS.map(function(i){return '<option '+(i===j.inst?'selected':'')+'>'+i+'</option>'}).join('')+'</select>'+fe('inst')+'</label>'+
@@ -674,7 +718,7 @@ function tchView(M,key,top){var all=M.data.teachers||[],cy=new Date().getFullYea
 var CERTS_ALL=['초급','중급','티처트레이너','국민대학원','대구가톨릭대학원','전주대학원'];
 function parseCertsAll(t){var o={};String(t||'').split(/[,，、]/).forEach(function(x){x=x.trim();if(!x)return;var m=x.match(/^(.+?)\s*((?:19|20)\d{2})/),n=(m?m[1]:x).replace('카톨릭','가톨릭').replace(/\s+/g,'');if(n==='국민대')n='국민대학원';if(/티처트레이너/.test(n))n='티처트레이너';if(CERTS_ALL.indexOf(n)>=0)o[n]=m?m[2]:''});return o}
 function certExtra(t){return String(t||'').split(/[,，、]/).map(function(x){return x.trim()}).filter(function(x){if(!x)return false;var n=(x.match(/^(.+?)\s*((?:19|20)\d{2})/)||[0,x])[1].replace('카톨릭','가톨릭').replace(/\s+/g,'');if(n==='국민대')n='국민대학원';if(/티처트레이너/.test(n))return false;return CERTS_ALL.indexOf(n)<0}).join(', ')}
-var TKINDS=[['정식 교사','교사회원'],['초급 연수','연수교사 · 초급'],['중급 연수','연수교사 · 중급']];
+var TKINDS=[['정식 교사','교사회원'],['초급 연수','연수교사 · 초급']];
 function tchRowsFrom(L){var seen={};return (L||[]).filter(function(t){if(!t.id||t.end||seen[t.id])return false;seen[t.id]=1;return true}).map(function(t){return {id:t.id,name:t.nm||t.name,sex:t.sex||'',phone:t.phone||'',role:t.role||'',inst:t.inst||'',kind:t.kind||'',ext:t.kind==='외부인',cert:t.cert||'',certs:parseCertsAll(t.cert),certX:certExtra(t.cert),start:t.start||'',state:t.wstate==='휴직'?'휴직':'근무',stateAt:t.wstate==='휴직'?(t.wstateAt||''):'',main:t.main,dirty:false}})}
 function tchEdit(M){if(!S.tchRows||S.tchRowsFor!==M.id){S.tchRows=tchRowsFrom(M.data.teachers);S.tchRowsFor=M.id}
   var R=S.tchRows,all=M.data.teachers||[],cy=new Date().getFullYear(),L=M.data.students||[],show=instPick(R,'T'),past=S.tchPastT?instPick(all.filter(function(t){return t.end}),'T'):[],dn=R.filter(function(x){return x.dirty}).length;
@@ -1044,7 +1088,7 @@ document.addEventListener('click',function(e){if(e.target.id==='sdClose2'){S.stu
     if(j.pay.rrn){if(!/^\d{6}-?[1-8]\d{6}$/.test(j.pay.rrn.replace(/\s/g,'')))er2.rrn='주민등록번호 13자리를 확인해 주세요. 받지 않으면 비워 두세요.';else if(!j.pay.rrnAg)er2.rrnAg='주민등록번호를 넣으려면 안내 확인에 체크해 주세요.'}
     if(!S.agree)er2.agree='동의에 체크해 주세요.';
     S.err=er2;if(Object.keys(er2).length){render();var f=document.querySelector('.fe');if(f)f.scrollIntoView({block:'center'});return}
-    var info=ext?{sex:j.sex,extRole:j.extRole,extRoleText:j.extRoleText,org:j.org,inst:j.inst}:{sex:j.sex,type:j.type,course:j.course,kind:j.type==='교사회원'?'정식 교사':j.course==='중급'?'중급 연수':'초급 연수',works:j.noWork?[]:j.works,noWork:j.noWork,role:j.role,inst:j.inst,certs:Object.keys(j.certs).map(function(n){return {n:n,y:j.certs[n]}})};
+    var info=ext?{sex:j.sex,extRole:j.extRole,extRoleText:j.extRoleText,org:j.org,inst:j.inst}:{sex:j.sex,type:j.type,course:j.course,kind:j.type==='교사회원'||j.course==='중급'?'정식 교사':'초급 연수',works:j.noWork?[]:j.works,noWork:j.noWork,role:j.role,inst:j.inst,certs:Object.keys(j.certs).map(function(n){return {n:n,y:j.certs[n]}})};
     run(function(){return call('tCreate',[S.token,{pw:pw,agree:true,mode:ext?'ext':'',info:info,pay:payOut(j.pay),rrn:j.pay.rrn||'',rrnAgree:!!j.pay.rrnAg}]).then(function(r){if(!r.ok){S.msg=r.msg;return}S.state=r.state;if(r.sess){setSess(r.sess);call('tMe',[r.sess]).then(function(x){if(x.ok)S.me=x.me})}S.hist=[];S.v='done';S.pw1='';S.pw2='';S.j.pay.rrn='';S.j.pay.rrnAg=false;window.scrollTo(0,0)})});return}
   if(b.id==='doLogin'){var em=readEmail('le'),lp=v('lp');S.email=em;if(em&&em.indexOf('@')<0){S.msg='이메일 @ 뒤 주소를 골라 주세요.';render();return}svSet('t',em,lp);
     run(function(){return call('tLogin',[em,lp]).then(function(r){if(!r.ok){S.msg=r.msg;return}setSess(r.sess);S.mustPw=!!r.mustPw;S.tmpPw=r.mustPw?lp:'';S.hist=[];S.v='me';S.me=null;loadMe()})});return}
@@ -1434,7 +1478,7 @@ csMount();
   try{google.script.url.getLocation(function(l){var pr=l&&l.parameter||{},a=pr.as;if(a)setSess(a);if('ask' in pr||pr.v==='ask'){S.v0='ask'}if(pr.guide!==undefined)S.gd0=pr.guide||'why';go0()})}catch(x){go0()}})();
 </script>
 <script>try{window.top.postMessage('suzuki-ready','*')}catch(e){}</script>
-<div id="bldMark" hidden>빌드표시 20261201-140930 </div>
+<div id="bldMark" hidden>빌드표시 20261201-162408 </div>
 <script>(function(){var m=document.getElementById('bldMark');if(!m)return;var x=m.textContent.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);if(!x)return;var p=document.createElement('div');p.className='bldmark';p.textContent='빌드 '+x[1].slice(2)+'.'+x[2]+'.'+x[3]+' '+x[4]+':'+x[5];p.style.cssText='text-align:center;font-size:11px;color:#9aa5ab;padding:10px 0 24px';document.body.appendChild(p)})();
 /* 11-25: 캠프 · 졸업연주 등 다른 접수 화면은 언제나 새 창으로 (기본 base target=_top 이라 같은 창으로 가던 것 막음) */
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';

@@ -6116,7 +6116,7 @@ function judgeList(key) {
   const g = judgeGroup_(key), C = audCfg_(), subs = loadSubs_(), age = {};
   subs.forEach(sb => { const info = ((sb.form || {}).info) || {}; sb.ppl.forEach(p => { const i = info[p.id.slice(sb.no.length + 1)] || {}; age[p.id] = i.age || ''; }); });
   const rows = audAll_(subs).filter(x => /이브닝/.test(x.con) && C[x.con] && C[x.con].on && !x.pre && JUDGE_G[g].ok(String(x.inst || '')))
-    .map(x => ({ id: x.id, pid: x.pid, name: x.name, acad: x.acad, inst: x.inst, prog: x.prog, age: age[x.pid] || '', song: x.song, dur: x.dur || '', url: x.url, at: x.at, st: x.none ? '' : (x.st || '심사 전'), none: !!x.none, rv: x.rv || '', rd: x.rd || '', memo: x.memo || '', fb: x.fb || '', con: x.con }))
+    .map(x => ({ id: x.id, pid: x.pid, name: x.name, acad: x.acad, inst: x.inst, prog: x.prog, age: age[x.pid] || '', song: (x.song || '') + (x.dur ? ' · 연주 ' + x.dur + '분' : ''), dur: x.dur || '', url: x.url, at: x.at, st: x.none ? '' : (x.st || '심사 전'), none: !!x.none, rv: x.rv || '', rd: x.rd || '', memo: x.memo || '', fb: x.fb || '', con: x.con }))
     .sort((a, b) => String(a.acad).localeCompare(String(b.acad), 'ko') || String(a.name).localeCompare(String(b.name), 'ko') || String(a.at).localeCompare(String(b.at)));
   const con = Object.keys(C).find(k => /이브닝/.test(k) && C[k].on) || '';
   return { g, label: JUDGE_G[g].label + (g === 'vn' ? ' · 비올라' : ''), con, end: con ? C[con].end : '', rows };

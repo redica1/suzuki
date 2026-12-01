@@ -664,7 +664,11 @@ let JOINED_MEMO = null;
 function joinedTids_() { if (JOINED_MEMO && Date.now() - JOINED_MEMO.t < 20000) return JOINED_MEMO.v; const v = joinedTids0_(); JOINED_MEMO = { t: Date.now(), v }; return v; }
 function joinedTids0_() { const mid = memberSheetId_(); if (!mid) return null; const sh = SpreadsheetApp.openById(mid).getSheetByName('계정'); if (!sh) return null;
   const v = sh.getDataRange().getDisplayValues(), h = (v.shift() || []).map(String), ti = h.indexOf('교사ID'), si = h.indexOf('상태'); if (ti < 0) return null;
-  return [...new Set(v.filter(r => r[ti] && (si < 0 || r[si] !== '탈퇴')).map(r => String(r[ti])))]; }
+  return [...new Set(v.filter(r => r[ti] && (si < 0 || r[si] === '사용')).map(r => String(r[ti])))]; }   /* 12-01 사용자: 승인 대기 · 반려 · 탈퇴 계정은 가입으로 안 침 (승인된 「사용」만) */
+/** 12-01 이 교사의 회원관리 계정이 승인 대기인지 (이름 + 휴대전화 로그인 막기) */
+function acctWait_(tid) { try { const mid = memberSheetId_(); if (!mid || !tid) return false; const sh = SpreadsheetApp.openById(mid).getSheetByName('계정'); if (!sh) return false;
+  const v = sh.getDataRange().getDisplayValues(), h = (v.shift() || []).map(String), ti = h.indexOf('교사ID'), si = h.indexOf('상태'); if (ti < 0 || si < 0) return false;
+  const A = v.filter(r => String(r[ti]) === String(tid)).map(r => r[si]); return !A.includes('사용') && A.includes('대기'); } catch (e) { return false; } }
 function memberSheetId_() { const v = setting_('회원관리 시트'); const m = v.match(/\/d\/([a-zA-Z0-9_-]{20,})/); return m ? m[1] : (/^[a-zA-Z0-9_-]{20,}$/.test(v) ? v : ''); }
 /** 로그인 방식: 'pw' = 이메일 · 비밀번호만, 'both' = 둘 다(가입 전 선생님은 이름 + 휴대전화), '' = 이름 + 휴대전화만 (10-31) */
 function loginMode_() { if (!memberSheetId_()) return ''; const v = setting_('로그인 방식'); return v === '이름+휴대전화' ? '' : v === '회원관리 계정' ? 'pw' : 'both'; }
@@ -704,6 +708,7 @@ function login(name, phone, consent) {
   if (!nm || ph.length < 10) return { ok: false, msg: '이름과 휴대전화를 모두 넣어 주세요.' };
   const t = teachers_().find(x => bare_(x.name) === nm && x.p4 && ph.endsWith(x.p4));
   if (!t) return { ok: false, msg: '회원 명단의 이름·휴대전화와 맞지 않아요.' };
+  if (!isTest && acctWait_(t.id)) return { ok: false, msg: '회원 가입 승인 대기 중이에요. 협회가 확인하면 이메일로 알려 드려요. 승인 뒤 이메일 · 비밀번호로 로그인해 주세요.' };   /* 12-01 사용자: 승인 대기면 이름 + 휴대전화로도 못 들어옴 */
   return loginT_(t, consent);
 }
 /** STG 시험 (11-12): 설정 「테스트 선생님」(쉼표로 이름 여럿)에 있는 선생님으로 비밀번호 없이 들어감. 「테스트 로그인」이 있는 STG에서만 */

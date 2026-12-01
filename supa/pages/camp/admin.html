@@ -1490,7 +1490,7 @@ function vGrid(){
   ${roomClash(d).length?`<div class="note warn" style="margin:6px 0"><b>같은 장소에 시간이 겹쳐요</b><br>${roomClash(d).map(x=>esc(clashTxt(x))).join('<br>')}</div>`:''}
   ${A.swap?`<div class="note"><b>바꾸기</b> · ${esc(LB(evById(A.swap.eid).ppl[A.swap.i].n))} 선생님과 바꿀 사람 칩을 아무 날짜에서나 누르세요. <button class="btn small" type="button" id="a_swapX">취소</button></div>`:''}
   ${editor()}
-  <div class="row"><span class="cap" style="margin:0">시간 줄 추가</span>${hmIn('a_rowT',A.rowT||'09:00','추가할 시간')}<button class="btn small" type="button" id="a_rowAdd">+ 이 시간 줄 넣기</button><span class="cap" style="margin:0">줄을 넣으면 그 시간에 장소마다 빈 칸(+)이 생겨요</span></div>
+  <div class="row"><span class="cap" style="margin:0">시간 줄 추가</span>${hmIn('a_rowT',A.rowT||'09:00','추가할 시간')}<label class="cap" style="margin:0;display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="a_rowAll" ${A.rowAll!==false?'checked':''}>모든 날짜에</label><button class="btn small" type="button" id="a_rowAdd">+ 이 시간 줄 넣기</button>${D.days.length>1?`<button class="btn small ghost" type="button" id="a_rowCopy" title="이 날 시간 줄(일정 시작 시간 포함)을 다른 날짜에도 넣어요. 이미 있는 줄 · 일정은 그대로">이 날 시간 줄 → 다른 날짜에 복사</button>`:''}<span class="cap" style="margin:0">줄을 넣으면 그 시간에 장소마다 빈 칸(+)이 생겨요 · 날짜마다 필요 없는 줄은 「줄 빼기」</span></div>
   <div class="tt pgrid"><table><thead><tr><th class="tcol">시간</th>${rooms.map(([r,l])=>`<th>${esc(r)}<small>${esc(l)}${capOf(d,r)?' · '+capOf(d,r)+'명':''}</small></th>`).join('')}</tr></thead><tbody>
   ${starts.map(t=>{const ml=meals.filter(m=>m.s===t).map(m=>`<tr class="meal${m.k||/아침|점심|저녁|breakfast|lunch|dinner/i.test(m.t||'')?'':' nt'}"><th class="tcol num">${t}</th><td colspan="${rooms.length}">${esc(m.t)} <span class="cap" style="margin:0">${m.s}~${m.e}</span></td></tr>`).join('');
     if(!evs.some(e=>e.s===t)&&!extra.includes(t)) return ml;
@@ -1639,8 +1639,12 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;
       A.swap=null;refresh();toast(`${LB(pb.n)} ↔ ${LB(pa.n)} 맞바꿨어요`);return}
     A.sel=eid;A.cp=null;A.pq='';A.pqOpen=false;A.addR='';A.names='';A.namesMsg='';A.pck={};render();return}
   if(d.aev&&!ev.target.closest('button')){A.sel=d.aev;A.cp=null;A.pq='';A.pqOpen=false;A.addR='';A.names='';A.namesMsg='';A.pck={};render();return}
-  if(b.id==='a_rowAdd'){const t=hmVal('a_rowT');A.rowT=t;const dd=A.day;D.rows=D.rows||{};const L=D.rows[dd]=D.rows[dd]||[];
-    const has=D.events.some(e=>e.d===dd&&e.s===t)||L.includes(t);if(has){toast(`${t} 줄은 이미 있어요`);return}L.push(t);logIt(`시간 줄 추가: ${D.days[dd]} ${t}`);refresh();toast(`${D.days[dd]} ${t} 줄을 넣었어요 · 빈 칸의 +를 눌러 일정을 넣으세요`);return}
+  if(b.id==='a_rowAdd'){const t=hmVal('a_rowT');A.rowT=t;const dd=A.day;D.rows=D.rows||{};const all=(document.getElementById('a_rowAll')||{}).checked!==false;A.rowAll=all;
+    /* 12-01: 「모든 날짜에」 켜면 날짜마다 넣음 (그날 이미 있으면 건너뜀) */
+    const ds=all?D.days.map((x,i)=>i):[dd],put=ds.filter(i=>{const L=D.rows[i]=D.rows[i]||[];if(D.events.some(e=>e.d===i&&e.s===t)||L.includes(t))return false;L.push(t);return true});
+    if(!put.length){toast(`${t} 줄은 이미 있어요`);return}logIt(`시간 줄 추가: ${put.map(i=>D.days[i]).join(', ')} ${t}`);refresh();toast(`${t} 줄을 ${all?put.length+'개 날짜에':D.days[dd]+'에'} 넣었어요 · 빈 칸의 +를 눌러 일정을 넣으세요`);return}
+  if(b.id==='a_rowCopy'){const dd=A.day,T=[...new Set([...((D.rows||{})[dd]||[]),...D.events.filter(e=>e.d===dd).map(e=>e.s)])].sort((a,c)=>mins(a)-mins(c));if(!T.length){toast('이 날에 시간 줄이 없어요');return}
+    ask('다른 날짜에 복사할까요?',`${D.days[dd]}의 시간 줄 ${T.length}개(${T.join(', ')})를 다른 ${D.days.length-1}개 날짜에도 넣어요. 다른 날에 이미 있는 줄 · 일정은 그대로 두고, 필요 없는 줄은 날짜마다 「줄 빼기」로 빼면 돼요.`,()=>{D.rows=D.rows||{};let n=0;D.days.forEach((x,i)=>{if(i===dd)return;const L=D.rows[i]=D.rows[i]||[];T.forEach(t=>{if(!L.includes(t)&&!D.events.some(e=>e.d===i&&e.s===t)){L.push(t);n++}})});logIt(`시간 줄 복사: ${D.days[dd]} → 다른 날짜 (${n}줄)`);refresh();toast(n?`다른 날짜에 ${n}줄 넣었어요`:'다른 날짜에 이미 다 있어요')},'복사');return}
   if(d.arowdel){const L=(D.rows||{})[A.day]||[];const i=L.indexOf(d.arowdel);if(i>=0)L.splice(i,1);refresh();toast(`${d.arowdel} 줄을 뺐어요`);return}
   if(d.anew){const [dd,room,t]=d.anew.split('|');const id='n'+Date.now();{const k0=kindsOf('레슨')[0]||D.kinds[0]||{n:'새 일정',c:'레슨'};D.events.push({id,d:+dd,room,s:t,e:hhmm(mins(t)+50),title:k0.n,sub:'',stage:k0.c==='공연'?(D.stages[0]||''):'',desc:[],cat:k0.c,type:k0.c,ppl:[]})}
     logIt(`새 일정: ${D.days[+dd]} ${t} ${room}`);A.sel=id;refresh();setTimeout(()=>{const k=document.getElementById('a_edK');if(k)k.focus()});return}

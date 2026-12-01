@@ -1598,7 +1598,7 @@ document.addEventListener('click',function(e){
   if(d.bulk){var ids=Object.keys(S.sel),table=kindOf();if(S.busy)return;S.busy=true;
     callS('setCheck',table,ids,d.bulk).then(function(r){S.busy=false;if(!r.ok){toast(r.msg);return}
       var M=table==='학원'?A:table==='교사'?T:ST;ids.forEach(function(id){if(M[id]){M[id]['확인']=d.bulk;M[id]['수정일']=r.stamp;M[id]['수정자']='관리자'}});S.sel={};render();toast(r.n+'개를 「'+d.bulk+'」로 표시했어요')});return}
-  if(d.dsave){var pp=d.dsave.split('|'),g=function(id){return document.getElementById(id).value.trim()};
+  if(d.dsave){var pp=d.dsave.split('|'),g=function(id){var el=document.getElementById(id);return el?String(el.value||'').trim():''};   /* 12-01 교사는 「회원 자격 시작」 칸이 없어 기록이 멈추던 것 고침 */
     var rec={'대상':pp[0],ID:pp[1],'년도':g('d_y'),'부과':g('d_due'),'납부':g('d_paid'),'납부일':g('d_date'),'방식':g('d_m'),'메모':g('d_memo'),'자격시작':g('d_ms')};
     if(+rec['납부']>0&&!rec['납부일']){toast('납부일을 골라 주세요');return}
     callS('saveDues',rec).then(function(r){if(!r.ok){toast(r.msg);return}if(S.memT){delete S.memT[rec.ID]}S.D.duesRows=r.rows.map(function(x){return {'대상':x[0],ID:x[1],'년도':x[2],'부과':x[3],'납부':x[4],'납부일':x[5],'방식':x[6],'메모':x[7],'자격시작':x[10]||''}});S.dEdit=null;index();render();toast(rec['년도']+'년 연회비를 기록했어요')});return}

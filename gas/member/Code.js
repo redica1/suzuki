@@ -1498,7 +1498,7 @@ function tSaveStus(sess, aid, rows) {
     const at = (k + 1) + '번째 줄' + (st.name ? '(' + String(st.name).trim() + ')' : '') + ': ';
     const name = String(st.name || '').trim().slice(0, 20); if (!st.id && !name) fail(at + '학생 이름을 넣어 주세요.');
     const birth = digits_(st.birth).slice(0, 4); if (birth && !/^(19|20)\d{2}$/.test(birth)) fail(at + '출생연도는 4자리로 넣어 주세요.');
-    const sex = String(st.sex || ''); if (['남', '여'].indexOf(sex) < 0) fail(at + '성별을 골라 주세요.');
+    const sex = ['남', '여'].indexOf(String(st.sex || '')) >= 0 ? String(st.sex) : ''; if (!sex && st.state !== '퇴원') fail(at + '성별을 골라 주세요.');   /* 12-01 사용자: 퇴원은 퇴원 날짜만 있으면 됨 (성별 등 필수 아님) */
     const start = String(st.start || '').trim(); if (start && !/^\d{4}-\d{2}(-\d{2})?$/.test(start)) fail(at + '재원 시작은 2024-03-02 처럼 넣어 주세요.');
     const state = STU_STATES.indexOf(st.state) >= 0 ? st.state : '재원'; let stateAt = String(st.stateAt || '').trim(); try { stateAt = ymd2_(stateAt); } catch (e) { fail(at + e.message); }
     if (state !== '재원' && !stateAt) fail(at + state + ' 날짜를 넣어 주세요.');
@@ -1517,7 +1517,7 @@ function tSaveStus(sess, aid, rows) {
         nNew++; return;
       }
       const { i } = stuRow_(aid, x.id), g = k => String(S2.get(i, k) || ''), diff = [];
-      const o = {}; if (x.sex !== g('성별')) o['성별'] = x.sex; if (x.birth !== g('출생연도')) o['출생연도'] = x.birth; if (x.inst !== g('전공')) o['전공'] = x.inst; if (x.start !== g('시작월')) o['시작월'] = x.start;
+      const o = {}; if (x.sex && x.sex !== g('성별')) o['성별'] = x.sex; if (x.birth !== g('출생연도')) o['출생연도'] = x.birth; if (x.inst !== g('전공')) o['전공'] = x.inst; if (x.start !== g('시작월')) o['시작월'] = x.start;
       Object.keys(o).forEach(k => diff.push(k + ' ' + (g(k) || '없음') + ' → ' + (o[k] || '없음')));
       if (Object.keys(o).length) S2.set(i, Object.assign(o, { '수정일': now_(), '수정자': who }));
       if (x.tid && x.tid !== g('담당교사ID')) { tutorSet_(aid, x.id, x.tid, x.tidFrom, who, x.at); diff.push('담당 → ' + x.tid + ' (' + x.tidFrom + '~)'); }
@@ -1550,7 +1550,7 @@ function tStuSave(sess, aid, sid, d) {
   const u = tsess_(sess); headOf_(u, aid); d = d || {}; const who = stuWho_(u), md = Utilities.formatDate(new Date(), 'Asia/Seoul', 'MM-dd');
   const name = String(d.name || '').trim().slice(0, 20); if (!name) fail('학생 이름을 넣어 주세요.');
   const birth = digits_(d.birth).slice(0, 4); if (birth && !/^(19|20)\d{2}$/.test(birth)) fail('출생연도는 4자리로 넣어 주세요.');
-  if (['남', '여'].indexOf(d.sex) < 0) fail('성별을 골라 주세요.');
+  if (['남', '여'].indexOf(d.sex) < 0) { let st0 = ''; try { const r0 = stuRow_(aid, sid); st0 = String(tbl_('학생').get(r0.i, '상태') || ''); } catch (e) {} if (st0 !== '퇴원') fail('성별을 골라 주세요.'); d.sex = ''; }   /* 12-01 퇴원 학생은 성별 없어도 저장 */
   const paid = String(d.paid == null ? '' : d.paid).replace(/[^\d]/g, ''), paidAt = String(d.paidAt || '').trim(); if (paidAt && !/^\d{4}-\d{2}-\d{2}$/.test(paidAt)) fail('낸 날짜를 확인해 주세요.');
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {

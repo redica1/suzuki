@@ -1513,9 +1513,13 @@ document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&
    var L2=[];if(g('fee'))L2.push(H[I.fee].replace(/\s*교사/,'')+' '+g('fee').innerHTML);if(g('rm')&&cv(g('rm'))&&cv(g('rm'))!=='-')L2.push('잔여 '+g('rm').innerHTML);if(g('ct'))L2.push('계약 '+g('ct').innerHTML);
    var b=document.createElement('button');b.type='button';b.className='mCard'+(tr.classList.contains('dirty')?' dirty':'')+(tr.classList.contains('past')?' past':'');
    b.innerHTML='<span class="t"><b>'+esc(nm)+'</b>'+(id&&id!=='-'?'<small>'+esc(id)+'</small>':'')+'<span class="st">'+stH+'</span></span>'+(L1.length?'<span class="l">'+L1.join(' · ')+'</span>':'')+(L2.length?'<span class="l">'+L2.join(' · ')+'</span>':'');
-   b.addEventListener('click',function(){openSheet(k,ri)});box.appendChild(b)});
+   var go=t.classList.contains('stt')&&c.querySelector('[data-mtab="stu"]');   /* 12-01 사용자: 보기 전용 명단이면 「학생 관리」로 가서 그 학생 고치기 창을 엶 */
+   b.addEventListener('click',function(){if(go&&id&&id!=='-'){go.click();openById(id,0);return}openSheet(k,ri)});box.appendChild(b)});
   if(!box.children.length)box.innerHTML='<div class="mEmpty">찾는 사람이 없어요.</div>';
   var st=c.querySelector('.stbl');st.parentNode.insertBefore(box,st)}
+ function openById(id,n){var hit=null;[].slice.call(document.querySelectorAll('#app .card.mList')).forEach(function(c){var t=c.querySelector('.stbl table.stu');if(!t||hit)return;var H=heads(t),ix=H.indexOf('번호'),h=c.querySelector(':scope>.spread>h3');if(ix<0||!h)return;
+   [].slice.call(t.querySelectorAll('tbody tr')).forEach(function(tr,ri){if(!hit&&tr.children[ix]&&cv(tr.children[ix])===id)hit={k:(h.firstChild&&h.firstChild.textContent||'').trim(),ri:ri}})});
+  if(hit){openSheet(hit.k,hit.ri);return}if(n<30)setTimeout(function(){openById(id,n+1)},150)}
  function tblOf(k){var r=null;[].slice.call(document.querySelectorAll('#app .card.mList')).forEach(function(c){var h=c.querySelector(':scope>.spread>h3');if(h&&(h.firstChild&&h.firstChild.textContent||'').trim()===k)r=c.querySelector('.stbl table')});return r}
  function closeSheet(keep){if(!SH)return;var o=SH;SH=null;if(!keep)o.mv.forEach(function(m){m.nodes.forEach(function(n){m.td.appendChild(n)})});o.el.remove();document.body.style.overflow='';later()}
  function openSheet(k,ri){closeSheet();var t=tblOf(k);if(!t)return;var tr=t.querySelectorAll('tbody tr')[ri];if(!tr)return;var H=heads(t),el=document.createElement('div');el.className='mSheet';

@@ -2035,7 +2035,7 @@ function dec_(s) {
 /* ---------- 관리자: 승인 대기 ---------- */
 function reqs(who) { const T = tbl_('요청'); return { h: T.h, rows: T.v.slice().reverse() }; }
 function reqDo(who, id, act, memo, linkTid) {
-  if (['승인', '반려', '처리'].indexOf(act) < 0) fail('처리 방법이 틀렸어요.');
+  if (['승인', '반려', '처리', '연결'].indexOf(act) < 0) fail('처리 방법이 틀렸어요.');
   if (act === '반려' && !String(memo || '').trim()) fail('반려 사유를 적어 주세요.');
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   let mailTo = '', subj = '', body = '';
@@ -2045,6 +2045,21 @@ function reqDo(who, id, act, memo, linkTid) {
     if (q[c['상태']] !== '대기') fail('이미 처리한 요청이에요.');
     const info = JSON.parse(q[c['내용']] || '{}'); const A = tbl_('계정'); const ai = A.v.findIndex(r => r[0] === email && (r[4] === '대기' || ((kind === '새 회원' || kind === '외부인') && r[4] === '사용' && q[c['교사ID']] && String(r[1]) === String(q[c['교사ID']]))));
     let tid = q[c['교사ID']];
+    /* 12-01 사용자: 「연결」과 「승인」을 나눔 — 연결 = 이 가입을 명단의 기존 선생님 기록에 합치기만(요청은 대기 그대로 · 메일 없음), 승인은 따로 */
+    if (act === '연결') {
+      if (kind !== '새 회원' && kind !== '외부인') fail('새 회원 신청만 연결할 수 있어요.');
+      if (/^연결 → /.test(String(q[c['메모']] || ''))) fail('이미 연결한 신청이에요.');
+      const T = tbl_('교사'), lk = T.find('교사ID', linkTid); if (!linkTid || lk < 0) fail('연결할 선생님을 찾지 못했어요.');
+      const pre = tid && T.find('교사ID', tid) >= 0 ? tid : '';
+      if (pre && pre !== linkTid) { T.set(T.find('교사ID', pre), { '상태': '탈퇴', '확인': '확인', '확인메모': '중복 가입 → ' + linkTid + ' 로 합침', '수정일': now_(), '수정자': who.name });
+        try { const P = payTbl_(), j = P.find('교사ID', pre); if (j >= 0 && P.find('교사ID', linkTid) < 0) P.set(j, { '교사ID': linkTid }); } catch (e) {} }
+      T.set(T.find('교사ID', linkTid), { '이메일': email, '수정일': now_(), '수정자': who.name });
+      if (ai >= 0) A.set(ai, { '교사ID': linkTid });
+      try { const P = payTbl_(), j = P.find('교사ID', 'E:' + email); if (j >= 0) { if (P.find('교사ID', linkTid) < 0) P.set(j, { '교사ID': linkTid }); else P.sh.deleteRow(j + 2); } } catch (e) {}
+      R.set(i, { '교사ID': linkTid, '메모': ('연결 → ' + linkTid + ' · ' + who.name + ' ' + now_()).slice(0, 400) });
+      log_(who.name, '요청', id, kind + ' 연결', linkTid);
+      return reqs(who);
+    }
     if ((kind === '새 회원' || kind === '외부인') && act === '승인') {
       const ext = kind === '외부인';
       const T = tbl_('교사');
@@ -2057,6 +2072,7 @@ function reqDo(who, id, act, memo, linkTid) {
           try { const P = payTbl_(), j = P.find('교사ID', pre); if (j >= 0 && P.find('교사ID', linkTid) < 0) P.set(j, { '교사ID': linkTid }); } catch (e) {}
           tid = linkTid; }
         else T.set(k, { '확인': '확인', '확인메모': '협회 확인 · ' + (info['가입 종류'] || kind), '수정일': now_(), '수정자': who.name });
+        if (ai >= 0 && A.v[ai][4] === '대기') { A.set(ai, { '교사ID': tid, '상태': '사용', '처리일': now_() }); mailTo = email; subj = '[스즈키] 회원 가입이 승인됐어요'; body = '<p>' + esc_(name) + ' 님, 협회가 확인하고 승인했어요.</p><p>이제 가입할 때 만든 이메일과 비밀번호로 로그인할 수 있어요.</p>'; }   /* 12-01 연결 뒤 승인: 계정이 대기였으면 열어 줌 */
       } else {
       if (linkTid) { if (T.find('교사ID', linkTid) < 0) fail('연결할 교사 번호를 찾지 못했어요.'); tid = linkTid; T.set(T.find('교사ID', tid), { '이메일': email, '회원구분': info['회원 구분'] || '확인 전', '수정일': now_(), '수정자': who.name }); }
       else tid = mkTch_(kind, info, name, q[c['휴대전화']], email, id, who.name, '확인');

@@ -3050,7 +3050,8 @@ const SCHOLAR=[]; /* [[최소 인원, 금액], …] 큰 인원부터 */
 const scholarOf=n=>{const t=SCHOLAR.find(([m])=>n>=m);return t?t[1]:0};
 function stAcad(L,home){let v=S.sv2||'sinst';if(v==='inst')v='sinst';   /* 11-17: 학생 전공별 · 교사 전공별 · 학원별 · 입금 현황 */
   const sub=`<div class="panel subtabs"><div class="row" style="gap:6px">${[['sinst','학생 전공별'],['tinst','교사 전공별'],['type','학원별'],['pay','입금 현황']].map(([k,l])=>`<button class="btn small ${v===k?'primary':''}" type="button" data-sv2="${k}">${l}</button>`).join('')}</div></div>`;
-  return sub+(v==='sinst'?acadInst(L,home):v==='tinst'?acadInstT(L):v==='pay'?acadPay():acadType(L))}
+  const LA=L.filter(x=>x.acad!=='관계자');   /* 12-01 사용자: 관계자는 학원이 아니라 학원별 표에서 뺌 (입금 현황은 돈 합계를 맞추려고 그대로) */
+  return sub+(v==='sinst'?acadInst(LA,home):v==='tinst'?acadInstT(LA):v==='pay'?acadPay():acadType(LA))}
 /* 학원별 입금 현황 (예전 시트 「학원별입금현황」 A~F와 같은 셈):
    신청 금액 = 참가비(취소한 사람은 위약금만) · 입금액 = 확인한 입금(취소한 사람이 낸 돈 포함) · 환불 요청액 · 환불 완료액
    과납/미납 = 입금액 − 신청 금액 − 환불 완료액 (+ 과납 · 돌려줄 돈 / − 미납). 학원 줄을 누르면 사람별로 펼침 */

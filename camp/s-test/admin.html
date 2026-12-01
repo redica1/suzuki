@@ -1381,7 +1381,7 @@ let D=null,CHG=0,REV=0,DIRTY=false,SAVING=false,TIMER=null,LOADING=false,PEND=[]
 const A={tab:'grid',day:0,sel:null,swap:null,q:'',pq:'',filter:'zero',who:'',unav:{},req:{},log:[],target:{min:2,max:6},newSel:null,trainee:false};
 function run(fn,args,ok,fail){if(roBlock(fn)){fail&&fail(RO_MSG);return}google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{const m=(e&&e.message)||String(e);fail&&fail(m)})[fn](S.tok,...args)}
 function load(){LOADING=true;ERR='';run('schedData',[],r=>{LOADING=false;applyData(r);render()},m=>{LOADING=false;ERR=m;render()})}
-function applyData(r){D={days:r.days||[],rooms:r.rooms||{},meals:r.meals||[],rows:r.rows||{},events:r.events||[],people:r.people||[],lessons:r.lessons||[]};normAct(r);
+function applyData(r){D={days:r.days||[],rooms:r.rooms||{},meals:r.meals||[],rows:r.rows||{},events:r.events||[],people:r.people||[],lessons:r.lessons||[],mcs:r.mcs||[]};normAct(r);
   A.unav=r.unav||{};A.req=r.req||{};A.target=r.target||{min:2,max:6};A.log=r.log||[];REV=r.rev||0;DIRTY=false;PEND=[];
   if(A.day>=D.days.length)A.day=0;ST=stats()}
 function payload(){return {rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,req:A.req,target:A.target,log:PEND.slice()}}
@@ -1480,8 +1480,12 @@ const capOf=(d,room)=>+(((D.rooms[d]||[]).find(r=>r[0]===room)||[])[2])||0;
 const noPpl=e=>!e.ppl.length&&e.title!=='마스터클래스';
 function cellEv(e){const tt=tgTxt(e.tg);const first=[...(tt?[`<span class="tgline">${esc(tt)}</span>`]:[]),...e.desc.slice(0,tt?1:2).map(esc)].join('<br>');
   return `<div class="ev ${TCLS_C[e.cat]||''} ${e.cat==='공연'&&e.stage&&e.stage!=='본공연'?'stg2':''} ${A.sel===e.id?'on':''}" data-aev="${e.id}" style="${noPpl(e)?'border-style:dashed;opacity:.85':''}"><div class="evh"><b>${evLabel(e)}</b><span class="num tm">${e.s}~${e.e}</span></div>${first?`<small>${first}</small>`:''}${noPpl(e)?'<small class="faint">교사 미정</small>':chipsByRole(e)}</div>`}
+/* 12-01 사용자: 마스터클래스 세션(스케줄관리 › 마스터클래스)을 프로그램표에 읽기 전용 칸으로 */
+function mcEvs(d){return (D.mcs||[]).filter(x=>x.d===d).map((x,k)=>({id:'mc:'+d+':'+k,mc:1,d,s:x.s,e:x.e,room:x.room,title:'마스터클래스',prof:x.prof,n:x.n,ppl:[],desc:[],tg:[],cat:'공연'}))}
+function mcCell(e){return `<div class="ev mcev" data-mcgo="1" title="스케줄관리 › 마스터클래스에서 고쳐요" style="border-left-color:#8e6bbf;background:#f6f1fb;cursor:pointer"><div class="evh"><b>마스터클래스 · ${esc(e.prof)}</b><span class="num tm">${e.s}~${e.e}</span></div><small>${e.n?e.n+'명':'아직 순서 없음'} · 마스터클래스 화면에서 고쳐요</small></div>`}
+document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('[data-mcgo]');if(m){goTab('mcs')}});
 function vGrid(){
-  const d=A.day, rooms=D.rooms[d]||[], evs=D.events.filter(e=>e.d===d), meals=D.meals.filter(m=>m.d===d);
+  const d=A.day, rooms=D.rooms[d]||[], evs=D.events.filter(e=>e.d===d).concat(mcEvs(d)), meals=D.meals.filter(m=>m.d===d);
   const extra=((D.rows||{})[d]||[]);
   const starts=[...new Set([...evs.map(e=>e.s),...meals.map(m=>m.s),...extra])].sort((a,b)=>mins(a)-mins(b));
   const nLes=evs.filter(e=>e.cat==='레슨').length, nP=new Set(evs.flatMap(e=>e.ppl.map(p=>p.n))).size;
@@ -1499,13 +1503,13 @@ function vGrid(){
     if(!evs.some(e=>e.s===t)&&!extra.includes(t)) return ml;
     return ml+`<tr><th class="tcol num">${t}${extra.includes(t)&&!evs.some(e=>e.s===t)?`<br><button type="button" class="btn small ghost" data-arowdel="${t}" aria-label="${t} 줄 빼기" style="padding:0 6px;font-size:13px">줄 빼기</button>`:''}</th>${rooms.map(([r])=>{const xs=evs.filter(e=>e.room===r&&e.s===t);
       const cont=!xs.length&&evs.some(e=>e.room===r&&mins(e.s)<mins(t)&&mins(t)<mins(e.e));
-      return `<td class="${cont?'cont':''}">${xs.map(cellEv).join('')}${!xs.length?(cont?'<span class="cap">↑ 이어짐</span>':`<button type="button" class="addev" data-anew="${d}|${esc(r)}|${t}" aria-label="${esc(r)} ${t} 일정 넣기">+</button>`):''}</td>`}).join('')}</tr>`}).join('')}
+      return `<td class="${cont?'cont':''}">${xs.map(e=>e.mc?mcCell(e):cellEv(e)).join('')}${!xs.length?(cont?'<span class="cap">↑ 이어짐</span>':`<button type="button" class="addev" data-anew="${d}|${esc(r)}|${t}" aria-label="${esc(r)} ${t} 일정 넣기">+</button>`):''}</td>`}).join('')}</tr>`}).join('')}
   </tbody></table></div>`;
 }
 /* 고치는 칸 */
 /* 사람 넣기: 역할을 먼저 고르고 → 이름을 「,」로 적거나 · 목록에서 체크해서 한꺼번에 */
 /* 장소 겹침 (11-03): 같은 날 같은 장소에 시간이 겹치는 일정 짝 [[앞, 뒤]…] — 막지는 않고 알려 줌 */
-function roomClash(d){const L=D.events.filter(e=>e.d===d&&e.room).slice().sort((a,b)=>mins(a.s)-mins(b.s)),out=[];
+function roomClash(d){const L=D.events.filter(e=>e.d===d&&e.room).concat(mcEvs(d).filter(e=>e.room).map(e=>Object.assign({},e,{title:'마스터클래스 '+e.prof}))).slice().sort((a,b)=>mins(a.s)-mins(b.s)),out=[];
   L.forEach((a,i)=>L.slice(i+1).forEach(b=>{if(a.room===b.room&&mins(b.s)<mins(a.e)&&mins(a.s)<mins(b.e))out.push([a,b])}));return out}
 const clashTxt=([a,b])=>`${a.room} · 「${a.title}」 ${a.s}~${a.e} ↔ 「${b.title}」 ${b.s}~${b.e}`;
 /* 겹침 막기: 같은 날 시간이 겹치는 다른 일정에 이미 있거나, 못 오는 날이면 넣을 수 없음 → 이유 글 (괜찮으면 '') */
@@ -2607,6 +2611,9 @@ return {view,flush};
  * 교수별 세션(날짜 · 시작 · 장소 · 1인 시간) — 줄: 신청자 · 곡명 / 휴식 / 안내. 시각은 시작부터 1인 시간씩 자동. 책자 「마스터클래스」 쪽이 이걸 그대로 씀. */
 const MC_INS={바이올린:'Violin',첼로:'Cello',플루트:'Flute',비올라:'Viola',피아노:'Piano'};
 const mcHm=m=>('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2),mcMm=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:0};
+/* 12-01 사용자: 마스터클래스 입력을 교사 일정처럼 — 시작은 15분 단위 고르기, 장소는 홀 설정의 그날 장소에서 고르기 */
+function mcTimeOpts(v){const o=[];for(let h=7;h<=22;h++)for(let m=0;m<60;m+=15)o.push(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'));if(v&&!o.includes(v))o.unshift(v);return o.map(t=>`<option ${t===v?'selected':''}>${t}</option>`).join('')}
+function mcRoomOpts(M,x){const L=((M.rooms||{})[x.d]||(M.rooms||{})[String(x.d)]||[]).map(r=>Array.isArray(r)?r[0]:String(r)).filter(Boolean);const o=['',...L];if(x.room&&!o.includes(x.room))o.push(x.room);return o.map(r=>`<option value="${esc(r)}" ${r===(x.room||'')?'selected':''}>${esc(r||(L.length?'장소 고르기':'홀 설정에 장소가 없어요'))}${r&&!L.includes(r)?' (그날 홀 설정에 없음)':''}</option>`).join('')}
 function mcTimes(x){let c=mcMm(x.s);return (x.rows||[]).map(r=>{if(r.t==='n')return '';const m=r.min||(r.t==='b'?15:x.min||30),a=c;c+=m;return mcHm(a)+'~'+mcHm(c)})}
 function mcEnd(x){let c=mcMm(x.s);(x.rows||[]).forEach(r=>{if(r.t!=='n')c+=r.min||(r.t==='b'?15:x.min||30)});return mcHm(c)}
 function mcLoad(){S.MCL=1;call('mcData',[],r=>{S.MC=r;S.mcx=JSON.parse(JSON.stringify(r.order||{s:[]}));S.MCL=0;render()},'마스터클래스를 불러오고 있어요…')}
@@ -2620,8 +2627,8 @@ function vMcs(){if(!S.MC){if(!S.MCL)setTimeout(mcLoad,0);return '<div class="pan
   const cards=M.profs.filter(p=>p.on!==false||X.s.some(x=>x.prof===p.n)).map(p=>{   /* 12-01 사용자: 교수진에서 「사용」을 끈 교수는 빼기 (이미 세션이 있으면 남김) */const ap=(M.apps[p.n]||[]),left=ap.filter(a=>!used.has(p.n+'|'+a.pid)),SS=X.s.map((x,i)=>[x,i]).filter(([x])=>x.prof===p.n);
     return `<div class="panel mcp"><div class="spread"><div><b>${esc(p.n)}</b> <span class="hint">${esc(p.i)} · 1인 ${p.min||30}분 · 신청 ${ap.length}명 · 순서에 ${ap.length-left.length}명${left.length?` · <b style="color:var(--bad)">남은 ${left.length}명</b>`:''}</span></div>${ed?`<button class="btn small" type="button" data-mcnew="${esc(p.n)}">＋ 세션</button>`:''}</div>
       ${SS.map(([x,i])=>{const T=mcTimes(x);return `<div class="mcs"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
-        <label>날짜<select data-mc="${i}|d" ${ed?'':'disabled'}>${dayOpt(x.d)}</select></label><label>시작<input type="text" data-mc="${i}|s" value="${esc(x.s)}" style="width:64px" ${ed?'':'disabled'}></label>
-        <label>장소<input type="text" data-mc="${i}|room" value="${esc(x.room)}" style="width:200px" ${ed?'':'disabled'}></label><label>1인(분)<input type="text" inputmode="numeric" data-mc="${i}|min" value="${x.min}" style="width:52px" ${ed?'':'disabled'}></label>
+        <label>날짜<select data-mc="${i}|d" ${ed?'':'disabled'}>${dayOpt(x.d)}</select></label><label>시작<select data-mc="${i}|s" ${ed?'':'disabled'}>${mcTimeOpts(x.s)}</select></label>
+        <label>장소<select data-mc="${i}|room" ${ed?'':'disabled'}>${mcRoomOpts(M,x)}</select></label><label>1인(분)<input type="text" inputmode="numeric" data-mc="${i}|min" value="${x.min}" style="width:52px" ${ed?'':'disabled'}></label>
         <label>책자 제목 <small class="faint">비우면 「${esc((p.en||p.n)+' '+(MC_INS[p.i]||p.i)+' Master Class')}」</small><input type="text" data-mc="${i}|title" value="${esc(x.title||'')}" style="width:260px" ${ed?'':'disabled'}></label>
         <span class="hint">끝 ${mcEnd(x)}</span>${ed?`<button class="btn small ghost" type="button" data-mcdel="${i}">세션 지우기</button>`:''}</div>
         <table class="pft mct"><thead><tr><th style="width:110px">시간</th><th>곡명</th><th style="width:200px">이름</th><th style="width:70px">분</th><th style="width:90px"></th></tr></thead><tbody>

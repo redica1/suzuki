@@ -819,16 +819,11 @@ function vHome(){const st=stats();const t=(k,v,s,w,cls)=>`<div class="tile ${w?'
   const CX=(S.D.cx||[]).filter(c=>c.why!=='차액 환불'||true),sumCx=k=>CX.filter(c=>c.state===k).reduce((s,c)=>s+(+c.amt||0),0),nCx=k=>CX.filter(c=>c.state===k).length;
   const ML=S.D.mail;const mlv=ML?`<div class="hsec mailst"><div class="spread"><p style="margin:0"><b>메일</b>${ML.supa?` 오늘 보낸 메일 <b>${Number(ML.sent||0).toLocaleString('ko-KR')}통</b>${ML.failToday?` · <b class="bad">오늘 못 보낸 메일 ${ML.failToday}통</b> <small class="hint">(협회 메일 보내기 앱 「못 보낸 메일」 탭)</small>`:''} ·`:''} 남은 수 <b class="${ML.left!=null&&ML.left<20?'bad':''}">${ML.left==null?'-':Number(ML.left).toLocaleString('ko-KR')}${ML.supa&&ML.limit?' / '+Number(ML.limit).toLocaleString('ko-KR'):''}</b>${ML.fail?` · <b class="bad">못 보낸 메일 ${ML.fail}통</b>`:' · 못 보낸 메일 없음'}</p>${ML.fail?`<button class="btn small primary" type="button" id="mailRetry">못 보낸 메일 다시 보내기 (${ML.fail})</button>`:''}</div></div>`:'';
   return mlv+`<div class="hsec"><h3>인원 <span class="hint">취소한 사람 빼고 · 통계와 같은 기준</span></h3><div class="tiles">
-    ${t('총 참가 인원',L.length+'명',`교사 ${T.length} · 학생 ${Sx.length}${fam?` · 가족 ${fam}`:''}`)}
-    ${t('교사 인원',T.length+'명','교사 · 연수생 · 소속없는 중급연수생')}
-    ${t('학생 인원',Sx.length+'명','학생 + 악기하는 교사자녀 + 비회원 학생')}
-    ${ins.map(i=>{const a=T.filter(x=>(x.inst||'미정')===i).length,b=Sx.filter(x=>(x.inst||'미정')===i).length;return t(esc(i),(a+b)+'명',`교사 ${a} · 학생 ${b}`,false,'inst')}).join('')}</div></div>
-  <div class="hsec"><h3>금액</h3><div class="tiles">
-    ${t('청구 합계',won(st.bill),`남은 금액 ${won(st.left)} · ${st.unpaid}명${st.cxF?` · 취소 수수료 ${won(st.cxF)} 포함`:''}`)}
-    ${t('입금 신고',won(rpAmt),rp.length?`${rp.length}명 · 확인 기다림`:'확인 기다리는 신고 없음',rp.length>0)}
-    ${t('입금 확인',won(st.paid))}
-    ${t('환불 금액',won(sumCx('요청')+sumCx('환불 예정')+sumCx('환불 완료')),`요청 ${won(sumCx('요청'))} (${nCx('요청')}) · 예정 ${won(sumCx('환불 예정'))} (${nCx('환불 예정')}) · 완료 ${won(sumCx('환불 완료'))} (${nCx('환불 완료')})`,nCx('요청')+nCx('환불 예정')>0)}
-    ${t('입금 전 취소 수수료',won(st.cxF),st.cxFn?`${st.cxFn}명 · 받음 ${won(st.cxFp)} · 남음 ${won(st.cxF-st.cxFp)}`:'없음',st.cxFu>0)}</div>${cxFeeBox()}</div>
+    ${t('총 참가 인원',L.length+'명')}
+    ${t('교사 인원',T.length+'명')}
+    ${t('학생 인원',Sx.length+'명')}
+    ${ins.map(i=>{const a=T.filter(x=>(x.inst||'미정')===i).length,b=Sx.filter(x=>(x.inst||'미정')===i).length;return t(esc(i),(a+b)+'명','',false,'inst')}).join('')}</div></div>
+  <!-- 12-02 사용자: 대시보드 금액은 숨김 (금액은 「입금」 탭 맨 위) -->
   <div class="hsec"><div class="spread"><h3>학원별 접수 인원</h3><button class="btn small" type="button" id="reload">새로 불러오기</button></div>
   ${L.length?stAcad(L,true):'<div class="panel hint">아직 접수가 없어요.</div>'}</div>`}
 /* 11-28 입금 전 취소 수수료: 학원별 · 사람별 (어디서 생긴 수수료인지) */
@@ -3179,8 +3174,8 @@ const ST=(h,rows,foot,nl)=>`<div class="panel"><div class="mtblw"><table class="
    예) 2026 여름 시트: 학생 30명 이상 1,200,000 · 20명 이상 800,000 · 10명 이상 400,000 (확정 아님) */
 const SCHOLAR=[]; /* [[최소 인원, 금액], …] 큰 인원부터 */
 const scholarOf=n=>{const t=SCHOLAR.find(([m])=>n>=m);return t?t[1]:0};
-function stAcad(L,home){let v=S.sv2||'sinst';if(v==='inst')v='sinst';   /* 11-17: 학생 전공별 · 교사 전공별 · 학원별 · 입금 현황 */
-  const sub=`<div class="panel subtabs"><div class="row" style="gap:6px">${[['sinst','학생 전공별'],['tinst','교사 전공별'],['type','학원별'],['pay','입금 현황']].map(([k,l])=>`<button class="btn small ${v===k?'primary':''}" type="button" data-sv2="${k}">${l}</button>`).join('')}</div></div>`;
+function stAcad(L,home){let v=S.sv2||'sinst';if(v==='inst')v='sinst';if(home&&v==='pay')v='sinst';   /* 12-02 대시보드에선 금액(입금 현황) 숨김 */   /* 11-17: 학생 전공별 · 교사 전공별 · 학원별 · 입금 현황 */
+  const sub=`<div class="panel subtabs"><div class="row" style="gap:6px">${[['sinst','학생 전공별'],['tinst','교사 전공별'],['type','학원별'],['pay','입금 현황']].filter(([k])=>!(home&&k==='pay')).map(([k,l])=>`<button class="btn small ${v===k?'primary':''}" type="button" data-sv2="${k}">${l}</button>`).join('')}</div></div>`;
   const LA=L.filter(x=>x.acad!=='관계자');   /* 12-01 사용자: 관계자는 학원이 아니라 학원별 표에서 뺌 (입금 현황은 돈 합계를 맞추려고 그대로) */
   return sub+(v==='sinst'?acadInst(LA,true):v==='tinst'?acadInstT(LA):v==='pay'?acadPay():acadType(LA))}
 /* 학원별 입금 현황 (예전 시트 「학원별입금현황」 A~F와 같은 셈):

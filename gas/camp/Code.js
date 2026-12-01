@@ -1928,7 +1928,7 @@ function repriceTick_(force) {
 const ADJ_SH = '청구조정', ADJ_HEAD = ['참가자ID', '참가비', '가족방비', '메모', '수정일', '수정자', '늦은회비'];
 function adjMap_() { const m = {}; rows_(ADJ_SH).forEach(r => { const id = String(r['참가자ID'] || ''); if (id) m[id] = { fee: String(r['참가비'] === '' || r['참가비'] == null ? '' : r['참가비']), room: String(r['가족방비'] === '' || r['가족방비'] == null ? '' : r['가족방비']), memo: String(r['메모'] || ''), late: String(r['늦은회비'] || '') === '예' }; }); return m; }
 function adminAdjust(token, pid, fee, room, memo) {
-  const a = adm_(token); need_(a, ['subs']); pid = String(pid || '');
+  const a = adm_(token); need_(a, 'rp'); pid = String(pid || '');
   const num = v => v === '' || v == null ? '' : Math.max(0, +String(v).replace(/[^\d]/g, '') || 0);
   const lock = lock_();
   try {
@@ -2100,7 +2100,7 @@ function adminFamCancel(token, id) { const a = adm_(token); need_(a, ['fam', 'su
 /** 늦게 낸 교사 회비 (11-21): 관리자가 체크하면 교사 회비에 2만 원을 더함 (신규 교사 회비 30만 원 + 2만) */
 const LATE_FEE = 20000;
 function adminLate(token, pid, on) {
-  const a = adm_(token); need_(a, ['subs']); pid = String(pid || '');
+  const a = adm_(token); need_(a, 'rp'); pid = String(pid || '');
   const lock = lock_();
   try {
     const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(ADJ_SH);
@@ -3561,7 +3561,7 @@ function exportProgram(token) {
  * 담당자 = 교사 회원 중에서 골라 메뉴마다 편집 / 보기 / 없음 → 관리자 화면에 이름 + 휴대전화로 로그인 */
 const STAFF = '담당자';
 const STAFF_HEAD = ['교사ID', '이름', '학원', '권한', '사용', '메모', '바꾼 날'];
-const ADMIN_TABS = [['home', '한눈에'], ['subs', '접수 · 입금 확인'], ['rp', '입금 신고'], ['fam', '가족방'], ['cx', '취소 · 환불'], ['ens', '앙상블'], ['aud', '음원 심사'], ['prof', '교수진'], ['act', '교사 일정'], ['tt', '개인레슨'], ['room', '방 배정'], ['con', '오후음악회'], ['mcs', '마스터클래스'], ['meal', '식권'], ['book', '행사 책자'], ['stat', '통계'], ['q', '게시판'], ['ntc', '공지사항'], ['schol', '장학금'], ['mem', '회원 명단'], ['bplan', '예산 계획'], ['bset', '결산'], ['camp', '캠프 설정'], ['pmod', '모듈별 인쇄']];
+const ADMIN_TABS = [['home', '한눈에'], ['subs', '접수 확인'], ['rp', '입금'], ['fam', '가족방'], ['cx', '취소 · 환불'], ['ens', '앙상블'], ['aud', '음원 심사'], ['prof', '교수진'], ['act', '교사 일정'], ['tt', '개인레슨'], ['room', '방 배정'], ['con', '오후음악회'], ['mcs', '마스터클래스'], ['meal', '식권'], ['book', '행사 책자'], ['stat', '통계'], ['q', '게시판'], ['ntc', '공지사항'], ['schol', '장학금'], ['mem', '회원 명단'], ['bplan', '예산 계획'], ['bset', '결산'], ['camp', '캠프 설정'], ['pmod', '모듈별 인쇄']];
 function staff_() {
   return rows_(STAFF).filter(r => r['교사ID']).map(r => { let p = {}; try { p = JSON.parse(String(r['권한'] || '{}')); } catch (x) {}
     return { tid: String(r['교사ID']), name: String(r['이름']), acad: String(r['학원'] || ''), perms: p, on: String(r['사용'] || '예') !== '아니오', memo: String(r['메모'] || '') }; });
@@ -4110,7 +4110,7 @@ function setAdminCols_(pid, vals) {
 }
 /** 입금 확인 (날짜 필수). amt를 비우면 확인 취소 */
 function adminConfirm(token, items) {
-  const a = adm_(token); need_(a, ['subs', 'rp']); items = items || [];
+  const a = adm_(token); need_(a, 'rp'); items = items || [];
   const lock = lock_();
   try {
     items.forEach(it => {
@@ -4134,7 +4134,7 @@ function adminConfirm(token, items) {
 /** 입금 신고 반려: 그 사람은 다시 「입금 전」, 선생님 화면에 사유 표시 */
 /** 입금 신고 반려 (한 명 또는 여러 명: pid 자리에 배열) */
 function adminRejectReport(token, pid, reason) {
-  const a = adm_(token); need_(a, ['rp', 'subs']);
+  const a = adm_(token); need_(a, 'rp');
   const pids = Array.isArray(pid) ? pid : [pid];
   if (!pids.length) throw new Error('반려할 사람을 골라 주세요.');
   const lock = lock_();

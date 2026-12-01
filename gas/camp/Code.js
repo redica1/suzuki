@@ -5640,6 +5640,33 @@ function devAud(token, n) {
   } finally { lock.releaseLock(); }
   return Object.assign({ made }, audList(token));
 }
+/** 12-02 사용자: STG 시험용 — 오후음악회 「학생 추가」 더미. 음악회를 안 고른 가상 학생 n명을 「오후」로 (악기 · 진도 · 곡 · 생년 채움) + 몇 명은 이브닝 음원 「비승인」으로 */
+function devCon(token, n) {
+  const a = adm_(token); needSup_(a);
+  if (!String(setting_('테스트 로그인') || '').trim()) throw new Error('테스트(STG)에서만 쓸 수 있어요.');
+  n = Math.max(5, Math.min(80, +n || 30));
+  const SL = songList_() || {}, made = [], lock = lock_();
+  try {
+    const all = loadSubs_(), pool = [];
+    all.filter(sb => sb.fake || sb.vscen).forEach(sb => sb.ppl.forEach(p => { if (p.status !== '정상' || !['학생', '회원의 악기하는 자녀', '비회원 학생'].includes(p.type)) return; const k = p.id.slice(sb.no.length + 1), i = (((sb.form || {}).info) || {})[k] || {}; if (i.concert && i.concert !== '없음') return; pool.push({ sb, p, k }); }));
+    if (!pool.length) throw new Error('음악회를 안 고른 가상 학생이 없어요. 「캠프 설정 › 테스트용 가상 접수」를 먼저 만들어 주세요.');
+    const pick = pool.slice(0, n), touched = {}, eve = Math.min(4, Math.floor(pick.length / 6)), rows = [];
+    let seq = 0; const id = () => 'U' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + String(++seq).padStart(2, '0');
+    pick.forEach(({ sb, p, k }, j) => {
+      const info = (sb.form = sb.form || {}).info = sb.form.info || {}, i = info[k] = info[k] || {};
+      const inst = String(p.inst || i.inst || (j % 5 === 4 ? '첼로' : '바이올린')), L = SL[inst] || SL['바이올린'] || [], bk = 1 + (j * 7) % 6, inBk = L.filter(x => +String(x).slice(1, 3) === bk), song = (inBk.length ? inBk : L)[j % Math.max(1, (inBk.length ? inBk : L).length)] || '';
+      if (!p.inst && !i.inst) i.inst = inst; i.prog = i.prog || (bk + '권' + (j % 2 ? 'B' : 'A')); i.by = i.by || (2020 - bk - (j % 2)) + '-0' + (1 + j % 9) + '-15';
+      i.song = song; i.other = false; i.oc = ''; i.ot = '';
+      const ev = j >= pick.length - eve; i.concert = ev ? '이브닝' : '오후';
+      if (ev) rows.push([id(), Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), sb.no, p.id, p.name, sb.acad, '이브닝', 'https://www.youtube.com/watch?v=GAsang' + Math.random().toString(36).slice(2, 7), sb.owner + ' (가상)', '비승인', a.name || '총관리자', today_(), '가상']);
+      touched[sb.no] = sb; made.push(p.name + (ev ? '(이브닝 비승인)' : ''));
+    });
+    Object.keys(touched).forEach(no => writeSub_(touched[no], false));
+    if (rows.length) { ensureHead_(AUD, AUD_HEAD); const sh = SpreadsheetApp.getActive().getSheetByName(AUD); sh.getRange(sh.getLastRow() + 1, 1, rows.length, AUD_HEAD.length).setNumberFormat('@').setValues(rows); }
+    log_(a.name, '가상 오후음악회 학생', made.length + '명');
+  } finally { lock.releaseLock(); }
+  return { n: made.length, eve: made.filter(x => /비승인/.test(x)).length };
+}
 function devAudClear(token) {
   const a = adm_(token); needSup_(a);
   const lock = lock_(); let k = 0;

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>접수 통계 · 2027 스즈키 겨울 음악제</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f8a86">
+<!-- 12-01 접수 통계 (숫자만 · 1분마다 새로) · 바탕화면 바로가기 -->
+<link rel="manifest" id="mf" href="app/stats.webmanifest">
+<link rel="apple-touch-icon" href="app/stats-180.png">
+<script>if(/[?&]test\b/i.test(location.search)){document.getElementById('mf').href='app/stats-test.webmanifest';document.title='[STG] '+document.title}</script>
+<style>
+:root{--ink:#18232b;--muted:#5f6b73;--line:#dde8e8;--acc:#0f8a86;--accD:#0b6f6c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+.hd{background:var(--acc);color:#fff;padding:16px 16px 14px;padding-top:calc(16px + env(safe-area-inset-top,0px));display:flex;gap:10px;align-items:flex-start}
+.hd .t{flex:1}.hd h1{margin:0;font-size:19px;line-height:1.3;word-break:keep-all}.hd p{margin:4px 0 0;font-size:13px;opacity:.92;display:flex;align-items:center;gap:6px}
+.live{width:8px;height:8px;border-radius:50%;background:#7CFFB2;display:inline-block}.live.off{background:#ffb4a8}
+.save{flex:none;font:inherit;font-size:12.5px;font-weight:800;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.save svg{width:22px;height:22px}
+.b{max-width:560px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.big div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.big b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.1}.big small{font-size:12.5px;color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.card h2{margin:0 0 8px;font-size:15.5px}
+.r{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}.r span:first-child{width:74px;flex:none;color:#4d5a61;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{flex:1;height:10px;background:#eef2f2;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.r b{width:40px;text-align:right;font-variant-numeric:tabular-nums}.bar.o i{background:#e07b1a}.bar.g i{background:#2f9e5a}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:#f3f7f7;border-radius:999px;padding:4px 10px;font-size:13.5px}.chips b{margin-left:4px}
+.tb{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}.tb th{font-size:12px;color:var(--muted);font-weight:700;padding:5px 2px;border-bottom:1px solid var(--line);text-align:center}
+.tb td{padding:7px 2px;border-bottom:1px solid #eef2f2;text-align:center;font-variant-numeric:tabular-nums}.tb td.l{text-align:left;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb tr.sum td{font-weight:800;border-bottom:0}.tb .c1{width:38%}.note{margin:6px 0 0;font-size:12px;color:#8a949a}
+.ft{font-size:12px;color:#8a949a;text-align:center;padding:4px 0 20px}.err{color:#b4423a}
+.a2h{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:9}.a2h[hidden]{display:none}
+.a2h .box{background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:480px;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.a2h .hd2{display:flex;gap:12px;align-items:center}.a2h img{width:48px;height:48px;border-radius:12px}.a2h p{color:#4d5a61;font-size:14.5px}
+.a2h .ios{background:#f3f7f7;border-radius:12px;padding:10px;font-size:14.5px;margin-bottom:12px}
+.a2h .row{display:flex;gap:8px}.a2h button{flex:1;font:inherit;font-weight:800;border-radius:12px;padding:12px;border:1.5px solid var(--line);background:#fff}.a2h .go{background:var(--acc);color:#fff;border-color:var(--acc)}
+</style>
+</head>
+<body>
+<header class="hd"><div class="t"><h1 id="ttl">접수 현황</h1><p><span class="live" id="dot"></span><span id="at">불러오는 중…</span></p></div>
+<button type="button" class="save" id="saveBtn" aria-label="바탕화면에 바로가기 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>바탕화면</button></header>
+<main class="b" id="out"></main>
+<div class="a2h" id="a2h" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="a2hT">
+  <div class="hd2"><img src="app/stats-192.png" alt=""><div><b id="a2hT">바탕화면에 바로가기를 만들까요?</b><br><small style="color:#5f6b73">접수 통계를 앱처럼 바로 열 수 있어요</small></div></div>
+  <p>휴대폰 바탕화면에 아이콘이 생겨요.</p>
+  <div class="ios" id="a2hIos" hidden></div>
+  <div class="row"><button type="button" id="a2hNo">닫기</button><button type="button" class="go" id="a2hGo">저장하기</button></div>
+</div></div>
+<script>
+(function(){
+  var T=/[?&]test\b/i.test(location.search);
+  var API=T?'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp':'https://qpwetxotaremspjmskbs.supabase.co/functions/v1/camp';
+  var out=document.getElementById('out'),at=document.getElementById('at'),dot=document.getElementById('dot');
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function bar(lb,n,max,cls){return '<div class="r"><span>'+esc(lb)+'</span><div class="bar '+(cls||'')+'"><i style="width:'+(max?Math.round(n/max*100):0)+'%"></i></div><b>'+n+'</b></div>'}
+  var IO=['Vn','Vc','Va','기타','미정'];
+  function cols(objs){var s={};objs.forEach(function(o){Object.keys(o).forEach(function(k){s[k]=1})});return IO.filter(function(k){return s[k]}).concat(Object.keys(s).filter(function(k){return IO.indexOf(k)<0}))}
+  function render(d){
+    document.getElementById('ttl').textContent=(T?'[STG] ':'')+((d.camp&&d.camp.name)||'캠프')+' 접수 현황';
+    var h='<div class="big"><div><b>'+d.total+'</b><small>참가 인원</small></div><div><b>'+d.acadN+'</b><small>접수 학원</small></div><div><b>+'+d.today+'</b><small>오늘 접수</small></div></div>';
+    var K=d.kind,km=Math.max(K['학생'],K['교사'],K['가족'],1);
+    h+='<div class="card"><h2>구분</h2>'+bar('학생',K['학생'],km)+bar('교사',K['교사'],km)+bar('가족',K['가족'],km)+'</div>';
+    var ik=cols([d.inst]),iN={Vn:'바이올린 Vn',Vc:'첼로 Vc',Va:'비올라 Va'},ts=0,tt=0;
+    h+='<div class="card"><h2>악기별</h2><table class="tb"><tr><th class="c1">악기</th><th>학생</th><th>교사</th><th>합계</th></tr>'+ik.map(function(k){var o=d.inst[k];ts+=o.s;tt+=o.t;return '<tr><td class="l">'+esc(iN[k]||k)+'</td><td>'+o.s+'</td><td>'+o.t+'</td><td>'+(o.s+o.t)+'</td></tr>'}).join('')+'<tr class="sum"><td class="l">합계</td><td>'+ts+'</td><td>'+tt+'</td><td>'+(ts+tt)+'</td></tr></table><p class="note">가족(비연주) '+K['가족']+'명은 빼고 셈</p></div>';
+    var pg=Object.keys(d.prog).sort(function(a,b){var x=parseInt(a)||99,y=parseInt(b)||99;return x-y||a.localeCompare(b)}),pc=cols(pg.map(function(g){return d.prog[g]})),pt={};
+    if(pg.length){h+='<div class="card"><h2>악기 · 권수별 (학생)</h2><table class="tb"><tr><th class="c1">권수</th>'+pc.map(function(c){return '<th>'+c+'</th>'}).join('')+'<th>합계</th></tr>'+pg.map(function(g){var o=d.prog[g],s=0;return '<tr><td class="l">'+esc(g)+'</td>'+pc.map(function(c){var n=o[c]||0;s+=n;pt[c]=(pt[c]||0)+n;return '<td>'+n+'</td>'}).join('')+'<td>'+s+'</td></tr>'}).join('')+'<tr class="sum"><td class="l">합계</td>'+pc.map(function(c){return '<td>'+(pt[c]||0)+'</td>'}).join('')+'<td>'+pc.reduce(function(a,c){return a+(pt[c]||0)},0)+'</td></tr></table></div>'}
+    var tr=['원장','선생님','연수생'].filter(function(r){return d.tch[r]}),tc=cols(tr.map(function(r){return d.tch[r]})),tT={};
+    if(tr.length){h+='<div class="card"><h2>교사 인원</h2><table class="tb"><tr><th class="c1">구분</th>'+tc.map(function(c){return '<th>'+c+'</th>'}).join('')+'<th>합계</th></tr>'+tr.map(function(r){var o=d.tch[r],s=0;return '<tr><td class="l">'+r+'</td>'+tc.map(function(c){var n=o[c]||0;s+=n;tT[c]=(tT[c]||0)+n;return '<td>'+n+'</td>'}).join('')+'<td>'+s+'</td></tr>'}).join('')+'<tr class="sum"><td class="l">합계</td>'+tc.map(function(c){return '<td>'+(tT[c]||0)+'</td>'}).join('')+'<td>'+tc.reduce(function(a,c){return a+(tT[c]||0)},0)+'</td></tr></table></div>'}
+    var A=d.acad,at2={t:0,s:0,f:0};A.forEach(function(a){at2.t+=a.t;at2.s+=a.s;at2.f+=a.f});
+    h+='<div class="card"><h2>학원별 (인원 많은 순)</h2><table class="tb"><tr><th class="c1">학원</th><th>교사</th><th>학생</th><th>가족</th><th>합계</th></tr>'+A.map(function(a){return '<tr><td class="l">'+esc(a.n)+'</td><td>'+a.t+'</td><td>'+a.s+'</td><td>'+a.f+'</td><td>'+(a.t+a.s+a.f)+'</td></tr>'}).join('')+'<tr class="sum"><td class="l">합계 '+A.length+'곳</td><td>'+at2.t+'</td><td>'+at2.s+'</td><td>'+at2.f+'</td><td>'+(at2.t+at2.s+at2.f)+'</td></tr></table></div>';
+    var P=d.pay,pm=Math.max(P['전'],P['신고'],P['확인'],1);
+    h+='<div class="card"><h2>입금</h2>'+bar('입금 전',P['전'],pm,'o')+bar('신고 중',P['신고'],pm)+bar('확인 완료',P['확인'],pm,'g')+'</div>';
+    h+='<div class="card"><h2>음악회 · 레슨</h2><div class="chips"><span>오후 음악회<b>'+d.aft+'</b></span><span>이브닝<b>'+d.eve+'</b></span><span>추가 레슨<b>'+d.les+'회</b></span></div></div>';
+    var mm=d.mc.length?d.mc[0].c:1;
+    h+='<div class="card"><h2>마스터클래스 (교수별)</h2>'+(d.mc.length?d.mc.map(function(x){return bar(x.n,x.c,mm)}).join(''):'<p class="note" style="margin:0">아직 신청이 없어요</p>')+'</div>';
+    h+='<div class="card"><h2>가족방 · 앙상블</h2><div class="chips"><span>가족방<b>'+d.rooms+'방</b></span><span>앙상블<b>'+d.ens+'팀</b></span></div></div>';
+    h+='<div class="ft">이름 · 연락처 · 금액은 나오지 않아요 · 숫자만</div>';
+    out.innerHTML=h;var m=String(d.at).match(/\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})/);at.textContent='실시간 · '+(m?(+m[1])+'월 '+(+m[2])+'일 '+m[3]:d.at)+' 기준 · 1분마다 새로';dot.className='live';
+  }
+  function load(){fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fn:'liveStats',args:[]})}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.e&&j.e.message)||'서버 오류');render(j.r)}).catch(function(e){dot.className='live off';at.textContent='불러오지 못했어요 · 잠시 뒤 다시';if(!out.innerHTML)out.innerHTML='<p class="err">'+esc(e.message)+'</p>'})}
+  load();setInterval(load,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+})();
+/* 바탕화면 바로가기 */
+(function(){
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,btn=document.getElementById('saveBtn');
+  if(standalone){btn.hidden=true;return}
+  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('stats-sw.js',{scope:'./stats'})}catch(x){}
+  var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),inapp=/KAKAOTALK| Line\/|NAVER\(inapp|Instagram|FBAN|FBAV|BAND\/|DaumApps|; wv\)/i.test(ua);
+  var box=document.getElementById('a2h'),go=document.getElementById('a2hGo'),no=document.getElementById('a2hNo'),tip=document.getElementById('a2hIos'),ev=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e});
+  window.addEventListener('appinstalled',function(){box.hidden=true;btn.hidden=true});
+  no.onclick=function(){box.hidden=true};
+  btn.onclick=function(){
+    if(ev){ev.prompt();(ev.userChoice||Promise.resolve({})).then(function(){ev=null});return}
+    tip.hidden=false;go.textContent='알겠어요';go.onclick=function(){box.hidden=true};
+    tip.innerHTML=inapp?'카카오톡 · 밴드 안에서는 저장이 안 돼요.<br>오른쪽 위 메뉴(⋮ 또는 공유)에서 <b>다른 브라우저로 열기</b> 뒤 다시 눌러 주세요.':ios?'아래(또는 위) <b>공유 버튼 ⬆︎</b>을 누르고<br>「<b>홈 화면에 추가</b>」를 눌러 주세요.':'브라우저 오른쪽 위 메뉴(⋮)에서<br>「<b>홈 화면에 추가</b>」 또는 「<b>앱 설치</b>」를 눌러 주세요.';
+    box.hidden=false};
+})();
+</script>
+</body>
+</html>

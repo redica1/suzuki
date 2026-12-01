@@ -3252,7 +3252,8 @@ function mcSave(token, order) {
   const t = (x, n) => String(x == null ? '' : x).trim().slice(0, n);
   const S2 = (order && Array.isArray(order.s) ? order.s : []).slice(0, 60).map(x => ({ id: t(x.id, 20) || ('m' + Date.now().toString(36)), prof: t(x.prof, 40), d: Math.max(0, Math.min(30, +x.d || 0)), s: /^\d{2}:\d{2}$/.test(String(x.s)) ? String(x.s) : '13:00', room: t(x.room, 60), min: Math.max(5, Math.min(180, +x.min || 30)), title: t(x.title, 80),
     rows: (Array.isArray(x.rows) ? x.rows : []).slice(0, 40).map(r => ({ t: ['p', 'b', 'n'].includes(r.t) ? r.t : 'p', pid: t(r.pid, 40), n: t(r.n, 40), song: t(r.song, 160), min: r.min ? Math.max(0, Math.min(180, +r.min || 0)) : 0, text: t(r.text, 160) })) }));
-  const v = JSON.stringify({ s: S2 }); if (v.length > 45000) throw new Error('마스터클래스 순서가 너무 길어요.');
+  const RW = {}; Object.keys((order && order.rows) || {}).slice(0, 31).forEach(k => { const L = (Array.isArray(order.rows[k]) ? order.rows[k] : []).map(String).filter(x => /^\d{2}:\d{2}$/.test(x)); if (L.length) RW[Math.max(0, Math.min(30, +k || 0))] = [...new Set(L)].slice(0, 60).sort(); });   /* 12-02 사용자: 시간 줄 추가 (날짜별) */
+  const v = JSON.stringify({ s: S2, rows: RW }); if (v.length > 45000) throw new Error('마스터클래스 순서가 너무 길어요.');
   const lock = lock_();
   try { const sh = actSheets_(); const r = rows_(SH.ACTCFG).find(x => String(x['항목']) === 'mcOrder'); if (r) sh.cfg.getRange(r._row, 2).setValues([[v]]); else sh.cfg.appendRow(['mcOrder', v]); log_(a.name, '마스터클래스 순서 저장', S2.length + '세션'); }
   finally { lock.releaseLock(); }

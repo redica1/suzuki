@@ -2260,7 +2260,9 @@ const fs=n=>fmt(Math.floor(n/60))+(n%60?`<small>:${String(n%60).padStart(2,'0')}
 const fsT=n=>fmt(Math.floor(n/60))+(n%60?':'+String(n%60).padStart(2,'0'):'');
 const dur=n=>{n=Math.max(0,Math.round(n));const m=Math.floor(n/60),s=n%60;return (m?m+'분':'')+(s?(m?' ':'')+s+'초':'')||'0분'};
 function run(fn,args,ok,fail){if(roBlock(fn)){fail&&fail(RO_MSG);return}google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{const m=(e&&e.message)||String(e);fail&&fail(m)})[fn](S.tok,...args)}
-function load(){LOADING=true;ERR='';run('conGet',[],r=>{LOADING=false;C=r;C.meta=C.meta||{};C.concerts.forEach(x=>{if(!C.order[x.id])C.order[x.id]=[]});render()},m=>{LOADING=false;ERR=m;render()})}
+function load(){LOADING=true;ERR='';run('conGet',[],r=>{LOADING=false;C=r;C.meta=C.meta||{};C.concerts.forEach(x=>{if(!C.order[x.id])C.order[x.id]=[]});if(prune())save();render()},m=>{LOADING=false;ERR=m;render()})}
+/* 12-02 사용자: 음악회를 「오후」가 아닌 걸로 바꾼 사람(신청 안 함 · 이브닝 승인 등)은 순서에서 저절로 빠짐 (취소한 사람은 「취소 · 빼기」로 그대로 보임) */
+function prune(){if(!C||!S.D||!S.D.subs)return false;const RB={};conRows().forEach(x=>RB[x.id]=x);let n=0;Object.keys(C.order).forEach(id=>{const L=C.order[id]||[],K=L.filter(p=>!RB[p]||isAft(RB[p]));if(K.length!==L.length){n+=L.length-K.length;C.order[id]=K;unlone(id)}});return n>0}
 function save(){CHG++;DIRTY=true;clearTimeout(TIMER);TIMER=setTimeout(flush,1200);stat()}
 function flush(){if(SAVING){setTimeout(flush,400);return}if(!DIRTY)return;SAVING=true;const sent=CHG;stat();
   run('conSave',[{rev:C.rev,concerts:C.concerts,order:C.order,meta:C.meta}],r=>{SAVING=false;if(r.conflict){toast(r.msg);C=r;C.meta=C.meta||{};DIRTY=false;render();return}C.rev=r.rev;DIRTY=CHG!==sent;if(DIRTY)TIMER=setTimeout(flush,600);stat()},m=>{SAVING=false;stat('저장 못 함');toast('저장하지 못했어요 · '+m)})}
@@ -2294,7 +2296,7 @@ function rbOf(){const RB={};conRows().forEach(x=>RB[x.id]=x);return RB}
 const isAft=x=>x.con==='오후'||(C&&(C.eveOut||[]).includes(x.id));
 function view(){
   if(!C){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="co_retry">다시</button>`:'연주 순서를 불러오고 있어요…'}</div>`}
-  const R=conRows(),RB={};R.forEach(x=>RB[x.id]=x);const ALL=conAll(),EV=new Set(C.eveOut||[]);
+  if(prune())setTimeout(save);const R=conRows(),RB={};R.forEach(x=>RB[x.id]=x);const ALL=conAll(),EV=new Set(C.eveOut||[]);
   const in_=new Set(Object.values(C.order).flat());
   const pool=R.filter(x=>isAft(x)&&!in_.has(x.id)).sort(sortBy.age);
   const days=C.days||[];if(!C.concerts.some(y=>y.id===A.ci))A.ci=(C.concerts[0]||{}).id;
@@ -2315,7 +2317,7 @@ function view(){
   const addH=`<div class="panel"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>학생 추가</b><select id="co_acq"><option value="">학원 전체 (${pool.length}명)</option>${acs.map(a=>`<option value="${esc(a)}" ${a===A.acq?'selected':''}>${esc(String(a).replace(/스즈키$/,''))} (${pool.filter(r=>r.acad===a).length}명)</option>`).join('')}</select><span class="hint">아직 어느 공연에도 안 넣은 「오후」 신청${eveN?` · 이브닝 비승인 ${eveN}명 포함`:''}</span><span style="flex:1"></span><button class="btn small primary" type="button" id="co_put" ${pk.length?'':'disabled'}>고른 ${pk.length}명 ${esc(x.name)}에 넣기</button><button class="btn small" type="button" id="co_auto" ${pool.length&&C.concerts.length?'':'disabled'}>남은 ${pool.length}명 자동 배정 (공연마다 만 나이순)</button></div>
     ${PL.length?BK.map(b=>{const G=PL.filter(r=>bkOf(r)===b).sort(sortBy.age),all=G.every(r=>A.pk[r.id]);return `<div class="cobkg"><label class="cobkh"><input type="checkbox" data-cobk="${esc(b)}" ${all?'checked':''}><b>${esc(b)}</b><span class="hint">${G.length}명 · ${dur(G.reduce((t,r)=>t+songMin(r)*60,0))} — 한 번에 고르기</span></label>
       <div class="cobkl">${G.map(r=>`<label class="cochip${A.pk[r.id]?' on':''}"><input type="checkbox" data-copk="${esc(r.id)}" ${A.pk[r.id]?'checked':''}><b>${esc(r.name)}</b> <small>${r.age!==''?r.age+'세 · ':''}${esc(ia(r.inst))} · ${esc(r.prog)} · ${esc(songK(r)||'곡 없음')} ${songMin(r)?songMin(r)+'분':''}${A.acq?'':' · '+esc(String(r.acad).replace(/스즈키$/,''))}</small>${EV.has(r.id)?' <span class="pill due">이브닝 비승인</span>':''}</label>`).join('')}</div></div>`}).join(''):'<p class="hint" style="margin:6px 0 0">모두 넣었어요.</p>'}</div>`;
-  const nm=(r)=>`<b>${esc(r.name)}</b>${r.status==='취소요청'?' <span class="pill due">취소 요청</span>':''}${EV.has(r.id)?' <span class="pill due">이브닝 비승인</span>':!isAft(r)?` <span class="pill bad" title="지금 음악회 신청이 「${esc(r.con)}」이에요">${esc(r.con==='없음'?'음악회 신청 안 함':r.con)} · 빼 주세요</span>`:''}`;
+  const nm=(r)=>`<b>${esc(r.name)}</b>${r.status==='취소요청'?' <span class="pill due">취소 요청</span>':''}${EV.has(r.id)?' <span class="pill due">이브닝 비승인</span>':''}`;
   let band=-1;const id=esc(x.id);
   const rows=T.S.map((s,si)=>{const k=esc(s.key);
       if(s.gone)return s.ids.map(pid=>`<tr class="cogone"><td></td><td></td><td>-</td><td>-</td><td>${esc((ALL[pid]||{}).acad||'')}</td><td>${esc((ALL[pid]||{name:'(없음)'}).name)} (취소)</td><td colspan="6" class="hint">접수를 취소했어요 · 빼 주세요</td><td><button class="btn small ghost" type="button" data-corm="${id}|${esc(pid)}">빼기</button></td></tr>`).join('');

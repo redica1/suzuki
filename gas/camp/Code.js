@@ -664,11 +664,14 @@ let JOINED_MEMO = null;
 function joinedTids_() { if (JOINED_MEMO && Date.now() - JOINED_MEMO.t < 20000) return JOINED_MEMO.v; const v = joinedTids0_(); JOINED_MEMO = { t: Date.now(), v }; return v; }
 function joinedTids0_() { const mid = memberSheetId_(); if (!mid) return null; const sh = SpreadsheetApp.openById(mid).getSheetByName('계정'); if (!sh) return null;
   const v = sh.getDataRange().getDisplayValues(), h = (v.shift() || []).map(String), ti = h.indexOf('교사ID'), si = h.indexOf('상태'); if (ti < 0) return null;
-  return [...new Set(v.filter(r => r[ti] && (si < 0 || r[si] === '사용')).map(r => String(r[ti])))]; }   /* 12-01 사용자: 승인 대기 · 반려 · 탈퇴 계정은 가입으로 안 침 (승인된 「사용」만) */
+  const P = new Set(pendTids_()); return [...new Set(v.filter(r => r[ti] && (si < 0 || r[si] === '사용')).map(r => String(r[ti])).filter(t => !P.has(t)))]; }   /* 12-01 사용자: 협회 승인 전 새 회원(바로 열린 계정)도 가입 전으로 봄 */
+/** 12-01 회원관리 「요청」 탭에서 협회 확인을 기다리는 새 회원의 교사ID (명단에 없던 새 회원은 가입 즉시 계정이 열리지만 승인 전엔 캠프 신청 못 함) */
+let PEND_MEMO = null;
+function pendTids_() { if (PEND_MEMO && Date.now() - PEND_MEMO.t < 20000) return PEND_MEMO.v; let v = []; try { const mid = memberSheetId_(); const sh = mid && SpreadsheetApp.openById(mid).getSheetByName('요청'); if (sh) { const d = sh.getDataRange().getDisplayValues(), h = (d.shift() || []).map(String), ki = h.indexOf('종류'), ti = h.indexOf('교사ID'), si = h.indexOf('상태'); if (ki >= 0 && ti >= 0 && si >= 0) v = [...new Set(d.filter(r => r[si] === '대기' && r[ki] === '새 회원' && r[ti]).map(r => String(r[ti])))]; } } catch (e) { v = []; } PEND_MEMO = { t: Date.now(), v }; return v; }   /* 12-01 사용자: 승인 대기 · 반려 · 탈퇴 계정은 가입으로 안 침 (승인된 「사용」만) */
 /** 12-01 이 교사의 회원관리 계정이 승인 대기인지 (이름 + 휴대전화 로그인 막기) */
 function acctWait_(tid) { try { const mid = memberSheetId_(); if (!mid || !tid) return false; const sh = SpreadsheetApp.openById(mid).getSheetByName('계정'); if (!sh) return false;
   const v = sh.getDataRange().getDisplayValues(), h = (v.shift() || []).map(String), ti = h.indexOf('교사ID'), si = h.indexOf('상태'); if (ti < 0 || si < 0) return false;
-  const A = v.filter(r => String(r[ti]) === String(tid)).map(r => r[si]); return !A.includes('사용') && A.includes('대기'); } catch (e) { return false; } }
+  const A = v.filter(r => String(r[ti]) === String(tid)).map(r => r[si]); return (!A.includes('사용') && A.includes('대기')) || pendTids_().includes(String(tid)); } catch (e) { return false; } }
 function memberSheetId_() { const v = setting_('회원관리 시트'); const m = v.match(/\/d\/([a-zA-Z0-9_-]{20,})/); return m ? m[1] : (/^[a-zA-Z0-9_-]{20,}$/.test(v) ? v : ''); }
 /** 로그인 방식: 'pw' = 이메일 · 비밀번호만, 'both' = 둘 다(가입 전 선생님은 이름 + 휴대전화), '' = 이름 + 휴대전화만 (10-31) */
 function loginMode_() { if (!memberSheetId_()) return ''; const v = setting_('로그인 방식'); return v === '이름+휴대전화' ? '' : v === '회원관리 계정' ? 'pw' : 'both'; }
@@ -691,11 +694,12 @@ function acctCheck_(email, pw) {
   return t;
 }
 function authCheckPw(email, pw, staff) {
-  try { const t = acctCheck_(email, pw); staffOk_(t, staff); const subs = loadSubs_().filter(x => x.owner === t.name); return { ok: true, name: t.name, subs: subs.map(x => x.no), fresh: !subs.length }; }
+  try { const t = acctCheck_(email, pw); staffOk_(t, staff); if (pendTids_().includes(String(t.id))) throw new Error('협회가 회원 가입을 확인하는 중이에요. 확인되면 캠프 신청을 할 수 있어요.'); const subs = loadSubs_().filter(x => x.owner === t.name); return { ok: true, name: t.name, subs: subs.map(x => x.no), fresh: !subs.length }; }
   catch (e) { return { ok: false, msg: e.message }; }
 }
 function loginPw(email, pw, consent, staff) {
   let t; try { t = acctCheck_(email, pw); staffOk_(t, staff); } catch (e) { return { ok: false, msg: e.message }; }
+  if (pendTids_().includes(String(t.id))) return { ok: false, msg: '협회가 회원 가입을 확인하는 중이에요. 확인되면 이메일로 알려 드려요. 그 뒤 캠프 신청을 할 수 있어요.' };   /* 12-01 사용자: 승인 전 새 회원은 캠프 막음 */
   return loginT_(t, consent);
 }
 function login(name, phone, consent) {

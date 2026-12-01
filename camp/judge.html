@@ -22,6 +22,7 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
 .t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.t b{font-size:18px}.t small{color:var(--muted);font-size:14.5px}.t .no{margin-left:auto;font-size:13px;color:#8a949a}
 .ac{font-size:14px;color:var(--muted)}
 .song{margin:4px 0 8px;font-size:15.5px}
+.song.sd{display:flex;align-items:flex-start;gap:8px}.song.sd span{flex:1}.song .dur{flex:none;font-style:normal;background:#0f766e;color:#fff;border-radius:999px;padding:2px 11px;font-size:14px;font-weight:800;white-space:nowrap}.song .dur.long{background:#b45309}
 .play{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:16.5px;font-weight:800;border:0;border-radius:12px;background:var(--soft);color:var(--hd);padding:12px;margin-bottom:8px;text-decoration:none}
 .play svg{width:22px;height:22px;flex:none}.play small{margin-left:auto;font-weight:500;font-size:13px;color:var(--muted)}.play.seen{opacity:.7}
 .more{font-size:13px;color:var(--muted);margin:-4px 0 8px}.more a{color:var(--hd)}
@@ -53,7 +54,7 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
 <div class="r2"><button type="button" id="dlgNo">취소</button><button type="button" class="go" id="dlgGo"></button></div></div></div>
 <script>
 (function(){
-  var T=/[?&]test\b/i.test(location.search),K=(location.search.match(/[?&]k=([A-Za-z0-9]+)/)||[])[1]||'';
+  var T=/[?&]test\b/i.test(location.search),DUR=T,K=(location.search.match(/[?&]k=([A-Za-z0-9]+)/)||[])[1]||'';
   var API=T?'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp':'https://qpwetxotaremspjmskbs.supabase.co/functions/v1/camp';
   var D=null,F='심사 전',busy=false,seen={},IN='';try{IN=localStorage.getItem('judgeIns')||''}catch(x){}try{seen=JSON.parse(localStorage.getItem('judgeSeen')||'{}')}catch(x){}
   var out=document.getElementById('out'),q=document.getElementById('q');
@@ -77,7 +78,7 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
     var qq=q.value.trim(),L=P.filter(function(p){var x=p.main;return (F==='전체'||st(x)===F)&&(!qq||[x.name,x.acad,x.song].some(function(v){return String(v||'').indexOf(qq)>=0}))});
     if(!L.length){out.innerHTML='<div class="msg">'+(P.length?'여기에 해당하는 학생이 없어요.':'아직 이브닝 음원이 없어요.')+'</div>';return}
     out.innerHTML=L.map(function(p){var x=p.main,s=st(x),n=P.indexOf(p)+1;
-      var h='<div class="c'+(s!=='심사 전'&&!x.none?' done':'')+'"><div class="t"><b>'+esc(x.name)+'</b><small>'+esc([x.inst,x.prog,x.age?'만 '+x.age+'세':''].filter(Boolean).join(' · '))+'</small><span class="no">'+n+' / '+P.length+'</span></div><div class="ac">'+esc(x.acad)+'</div><div class="song">'+esc(x.song||'곡 정보 없음')+'</div>';
+      var h='<div class="c'+(s!=='심사 전'&&!x.none?' done':'')+'"><div class="t"><b>'+esc(x.name)+'</b><small>'+esc([x.inst,x.prog,x.age?'만 '+x.age+'세':''].filter(Boolean).join(' · '))+'</small><span class="no">'+n+' / '+P.length+'</span></div><div class="ac">'+esc(x.acad)+'</div>'+(DUR&&x.dur?'<div class="song sd"><span>'+esc(String(x.song||'').replace(/ · 연주 \d+분$/,'')||'곡 정보 없음')+'</span><em class="dur'+(+x.dur>6?' long':'')+'">연주 '+esc(x.dur)+'분</em></div>':'<div class="song">'+esc(x.song||'곡 정보 없음')+'</div>');
       if(x.none)return h+'<div class="none">아직 음원을 내지 않았어요.</div></div>';
       h+='<a class="play'+(seen[x.id]?' seen':'')+'" href="'+esc(x.url)+'" target="_blank" rel="noopener" data-seen="'+esc(x.id)+'"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>음원 듣기<small>'+(seen[x.id]?'들음 · ':'')+(/drive\.google/.test(x.url)?'드라이브':'유튜브')+' ↗</small></a>';
       if(p.old.length)h+='<div class="more">먼저 낸 음원: '+p.old.map(function(o,i){return '<a href="'+esc(o.url)+'" target="_blank" rel="noopener">'+(i+1)+'</a>'}).join(' · ')+'</div>';

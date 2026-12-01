@@ -1127,17 +1127,38 @@ function addAcad(token, acad) {
 /** 고칠 수 있는 접수 (11-13): 내가 낸 접수 + 원장이면 내 학원(소속 학원)에 들어온 접수 전부. 접수한 선생님(owner)은 그대로 */
 /* 11-25 사용자 지시: 우리 학원 접수는 그 학원 선생님 누구나 고칠 수 있음 (예전: 낸 사람 · 원장만) */
 /* 12-01 사용자: 「관리자는 모든 걸 고칠 수 있게」 — 관리자가 학원 접수 화면을 그 학원 원장처럼 열어 추가 · 고치기 · 취소 · 가족방 · 학부모 신청까지 (접수 · 입금 확인 「편집」 권한) */
-function adminActAs(token, acad) {
+/* 12-02 사용자: 학원 화면 열기 — 고르는 목록(학원 전체 + 소속 없는 선생님 한 사람씩) */
+function adminActList(token) {
+  const a = adm_(token); need_(a, 'subs');
+  const ts = teachers_().filter(t => !/대기|탈퇴|반려/.test(t.state)), set = {};
+  ts.forEach(t => t.acads.forEach(x => set[x] = 1)); loadSubs_().forEach(sb => { if (sb.acad) set[sb.acad] = 1; });
+  const acads = Object.keys(set).filter(x => x !== GUEST_ACAD && x !== STAFF_ACAD && x !== NOACAD && !/^해외 · /.test(x)).sort((x, y) => x.localeCompare(y, 'ko'));
+  const noacad = ts.filter(t => !t.acads.length).map(t => ({ id: t.id, name: t.name, kind: t.kind, inst: t.inst })).sort((x, y) => x.name.localeCompare(y.name, 'ko'));
+  return { acads, noacad };
+}
+function adminActAs(token, acad, tid) {
   const a = adm_(token); need_(a, 'subs'); acad = String(acad || '').trim();
-  if (!acad || acad === GUEST_ACAD || acad === STAFF_ACAD || acad === NOACAD) throw new Error('학원을 골라 주세요.');
-  const key = Utilities.getUuid(); CacheService.getScriptCache().put('aa_' + key, JSON.stringify({ acad, by: a.name }), 300);
-  log_('관리자 ' + a.name, '학원 화면 열기', acad);
+  if (!acad || acad === GUEST_ACAD || acad === STAFF_ACAD) throw new Error('학원을 골라 주세요.');
+  let o = { acad, by: a.name };
+  if (acad === NOACAD) {   /* 소속 없음은 선생님 본인 접수만 → 그 선생님으로 열기 */
+    const t = teachers_().find(x => x.id === String(tid || '') && !x.acads.length);
+    if (!t) throw new Error('소속 없는 선생님을 골라 주세요.');
+    o = { acad, by: a.name, tid: t.id, owner: t.name, role: t.role, inst: t.inst };
+  }
+  const key = Utilities.getUuid(); CacheService.getScriptCache().put('aa_' + key, JSON.stringify(o), 300);
+  log_('관리자 ' + a.name, '학원 화면 열기', acad + (o.owner ? ' · ' + o.owner : ''));
   return { ok: true, key };
 }
 function adminActLogin(key) {
   const C = CacheService.getScriptCache(), v = C.get('aa_' + String(key || ''));
   if (!v) return { ok: false, msg: '열기 시간이 지났어요. 관리자 화면에서 「학원 화면 열기」를 다시 눌러 주세요.' };
-  C.remove('aa_' + key); const o = JSON.parse(v), acads = [o.acad], name = '관리자 ' + o.by, token = Utilities.getUuid();
+  C.remove('aa_' + key); const o = JSON.parse(v), token = Utilities.getUuid();
+  if (o.owner) {   /* 12-02 소속 없는 선생님 화면: 그 선생님 이름으로 (접수 주인 = 선생님) · 기록은 관리자 */
+    const acads = [...new Set([NOACAD].concat(loadSubs_().filter(x => x.owner === o.owner).map(x => x.acad)))];
+    C.put('tok_' + token, JSON.stringify({ name: o.owner, acads, tid: o.tid, heads: [], admin: o.by }), 21600);
+    return Object.assign({ ok: true, token, today: today_(), teacher: { id: o.tid, name: o.owner, role: o.role || '강사', inst: o.inst || '', acads, home: acads, heads: [], p4: '', email: '', admin: true }, myAcct: null }, bundle_(acads, o.owner));
+  }
+  const acads = [o.acad], name = '관리자 ' + o.by;
   C.put('tok_' + token, JSON.stringify({ name, acads, tid: '', heads: acads, admin: o.by }), 21600);
   return Object.assign({ ok: true, token, today: today_(), teacher: { id: '', name, role: '원장', inst: '', acads, home: acads, heads: acads, p4: '', email: '', admin: true }, myAcct: null }, bundle_(acads, name));
 }

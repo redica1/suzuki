@@ -1920,9 +1920,9 @@ function adminAdjust(token, pid, fee, room, memo) {
 
 /* ================= 오케스트라 악보 (11-21) =================
  * 시트 「악보」 · 파일은 드라이브 「캠프 악보 (캠프코드)」 폴더 · 링크가 있는 사람 보기(로그인한 선생님 화면에만 링크를 보여 줌) */
-const ORF_SH = '악보', ORF_HEAD = ['ID', '오케', '악기', '이름', '파일ID', '크기', '올린 때', '올린 사람'];
-function orfSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(ORF_SH); if (!sh) { sh = ss.insertSheet(ORF_SH); sh.appendRow(ORF_HEAD); sh.setFrozenRows(1); } return sh; }
-function orfList_() { orfSheet_(); return rows_(ORF_SH).filter(r => r['ID']).map(r => ({ id: String(r['ID']), o: String(r['오케']), part: String(r['악기'] || '전체'), name: String(r['이름']), fid: String(r['파일ID']), size: String(r['크기'] || ''), at: String(r['올린 때'] || '').slice(0, 16), by: String(r['올린 사람'] || ''), url: 'https://drive.google.com/file/d/' + String(r['파일ID']) + '/view', _row: r._row })); }
+const ORF_SH = '악보', ORF_HEAD = ['ID', '오케', '악기', '이름', '파일ID', '크기', '올린 때', '올린 사람', '주소'];   /* 12-01 주소 = 유튜브 링크 (파일ID 비어 있음) */
+function orfSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(ORF_SH); if (!sh) { sh = ss.insertSheet(ORF_SH); sh.appendRow(ORF_HEAD); sh.setFrozenRows(1); } else ensureHead_(ORF_SH, ORF_HEAD); return sh; }
+function orfList_() { orfSheet_(); return rows_(ORF_SH).filter(r => r['ID']).map(r => ({ id: String(r['ID']), o: String(r['오케']), part: String(r['악기'] || '전체'), name: String(r['이름']), fid: String(r['파일ID']), size: String(r['크기'] || ''), at: String(r['올린 때'] || '').slice(0, 16), by: String(r['올린 사람'] || ''), kind: String(r['주소'] || '').trim() ? 'yt' : 'file', url: String(r['주소'] || '').trim() || 'https://drive.google.com/file/d/' + String(r['파일ID']) + '/view', _row: r._row })); }
 function orfFolder_() { const P = PropertiesService.getScriptProperties(); let id = P.getProperty('orchFolder');
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
   const f = DriveApp.createFolder('캠프 악보 ' + ((camp_().base || {}).id || '')); P.setProperty('orchFolder', f.getId()); return f; }
@@ -1938,12 +1938,32 @@ function orchUpload(token, o, part, name, mime, b64) {
   log_('관리자 ' + a.name, '악보 올림', o + ' · ' + part + ' · ' + name);
   return orchFiles(token);
 }
-function orchFileDel(token, id) { const a = adm_(token); need_(a, 'act'); const r = orfList_().find(x => x.id === id); if (r) { try { DriveApp.getFileById(r.fid).setTrashed(true); } catch (e) {} orfSheet_().deleteRow(r._row); log_('관리자 ' + a.name, '악보 뺌', r.o + ' · ' + r.name); } return orchFiles(token); }
+/** 12-01 사용자: 오케 악보 칸에 유튜브 주소도 하나씩 */
+function orchLink(token, o, part, name, url) {
+  const a = adm_(token); need_(a, 'act');
+  o = String(o || '').slice(0, 40); part = ['전체', '바이올린', '비올라', '첼로', '플루트'].includes(part) ? part : '전체'; url = String(url || '').trim();
+  if (!/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/\S+$/i.test(url)) throw new Error('유튜브 주소를 확인해 주세요 (https://youtu.be/… 또는 https://www.youtube.com/…).');
+  name = String(name || '').trim().slice(0, 120) || '유튜브 영상';
+  const sh = orfSheet_(), head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), v = { 'ID': 'Y' + Date.now().toString(36), '오케': o, '악기': part, '이름': name, '파일ID': '', '크기': '', '올린 때': stamp_(), '올린 사람': a.name, '주소': url };
+  sh.appendRow(head.map(h => v[h] == null ? '' : v[h]));
+  log_('관리자 ' + a.name, '오케 영상 넣음', o + ' · ' + part + ' · ' + name);
+  return orchFiles(token);
+}
+function orchFileDel(token, id) { const a = adm_(token); need_(a, 'act'); const r = orfList_().find(x => x.id === id); if (r) { if (r.fid) try { DriveApp.getFileById(r.fid).setTrashed(true); } catch (e) {} orfSheet_().deleteRow(r._row); log_('관리자 ' + a.name, '악보 뺌', r.o + ' · ' + r.name); } return orchFiles(token); }
 /** 새 접수 화면: 내가 들어간 오케스트라(교사 일정 「Orch …」) · 역할 · 수업 · 악보 (전체 + 내 악기) */
 function orchMine(token) { const u = who_(token); if (!u.tid) return [];
-  const pid = 'C:t_' + u.tid, c = actCfg_(), days = c.days || [], me = teachers_().find(t => t.id === u.tid) || {}, F = orfList_(), G = {};
-  actEvents_().filter(e => /^orch/i.test(e.title) && e.ppl.some(p => p.n === pid)).sort((a, b) => a.d - b.d || String(a.s).localeCompare(String(b.s))).forEach(e => { const g = G[e.title] || (G[e.title] = { o: e.title, roles: {}, times: [] }); const p = e.ppl.find(x => x.n === pid); g.roles[p.r] = 1; g.times.push((days[e.d] || '') + ' ' + e.s + '~' + e.e + (e.room ? ' · ' + e.room : '')); });
-  return Object.values(G).map(g => ({ o: g.o, role: Object.keys(g.roles).join(' · '), times: g.times, files: F.filter(f => f.o === g.o && (f.part === '전체' || f.part === me.inst)).map(f => ({ name: f.name, part: f.part, size: f.size, url: f.url })) })); }
+  /* 12-01 사용자: 명단(Orch ABCD)에 넣기만 해도 보임 · 같은 오케 선생님 명단 전체 · 리허설 시간은 프로그램표 칸이 생기면 */
+  const pid = 'C:t_' + u.tid, c = actCfg_(), days = c.days || [], me = teachers_().find(t => t.id === u.tid) || {}, F = orfList_(), ros = c.orRos || {}, EV = actEvents_().filter(e => /^orch/i.test(e.title));
+  let PP = {}; try { actPeople_(c.people).forEach(p => PP[p.id] = p); } catch (e) {}
+  const T = [...new Set(Object.keys(ros).filter(t => (ros[t] || []).some(p => p.n === pid)).concat(EV.filter(e => e.ppl.some(p => p.n === pid)).map(e => e.title)))].sort();
+  return T.map(t => {
+    const R = (ros[t] || []).slice(), ev = EV.filter(e => e.title === t).sort((a, b) => a.d - b.d || String(a.s).localeCompare(String(b.s)));
+    ev.forEach(e => e.ppl.forEach(p => { if (!R.some(x => x.n === p.n)) R.push({ n: p.n, r: p.r }); }));
+    const mine = R.filter(x => x.n === pid).map(x => x.r).concat(ev.filter(e => e.ppl.some(p => p.n === pid)).map(e => e.ppl.find(p => p.n === pid).r));
+    const times = [...new Set(ev.map(e => (days[e.d] || '') + ' ' + e.s + '~' + e.e + (e.room ? ' · ' + e.room : '')))];
+    const mem = R.map(x => { const p = PP[x.n] || {}; return { n: p.n || String(x.n).replace(/^[A-Z]:(t_)?/, ''), acad: p.acad || '', inst: p.inst || '', r: x.r || '', me: x.n === pid ? 1 : 0 }; });
+    return { o: t, role: [...new Set(mine)].filter(Boolean).join(' · '), times, mem, files: F.filter(f => f.o === t && (f.part === '전체' || f.part === me.inst)).map(f => ({ name: f.name, part: f.part, size: f.size, url: f.url, kind: f.kind })) };
+  }); }
 /* ================= 가족방 신청 (11-21 새 접수) =================
  * 캠프 신청한 사람끼리 따로 묶는 가족방. 다른 학원 형제도 함께. 대표는 학생 · 교사.
  * 빈자리 금액(정원 - 인원) × 빈자리 금액은 사람 참가비와 따로 한 줄로 입금 신고 · 확인 */

@@ -1331,7 +1331,7 @@ document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.en==
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sgo]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();go(b.dataset.sgo)},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&/^(rq|qn|enAq)$/.test(e.target.id||'')){e.preventDefault();go(e.target.id)}});})();</script>
 <script>/* 12-01 사용자: 곡 보기 · 교수진은 새 창 말고 접수 화면 안에서 (← 접수로) */
-document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a[data-ov]');if(!a)return;e.preventDefault();
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#tabbar')){const q=document.getElementById('ovPg');if(q){q.remove();document.body.classList.remove('ovOn')}return}const a=e.target.closest&&e.target.closest('a[data-ov]');if(!a)return;e.preventDefault();
  let o=document.getElementById('ovPg');if(o)o.remove();o=document.createElement('div');o.id='ovPg';o.className='ovPg';
  o.innerHTML='<div class="ovh"><button type="button" class="ovBack">← 접수로</button><b></b></div><iframe title=""></iframe>';
  o.querySelector('b').textContent=a.dataset.ov;o.querySelector('iframe').title=a.dataset.ov;o.querySelector('iframe').src=a.href;

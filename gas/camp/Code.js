@@ -5238,7 +5238,7 @@ const CON_HEAD = ['공연', '날짜', '공연 시작', '순서', '리허설', '�
  * 관리자(스케줄관리 › 음원 심사): 주소를 눌러 듣고 승인 · 비승인 · 보류. 결과는 「결과 공개」를 켠 음악회만 신청자에게 보임(그 전엔 「심사 중」).
  * 접수 때 넣은 주소(form.info.video)는 시트에 없으면 「접수 때 넣은 주소」로 같이 보여 주고, 심사하면 그때 시트에 줄이 생김. */
 const AUD = '음원';
-const AUD_HEAD = ['음원ID', '제출일시', '접수번호', '참가자ID', '이름', '학원', '음악회', '주소', '제출자', '상태', '심사자', '심사일', '메모', '학생ID', '작곡가', '곡명', '악기', '소요시간'];   /* 11-25 소요시간(분) · 뒤 4칸 = 접수 전 「음원 먼저 내기」 (11-12) */
+const AUD_HEAD = ['음원ID', '제출일시', '접수번호', '참가자ID', '이름', '학원', '음악회', '주소', '제출자', '상태', '심사자', '심사일', '메모', '학생ID', '작곡가', '곡명', '악기', '소요시간', '전달'];   /* 12-01 「전달」 = 비승인 사유 (접수한 선생님에게 바로 보임) */   /* 11-25 소요시간(분) · 뒤 4칸 = 접수 전 「음원 먼저 내기」 (11-12) */
 /* 음악회 목록은 캠프 설정 cons (11-12) */
 const AUD_ST = ['심사 전', '승인', '비승인', '보류'];
 const audUrlOk_ = u => /^https?:\/\/(((www|m|music)\.)?(youtube\.com|youtu\.be)|(drive|docs)\.google\.com)\/\S+$/i.test(u) && u.length <= 500;   /* 11-29 사용자: 음원은 유튜브 · 구글 드라이브 주소만 */
@@ -5254,7 +5254,7 @@ function preShut_(c) { c = c || camp_(); const o = String((c.base || {}).open ||
 function audRows_() {
   return rows_(AUD).filter(r => r['음원ID']).map(r => ({ id: String(r['음원ID']), at: dstr_(r['제출일시']).slice(0, 16) || String(r['제출일시']).slice(0, 16), no: String(r['접수번호']), pid: String(r['참가자ID']),
     name: String(r['이름']), acad: String(r['학원']), con: String(r['음악회']), url: String(r['주소']).replace(/^'/, '').trim(), by: String(r['제출자']), st: String(r['상태'] || '심사 전'),
-    rv: String(r['심사자'] || ''), rd: dstr_(r['심사일']), memo: String(r['메모'] || ''), sid: String(r['학생ID'] || ''), comp: String(r['작곡가'] || ''), title: String(r['곡명'] || ''), rinst: String(r['악기'] || ''), dur: String(r['소요시간'] || ''), _row: r._row }));
+    rv: String(r['심사자'] || ''), rd: dstr_(r['심사일']), memo: String(r['메모'] || ''), sid: String(r['학생ID'] || ''), comp: String(r['작곡가'] || ''), title: String(r['곡명'] || ''), rinst: String(r['악기'] || ''), dur: String(r['소요시간'] || ''), fb: String(r['전달'] || ''), _row: r._row }));
 }
 /** 접수 → 음원 목록 (시트 줄 + 접수 때 넣은 주소). 정상 참가자 · 받는 음악회만 */
 function audAll_(subs, acads) {
@@ -5297,7 +5297,7 @@ function eveAudChk_(cur, sb) {
 /** 신청자 화면용: 참가자ID → [{at, url, st}] · 결과 공개 전이면 st = 「심사 중」 */
 function audMine_(subs) {
   const C = audCfg_(), M = {};
-  audAll_(subs, []).forEach(x => { if (x.none) { M[x.pid] = M[x.pid] || []; return; } (M[x.pid] = M[x.pid] || []).push({ at: x.at, url: x.url, first: !!x.first, st: C[x.con] && C[x.con].pub ? x.st : '심사 중' }); });   /* 결과 공개 뒤: 접수한 선생님 · 직접 접수한 비회원 보호자가 봄 (11-04 사용자 확인) */
+  audAll_(subs, []).forEach(x => { if (x.none) { M[x.pid] = M[x.pid] || []; return; } (M[x.pid] = M[x.pid] || []).push(x.st === '비승인' && x.fb ? { at: x.at, url: x.url, first: !!x.first, st: '다시 내 주세요', fb: x.fb, con: x.con } : { at: x.at, url: x.url, first: !!x.first, st: C[x.con] && C[x.con].pub ? x.st : '심사 중' }); });   /* 12-01 비승인 + 사유 = 결과 공개 전이라도 바로 「다시 내 주세요」 */   /* 결과 공개 뒤: 접수한 선생님 · 직접 접수한 비회원 보호자가 봄 (11-04 사용자 확인) */
   return { cfg: C, today: today_(), list: M };
 }
 /* ===== 접수 전 「음원 먼저 내기」 (11-12): 회원 선생님이 우리 학원 학생(회원 명단)을 골라 음악회 · 곡 · 주소만 냄.
@@ -5398,7 +5398,7 @@ function audAdd(token, pid, url) {
     const p = sb.ppl.find(x => x.id === pid); if (!p || p.status !== '정상') throw new Error('참가 중인 사람에게만 음원을 넣을 수 있어요.');
     const i = (((sb.form || {}).info) || {})[pid.slice(sb.no.length + 1)] || {}, con = String(i.concert || ''), C = audCfg_()[con];
     if (!C || !C.on) throw new Error((con || '이') + ' 음악회는 음원을 받지 않아요.');
-    if (((audMine_([sb]).list || {})[pid] || []).length) throw new Error('이미 낸 음원이 있어요. 바꾸려면 협회에 문의해 주세요.');   /* 11-29 사용자: 한 학생 음원 하나 · 낸 뒤엔 못 바꿈 · 마감일은 안 봄 */
+    { const L0 = (audMine_([sb]).list || {})[pid] || []; if (L0.length && L0[L0.length - 1].st !== '다시 내 주세요') throw new Error('이미 낸 음원이 있어요. 바꾸려면 협회에 문의해 주세요.'); }   /* 12-01: 「다시 내 주세요」면 새 주소를 넣을 수 있음 */   /* 11-29 사용자: 한 학생 음원 하나 · 낸 뒤엔 못 바꿈 · 마감일은 안 봄 */
     const R = audRows_().filter(r => r.pid === pid);
     if (R.some(r => r.url === url) || String(i.video || '').trim() === url) throw new Error('이미 넣은 주소예요.');
     if (R.length >= 10) throw new Error('한 사람에 음원은 10개까지 넣을 수 있어요.');
@@ -5413,13 +5413,13 @@ function audList(token) {
   const a = adm_(token); if (!a.sup && !['보기', '편집'].includes(a.perms.aud)) throw new Error('음원 심사 권한이 없어요.');
   return { cfg: audCfg_(), rows: audAll_(loadSubs_()).map(x => { const o = Object.assign({}, x); delete o._row; return o; }) };
 }
-function audSet(token, id, st, memo) {
+function audSet(token, id, st, memo, fb) {
   const a = adm_(token); need_(a, 'aud');
-  audSet_(a.name || '총관리자', '관리자 ' + (a.name || ''), id, st, memo);
+  audSet_(a.name || '총관리자', '관리자 ' + (a.name || ''), id, st, memo, fb);
   return audList(token);
 }
 /* 12-01 관리자 · 심사위원 공통: 음원 한 줄의 상태 · 메모 저장 */
-function audSet_(who, logWho, id, st, memo) {
+function audSet_(who, logWho, id, st, memo, fb) {
   if (!AUD_ST.includes(st)) throw new Error('상태를 확인해 주세요.');
   const lock = lock_();
   try {
@@ -5435,6 +5435,7 @@ function audSet_(who, logWho, id, st, memo) {
     if (!r) throw new Error('그 음원을 찾지 못했어요. 새로 불러와 주세요.');
     const c = AUD_HEAD.indexOf('상태') + 1;
     sh.getRange(r._row, c, 1, 4).setValues([[st, st === '심사 전' ? '' : who, st === '심사 전' ? '' : today_(), String(memo == null ? r.memo : memo).slice(0, 200)]]);
+    if (fb !== undefined || st !== '비승인') { const fc = AUD_HEAD.indexOf('전달') + 1; sh.getRange(r._row, fc, 1, 1).setValues([[st === '비승인' ? String(fb == null ? r.fb : fb).slice(0, 300) : '']]); }   /* 비승인 아니면 사유 지움 */
     log_(logWho, '음원 심사', r.pid + ' · ' + r.con + ' · ' + st);
   } finally { lock.releaseLock(); }
 }
@@ -6103,15 +6104,16 @@ function judgeList(key) {
   const g = judgeGroup_(key), C = audCfg_(), subs = loadSubs_(), age = {};
   subs.forEach(sb => { const info = ((sb.form || {}).info) || {}; sb.ppl.forEach(p => { const i = info[p.id.slice(sb.no.length + 1)] || {}; age[p.id] = i.age || ''; }); });
   const rows = audAll_(subs).filter(x => /이브닝/.test(x.con) && C[x.con] && C[x.con].on && !x.pre && JUDGE_G[g].ok(String(x.inst || '')))
-    .map(x => ({ id: x.id, pid: x.pid, name: x.name, acad: x.acad, inst: x.inst, prog: x.prog, age: age[x.pid] || '', song: x.song, url: x.url, at: x.at, st: x.none ? '' : (x.st || '심사 전'), none: !!x.none, rv: x.rv || '', rd: x.rd || '', memo: x.memo || '', con: x.con }))
+    .map(x => ({ id: x.id, pid: x.pid, name: x.name, acad: x.acad, inst: x.inst, prog: x.prog, age: age[x.pid] || '', song: x.song, url: x.url, at: x.at, st: x.none ? '' : (x.st || '심사 전'), none: !!x.none, rv: x.rv || '', rd: x.rd || '', memo: x.memo || '', fb: x.fb || '', con: x.con }))
     .sort((a, b) => String(a.acad).localeCompare(String(b.acad), 'ko') || String(a.name).localeCompare(String(b.name), 'ko') || String(a.at).localeCompare(String(b.at)));
   const con = Object.keys(C).find(k => /이브닝/.test(k) && C[k].on) || '';
   return { g, label: JUDGE_G[g].label + (g === 'vn' ? ' · 비올라' : ''), con, end: con ? C[con].end : '', rows };
 }
 /** 심사위원: 승인 · 보류 · 비승인 (같은 걸 다시 누르면 심사 전) · 메모 */
-function judgeSet(key, id, st, memo) {
+function judgeSet(key, id, st, memo, fb) {
   const g = judgeGroup_(key), L = judgeList(key);
-  if (!L.rows.some(x => x.id === id)) throw new Error('이 링크로 심사할 수 없는 음원이에요. 새로 불러와 주세요.');
-  audSet_('심사위원(' + JUDGE_G[g].label + ')', '심사위원 ' + JUDGE_G[g].label, id, st, memo);
+  const cur = L.rows.find(x => x.id === id); if (!cur) throw new Error('이 링크로 심사할 수 없는 음원이에요. 새로 불러와 주세요.');
+  if (st === '비승인' && cur.st !== '비승인' && !String(fb || '').trim()) throw new Error('비승인 사유를 골라 주세요.');
+  audSet_('심사위원(' + JUDGE_G[g].label + ')', '심사위원 ' + JUDGE_G[g].label, id, st, memo, fb);
   return judgeList(key);
 }

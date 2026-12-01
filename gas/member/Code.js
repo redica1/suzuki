@@ -512,9 +512,27 @@ function inboxRun_() {
   } finally { lock.releaseLock(); }
   return todo.length;
 }
+/** 12-01 사용자: 행사(캠프)에서 「명단에 없는 학생」으로 넣은 학생 → 학생 명단에 「확인 필요」로 추가. 같은 학원에 같은 이름이 있으면 넣지 않음 */
+function inboxNewStu_(v, from, X) {
+  const nm = String(v.이름 || '').trim().replace(/\s+/g, ' '); if (!nm) return ['확인 필요', '이름이 없어요'];
+  const A = tbl_('학원'), ac = col_(A), ar = A.v.find(x => normA_(x[ac['학원명']]) === normA_(v.학원));
+  if (!ar) return ['확인 필요', '학원을 찾지 못했어요: ' + (v.학원 || '') + ' · ' + nm + ' (' + (v.접수번호 || '') + ')'];
+  const aid = ar[ac['학원ID']], S2 = X.S, sc = col_(S2);
+  const dup = S2.v.find(x => x[sc['학원ID']] === aid && normN_(x[sc['이름']]) === normN_(nm));
+  if (dup) return ['완료', '이미 명단에 있어요: ' + dup[sc['학생ID']] + ' ' + nm];
+  const T = X.T, tc = col_(T), tr = v.담당교사 ? T.v.find(x => normN_(x[tc['이름']]) === normN_(v.담당교사) && [x[tc['학원1']], x[tc['학원2']], x[tc['학원3']]].indexOf(aid) >= 0) : null;
+  const by = (String(v.출생연도 || '').match(/(19|20)\d{2}/) || [''])[0], st = (String(v.시작 || '').match(/((?:19|20)\d{2})[.\-/](\d{1,2})/) || []);
+  const id = nextId_(S2, '학생ID', 'S'), tag = from + ' ' + (v.접수번호 || '');
+  S2.append({ '학생ID': id, '학원ID': aid, '이름': nm, '원래이름': nm, '성별': /^(남|여)$/.test(v.성별) ? v.성별 : '', '출생연도': by, '전공': INSTS_.indexOf(v.전공) >= 0 ? v.전공 : '', '시작월': st[1] ? st[1] + '-' + String(st[2]).padStart(2, '0') : '', '상태': '재원', '담당교사ID': tr ? tr[tc['교사ID']] : '',
+    '확인': '확인 필요', '확인메모': (tag + ' 접수에서 추가' + (v.담당교사 && !tr ? ' · 담당 ' + v.담당교사 : '') + (v.권수 ? ' · ' + v.권수 : '')).slice(0, 200), '원본': '캠프', '수정일': now_(), '수정자': from });
+  tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': id, '상태': '재원', '날짜': st[1] ? st[1] + '-' + String(st[2]).padStart(2, '0') : '', '메모': tag + ' 접수에서 추가', '수정일': now_(), '수정자': from });
+  log_(from, '학생', id, '행사에서 새 학생', v.학원 + ' ' + nm);
+  return ['완료', '새 학생 ' + id + ' ' + nm];
+}
 function inboxOne_(r, c, X) {
   const kind = r[c['종류']], t = r[c['대상']], id = String(r[c['ID']] || ''), from = String(r[c['보낸곳']] || '행사');
   let v; try { v = JSON.parse(r[c['값']] || '{}'); } catch (e) { return ['확인 필요', '값을 읽지 못했어요']; }
+  if (kind === '새 학생') return inboxNewStu_(v, from, X);
   const T = t === '학생' ? X.S : X.T; if (T.find(t === '학생' ? '학생ID' : '교사ID', id) < 0) return ['확인 필요', '회원관리 명단에 없는 번호예요: ' + id];
   if (kind === '참가') {
     const H = X.H, hc = col_(H), j = H.v.findIndex(x => x[hc['대상']] === t && String(x[hc['ID']]) === id && x[hc['행사']] === v.행사);

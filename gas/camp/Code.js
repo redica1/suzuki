@@ -660,7 +660,9 @@ function teachers_() {
  * 회원관리 시트 「계정」 탭(이메일 · 교사ID · 비번해시 · 솔트 · 상태)을 읽어 회원관리와 같은 방식(솔트 + SHA-256 5,000번)으로 확인.
  * 맞으면 그 교사ID 로 명단_교사(회원관리에서 맞춘 것)에서 선생님을 찾음. 비밀번호는 캠프에 저장하지 않음. */
 /** 12-01 사용자: 접수관리에 교사 회원가입 여부 — 회원관리 「계정」 탭의 교사ID (탈퇴 뺌) */
-function joinedTids_() { const mid = memberSheetId_(); if (!mid) return null; const sh = SpreadsheetApp.openById(mid).getSheetByName('계정'); if (!sh) return null;
+let JOINED_MEMO = null;
+function joinedTids_() { if (JOINED_MEMO && Date.now() - JOINED_MEMO.t < 20000) return JOINED_MEMO.v; const v = joinedTids0_(); JOINED_MEMO = { t: Date.now(), v }; return v; }
+function joinedTids0_() { const mid = memberSheetId_(); if (!mid) return null; const sh = SpreadsheetApp.openById(mid).getSheetByName('계정'); if (!sh) return null;
   const v = sh.getDataRange().getDisplayValues(), h = (v.shift() || []).map(String), ti = h.indexOf('교사ID'), si = h.indexOf('상태'); if (ti < 0) return null;
   return [...new Set(v.filter(r => r[ti] && (si < 0 || r[si] !== '탈퇴')).map(r => String(r[ti])))]; }
 function memberSheetId_() { const v = setting_('회원관리 시트'); const m = v.match(/\/d\/([a-zA-Z0-9_-]{20,})/); return m ? m[1] : (/^[a-zA-Z0-9_-]{20,}$/.test(v) ? v : ''); }
@@ -1137,12 +1139,13 @@ function bundle_(acads, owner) {
   const profs = (() => { try { return profPublic_(); } catch (x) { return null; } })();
   const ts = teachers_();
   const st = rows_(SH.S);
+  let JN = null; try { const j = joinedTids_(); if (j) JN = new Set(j); } catch (e) {}   /* 12-01 회원가입 여부 (화면에서 미가입 교사는 「회원가입 후」) */
   const rosters = {};
   acads.forEach(a => {
     if (a === STAFF_ACAD) { rosters[a] = { teachers: [], students: [] }; return; }   /* 관계자: 본인은 화면이 넣음 */
     if (a === NOACAD) { rosters[a] = { teachers: ts.filter(t => !t.acads.length && t.name === owner).map(t => ({ id: t.id, name: t.name, role: t.role, inst: t.inst, paidDate: t.paidDate, dueAmt: t.dueAmt, extra: [] })), students: [] }; return; }   /* 소속 없음: 본인만 */
     rosters[a] = {
-      teachers: ts.filter(t => t.acads.includes(a)).map(t => ({ id: t.id, name: t.name, role: t.role, inst: t.inst, paidDate: t.paidDate, dueAmt: t.dueAmt, extra: t.acads.filter(x => x !== a) })),
+      teachers: ts.filter(t => t.acads.includes(a)).map(t => ({ id: t.id, name: t.name, role: t.role, inst: t.inst, paidDate: t.paidDate, dueAmt: t.dueAmt, extra: t.acads.filter(x => x !== a), joined: JN ? JN.has(t.id) : true })),
       students: st.filter(r => String(r['학원']) === a && r['ID']).map(r => ({
         id: String(r['ID']), uid: String(r['고유번호']), name: String(r['이름']), tag: String(r['구분 표시'] || ''), inst: String(r['악기'] || ''),
         birth: String(r['출생연도'] || ''), teacher: String(r['담당 교사'] || ''), paidDate: dstr_(r['회비 납부일'])
@@ -2096,6 +2099,10 @@ function takeRefundAcct_(p) {
 
 /* ---------------- 선생님이 부르는 기능 ---------------- */
 /** 새 접수: 접수번호는 서버가 붙임 (27W-001 …) */
+/** 12-01 사용자: 회원가입을 안 한 선생님은 캠프에 새로 넣을 수 없음 (이미 들어 있던 사람은 그대로) — 명단 교사(t_ID)만 봄 */
+function joinGate_(sb, ids) { if (!sb || !ids || !ids.length) return; let J = null; try { J = joinedTids_(); } catch (e) { J = null; } if (!J) return; const S = new Set(J);
+  const bad = (sb.ppl || []).filter(p => ids.includes(p.id) && p.status !== '취소').filter(p => { const k = String(p.id).slice(String(sb.no).length + 1); return /^t_(?!n)/.test(k) && !S.has(k.slice(2)); });
+  if (bad.length) throw new Error(bad.map(p => p.name).join(', ') + ' 선생님은 아직 회원가입을 안 해서 캠프에 신청할 수 없어요. 선생님이 회원가입을 마친 뒤 다시 신청해 주세요.'); }
 function submitNew(token, sb) {
   pressAt_(sb && sb.pressAt); try { return submitNew0_(token, sb); } finally { NOW_AT = null; }
 }
@@ -2109,6 +2116,7 @@ function submitNew0_(token, sb) {
   if (sb.reqId) { const done = all.find(x => x.reqId === sb.reqId); if (done) return Object.assign({ ok: true, no: done.no, again: true }, bundle_(u.acads, u.name)); }
   famGate_(null, sb);
   stuDup_(all, sb, null);
+  joinGate_(sb, sb.ppl.map(p => p.id));
   const pqNow = Array.isArray(sb && sb.pqNow) ? sb.pqNow.map(String).slice(0, 20) : null; if (sb) delete sb.pqNow;   /* 11-27 새 화면: 이번에 담은 학부모 신청 */
   const pqIds = pqNow || parentGate_(sb);   /* 11-27 이 접수에 담은 학부모 신청 (접수 뒤 「담음」 표시) */
   const tmp = sb.no;
@@ -2212,6 +2220,7 @@ function saveSubs0_(token, subs) {
       recalc_(sb); mcCapChk_(all, [sb]); eveAudChk_(cur, sb);
       teacherDup_(all, sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
       stuDup_(all, sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
+      joinGate_(sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
       if (JSON.stringify((sb.form || {}).ens || {}) !== JSON.stringify((cur.form || {}).ens || {})) checkEns_(sb, all);
       guardRepTeam_(cur.no, all, !!(sb.form && sb.form.ens && sb.form.ens.on), sb.ppl.filter(p => p.status === '정상').length);
       // 새로 낸 신고에는 그때까지 확인된 금액(base)을 적어 둠 → 차액 신고를 운영진 확인 전까지 지킴
@@ -4010,8 +4019,17 @@ function bankLinkCamp_(byTx, unlink, who) {
     B.sh.getRange(i + 2, 1, 1, B.h.length).setValues([row]); });
   return { ok: true };
 }
+/** 12-01 사용자: 참가자격 「소속없는 중급연수생」 없앰 → 이미 그렇게 접수한 사람을 「교사」로 (한 번만 · 금액은 그대로) */
+function midTypeMerge_() { const P = PropertiesService.getScriptProperties(); if (P.getProperty('MID_TYPE_MERGE') === '12-01') return 0;
+  const lock = lock_(); let n = 0; const names = [];
+  try { loadSubs_().forEach(sb => { const info = (sb.form || {}).info || {}; let ch = false;
+      sb.ppl.forEach(p => { const k = String(p.id).slice(String(sb.no).length + 1), i = info[k]; if (p.type === '소속없는 중급연수생' || (i && i.type === '소속없는 중급연수생')) { p.type = '교사'; if (i) i.type = '교사'; ch = true; n++; names.push(p.name); } });
+      if (ch) writeSub_(sb); });
+    P.setProperty('MID_TYPE_MERGE', '12-01'); log_('시스템', '참가자격 소속없는 중급연수생 → 교사', n + '명' + (names.length ? ' · ' + names.slice(0, 40).join(', ') : '')); } finally { lock.releaseLock(); }
+  return n; }
 function adminData(token) {
   const me = adm_(token);
+  try { midTypeMerge_(); } catch (e) { log_('시스템', '중급연수생 합침 실패', String(e && e.message || e)); }
   const subs = loadSubs_();
   const admin = adminMap_();
   ensureHead_(SH.CX, CX_HEAD);

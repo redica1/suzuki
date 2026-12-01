@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261201-140930 -->
+<!-- build: 20261201-162408 -->
 <html lang="ko"><head>
 <base target="_top">
 <meta charset="utf-8">
@@ -236,7 +236,7 @@ h1,h2,h3,.band h1,.sec>h2,.card h2{font-weight:800;letter-spacing:0}
 <script>
 var INSTS=['바이올린','첼로','비올라','플루트','피아노'];
 var T_INSTS=INSTS.concat(['지휘','기타']);
-var KINDS=['정식 교사','중급 연수','초급 연수'];
+var KINDS=['정식 교사','초급 연수'];
 function kindLabel(k){return {'정식 교사':'교사회원','중급 연수':'연수교사 · 중급','초급 연수':'연수교사 · 초급','외부인':'관계자'}[k]||k}
 var EXT_ROLES=['초빙교수','반주자','지휘자','통역','초청강사','스태프','기타'];
 var CERTS=['초급','중급','국민대학원','대구가톨릭대학원','전주대학원'];   /* 티처트레이너는 관리자만 넣음 */
@@ -334,7 +334,7 @@ function vConfirm(){var j=S.j,nw=S.look!=='found',ext=nw&&S.mode==='ext';if(!j.p
   var body='<div class="card"><h3>'+(ext?'관계자 등록':nw?'가입 신청':'내 정보')+'</h3>'+
     '<div class="two"><label class="f">이름<input type="text" value="'+esc(S.name)+'" disabled></label><label class="f">휴대전화<input type="text" value="'+esc(fmtPh(S.phone))+'" disabled></label></div>'+
     (ext?extFields():'<div class="f"><span>회원 종류 <span class="req">*</span></span>'+seg('type',[['교사회원','교사회원'],['연수교사회원','연수교사']],j.type)+'<p class="hint">스즈키 교사 자격이 있으면 교사회원, 지금 초급 연수 중이면 연수교사예요.</p>'+fe('type')+'</div>'+
-      (j.type==='연수교사회원'?'<p class="hint">연수 과정: <b>'+(j.course==='중급'?'중급 (협회 명단 기준)':'초급')+'</b></p>':''))+
+      (j.type==='연수교사회원'?'<p class="hint">연수 과정: <b>'+'초급'+'</b></p>':''))+
     (ext?'':'<div class="f"><span>성별 <span class="req">*</span></span>'+seg('sex',[['남','남'],['여','여']],j.sex)+fe('sex')+'</div>'+acadFields()+
     ''+
     '<label class="f" for="jIns">악기 <span class="req">*</span><select id="jIns" '+bad('inst')+'><option value="">선택</option>'+T_INSTS.map(function(i){return '<option '+(i===j.inst?'selected':'')+'>'+i+'</option>'}).join('')+'</select>'+fe('inst')+'</label>'+
@@ -492,7 +492,7 @@ function tchView(M,key,top){var all=M.data.teachers||[],cy=new Date().getFullYea
 var CERTS_ALL=['초급','중급','티처트레이너','국민대학원','대구가톨릭대학원','전주대학원'];
 function parseCertsAll(t){var o={};String(t||'').split(/[,，、]/).forEach(function(x){x=x.trim();if(!x)return;var m=x.match(/^(.+?)\s*((?:19|20)\d{2})/),n=(m?m[1]:x).replace('카톨릭','가톨릭').replace(/\s+/g,'');if(n==='국민대')n='국민대학원';if(/티처트레이너/.test(n))n='티처트레이너';if(CERTS_ALL.indexOf(n)>=0)o[n]=m?m[2]:''});return o}
 function certExtra(t){return String(t||'').split(/[,，、]/).map(function(x){return x.trim()}).filter(function(x){if(!x)return false;var n=(x.match(/^(.+?)\s*((?:19|20)\d{2})/)||[0,x])[1].replace('카톨릭','가톨릭').replace(/\s+/g,'');if(n==='국민대')n='국민대학원';if(/티처트레이너/.test(n))return false;return CERTS_ALL.indexOf(n)<0}).join(', ')}
-var TKINDS=[['정식 교사','교사회원'],['초급 연수','연수교사 · 초급'],['중급 연수','연수교사 · 중급']];
+var TKINDS=[['정식 교사','교사회원'],['초급 연수','연수교사 · 초급']];
 function tchRowsFrom(L){var seen={};return (L||[]).filter(function(t){if(!t.id||t.end||seen[t.id])return false;seen[t.id]=1;return true}).map(function(t){return {id:t.id,name:t.nm||t.name,sex:t.sex||'',phone:t.phone||'',role:t.role||'',inst:t.inst||'',kind:t.kind||'',ext:t.kind==='외부인',cert:t.cert||'',certs:parseCertsAll(t.cert),certX:certExtra(t.cert),start:t.start||'',state:t.wstate==='휴직'?'휴직':'근무',stateAt:t.wstate==='휴직'?(t.wstateAt||''):'',main:t.main,dirty:false}})}
 function tchEdit(M){if(!S.tchRows||S.tchRowsFor!==M.id){S.tchRows=tchRowsFrom(M.data.teachers);S.tchRowsFor=M.id}
   var R=S.tchRows,all=M.data.teachers||[],cy=new Date().getFullYear(),L=M.data.students||[],show=instPick(R,'T'),past=S.tchPastT?instPick(all.filter(function(t){return t.end}),'T'):[],dn=R.filter(function(x){return x.dirty}).length;
@@ -862,7 +862,7 @@ document.addEventListener('click',function(e){if(e.target.id==='sdClose2'){S.stu
     if(j.pay.rrn){if(!/^\d{6}-?[1-8]\d{6}$/.test(j.pay.rrn.replace(/\s/g,'')))er2.rrn='주민등록번호 13자리를 확인해 주세요. 받지 않으면 비워 두세요.';else if(!j.pay.rrnAg)er2.rrnAg='주민등록번호를 넣으려면 안내 확인에 체크해 주세요.'}
     if(!S.agree)er2.agree='동의에 체크해 주세요.';
     S.err=er2;if(Object.keys(er2).length){render();var f=document.querySelector('.fe');if(f)f.scrollIntoView({block:'center'});return}
-    var info=ext?{sex:j.sex,extRole:j.extRole,extRoleText:j.extRoleText,org:j.org,inst:j.inst}:{sex:j.sex,type:j.type,course:j.course,kind:j.type==='교사회원'?'정식 교사':j.course==='중급'?'중급 연수':'초급 연수',works:j.noWork?[]:j.works,noWork:j.noWork,role:j.role,inst:j.inst,certs:Object.keys(j.certs).map(function(n){return {n:n,y:j.certs[n]}})};
+    var info=ext?{sex:j.sex,extRole:j.extRole,extRoleText:j.extRoleText,org:j.org,inst:j.inst}:{sex:j.sex,type:j.type,course:j.course,kind:j.type==='교사회원'||j.course==='중급'?'정식 교사':'초급 연수',works:j.noWork?[]:j.works,noWork:j.noWork,role:j.role,inst:j.inst,certs:Object.keys(j.certs).map(function(n){return {n:n,y:j.certs[n]}})};
     run(function(){return call('tCreate',[S.token,{pw:pw,agree:true,mode:ext?'ext':'',info:info,pay:payOut(j.pay),rrn:j.pay.rrn||'',rrnAgree:!!j.pay.rrnAg}]).then(function(r){if(!r.ok){S.msg=r.msg;return}S.state=r.state;if(r.sess){setSess(r.sess);call('tMe',[r.sess]).then(function(x){if(x.ok)S.me=x.me})}S.hist=[];S.v='done';S.pw1='';S.pw2='';S.j.pay.rrn='';S.j.pay.rrnAg=false;window.scrollTo(0,0)})});return}
   if(b.id==='doLogin'){var em=readEmail('le'),lp=v('lp');S.email=em;if(em&&em.indexOf('@')<0){S.msg='이메일 @ 뒤 주소를 골라 주세요.';render();return}svSet('t',em,lp);
     run(function(){return call('tLogin',[em,lp]).then(function(r){if(!r.ok){S.msg=r.msg;return}setSess(r.sess);S.mustPw=!!r.mustPw;S.tmpPw=r.mustPw?lp:'';S.hist=[];S.v='me';S.me=null;loadMe()})});return}
@@ -1252,7 +1252,7 @@ csMount();
   try{google.script.url.getLocation(function(l){var pr=l&&l.parameter||{},a=pr.as;if(a)setSess(a);if('ask' in pr||pr.v==='ask'){S.v0='ask'}if(pr.guide!==undefined)S.gd0=pr.guide||'why';go0()})}catch(x){go0()}})();
 </script>
 <script>try{window.top.postMessage('suzuki-ready','*')}catch(e){}</script>
-<div id="bldMark" hidden>빌드표시 20261201-140930 </div>
+<div id="bldMark" hidden>빌드표시 20261201-162408 </div>
 <script>(function(){var m=document.getElementById('bldMark');if(!m)return;var x=m.textContent.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);if(!x)return;var p=document.createElement('div');p.className='bldmark';p.textContent='빌드 '+x[1].slice(2)+'.'+x[2]+'.'+x[3]+' '+x[4]+':'+x[5];p.style.cssText='text-align:center;font-size:11px;color:#9aa5ab;padding:10px 0 24px';document.body.appendChild(p)})();
 /* 11-25: 캠프 · 졸업연주 등 다른 접수 화면은 언제나 새 창으로 (기본 base target=_top 이라 같은 창으로 가던 것 막음) */
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';

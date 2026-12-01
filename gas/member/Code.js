@@ -1,4 +1,4 @@
-/* build: 20261201-140930 */
+/* build: 20261201-162408 */
 /**
  * 스즈키 회원관리 (앱스크립트 웹 앱) — 학원 · 교사 · 학생 · 연회비
  *
@@ -154,7 +154,15 @@ function sess_(t) {
 }
 
 /* ---------- 읽기 ---------- */
+/** 12-01 사용자: 회원구분 「중급 연수」 없앰 → 이미 중급 연수인 선생님을 정식 교사로 (한 번만) */
+function midKindMerge_() { if (settings_()['중급연수 합침'] === '12-01') return 0;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); let n = 0, names = [];
+  try { const T = tbl_('교사'), c = T.h.indexOf('회원구분'); if (c < 0) return 0;
+    T.v.forEach((r, i) => { if (String(r[c]) === '중급 연수') { T.set(i, { '회원구분': '정식 교사' }); n++; names.push(T.get(i, '이름')); } });
+    setSetting_('중급연수 합침', '12-01'); log_('시스템', '교사', '-', '중급 연수 → 정식 교사', n + '명' + (names.length ? ' · ' + names.slice(0, 40).join(', ') : '')); } finally { lock.releaseLock(); }
+  return n; }
 function boot(who) {
+  try { midKindMerge_(); } catch (e) {}
   const out = {};
   ['학원', '교사', '학생', '연회비'].forEach(n => { const T = tbl_(n); out[n] = { h: T.h, rows: T.v }; });
   out.test = settings_()['테스트 표시'] === '예';
@@ -962,7 +970,7 @@ function setSetting_(k, v) {
  *       → 소속·악기 「맞아요/달라요」 + 회원 구분 고르기 → 비밀번호 + 동의 → 계정
  *       명단에 없으면 같은 흐름으로 「회원 가입 신청」 → 관리자 승인 뒤 로그인
  * 비밀번호는 솔트 + SHA-256 5,000번 반복 해시만 저장 (관리자도 볼 수 없음). 나중에 다른 서버로 옮겨도 같은 계산으로 확인 가능. */
-const KINDS = ['정식 교사', '중급 연수', '초급 연수'];
+const KINDS = ['정식 교사', '초급 연수'];   /* 12-01 사용자: 중급 연수는 없애고 정식 교사로 */
 const INSTS_ = ['바이올린', '첼로', '비올라', '플루트', '피아노'];
 const T_INSTS_ = INSTS_.concat(['지휘', '기타']);   /* 선생님 · 외부인 악기 (10-31: 지휘 · 기타 더함). 학생 전공 · 학원 교습과목은 INSTS_ 그대로 */
 function tHello() {
@@ -1039,7 +1047,7 @@ function tVerify(token, code) {
 function prefill_(tid) {
   const T = tbl_('교사'), i = T.find('교사ID', tid); if (i < 0) return null;
   const g = k => String(T.get(i, k) || ''), kind = g('회원구분');
-  const type = kind === '정식 교사' ? '교사회원' : /연수/.test(kind) ? '연수교사회원' : '', course = kind === '중급 연수' ? '중급' : kind === '초급 연수' ? '초급' : '';
+  const type = kind === '정식 교사' || kind === '중급 연수' ? '교사회원' : /연수/.test(kind) ? '연수교사회원' : '', course = kind === '초급 연수' ? '초급' : '';   /* 12-01 중급 연수 = 정식 교사 */
   const works = worksOf_(tid).filter(w => !w['종료']).slice(0, 3).map(w => { const m = String(w['시작'] || '').match(/^(\d{4})-(\d{2})$/); return { id: w['학원ID'] || '', text: w['학원ID'] ? '' : w['학원명'], y: m ? m[1] : '', m: m ? m[2] : '' }; });
   const certs = {}; String(g('본인자격') || g('명단자격')).split(/[,，、]/).forEach(x => { x = x.trim(); if (!x) return; const m = x.match(/^(.+?)\s*((?:19|20)\d{2})/); let n = (m ? m[1] : x).replace('카톨릭', '가톨릭').replace(/\s+/g, ''); if (n === '국민대') n = '국민대학원';
     if (CERTS_.indexOf(n) >= 0 && n !== '티처트레이너') certs[n] = m ? m[2] : ''; });
@@ -1066,8 +1074,8 @@ function cleanInfo_(n, mode) {
     if (['교사회원', '연수교사회원'].indexOf(n.type) < 0) fail('가입 종류를 골라 주세요.');
     if (n.type === '연수교사회원' && ['초급', '중급'].indexOf(n.course) < 0) fail('연수 과정을 골라 주세요.');
     o.type = n.type; o.course = n.type === '연수교사회원' ? n.course : '';
-    o.kind = n.type === '교사회원' ? '정식 교사' : n.course === '중급' ? '중급 연수' : '초급 연수';
-  } else { if (KINDS.indexOf(n.kind) < 0) fail('회원 구분을 골라 주세요.'); o.kind = n.kind; }
+    o.kind = n.type === '교사회원' || n.course === '중급' ? '정식 교사' : '초급 연수';
+  } else { if (n.kind === '중급 연수') n.kind = '정식 교사'; if (KINDS.indexOf(n.kind) < 0) fail('회원 구분을 골라 주세요.'); o.kind = n.kind; }
   /* 소속 학원 (10-28): 현재 소속 학원 3곳까지, 학원마다 시작 년·월 필수, 첫 번째가 주 소속. 다니는 학원이 없으면 「현재 소속 학원 없음」 */
   o.noWork = !!n.noWork; const ny = +Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy'), seen = {};
   o.works = o.noWork ? [] : (n.works || []).slice(0, 3).map(w => {
@@ -1262,7 +1270,7 @@ function tSavePay(sess, d) {
   return tMe(sess);
 }
 /* ---------- 기간별 회비 (10-28) ---------- */
-const RATE_KINDS = ['', '정식 교사', '초급 연수', '중급 연수'];
+const RATE_KINDS = ['', '정식 교사', '초급 연수'];
 /** 관리자: 회비 기준 표 전체를 바꿈. 같은 대상 · 회원 종류끼리 기간이 겹치면 막음 */
 function saveRates(who, rows) {
   const ym = v => { v = String(v || '').trim(); if (v && !/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) fail('기간은 2025-01 처럼 넣어 주세요.'); return v; };
@@ -1618,7 +1626,7 @@ function tStuState(sess, aid, sid, state, date, memo) {
   return tStuDetail(sess, aid, sid);
 }
 /* ---------- 원장: 소속 선생님 정보 고치기 (바로 반영 + 협회 확인 필요 표시) ---------- */
-const TCH_KINDS_ = ['정식 교사', '초급 연수', '중급 연수'];
+const TCH_KINDS_ = ['정식 교사', '초급 연수'];   /* 12-01 사용자: 중급 연수 → 정식 교사 */
 const NONMEM_ = ['비회원', '외국인'];   /* 회원이 아닌 교사 (10-31). 관계자는 그대로 「외부인」. 셋 다 연회비 면제 · 회원 종류는 관리자만 바꿈 */
 const KIND_ALL_ = ['확인 전'].concat(TCH_KINDS_, NONMEM_, ['외부인']);
 function tchApply_(aid, aname, who, d, k) {
@@ -1632,7 +1640,7 @@ function tchApply_(aid, aname, who, d, k) {
   if (phone !== digits_(g('휴대전화')) && T.v.some((r, j) => j !== i && digits_(r[T.h.indexOf('휴대전화')]) === phone && r[T.h.indexOf('상태')] !== '탈퇴')) fail(at + '그 휴대전화 번호는 다른 회원이 쓰고 있어요.');
   const role = String(d.role == null ? '' : d.role); if (['원장', '강사', ''].indexOf(role) < 0) fail(at + '직급을 골라 주세요.');
   const inst = String(d.inst || ''); if (T_INSTS_.indexOf(inst) < 0) fail(at + '전공을 골라 주세요.');
-  const ext = g('회원구분') === '외부인' || NONMEM_.indexOf(g('회원구분')) >= 0, kind = ext ? g('회원구분') : String(d.kind || ''); if (!ext && TCH_KINDS_.indexOf(kind) < 0) fail(at + '회원 구분을 골라 주세요.');   /* 비회원 · 외국인 · 외부인은 원장이 못 바꿈 */
+  const ext = g('회원구분') === '외부인' || NONMEM_.indexOf(g('회원구분')) >= 0, kind = ext ? g('회원구분') : (String(d.kind || '') === '중급 연수' ? '정식 교사' : String(d.kind || '')); if (!ext && TCH_KINDS_.indexOf(kind) < 0) fail(at + '회원 구분을 골라 주세요.');   /* 비회원 · 외국인 · 외부인은 원장이 못 바꿈 */
   let cert = String(d.cert || '').trim().slice(0, 120);
   if (Array.isArray(d.certs)) { const seen = {}; cert = d.certs.filter(x => x && CERTS_.indexOf(x.n) >= 0 && !seen[x.n] && (seen[x.n] = 1)).sort((a, b) => CERTS_.indexOf(a.n) - CERTS_.indexOf(b.n)).map(x => x.n + (/^(19|20)\d{2}$/.test(String(x.y || '')) ? ' ' + x.y : '')).concat(String(d.certX || '').trim() ? [String(d.certX).trim().slice(0, 60)] : []).join(', '); }
   const start = String(d.start || '').trim(); if (start && !/^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/.test(start)) fail(at + '근무 시작 날짜를 골라 주세요.');
@@ -1879,7 +1887,7 @@ function tSaveInfo(sess, d) {
     if (!ext) {
       if (NONMEM_.indexOf(g('회원구분')) < 0) {   /* 비회원 · 외국인은 회원 종류를 관리자만 바꿈 */
         if (['교사회원', '연수교사회원'].indexOf(d.type) < 0) fail('회원 종류를 골라 주세요.');
-        upd['회원구분'] = d.type === '교사회원' ? '정식 교사' : d.course === '중급' ? '중급 연수' : '초급 연수';
+        upd['회원구분'] = d.type === '교사회원' || d.course === '중급' ? '정식 교사' : '초급 연수';
       }
       const certs = (d.certs || []).filter(x => CERTS_.indexOf(x.n) >= 0 && x.n !== '티처트레이너').map(x => { if (!/^(19|20)\d{2}$/.test(String(x.y))) fail(x.n + ' 취득 년도를 골라 주세요.'); return x.n + ' ' + x.y; });
       const tt = (g('본인자격').match(/티처트레이너[^,]*/) || [])[0] || (/티처트레이너/.test(g('명단자격')) ? '티처트레이너' : '');

@@ -1290,7 +1290,12 @@ function parentSub_(id, all, pr) {
     const info = (sb.form && sb.form.info) || {};
     /* 11-24 학원 차수: 학부모가 학원에 처음 입금한 날(반려 빼고, 없으면 오늘)이 드는 학원 차수의 협회 금액 */
     pr = pr || parentRows_().find(x => x.id === id); const C = camp_(), AR = C.rounds, pd = String((pr && pr.at0) || '').slice(0, 10), ari = acadRi_(AR, /^\d{4}-\d{2}-\d{2}$/.test(pd) ? pd : '');   /* 11-25 학부모도 신청 기준: 처음 보낸 날의 협회 차수 금액 */
-    const ppl = sb.ppl.filter(p => p.status === '정상' || p.status === '취소요청').map(p => { const k = String(p.id).slice(String(sb.no).length + 1), i = info[k] || {}, fa = (C.fees[i.type || p.type] || [])[ari];
+    /* 12-01 사용자(STG 마포): 한 접수에 여러 가족을 담으면 가족마다 「확정 금액」이 접수 전체 합계(7,940,000원)로 보이던 것 → 이 학부모 신청의 사람만 셈.
+       담을 때 사람마다 info.pq = 신청ID 를 남기고(12-01부터), 예전 것은 이름(학생 · 보호자 · 동반가족)으로 맞춤 */
+    const nm = v => bare_(v), d0 = (pr && pr.d) || {}, NM = new Set([...(d0.kids || []).map(k => nm(k.name)), ...(d0.fam || []).map(f => nm(f.name)), nm((d0.me || {}).name), nm(pr && pr.name)].filter(Boolean));
+    const kOf = p => String(p.id).slice(String(sb.no).length + 1), mine = p => { const i = info[kOf(p)] || {}; return i.pq ? i.pq === id : NM.has(nm(p.name)); };
+    const live = sb.ppl.filter(p => p.status === '정상' || p.status === '취소요청'), own = live.filter(mine);
+    const ppl = (own.length || sb.form.preq.length > 1 ? own : live).map(p => { const k = String(p.id).slice(String(sb.no).length + 1), i = info[k] || {}, fa = (C.fees[i.type || p.type] || [])[ari];
       return { id: p.id, name: p.name, type: p.type || '', fee: fa != null && p.status === '정상' ? +fa || 0 : +p.fee || 0, afee: +p.fee || 0, lesson: +p.lesson || 0, dues: +p.dues || 0, room: +p.room || 0, les: +i.lessons || 0, mc: Array.isArray(i.mc) ? i.mc.length : 0, st: p.status }; });
     const bx = parentBus_((pr && pr.d) || {}, ((acadBank_((pr && pr.acad) || sb.acad) || {}).bus) || {});   /* 11-25 학원 버스비도 학부모 낼 금액에 */
     return { no: sb.no, round: sb.round || '', ari, aRound: AR[ari].n, aTo: AR[ari].to, ppl, bus: bx.amt, busN: bx.n, busPend: bx.pend, total: ppl.reduce((t, p) => t + p.fee + p.lesson + p.dues + p.room, 0) + bx.amt, assoc: ppl.reduce((t, p) => t + p.afee + p.lesson + p.dues + p.room, 0) };

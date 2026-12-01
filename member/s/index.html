@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261129-221550 -->
+<!-- build: 20261201-140930 -->
 <html lang="ko"><head>
 <script>
 /* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
@@ -277,7 +277,7 @@ h1,h2,h3,.band h1,.sec>h2,.card h2{font-weight:800;letter-spacing:0}
 <div class="homebar"><div class="wrap"><button class="btn ghost" type="button" id="homeBtn">&#8962; 처음</button><button class="btn ghost" type="button" id="backBtn">이전</button></div></div>
 <div class="toast" id="toast" hidden></div>
 <script>var UI_KEY='member';var UI_TABLES='table.stt,table.stu:not(.tedit),table.wtab';var UI_DOCK='.tbl,.stbl';
-/* build: 20261129-221550 */
+/* build: 20261201-140930 */
 /* 공통 화면 라이브러리 — 원본은 gas/common/UiLib.html 하나. 고칠 때는 원본만 고치고 python3 -I gas/common/sync.py 로 각 앱 폴더에 복사
  * 캠프 · 회원관리 화면이 같이 씀. 페이지에서 먼저 var UI_KEY='camp' 처럼 저장 이름 앞글자를 정함
  * 4) 프로그램표 UI.grid · 칸 팝업 UI.gridDet  5) 이름 · 비밀번호 기억하기 svBox · svSet · svId · svPw
@@ -701,12 +701,12 @@ function tchEdit(M){if(!S.tchRows||S.tchRowsFor!==M.id){S.tchRows=tchRowsFrom(M.
     '<p class="hint">칸을 고친 뒤 위 「저장」을 누르면 바뀐 줄이 한꺼번에 저장돼요. 근무 시작 · 휴직 · 복귀 · 퇴직은 「자세히」에서 날짜를 골라 처리해요. 고친 내용은 바로 반영되고, 협회가 확인해요. 회비 · 협회 계약은 협회가 관리해요. 이메일(로그인 아이디)은 선생님이 「내 문의」로 바꿔요.</p></div>'+tchDetail(M)}
 /* 11-24 원장: 선생님 추가 (협회 명단에서 찾기 · 새 선생님) · 빼기 (그날로 퇴직) */
 function tAddBox(){var A=S.tAdd;if(!A)return '';var today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),f=A.f;
-  var seg='<div class="row" style="gap:6px;margin:6px 0"><button type="button" class="btn small '+(A.m==='find'?'primary':'')+'" data-tam="find">협회 명단에서 찾기</button><button type="button" class="btn small '+(A.m==='new'?'primary':'')+'" data-tam="new">명단에 없는 새 선생님</button><span style="flex:1"></span><button type="button" class="btn small ghost" id="tAddX">닫기</button></div>';
-  var body=A.m==='find'?
+  var seg='<div class="row" style="gap:6px;margin:6px 0"><span class="hint">회원가입한 선생님만 추가할 수 있어요 · 아직이면 선생님께 회원가입을 먼저 안내해 주세요</span><span style="flex:1"></span><button type="button" class="btn small ghost" id="tAddX">닫기</button></div>';
+  A.m='find';var body=A.m==='find'?
     '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="margin:0">이름<input type="text" id="taN" maxlength="20" value="'+esc(A.n||'')+'"></label><label class="f" style="margin:0">휴대전화<input type="tel" id="taP" inputmode="numeric" placeholder="010-0000-0000" value="'+esc(A.p||'')+'"></label><button class="btn primary" type="button" id="taFind">찾기</button></div><p class="hint" style="margin:6px 0 0">이름과 휴대전화가 둘 다 맞아야 찾아져요.</p>'+
-    (A.none?'<p class="hint" style="color:var(--bad,#b4423a);font-weight:700">협회 명단에서 찾지 못했어요. 이름 · 번호를 확인하거나 「명단에 없는 새 선생님」으로 넣어 주세요.</p>':'')+
+    (A.none?'<p class="hint" style="color:var(--bad,#b4423a);font-weight:700">협회 명단에서 찾지 못했어요. 이름 · 번호를 확인해 주세요. 처음 오신 선생님이면 먼저 회원가입을 안내해 주세요.</p>':'')+
     (f?'<div class="card" style="margin:8px 0;padding:10px 12px"><b>'+esc(f.name)+'</b> <span class="hint">'+esc([f.role,f.inst,kindLabel(f.kind)].filter(Boolean).join(' · '))+' · 지금 소속: '+esc(f.acads.join(', ')||'없음')+'</span>'+
-      (f.here?'<p class="hint" style="margin:6px 0 0">이미 우리 학원 선생님이에요.</p>':f.full?'<p class="hint" style="color:var(--bad,#b4423a);margin:6px 0 0">소속 학원이 이미 3곳이라 추가할 수 없어요.</p>':'<div class="row" style="gap:8px;margin-top:8px;align-items:center"><span class="hint">근무 시작</span><input type="date" id="taD" value="'+today+'"><button class="btn primary" type="button" data-taadd="'+esc(f.tid)+'">우리 학원에 추가</button></div>')+'</div>':''):
+      (f.here?'<p class="hint" style="margin:6px 0 0">이미 우리 학원 선생님이에요.</p>':!f.joined?'<p class="hint" style="color:var(--bad,#b4423a);margin:6px 0 0">아직 회원가입하지 않은 선생님이에요. 선생님이 회원가입한 뒤에 추가할 수 있어요.</p>':f.full?'<p class="hint" style="color:var(--bad,#b4423a);margin:6px 0 0">소속 학원이 이미 3곳이라 추가할 수 없어요.</p>':'<div class="row" style="gap:8px;margin-top:8px;align-items:center"><span class="hint">근무 시작</span><input type="date" id="taD" value="'+today+'"><button class="btn primary" type="button" data-taadd="'+esc(f.tid)+'">우리 학원에 추가</button></div>')+'</div>':''):
     '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="margin:0">이름 *<input type="text" id="tnN" maxlength="20"></label><label class="f" style="margin:0">휴대전화 *<input type="tel" id="tnP" inputmode="numeric" placeholder="010-0000-0000"></label><label class="f" style="margin:0">성별 *<select id="tnS"><option value="">-</option><option>여</option><option>남</option></select></label><label class="f" style="margin:0">전공 *<select id="tnI"><option value="">-</option>'+T_INSTS.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')+'</select></label><label class="f" style="margin:0">회원 구분 *<select id="tnK"><option value="">-</option>'+TKINDS.map(function(k){return '<option value="'+esc(k[0])+'">'+esc(k[1])+'</option>'}).join('')+'</select></label><label class="f" style="margin:0">근무 시작 *<input type="date" id="tnD" value="'+today+'"></label><button class="btn primary" type="button" id="tnGo">추가</button></div><p class="hint" style="margin:6px 0 0">협회 명단에 새로 들어가고 「확인 필요」로 표시돼요. 그 선생님이 나중에 같은 이름 · 휴대전화로 회원가입하면 이 정보가 이어져요.</p>';
   return '<div class="card" style="border:2px solid var(--accent,#0f8a86);margin:8px 0;padding:12px 14px"><b>선생님 추가</b> <span class="hint">추가하면 바로 반영되고 협회가 확인해요</span>'+seg+body+'</div>'}
 function tAfter(r,msg){if(!r||!r.ok){toast((r&&r.msg)||'잘 안 됐어요');return}S.myac.data=r;S.tchRows=tchRowsFrom(r.teachers);S.tAdd=null;S.tOut=null;toast(msg)}
@@ -1346,7 +1346,7 @@ var MAN={
    '<p>선생님 추가 · 빼기는 <b>회원페이지 「교사 관리」</b>에서 해요. 캠프 접수 화면에서는 할 수 없어요.</p>'+
    '<h4>선생님 추가</h4><ol><li>「교사 관리」 표 위 <b>「＋ 선생님 추가」</b>를 눌러요.</li>'+
    '<li><b>협회 명단에서 찾기</b> · 이미 협회 회원인 선생님(다른 학원 소속 포함)은 <b>이름과 휴대전화</b>를 넣고 「찾기」. 둘 다 맞아야 찾아져요. 근무 시작 날짜를 고르고 「우리 학원에 추가」.</li>'+
-   '<li><b>명단에 없는 새 선생님</b> · 이름 · 휴대전화 · 성별 · 전공 · 회원 구분 · 근무 시작을 넣고 「추가」. 선생님이 나중에 같은 이름 · 휴대전화로 회원가입하면 이 정보가 이어져요.</li>'+
+   '<li><b>회원가입한 선생님만</b> 추가할 수 있어요. 처음 오시는 선생님은 먼저 회원가입을 안내해 주세요. 가입이 끝나면 이름 · 휴대전화로 찾아 추가해요.</li>'+
    '<li>소속 학원은 한 선생님당 <b>3곳까지</b>예요.</li></ol>'+
    '<h4>선생님 빼기</h4><ol><li>선생님 줄 끝 <b>「빼기」</b> → 날짜를 고르고 <b>「빼기 확정」</b>.</li>'+
    '<li>그날로 <b>우리 학원 근무가 끝나요</b>(퇴직). 선생님 회원 정보 · 다른 학원 소속은 그대로예요.</li>'+
@@ -1434,7 +1434,7 @@ csMount();
   try{google.script.url.getLocation(function(l){var pr=l&&l.parameter||{},a=pr.as;if(a)setSess(a);if('ask' in pr||pr.v==='ask'){S.v0='ask'}if(pr.guide!==undefined)S.gd0=pr.guide||'why';go0()})}catch(x){go0()}})();
 </script>
 <script>try{window.top.postMessage('suzuki-ready','*')}catch(e){}</script>
-<div id="bldMark" hidden>빌드표시 20261129-221550 </div>
+<div id="bldMark" hidden>빌드표시 20261201-140930 </div>
 <script>(function(){var m=document.getElementById('bldMark');if(!m)return;var x=m.textContent.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);if(!x)return;var p=document.createElement('div');p.className='bldmark';p.textContent='빌드 '+x[1].slice(2)+'.'+x[2]+'.'+x[3]+' '+x[4]+':'+x[5];p.style.cssText='text-align:center;font-size:11px;color:#9aa5ab;padding:10px 0 24px';document.body.appendChild(p)})();
 /* 11-25: 캠프 · 졸업연주 등 다른 접수 화면은 언제나 새 창으로 (기본 base target=_top 이라 같은 창으로 가던 것 막음) */
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';

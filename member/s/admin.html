@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261129-221550 -->
+<!-- build: 20261201-140930 -->
 <html lang="ko"><head>
 <script>
 /* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
@@ -226,7 +226,7 @@ th .trz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;
 </div></div>
 <div class="toast" id="toast" hidden></div>
 <script>var UI_KEY='member';var UI_TABLES='table.stt,table.stu:not(.tedit),table.wtab';var UI_DOCK='.tbl,.stbl';
-/* build: 20261129-221550 */
+/* build: 20261201-140930 */
 /* 공통 화면 라이브러리 — 원본은 gas/common/UiLib.html 하나. 고칠 때는 원본만 고치고 python3 -I gas/common/sync.py 로 각 앱 폴더에 복사
  * 캠프 · 회원관리 화면이 같이 씀. 페이지에서 먼저 var UI_KEY='camp' 처럼 저장 이름 앞글자를 정함
  * 4) 프로그램표 UI.grid · 칸 팝업 UI.gridDet  5) 이름 · 비밀번호 기억하기 svBox · svSet · svId · svPw
@@ -364,7 +364,7 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
   UI.dockFit=fit})();
 
 </script>
-<script>/* build: 20261129-221550 */
+<script>/* build: 20261201-140930 */
 /* 공문 편집 라이브러리 — 원본 gas/common/DocLib.html (sync.py 가 camp · member 로 복사). 캠프 관리자 · 회원관리 공문이 같이 씀 */
 (function(){var UI=window.UI||(window.UI={});
 /* 6) 공문 미리보기에서 바로 고치기 UI.docEd (11-11) — 행사책자 「고쳐 쓰는 중」과 같은 도구 막대.
@@ -1316,6 +1316,11 @@ function bCampLink(g,tid){var o=(S.bank||[]).filter(function(x){return x['거래
   if(withDues)g.dues.forEach(function(x){ids['학생|'+x.sid]=1;lines.push({'대상':'학생',ID:x.sid,'이름':x.name,'금액':+x.paid||0,'메모':x.year+' 회비','구분':'학생회비'})});
   var keep=((S.bSplits||{})[tid]||[]).filter(function(x){return !ids[x['대상']+'|'+x['ID']]}).map(function(x){return {'대상':x['대상'],ID:x['ID'],'이름':x['이름'],'금액':x['금액'],'메모':x['메모'],'구분':x['구분']}});
   return callS('bankSplitSave',tid,keep.concat(lines)).then(function(r){if(!r.ok){toast(r.msg);return}bankTake(r);return bankSave([tid],{'구분':'스즈키캠프 › 참가비','프로젝트ID':S.bCamp.camp.proj,'학원ID':o['학원ID']||(acadByName(g.acad)||''),confirm:true})})}
+/* 12-01 맞는 것 모두 잇기 · 통장 올리면 저절로: 금액 · 날짜가 맞고 후보가 하나(또는 이름까지 맞는 것이 하나)인 묶음만 */
+function bCampTodo(){return bCampCalc().groups.filter(function(g){var c=(g.cand||[]).filter(function(x){return !x.used});return !g.link&&c.length&&(c.length===1||c[0].name&&!(c[1]&&c[1].name))})}
+function bCampRun(todo){var ch=Promise.resolve(),n=0;todo.forEach(function(g){ch=ch.then(function(){var c=g.cand.filter(function(x){return !x.used})[0];if(!c)return;return bCampLink(g,c.o['거래ID']).then(function(){n++})})});return ch.then(function(){return n})}
+function bCampAuto(added){if(!added)return Promise.resolve(0);if(!((S.bProjs||[]).some(function(p){return p['캠프ID']})))return Promise.resolve(0);
+  return callS('bankCamp',null).then(function(r){if(!r.ok||r.none)return 0;S.bCamp=r;if(r.projs)S.bProjs=r.projs;var todo=bCampTodo();return todo.length?bCampRun(todo):0}).catch(function(){return 0})}
 function acadByName(n){var a=S.D.acad.filter(function(x){return x['학원명']===n})[0];return a?a['학원ID']:''}
 function bankLinkBox(){var id=S.bLink;if(!id)return '';var o=(S.bank||[]).filter(function(x){return x['거래ID']===id})[0];if(!o)return '';
   if(!S.pays)return '<div class="note"><span class="spin"></span> 입금 신고 불러오는 중…</div>';
@@ -1362,7 +1367,8 @@ function bankUpload(file){S.bBusy=true;render();
   xlsxLib().then(function(X){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){try{var wb=X.read(new Uint8Array(fr.result),{type:'array',cellDates:false});var rows=null;wb.SheetNames.some(function(n){rows=bankParse(X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}));return rows&&rows.length});res(rows||[])}catch(e){rej(e)}};fr.onerror=function(){rej(new Error('파일을 읽지 못했어요'))};fr.readAsArrayBuffer(file)})})
   .then(function(rows){if(!rows.length){S.bBusy=false;render();toast('「거래일시」 · 「입금」 칸이 있는 표를 찾지 못했어요. 은행 거래내역 엑셀인지 확인해 주세요');return}
     if((S.bAccts||[]).length&&!S.bAcct){S.bBusy=false;render();toast('어느 통장 거래내역인지 위에서 먼저 골라 주세요');return}
-    return callS('bankImport',rows,S.bAcct||'').then(function(r){S.bBusy=false;if(!r.ok){render();toast(r.msg);return}bankTake(r);render();toast('새 거래 '+r.added+'건 더했어요'+(r.skip?' · 이미 있던 '+r.skip+'건은 건너뜀':'')+(r.bad?' · 읽지 못한 '+r.bad+'줄':''))})})
+    return callS('bankImport',rows,S.bAcct||'').then(function(r){S.bBusy=false;if(!r.ok){render();toast(r.msg);return}bankTake(r);render();var msg='새 거래 '+r.added+'건 더했어요'+(r.skip?' · 이미 있던 '+r.skip+'건은 건너뜀':'')+(r.bad?' · 읽지 못한 '+r.bad+'줄':'');toast(msg);
+      return bCampAuto(r.added).then(function(n){if(n){render();toast(msg+' · 캠프 참가비 '+n+'묶음은 저절로 이었어요')}})})})
   .catch(function(e){S.bBusy=false;render();toast(e.message||String(e))})}
 function bankSave(ids,o,msg){return callS('bankSet',ids,o).then(function(r){if(!r.ok){toast(r.msg);render();return}if(r.all)bankTake(r);else bankUpd(r);render();if(msg)toast(msg.replace('%n',r.n))})}
 function loadReqs(){S.reqs=null;callS('reqs').then(function(r){if(r.ok){S.reqs=objs(r);S.D.reqN=S.reqs.filter(function(q){return q['상태']==='대기'}).length;if(S.tab==='req')render()}else toast(r.msg)})}
@@ -1592,7 +1598,7 @@ document.addEventListener('click',function(e){
   if(d.bulk){var ids=Object.keys(S.sel),table=kindOf();if(S.busy)return;S.busy=true;
     callS('setCheck',table,ids,d.bulk).then(function(r){S.busy=false;if(!r.ok){toast(r.msg);return}
       var M=table==='학원'?A:table==='교사'?T:ST;ids.forEach(function(id){if(M[id]){M[id]['확인']=d.bulk;M[id]['수정일']=r.stamp;M[id]['수정자']='관리자'}});S.sel={};render();toast(r.n+'개를 「'+d.bulk+'」로 표시했어요')});return}
-  if(d.dsave){var pp=d.dsave.split('|'),g=function(id){return document.getElementById(id).value.trim()};
+  if(d.dsave){var pp=d.dsave.split('|'),g=function(id){var el=document.getElementById(id);return el?String(el.value||'').trim():''};   /* 12-01 교사는 「회원 자격 시작」 칸이 없어 기록이 멈추던 것 고침 */
     var rec={'대상':pp[0],ID:pp[1],'년도':g('d_y'),'부과':g('d_due'),'납부':g('d_paid'),'납부일':g('d_date'),'방식':g('d_m'),'메모':g('d_memo'),'자격시작':g('d_ms')};
     if(+rec['납부']>0&&!rec['납부일']){toast('납부일을 골라 주세요');return}
     callS('saveDues',rec).then(function(r){if(!r.ok){toast(r.msg);return}if(S.memT){delete S.memT[rec.ID]}S.D.duesRows=r.rows.map(function(x){return {'대상':x[0],ID:x[1],'년도':x[2],'부과':x[3],'납부':x[4],'납부일':x[5],'방식':x[6],'메모':x[7],'자격시작':x[10]||''}});S.dEdit=null;index();render();toast(rec['년도']+'년 연회비를 기록했어요')});return}
@@ -1670,8 +1676,8 @@ document.addEventListener('click',function(e){
   if(b.id==='bCampSet'){var cu=document.getElementById('bCampUrl').value.trim();if(!cu){toast('주소를 넣어 주세요');return}S.bCamp=null;b.disabled=true;loadCamp(cu);render();return}
   if(b.id==='bCampRe'){S.bCamp=null;loadCamp();render();return}
   if(d.bcl!=null){var cg=bCampCalc().groups[+d.bcl],cs=document.querySelector('[data-bcs="'+d.bcl+'"]');if(!cg||!cs)return;b.disabled=true;bCampLink(cg,cs.value).then(function(){toast('이었어요 · '+cg.ppl.length+'명'+(cg.dues.length?' + 회비 '+cg.dues.length+'명':''))});return}
-  if(b.id==='bCampAll'){var cR=bCampCalc(),todo=cR.groups.filter(function(g){var c=(g.cand||[]).filter(function(x){return !x.used});return !g.link&&c.length&&(c.length===1||c[0].name&&!(c[1]&&c[1].name))});if(!todo.length){toast('바로 이을 묶음이 없어요');return}
-    if(!confirm('금액 · 날짜가 맞는 '+todo.length+'묶음을 통장 입금과 이을까요?'))return;b.disabled=true;var ch=Promise.resolve(),n2=0;todo.forEach(function(g){ch=ch.then(function(){var c=g.cand.filter(function(x){return !x.used})[0];return bCampLink(g,c.o['거래ID']).then(function(){n2++})})});ch.then(function(){toast(n2+'묶음을 이었어요')});return}
+  if(b.id==='bCampAll'){var todo=bCampTodo();if(!todo.length){toast('바로 이을 묶음이 없어요');return}
+    if(!confirm('금액 · 날짜가 맞는 '+todo.length+'묶음을 통장 입금과 이을까요?'))return;b.disabled=true;bCampRun(todo).then(function(n2){toast(n2+'묶음을 이었어요')});return}
   if(b.id==='bMore'){S.bShow=(S.bShow||100)+100;render();return}if(b.id==='bMoreAll'){S.bShow=1e9;render();return}
   if(b.id==='bCampLink'){S.bCampAsk=true;render();return}if(b.id==='bCampNo2'){S.bCampAsk=false;render();return}
   if(b.id==='bCampSet2'){var cu2=document.getElementById('bCampUrl2').value.trim();if(!cu2){toast('주소를 넣어 주세요');return}b.disabled=true;callS('bankCamp',cu2).then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.bCamp=r;if(r.projs)S.bProjs=r.projs;S.bCampAsk=false;render();toast('캠프와 연결했어요 · 행사 「'+((bPj(r.camp.proj)||{})['이름']||'')+'」')});return}
@@ -1912,7 +1918,7 @@ document.addEventListener('keydown',function(e){var t=e.target;if(S.tab!=='prt'|
 </script>
 <style>table.prt th,table.prt td{text-align:left !important}table.prt th:first-child,table.prt td:first-child{text-align:center !important}table.prt th:nth-child(7),table.prt td:nth-child(7),table.prt th:nth-child(8),table.prt td:nth-child(8){text-align:center !important}table.prt td:nth-child(7) input,table.prt td:nth-child(8) input{text-align:center}table.prt tr.mutedrow td{color:var(--faint)}table.prt tr.mutedrow td b{color:var(--muted)}table.prt td{vertical-align:middle}table.prt td.padr{white-space:normal;min-width:220px;max-width:340px;line-height:1.4}</style>
 
-<div id="bldMark" hidden>빌드표시 20261129-221550 </div>
+<div id="bldMark" hidden>빌드표시 20261201-140930 </div>
 <script>(function(){var m=document.getElementById('bldMark');if(!m)return;var x=m.textContent.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);if(!x)return;var p=document.createElement('div');p.className='bldmark';p.textContent='빌드 '+x[1].slice(2)+'.'+x[2]+'.'+x[3]+' '+x[4]+':'+x[5];p.style.cssText='text-align:center;font-size:11px;color:#9aa5ab;padding:10px 0 24px';document.body.appendChild(p)})();
 /* 공문 편집: 칸을 고치면 모델만 바꾸고 미리보기만 다시 그림(글자 조합이 깨지지 않게) */
 function gmField(t){if(S.tab!=='gm'||!S.gm||S.gm['상태']==='발행')return false;var d=S.gm,c=d['내용'],ds=t.dataset||{};

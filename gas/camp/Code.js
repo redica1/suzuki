@@ -2569,7 +2569,7 @@ function regPre_(c) { c = c || camp_(); try { if (String(setting_('테스트 로
 /* 11-27 사용자: 「먼저 여는 학원」 예외 없앰 — 모든 학원이 공지한 접수 시작일에 같이 열림 (설정 줄이 남아 있어도 안 씀 · 시험은 STG 「테스트 로그인」) */
 function earlyAcads_() { return []; }
 function regGate_(acad) { if (acad && earlyAcads_().includes(String(acad))) return; const o = regPre_(); if (o) throw new Error('접수는 ' + (+o.slice(5, 7)) + '월 ' + (+o.slice(8, 10)) + '일부터 받아요. 그때 다시 와 주세요.'); }
-function campPublic_() { const c = camp_(), pp = parentPilot_(); return Object.assign({}, c, { ri: curRound_(c), pre: regPre_(c), pq: pp === null || pp.length > 0, songs: songList_(), songMeta: songMeta_(), progs: progList_() }); }
+function campPublic_() { const c = camp_(), pp = parentPilot_(); return Object.assign({}, c, { ri: curRound_(c), pre: regPre_(c), pq: pp === null || pp.length > 0, songs: songList_(), songMeta: songMeta_(), progs: progList_() || PROG_DEFAULT_ }); }   /* 12-01 사용자: 권수목록 시트가 비어 있으면 신청서 기본(10권 이상까지) — 새 접수 화면 기본 목록이 6권에서 끊겨 있었음 */
 /* ---- 음악회 곡 목록 (11-15 사용자: 학생이 고르는 곡 목록을 관리자가 직접) — 시트 「곡목록」 (악기 · 곡 · 순서). 비어 있으면 신청서에 들어 있는 기본 목록을 씀 ---- */
 const SONG_SH = '곡목록';
 function songList_() {

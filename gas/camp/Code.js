@@ -659,6 +659,10 @@ function teachers_() {
 /* ---------------- 회원관리 계정 로그인 (10-28) ----------------
  * 회원관리 시트 「계정」 탭(이메일 · 교사ID · 비번해시 · 솔트 · 상태)을 읽어 회원관리와 같은 방식(솔트 + SHA-256 5,000번)으로 확인.
  * 맞으면 그 교사ID 로 명단_교사(회원관리에서 맞춘 것)에서 선생님을 찾음. 비밀번호는 캠프에 저장하지 않음. */
+/** 12-01 사용자: 접수관리에 교사 회원가입 여부 — 회원관리 「계정」 탭의 교사ID (탈퇴 뺌) */
+function joinedTids_() { const mid = memberSheetId_(); if (!mid) return null; const sh = SpreadsheetApp.openById(mid).getSheetByName('계정'); if (!sh) return null;
+  const v = sh.getDataRange().getDisplayValues(), h = (v.shift() || []).map(String), ti = h.indexOf('교사ID'), si = h.indexOf('상태'); if (ti < 0) return null;
+  return [...new Set(v.filter(r => r[ti] && (si < 0 || r[si] !== '탈퇴')).map(r => String(r[ti])))]; }
 function memberSheetId_() { const v = setting_('회원관리 시트'); const m = v.match(/\/d\/([a-zA-Z0-9_-]{20,})/); return m ? m[1] : (/^[a-zA-Z0-9_-]{20,}$/.test(v) ? v : ''); }
 /** 로그인 방식: 'pw' = 이메일 · 비밀번호만, 'both' = 둘 다(가입 전 선생님은 이름 + 휴대전화), '' = 이름 + 휴대전화만 (10-31) */
 function loginMode_() { if (!memberSheetId_()) return ''; const v = setting_('로그인 방식'); return v === '이름+휴대전화' ? '' : v === '회원관리 계정' ? 'pw' : 'both'; }
@@ -4016,7 +4020,8 @@ function adminData(token) {
   let mail = null; try { mail = mailStatus_(); } catch (e) {}
   let songsDef = {}, progsDef = {}; try { songsDef = songDef_(); progsDef = progDef_(); } catch (e) {}
   let nr = null; try { nr = nrgState_(); } catch (e) {}
-  return { nr, today: today_(), subs, admin, cx, teams: teams_(subs), issues: issues_(), profs: profs_(), profRm: profRoomInfo_(), me: me_(me), camp: campPublic_(), scholar: scholTiers_(), mail, songsDef, progsDef };
+  let joined = null; try { joined = joinedTids_(); } catch (e) {}
+  return { joined, nr, today: today_(), subs, admin, cx, teams: teams_(subs), issues: issues_(), profs: profs_(), profRm: profRoomInfo_(), me: me_(me), camp: campPublic_(), scholar: scholTiers_(), mail, songsDef, progsDef };
 }
 function setAdminCols_(pid, vals) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SH.P);

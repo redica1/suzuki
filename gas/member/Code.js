@@ -2070,12 +2070,12 @@ function reqDo(who, id, act, memo, linkTid) {
       const T = tbl_('교사'), ti = T.find('교사ID', tid); if (ti >= 0) T.set(ti, { '이메일': email, '수정일': now_(), '수정자': who.name });
       mailTo = email; subj = '[스즈키] 계정이 열렸어요'; body = '<p>' + esc_(name) + ' 선생님, 협회가 새 이메일을 확인했어요.</p><p>이제 이 이메일과 비밀번호로 로그인할 수 있어요.</p>';
     } else if (act === '반려' && kind !== '정보 수정') {
-      if (ai >= 0) A.set(ai, { '상태': '반려', '처리일': now_(), '메모': String(memo).slice(0, 200) });
+      if (ai >= 0) A.set(ai, { '상태': '반려', '처리일': now_(), '메모': String(memo).slice(0, 400) });
       if (kind === '새 회원' || kind === '외부인') { try { const P = payTbl_(), j = P.find('교사ID', 'E:' + email); if (j >= 0) P.sh.deleteRow(j + 2); } catch (e) {} }
       if ((kind === '새 회원' || kind === '외부인') && q[c['교사ID']]) { const T = tbl_('교사'), k = T.find('교사ID', q[c['교사ID']]); if (k >= 0) T.set(k, { '상태': '탈퇴', '확인메모': '가입 반려 · ' + String(memo).slice(0, 100), '수정일': now_(), '수정자': who.name }); try { const P = payTbl_(), j = P.find('교사ID', q[c['교사ID']]); if (j >= 0) P.sh.deleteRow(j + 2); } catch (e) {} }   // 반려된 신청의 계좌·주소는 지움
-      mailTo = email; subj = '[스즈키] 확인이 필요해요'; body = '<p>신청하신 내용을 승인하지 못했어요.</p><p><b>사유:</b> ' + esc_(memo) + '</p><p>다시 신청하거나 협회 카카오톡 채널로 문의해 주세요.</p>';
+      mailTo = email; subj = '[스즈키] 확인이 필요해요'; body = '<p>신청하신 내용을 승인하지 못했어요.</p><p><b>사유:</b><br>' + esc_(memo).replace(/\r?\n/g, '<br>') + '</p><p>다시 신청하거나 협회 카카오톡 채널로 문의해 주세요.</p>';
     }
-    R.set(i, { '상태': act === '반려' ? '반려' : act === '처리' ? '처리' : '승인', '교사ID': tid || '', '처리일': now_(), '처리자': who.name, '메모': String(memo || '').slice(0, 300) });
+    R.set(i, { '상태': act === '반려' ? '반려' : act === '처리' ? '처리' : '승인', '교사ID': tid || '', '처리일': now_(), '처리자': who.name, '메모': String(memo || '').slice(0, 400) });
     log_(who.name, '요청', id, kind + ' ' + act, String(memo || ''));
   } finally { lock.releaseLock(); }
   if (mailTo) { try { mail_(mailTo, subj, body); } catch (e) { console.warn('mail', e); } }

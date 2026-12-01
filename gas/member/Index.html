@@ -1097,6 +1097,10 @@ function vReq(){var L=S.reqs;if(!L)return '<div class="panel"><span><span class=
 function reqWorks(info){var w=info['_근무'];if(!Array.isArray(w)){try{w=JSON.parse(info['근무JSON']||'null')}catch(x){w=null}}
   if(!Array.isArray(w)||!w.length)return esc(info['소속 학원']||info['근무지']);
   return w.map(function(x,i){return '<div>'+(i===0?'<span class="pill info">주 소속</span> ':'')+'<b>'+esc(x.id?((A[x.id]||{})['학원명']||x.id):x.text+' (목록에 없음)')+'</b> <span class="cap num">'+esc(String(x.start||'').replace('-','.'))+' ~ 근무 중</span></div>'}).join('')}
+/* 12-01 사용자: 가입 반려 정해진 문구 (회비 기본 300,000원 · 추가 20,000원 체크) */
+function rjFixTxt(id){var c=document.getElementById('rjp_'+id),amt=c&&c.checked?'320,000':'300,000';
+  return '1. 올해 회비가 아직 납부되지 않았어요. 회비 '+amt+'원을 먼저 납부해 주세요.\n2. 교사 계약서가 작성되어 있지 않아요. 협회로 2,000원을 입금하시면 계약서를 보내 드려요.\n회비 납부와 계약서 작성을 마친 뒤 다시 회원가입해 주세요.'}
+document.addEventListener('change',function(e){var t=e.target;if(!t||!t.dataset||!t.dataset.rjplus)return;var w=document.getElementById('why_'+t.dataset.rjplus);if(w&&/^1\. 올해 회비가/.test(w.value))w.value=rjFixTxt(t.dataset.rjplus)});
 function reqCard(q){var info={};try{info=JSON.parse(q['내용']||'{}')}catch(x){}
   var t=q['교사ID']&&T[q['교사ID']];
   var cand=q['종류']==='새 회원'||q['종류']==='외부인'?S.D.tch.filter(function(x){return x['이름']===q['이름']||(q['휴대전화']&&x['휴대전화']===q['휴대전화'])}):[];
@@ -1106,7 +1110,7 @@ function reqCard(q){var info={};try{info=JSON.parse(q['내용']||'{}')}catch(x){
     Object.keys(info).filter(function(k){return k.charAt(0)!=='_'&&k!=='근무JSON'&&info[k]!==''&&info[k]!=null}).map(function(k){return '<dt>'+esc(k)+'</dt><dd>'+(k==='소속 학원'||k==='근무지'?reqWorks(info):esc(info[k]))+'</dd>'}).join('')+(q['메모']?'<dt>처리 메모</dt><dd>'+esc(q['메모'])+'</dd>':'')+'</dl>'+
     (q['상태']!=='대기'?'':
      q['종류']==='새 회원'||q['종류']==='외부인'?(cand.length?'<div class="note">명단에 비슷한 선생님이 있어요: '+cand.map(function(x){return '<b>'+nm(x)+'</b> '+esc(tAcadTxt(x))+' · 뒷자리 '+String(x['휴대전화']).slice(-4)+' <button class="btn small" type="button" data-rq="'+q['요청ID']+'|승인|'+x['교사ID']+'">이 선생님에 연결</button>'}).join(' / ')+'</div>':'')+
-       '<div class="row"><button class="btn small primary" type="button" data-rq="'+q['요청ID']+'|승인|">'+(q['종류']==='외부인'?'승인 · 외부인로 등록 (강사료 대상)':'승인 · 새 교사로 등록')+'</button><input type="text" id="why_'+q['요청ID']+'" placeholder="반려 사유" style="flex:1;min-width:160px"><button class="btn small" type="button" data-rq="'+q['요청ID']+'|반려|">반려</button></div>'
+       '<div class="row"><button class="btn small primary" type="button" data-rq="'+q['요청ID']+'|승인|">'+(q['종류']==='외부인'?'승인 · 외부인로 등록 (강사료 대상)':'승인 · 새 교사로 등록')+'</button>'+(q['종류']==='새 회원'?'</div><div class="row" style="margin-top:8px;align-items:center"><button class="btn small ghost" type="button" data-rjfix="'+q['요청ID']+'" style="color:var(--bad,#b4423a);border-color:var(--bad,#b4423a)">반려 사유: 회비 미납 · 교사계약서 미작성</button><label class="cap" style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="rjp_'+q['요청ID']+'" data-rjplus="'+q['요청ID']+'"> 회비 추가 20,000원 (320,000원)</label></div><div class="row" style="margin-top:6px;align-items:flex-start"><textarea id="why_'+q['요청ID']+'" rows="2" placeholder="반려 사유 (위 버튼을 누르면 정해진 문구가 들어가요)" style="flex:1;min-width:200px"></textarea>':'<input type="text" id="why_'+q['요청ID']+'" placeholder="반려 사유" style="flex:1;min-width:160px">')+'<button class="btn small" type="button" data-rq="'+q['요청ID']+'|반려|">반려</button></div>'
      :q['종류']==='이메일 확인'?'<div class="row"><button class="btn small primary" type="button" data-rq="'+q['요청ID']+'|승인|">승인 · 이 이메일로 계정 열기</button><input type="text" id="why_'+q['요청ID']+'" placeholder="반려 사유" style="flex:1;min-width:160px"><button class="btn small" type="button" data-rq="'+q['요청ID']+'|반려|">반려</button></div>'
      :'<div class="row"><span class="cap">교사정보에서 고친 뒤</span><button class="btn small primary" type="button" data-rq="'+q['요청ID']+'|처리|">처리 완료</button></div>')+'</div>'}
 
@@ -1428,7 +1432,9 @@ document.addEventListener('click',function(e){
     b.disabled=true;pr.then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.pays=r.list;S.D.payN=r.payN;render();toast(d.pok?x.name+' 입금을 확인했어요':x.name+' 신고를 반려했어요')});return}
   if(b.id==='reqRe'){loadReqs();render();return}
   if(d.opent){go('tch');S.edit={kind:'tch',id:d.opent};render();return}
+  if(d.rjfix){var wf=document.getElementById('why_'+d.rjfix);if(wf){wf.value=rjFixTxt(d.rjfix);wf.rows=5}return}   /* 12-01 사용자: 회비 미납 · 교사계약서 미작성을 한 메시지로 */
   if(d.rq){var rp=d.rq.split('|'),memo=(document.getElementById('why_'+rp[0])||{}).value||'';if(rp[1]==='반려'&&!memo.trim()){toast('반려 사유를 적어 주세요');return}
+    if(rp[1]==='반려'&&!confirm('이대로 반려하고 메일을 보낼까요?\n\n사유:\n'+memo.trim()))return;
     if(rp[2]&&!confirm('이 신청을 명단의 그 선생님 계정으로 연결할까요?'))return;if(S.busy)return;S.busy=true;
     callS('reqDo',rp[0],rp[1],memo,rp[2]).then(function(r){S.busy=false;if(!r.ok){toast(r.msg);return}S.reqs=objs(r);S.D.reqN=S.reqs.filter(function(q){return q['상태']==='대기'}).length;toast(rp[1]+' · 메일을 보냈어요');load()});return}
   if(d.ast){S.askSt=d.ast;render();return}

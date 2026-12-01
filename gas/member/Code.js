@@ -1748,11 +1748,14 @@ function tTchFind(sess, aid, name, phone) {
   const r = T.v.find(x => String(x[c['이름']] || '').trim() === name && digits_(x[c['휴대전화']]) === ph && String(x[c['상태']] || '') !== '탈퇴');
   if (!r) return { ok: true, none: true };
   const tid = String(r[c['교사ID']]), cur = worksOf_(tid).filter(w => !w['종료']);
-  return { ok: true, t: { tid, name: String(r[c['이름']]), role: String(r[c['직급']] || ''), inst: String(r[c['전공']] || ''), kind: String(r[c['회원구분']] || ''),
+  const joined = tchJoined_(tid);   /* 12-01 사용자: 선생님은 회원가입한 뒤에만 학원에 추가 */
+  return { ok: true, t: { tid, joined, name: String(r[c['이름']]), role: String(r[c['직급']] || ''), inst: String(r[c['전공']] || ''), kind: String(r[c['회원구분']] || ''),
     acads: cur.map(w => an[w['학원ID']] || w['학원명']).filter(Boolean), here: cur.some(w => w['학원ID'] === aid), full: cur.length >= 3 } };
 }
+function tchJoined_(tid) { return tbl_('계정').v.some(r => String(r[1]) === String(tid) && String(r[4] || '') !== '탈퇴'); }
 function tTchAdd(sess, aid, tid, date) {
   const u = tsess_(sess), { A, i } = headOf_(u, aid), aname = A.get(i, '학원명'), who = stuWho_(u);
+  if (!tchJoined_(tid)) fail('아직 회원가입하지 않은 선생님이에요. 선생님이 먼저 회원가입한 뒤에 추가할 수 있어요.');
   date = String(date || ''); if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) fail('근무 시작 날짜를 골라 주세요.');
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -1769,6 +1772,7 @@ function tTchAdd(sess, aid, tid, date) {
   return tAcad(sess, aid);
 }
 function tTchNew(sess, aid, d) {
+  fail('선생님은 회원가입한 뒤에 추가할 수 있어요. 선생님께 먼저 회원가입을 안내해 주세요.');   /* 12-01 사용자: 원장이 명단에 없는 새 선생님을 직접 넣는 것 막음 */
   const u = tsess_(sess), { A, i } = headOf_(u, aid), aname = A.get(i, '학원명'), who = stuWho_(u); d = d || {};
   const name = String(d.name || '').trim().replace(/\s+/g, ' ').slice(0, 20), ph = digits_(d.phone), sex = d.sex === '남' || d.sex === '여' ? d.sex : '', inst = String(d.inst || '').slice(0, 20), kind = String(d.kind || '').slice(0, 20);
   const date = String(d.date || '');

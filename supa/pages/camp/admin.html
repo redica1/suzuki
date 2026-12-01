@@ -3460,10 +3460,14 @@ const num=id=>+String((document.getElementById(id)||{}).value||'').replace(/\D/g
 const val=id=>((document.getElementById(id)||{}).value||'').trim();
 function dOf(pid){const el=document.getElementById('d_'+pid);return el?(el.value||el.dataset.dd||(el.dataset.da!==undefined||el.dataset.dd!==undefined?new Date(Date.now()+324e5).toISOString().slice(0,10):'')):''}
 function aOf(pid){const el=document.getElementById('a_'+pid);return el?(num('a_'+pid)||+el.dataset.da||0):0}
+/* 12-01 사용자: 입금 확인할 때 그 사람이 든 가족방(빈자리 금액)이 아직 입금 전이면 같이 확인할지 묻기 */
+function famAfter(pids,date){if(!pids||!pids.length)return;call('adminFam',[],R=>{S.famR=R;const L=(R||[]).filter(r=>r.st!=='취소'&&r.pay!=='확인'&&r.amt>0&&r.mem.some(m=>pids.includes(m.id)));if(!L.length)return;
+  const sum=L.reduce((t,r)=>t+r.amt,0);
+  ask('가족방도 같이 확인할까요?',L.map(r=>'가족방 '+r.repName+' ('+r.acad+') '+won(r.amt)).join(' · ')+' — 합계 '+won(sum)+' · 입금일 '+kday(date),()=>{let ch=Promise.resolve();L.forEach(r=>{ch=ch.then(()=>new Promise(ok=>call('adminFamOk',[r.id,r.amt,date],R2=>{S.famR=R2;ok()})))});ch.then(()=>{toast('가족방 '+L.length+'곳도 입금 확인했어요');render()})},'가족방도 확인')})}
 function confirmOne(pid){const d=dOf(pid),a=aOf(pid);
   if(!d){toast('입금일을 먼저 선택해 주세요');const el=document.getElementById('d_'+pid);if(el)el.focus();return}
   if(!a){toast('입금액을 넣어 주세요');return}
-  const tx=rpTxOf(pid),P0=people().find(x=>x.p.id===pid),ra=P0?(+(repRow(P0.p)||{}).a||0):0,go=()=>call('adminConfirm',[[{pid,date:d,amt:a,memo:val('m_'+pid),tx,repAmt:ra}]],r=>{setData(r);S.bankTx=null;toast('입금 확인 · '+kday(d)+' '+won(a)+(tx?' · 통장에 이음':''))});
+  const tx=rpTxOf(pid),P0=people().find(x=>x.p.id===pid),ra=P0?(+(repRow(P0.p)||{}).a||0):0,go=()=>call('adminConfirm',[[{pid,date:d,amt:a,memo:val('m_'+pid),tx,repAmt:ra}]],r=>{setData(r);S.bankTx=null;toast('입금 확인 · '+kday(d)+' '+won(a)+(tx?' · 통장에 이음':''));famAfter([pid],d)});
   if(!tx&&S.bankTx&&S.bankTx.tx&&S.tab==='rp'){ask('통장에 맞는 입금이 아직 없어요','그래도 입금 확인할까요? 통장과는 나중에 회원관리 통장 탭에서 이을 수 있어요.',go,'그래도 확인');return}go()}
 document.addEventListener('click',e=>{const tr=e.target.closest('tr.ensrow');if(tr&&!e.target.closest('button,input,label')){S.ensOpen=S.ensOpen===tr.dataset.ensopen?'':tr.dataset.ensopen;render()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -3534,7 +3538,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     const noD=ids.filter(id=>!val('d_'+id));if(noD.length){toast('통장 입금일이 빈 사람이 '+noD.length+'명 있어요. 「신고일 넣기」나 「날짜 넣기」를 먼저 눌러 주세요');const el=document.getElementById('d_'+noD[0]);if(el)el.focus();return}
     const noA=ids.filter(id=>!num('a_'+id));if(noA.length){toast('확인 금액이 빈 사람이 있어요');return}
     const items=ids.map(id=>{const P0=people().find(x=>x.p.id===id);return {pid:id,date:val('d_'+id),amt:num('a_'+id),memo:'',tx:rpTxOf(id),repAmt:P0?(+(repRow(P0.p)||{}).a||0):0}});const sum=items.reduce((t,x)=>t+x.amt,0),noTx=items.filter(x=>!x.tx).length;
-    ask(ids.length+'명 입금 확인할까요?','합계 '+won(sum)+' · 사람마다 고른 통장 입금일로 확인돼요.',()=>call('adminConfirm',[items],r=>{S.rpSel={};setData(r);S.bankTx=null;toast(ids.length+'명 입금 확인했어요')}),'모두 확인');return}
+    ask(ids.length+'명 입금 확인할까요?','합계 '+won(sum)+' · 사람마다 고른 통장 입금일로 확인돼요.',()=>call('adminConfirm',[items],r=>{S.rpSel={};setData(r);S.bankTx=null;toast(ids.length+'명 입금 확인했어요');famAfter(ids,items[0].date)}),'모두 확인');return}
   if(b.id==='rpRejAll'){const ids=rpPicked();if(!ids.length){toast('먼저 사람을 선택해 주세요');return}
     ask(ids.length+'명 입금 신고를 반려할까요?','선생님 화면에서 다시 「입금 전」이 되고 반려 사유가 보여요.',v=>{if(!v){toast('반려 사유를 적어 주세요');return}call('adminRejectReport',[ids,v],r=>{S.rpSel={};setData(r);toast(ids.length+'명 반려했어요')})},'모두 반려','반려 사유 (예: 통장에 없어요)');return}
   if(d.unok){ask('입금 확인을 취소할까요?','이 사람은 다시 「입금 전」(신고했으면 「신고 · 확인 전」)으로 돌아가요.',()=>call('adminConfirm',[[{pid:d.unok,date:'',amt:0,memo:val('m_'+d.unok)}]],r=>{setData(r);toast('입금 확인을 취소했어요')}),'확인 취소');return}
@@ -3552,7 +3556,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     {const txs=[...new Set(items.map(i=>i.tx).filter(Boolean))],T=((S.bankTx&&S.bankTx.tx)||[]).find(t=>t.id===txs[0]);
      if(txs.length===1&&T){let left=T.amt-T.used-items.filter(i=>i.tx).reduce((t,i)=>t+(i.repAmt||i.amt),0);
        items.forEach(i=>{if(i.tx||i.amt>left)return;i.tx=T.id;left-=i.amt;const el=document.getElementById('d_'+i.pid);if(!dt&&!(el&&el.value))i.date=T.at.slice(0,10)})}}
-    call('adminConfirm',[items],r=>{S.sel={};setData(r);S.bankTx=null;toast(items.length+'명 입금 확인'+(dt?' · '+kday(dt):'')+(items.some(x=>x.tx)?' · 통장에 이음':''))});return}
+    call('adminConfirm',[items],r=>{S.sel={};setData(r);S.bankTx=null;toast(items.length+'명 입금 확인'+(dt?' · '+kday(dt):'')+(items.some(x=>x.tx)?' · 통장에 이음':''));famAfter(items.map(x=>x.pid),items[0].date)});return}
 });
 function rpPicked(){return [...document.querySelectorAll('[data-rpsel]')].filter(x=>x.checked).map(x=>x.dataset.rpsel)}
 function rpCount(){const n=rpPicked().length,all=document.querySelectorAll('[data-rpsel]');const c=document.getElementById('rpCnt');if(c)c.textContent=n+'명 선택';const a=document.getElementById('rpAll');if(a)a.checked=all.length>0&&n===all.length}

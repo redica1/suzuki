@@ -39,11 +39,12 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
 .why{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.why button{font:inherit;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:15px;font-weight:700;cursor:pointer;color:var(--ink)}.why button.on{background:#fbeceb;border-color:#c0463d;color:#a33a32}
 .sh textarea{width:100%;font:inherit;font-size:15.5px;border:1.5px solid var(--line);border-radius:12px;padding:10px;height:84px;margin-bottom:6px}.sh .hint{font-size:13px;color:var(--muted);margin-bottom:12px}
 .fbx{background:#fbeceb;color:#a33a32;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
+.itabs{margin-bottom:6px}
 </style>
 </head>
 <body>
 <header class="hd"><div class="w"><h1 id="ttl">이브닝 음원 심사</h1><p id="sub">불러오는 중…</p></div></header>
-<div class="w"><div class="chips" id="chips"></div><div class="bar"><i id="pg" style="width:0"></i></div>
+<div class="w"><div class="chips itabs" id="itabs" hidden></div><div class="chips" id="chips"></div><div class="bar"><i id="pg" style="width:0"></i></div>
 <div class="find"><input type="search" id="q" placeholder="이름 · 학원 · 곡 찾기" enterkeyhint="search"><button type="button" id="re">새로</button></div>
 <main class="list" id="out"><div class="msg">불러오는 중…</div></main></div>
 <div class="toast" id="toast"></div>
@@ -54,7 +55,7 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
 (function(){
   var T=/[?&]test\b/i.test(location.search),K=(location.search.match(/[?&]k=([A-Za-z0-9]+)/)||[])[1]||'';
   var API=T?'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp':'https://qpwetxotaremspjmskbs.supabase.co/functions/v1/camp';
-  var D=null,F='심사 전',busy=false,seen={};try{seen=JSON.parse(localStorage.getItem('judgeSeen')||'{}')}catch(x){}
+  var D=null,F='심사 전',busy=false,seen={},IN='';try{IN=localStorage.getItem('judgeIns')||''}catch(x){}try{seen=JSON.parse(localStorage.getItem('judgeSeen')||'{}')}catch(x){}
   var out=document.getElementById('out'),q=document.getElementById('q');
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},1800)}
@@ -67,7 +68,9 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
     if(!D)return;document.body.className=D.g==='vc'?'vc':'';
     document.getElementById('ttl').textContent=(T?'[STG] ':'')+'이브닝 음원 심사 · '+D.label;
     document.getElementById('sub').textContent=(D.end?'마감 '+kday(D.end)+' · ':'')+'승인 · 보류 · 비승인을 누르면 바로 저장돼요';
-    var P=people(),cnt={},tags=['심사 전','승인','보류','비승인','제출 안 함','전체'];P.forEach(function(p){cnt[st(p.main)]=(cnt[st(p.main)]||0)+1});cnt['전체']=P.length;
+    var PA=people(),IL=['바이올린','비올라','첼로'],IS=IL.filter(function(v){return PA.some(function(p){return p.main.inst===v})});PA.forEach(function(p){var v=p.main.inst;if(v&&IS.indexOf(v)<0)IS.push(v)});if(IN&&IS.indexOf(IN)<0)IN='';
+    var it=document.getElementById('itabs');it.hidden=IS.length<2;it.innerHTML=IS.length<2?'':[['','전체']].concat(IS.map(function(v){return [v,v]})).map(function(a){var n=a[0]?PA.filter(function(p){return p.main.inst===a[0]}).length:PA.length;return '<button type="button" data-ins="'+esc(a[0])+'" class="'+(IN===a[0]?'on':'')+'">'+esc(a[1])+'<b>'+n+'</b></button>'}).join('');
+    var P=PA.filter(function(p){return !IN||p.main.inst===IN}),cnt={},tags=['심사 전','승인','보류','비승인','제출 안 함','전체'];P.forEach(function(p){cnt[st(p.main)]=(cnt[st(p.main)]||0)+1});cnt['전체']=P.length;
     document.getElementById('chips').innerHTML=tags.filter(function(t){return t==='전체'||t==='심사 전'||cnt[t]}).map(function(t){return '<button type="button" data-f="'+t+'" class="'+(F===t?'on':'')+'">'+t+'<b>'+(cnt[t]||0)+'</b></button>'}).join('');
     var sub=P.filter(function(p){return !p.main.none}).length,done=P.filter(function(p){return !p.main.none&&st(p.main)!=='심사 전'}).length;
     document.getElementById('pg').style.width=(sub?Math.round(done/sub*100):0)+'%';
@@ -97,7 +100,8 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
   document.getElementById('dlgNo').onclick=function(){dlg.hidden=true};
   dlg.addEventListener('click',function(e){if(e.target===dlg){dlg.hidden=true;return}var w=e.target.closest&&e.target.closest('[data-why]');if(!w)return;[].forEach.call(document.querySelectorAll('#whyChips button'),function(z){z.classList.toggle('on',z===w)});var tx=document.getElementById('whyTx');tx.value=w.dataset.why?WHYT[w.dataset.why]:'';tx.focus()});
   document.getElementById('dlgGo').onclick=function(){if(!dx)return;var fb=ds==='비승인'?document.getElementById('whyTx').value.trim():'';if(ds==='비승인'&&!fb){toast('선생님께 전할 사유를 골라 주세요');return}var m=document.querySelector('[data-memo="'+dx.id+'"]');dlg.hidden=true;save(dx.id,ds,m?m.value:dx.memo,fb)};
-  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-f],[data-st],[data-seen],#re');if(!b)return;
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-f],[data-ins],[data-st],[data-seen],#re');if(!b)return;
+    if(b.dataset.ins!==undefined){IN=b.dataset.ins;try{localStorage.setItem('judgeIns',IN)}catch(x){}render();window.scrollTo(0,0);return}
     if(b.id==='re'){load();return}
     if(b.dataset.f){F=b.dataset.f;render();window.scrollTo(0,0);return}
     if(b.dataset.seen){seen[b.dataset.seen]=1;try{localStorage.setItem('judgeSeen',JSON.stringify(seen))}catch(x){}setTimeout(render,300);return}

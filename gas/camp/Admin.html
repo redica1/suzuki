@@ -544,7 +544,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const TYS={'회원의 그외 악기 안하는 동반가족':'동반가족','회원의 첫번째 보호자':'보호자','동반가족 중 15개월 미만':'15개월 미만','회원의 악기하는 자녀':'교사자녀','소속없는 중급연수생':'중급연수생'};const tyS=t=>TYS[t]||t;
 const sbCat=sb=>sb.acad==='비회원'||isGuestSb(sb)?'guest':sb.acad==='관계자'?'staff':/^해외 · /.test(sb.acad)?'intl':'mem';
 /* 12-01 사용자: 올해 회비 — 캠프 청구에 연회비가 붙었으면 미납, 아니면 납부 (가족 · 비회원 · 관계자 · 해외는 -) */
-function duOf(sb,p){if(!['교사','연수생','소속없는 중급연수생','학생','회원의 악기하는 자녀'].includes(p.type))return '';const c=sbCat(sb);if(c!=='mem')return '';const d=+p.dues||0;return d>0?'미납 +'+(d%10000?(d/10000).toFixed(1):d/10000)+'만':'✓ 납부'}
+function duOf(sb,p){if(p.type==='연수생')return '';if(!['교사','소속없는 중급연수생','학생','회원의 악기하는 자녀'].includes(p.type))return '';const c=sbCat(sb);if(c!=='mem')return '';const d=+p.dues||0;return d>0?'미납 +'+(d%10000?(d/10000).toFixed(1):d/10000)+'만':'✓ 납부'}
 function jnOf(sb,p){if(!['교사','연수생','소속없는 중급연수생'].includes(p.type))return '';if(!S.D.joined)return '';const k=String(p.id).slice(String(sb.no).length+1);return /^t_/.test(k)&&S.D.joined.includes(k.slice(2))?'✓ 가입':'미가입'}
 /* 12-01 사용자: 게시판 답글이 시간순으로 쌓임 (관리자 = 초록 · 올린 분 = 주황) */
 const qThread=x=>{const L=x.rps||[];return L.length?`<div style="border-left:3px solid var(--accent,#0f8a86);padding-left:10px;display:grid;gap:6px">${L.map(p=>`<div style="background:${p.k==='t'?'#fff8ec':'#f3f9f9'};border-radius:8px;padding:6px 9px"><div class="faint" style="font-size:12.5px">${esc(p.k==='t'?p.by+' (올린 분)':'관리자 '+p.by)}${p.at?' · '+esc(String(p.at).slice(5,16).replace(/-/,'.')):''}</div><div style="white-space:pre-wrap">${esc(p.text)}</div></div>`).join('')}</div>`:''};

@@ -239,7 +239,7 @@ function pRi(key){const cur=S.editNo&&S.riBack!==undefined?S.riBack:CAMP.ri;if(!
 function feeOf(p){
   const i=info(p); const plays=PLAYS.has(i.type);
   const base=(FEES[i.type]||[])[pRi(p.key)]||0, les=plays?i.lessons*CAMP.lessonFee:0, mc=plays?mcFeeOf(i.mc):0;
-  const dues=p.paid?0:(p.kind==='teacher'?CAMP.teacherDues:CAMP.studentDues);
+  const dues=p.paid||i.type==='연수생'?0:(p.kind==='teacher'?CAMP.teacherDues:CAMP.studentDues);
   return {base,les,mc,dues,total:base+les+mc+dues};
 }
 function totals(){ const ps=people(); let camp=0,dues=0; ps.forEach(p=>{const f=feeOf(p);camp+=f.total-f.dues;dues+=f.dues}); const room=roomFee(); return {n:ps.length,camp,dues,room,all:camp+dues+room,waiting:ps.filter(p=>!p.paid).length,teams:teams()} }

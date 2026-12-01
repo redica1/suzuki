@@ -6111,7 +6111,7 @@ function liveStats() {
 
 /* ---------------- 12-01 심사위원용 음원 심사 (이브닝 · 악기마다 링크 하나) ----------------
  * 바이올린 링크 = 바이올린 + 비올라, 첼로 링크 = 첼로. 로그인 없이 링크의 열쇠로 들어옴. 결과는 관리자 「음원 심사」와 같은 줄에 씀. */
-const JUDGE_G = { vn: { label: '바이올린', ok: i => /바이올린|비올라/.test(i) }, vc: { label: '첼로', ok: i => /첼로/.test(i) } };
+const JUDGE_G = { all: { label: '바이올린 · 비올라 · 첼로', ok: () => true }, vn: { label: '바이올린', ok: i => /바이올린|비올라/.test(i) }, vc: { label: '첼로', ok: i => /첼로/.test(i) } };   /* 12-01 사용자: 한 페이지에서 바이올린 · 첼로 모두 (all) — 악기별 링크도 그대로 둠 */
 function judgeKey_(g, make) {
   const P = PropertiesService.getScriptProperties(), k = 'JUDGE_' + g.toUpperCase();
   let v = P.getProperty(k);
@@ -6132,12 +6132,13 @@ function judgeLinks(token) {
   return Object.keys(JUDGE_G).map(g => ({ g, label: JUDGE_G[g].label + (g === 'vn' ? ' · 비올라' : ''), url: base + judgeKey_(g, true) + (stg ? '&test' : '') }));
 }
 /** 심사위원 화면: 이브닝 음원 목록 (자기 악기만) */
+function judgeIo_(i) { i = String(i || ''); return /바이올린/.test(i) ? 0 : /비올라/.test(i) ? 1 : /첼로/.test(i) ? 2 : 3; }
 function judgeList(key) {
   const g = judgeGroup_(key), C = audCfg_(), subs = loadSubs_(), age = {};
   subs.forEach(sb => { const info = ((sb.form || {}).info) || {}; sb.ppl.forEach(p => { const i = info[p.id.slice(sb.no.length + 1)] || {}; age[p.id] = i.age || ''; }); });
   const rows = audAll_(subs).filter(x => /이브닝/.test(x.con) && C[x.con] && C[x.con].on && !x.pre && JUDGE_G[g].ok(String(x.inst || '')))
     .map(x => ({ id: x.id, pid: x.pid, name: x.name, acad: x.acad, inst: x.inst, prog: x.prog, age: age[x.pid] || '', song: (x.song || '') + (x.dur ? ' · 연주 ' + x.dur + '분' : ''), dur: x.dur || '', url: x.url, at: x.at, st: x.none ? '' : (x.st || '심사 전'), none: !!x.none, rv: x.rv || '', rd: x.rd || '', memo: x.memo || '', fb: x.fb || '', con: x.con }))
-    .sort((a, b) => String(a.acad).localeCompare(String(b.acad), 'ko') || String(a.name).localeCompare(String(b.name), 'ko') || String(a.at).localeCompare(String(b.at)));
+    .sort((a, b) => (g === 'all' ? judgeIo_(a.inst) - judgeIo_(b.inst) : 0) || String(a.acad).localeCompare(String(b.acad), 'ko') || String(a.name).localeCompare(String(b.name), 'ko') || String(a.at).localeCompare(String(b.at)));
   const con = Object.keys(C).find(k => /이브닝/.test(k) && C[k].on) || '';
   return { g, label: JUDGE_G[g].label + (g === 'vn' ? ' · 비올라' : ''), con, end: con ? C[con].end : '', rows };
 }
@@ -6146,6 +6147,6 @@ function judgeSet(key, id, st, memo, fb) {
   const g = judgeGroup_(key), L = judgeList(key);
   const cur = L.rows.find(x => x.id === id); if (!cur) throw new Error('이 링크로 심사할 수 없는 음원이에요. 새로 불러와 주세요.');
   if (st === '비승인' && cur.st !== '비승인' && !String(fb || '').trim()) throw new Error('비승인 사유를 골라 주세요.');
-  audSet_('심사위원(' + JUDGE_G[g].label + ')', '심사위원 ' + JUDGE_G[g].label, id, st, memo, fb);
+  audSet_('심사위원(' + (g === 'all' ? String(cur.inst || '').replace(/\s.*$/, '') || '전체' : JUDGE_G[g].label) + ')', '심사위원 ' + JUDGE_G[g].label, id, st, memo, fb);
   return judgeList(key);
 }

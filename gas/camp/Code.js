@@ -5664,7 +5664,9 @@ function conGet(token) {
   const linked = (Array.isArray(c.kinds) ? c.kinds : ACT_KINDS).filter(k => k.link).map(k => k.n);
   if (!concerts) concerts = actEvents_().filter(e => e.type === '오후음악회' || (linked.includes(e.title) && (!e.stage || e.stage === '본공연'))).sort((a, b) => a.d - b.d || a.s.localeCompare(b.s) || a.room.localeCompare(b.room))
     .map(e => ({ id: 'c' + e.id, name: evName_(e) + ' ' + String((c.days || [])[e.d] || '').replace(/\(.\)/, ''), d: e.d, cs: e.s, rs: '', room: e.room, min: 5 }));
-  return { days: c.days || [], concerts, order: c.conorder || {}, meta: c.conmeta || {}, rev: +c.conrev || 0 };
+  /* 12-02 사용자: 이브닝 음원 「비승인」(마지막 심사 기준)은 오후음악회로 자동으로 넘어옴 · 장소는 홀 설정의 그날 장소에서 고름 */
+  let eveOut = []; try { const M = {}; audAll_(loadSubs_(), []).forEach(x => { if (x.none || x.con !== '이브닝') return; const o = M[x.pid]; if (!o || String(x.at || '') >= String(o.at || '')) M[x.pid] = x; }); eveOut = Object.keys(M).filter(k => M[k].st === '비승인'); } catch (e) {}
+  return { days: c.days || [], concerts, order: c.conorder || {}, meta: c.conmeta || {}, rev: +c.conrev || 0, rooms: c.rooms || {}, eveOut };
 }
 function conSave(token, b) {
   const a = adm_(token); need_(a, 'con');
@@ -5674,8 +5676,8 @@ function conSave(token, b) {
     if ((+c.conrev || 0) !== (+b.rev || 0)) { lock.releaseLock(); return Object.assign({ conflict: true, msg: '다른 관리자 화면에서 먼저 고쳤어요. 최신 내용으로 다시 불러왔어요.' }, conGet(token)); }
     const t = (s, n) => String(s == null ? '' : s).trim().slice(0, n || 80);
     const okT = s => !s || /^\d{2}:\d{2}$/.test(String(s));
-    const concerts = (b.concerts || []).slice(0, 40).map(x => ({ id: t(x.id, 30), name: t(x.name, 60), d: +x.d || 0, cs: t(x.cs, 5), rs: t(x.rs, 5), room: t(x.room, 40), min: Math.max(1, Math.min(60, +x.min || 5)), gap: x.gap === '' || x.gap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.gap) || 0)), ce: t(x.ce, 5) }));   /* 11-28 gap = 무대 사이(초) · ce = 공연 끝 */
-    concerts.forEach(x => { if (!okT(x.cs) || !okT(x.rs) || !okT(x.ce)) throw new Error(x.name + ': 시간은 09:00 처럼 넣어 주세요.'); });
+    const concerts = (b.concerts || []).slice(0, 40).map(x => ({ id: t(x.id, 30), name: t(x.name, 60), d: +x.d || 0, cs: t(x.cs, 5), rs: t(x.rs, 5), room: t(x.room, 40), hall: t(x.hall, 40), re: t(x.re, 5), rgap: x.rgap === '' || x.rgap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.rgap) || 0)), min: Math.max(1, Math.min(60, +x.min || 5)), gap: x.gap === '' || x.gap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.gap) || 0)), ce: t(x.ce, 5) }));   /* 11-28 gap = 무대 사이(초) · ce = 공연 끝 */
+    concerts.forEach(x => { if (!okT(x.cs) || !okT(x.rs) || !okT(x.ce) || !okT(x.re)) throw new Error(x.name + ': 시간은 09:00 처럼 넣어 주세요.'); });
     const order = {}; concerts.forEach(x => order[x.id] = ((b.order || {})[x.id] || []).map(p => t(p, 60)).filter(Boolean));
     const seen = {}; Object.keys(order).forEach(k => order[k] = order[k].filter(p => seen[p] ? false : (seen[p] = 1)));
     /* 11-28 함께 연주 묶음 · 무대 시간: { 공연id: { g: {참가자: 묶음}, m: {무대키: 분} } } — 순서에 있는 사람만 · 혼자 남은 묶음은 풂 */

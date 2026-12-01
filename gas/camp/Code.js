@@ -4490,13 +4490,13 @@ function actPeople_(saved) {
     const type = p.type || i.type || ''; if (!TT.includes(type)) return;
     const id = 'C:' + k; const cx = p.status === '취소';
     if (M[id] && !M[id].cx) return;   // 다른 접수에서 살아 있으면 그쪽
-    M[id] = { id, n: p.name, acad: sb.acad, inst: p.inst || i.inst || '', kind: type === '교사' || type === '해외 교사' ? '교사' : '연수생', tid: /^t_/.test(k) ? k.slice(2) : '', cx };
+    M[id] = { id, n: p.name, acad: sb.acad, inst: p.inst || i.inst || '', kind: type === '교사' || type === '해외 교사' ? '교사' : '연수생', tid: /^t_/.test(k) ? k.slice(2) : '', cx, as: type === '교사' && /^t_/.test(k) ? 1 : 0 };   /* 12-01 as = 협회 소속 (회원 교사 · 책자 「협회」 교수) */
   }));
   const L = Object.values(M);
   try { profs_().filter(p => p.on).forEach(p => {
     const same = L.find(x => nm(x.n) === nm(p.name));
-    if (same) { same.kind = '교수'; same.cx = false; if (!same.inst) same.inst = p.inst; return; }   // 교수로 등록된 분은 접수 취소와 상관없이 넣을 수 있음
-    L.push({ id: 'P:' + p.name, n: p.name, acad: p.org || '교수진', inst: p.inst, kind: '교수' });
+    if (same) { same.kind = '교수'; same.cx = false; if (!same.inst) same.inst = p.inst; if (p.book === '협회') same.as = 1; return; }   // 교수로 등록된 분은 접수 취소와 상관없이 넣을 수 있음
+    L.push({ id: 'P:' + p.name, n: p.name, acad: p.org || '교수진', inst: p.inst, kind: '교수', as: p.book === '협회' ? 1 : 0 });
   }); } catch (x) {}
   const have = new Set(L.map(p => p.id));
   (saved || []).forEach(p => { if (!have.has(p.id)) L.push(Object.assign({}, p, { out: true })); });

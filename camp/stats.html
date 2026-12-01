@@ -35,7 +35,7 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
 .a2h .box{background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:480px;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 .a2h .hd2{display:flex;gap:12px;align-items:center}.a2h b{font-size:18px}.a2h small{font-size:14.5px;color:#5f6b73}.a2h img{width:48px;height:48px;border-radius:12px}.a2h p{color:#4d5a61;font-size:16.5px}
 .a2h .ios{background:#f3f7f7;border-radius:12px;padding:10px;font-size:16.5px;margin-bottom:12px}
-.a2h .row{display:flex;gap:8px}.a2h button{flex:1;font:inherit;font-size:17px;font-weight:800;border-radius:12px;padding:12px;border:1.5px solid var(--line);background:#fff}.a2h .go{background:var(--acc);color:#fff;border-color:var(--acc)}
+.a2h .row{display:flex;gap:8px}.a2h button{flex:1;font:inherit;font-size:17px;font-weight:800;border-radius:12px;padding:12px;border:1.5px solid var(--line);background:#fff}.a2h .never{display:block;flex:none;width:auto;margin:12px auto 0;border:0;background:none;font-size:15px;font-weight:500;color:#5f6b73;text-decoration:underline;text-underline-offset:3px;padding:6px}.a2h .go{background:var(--acc);color:#fff;border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -46,7 +46,8 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
   <div class="hd2"><img src="app/stats-192.png" alt=""><div><b id="a2hT">바탕화면에 저장할까요?</b><br><small>접수 통계를 앱처럼 바로 열 수 있어요</small></div></div>
   <p>휴대폰 바탕화면에 아이콘이 생겨요.</p>
   <div class="ios" id="a2hIos" hidden></div>
-  <div class="row"><button type="button" id="a2hNo">다음에</button><button type="button" class="go" id="a2hGo">저장하기</button></div>
+  <div class="row"><button type="button" id="a2hNo">나중에</button><button type="button" class="go" id="a2hGo">저장하기</button></div>
+  <button type="button" class="never" id="a2hNever">다음부터 안 보기</button>
 </div></div>
 <script>
 (function(){
@@ -90,14 +91,16 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
   var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),inapp=/KAKAOTALK| Line\/|NAVER\(inapp|Instagram|FBAN|FBAV|BAND\/|DaumApps|; wv\)/i.test(ua);
   var box=document.getElementById('a2h'),go=document.getElementById('a2hGo'),no=document.getElementById('a2hNo'),tip=document.getElementById('a2hIos'),ev=null,K='statsA2hNo',shown=false;
   function later(){try{localStorage.setItem(K,String(Date.now()))}catch(x){}}
-  function snoozed(){try{return Date.now()-(+localStorage.getItem(K)||0)<3*86400000}catch(x){return false}}
+  function snoozed(){try{return localStorage.getItem('statsA2hNever')==='1'||Date.now()-(+localStorage.getItem(K)||0)<3*86400000}catch(x){return false}}
+  function never(){try{localStorage.setItem('statsA2hNever','1')}catch(x){}}
+  document.getElementById('a2hNever').onclick=function(){box.hidden=true;never()};
   function show(){shown=true;
-    if(ev){tip.hidden=true;go.textContent='저장하기';go.onclick=function(){var e=ev;ev=null;box.hidden=true;e.prompt();(e.userChoice||Promise.resolve({})).then(function(c){if(!(c&&c.outcome==='accepted'))later()})}}
+    if(ev){tip.hidden=true;go.textContent='저장하기';go.onclick=function(){var e=ev;ev=null;box.hidden=true;e.prompt();(e.userChoice||Promise.resolve({})).then(function(c){if(c&&c.outcome==='accepted')never();else later()})}}
     else{tip.hidden=false;go.textContent='알겠어요';go.onclick=function(){box.hidden=true;later()};
       tip.innerHTML=inapp?'카카오톡 · 밴드 안에서는 저장이 안 돼요.<br>오른쪽 위 메뉴(⋮ 또는 공유)에서 <b>다른 브라우저로 열기</b> 뒤 다시 열어 주세요.':ios?'아래(또는 위) <b>공유 버튼 ⬆︎</b>을 누르고<br>「<b>홈 화면에 추가</b>」를 눌러 주세요.':'브라우저 오른쪽 위 메뉴(⋮)에서<br>「<b>홈 화면에 추가</b>」 또는 「<b>앱 설치</b>」를 눌러 주세요.'}
     box.hidden=false}
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;if(!shown&&!snoozed())setTimeout(show,300)});
-  window.addEventListener('appinstalled',function(){box.hidden=true;btn.hidden=true});
+  window.addEventListener('appinstalled',function(){box.hidden=true;btn.hidden=true;never()});
   no.onclick=function(){box.hidden=true;later()};
   btn.onclick=show;
   /* 저절로 묻기: 아이폰 · 카톡 안은 1초 뒤, 안드로이드는 설치 신호를 2.5초까지 기다렸다가 */

@@ -2137,6 +2137,7 @@ function submitNew0_(token, sb) {
     if (sb.form && sb.form.ens && (sb.form.ens.on || sb.form.ens.member)) { all.push(sb); writeTeams_(all); }
   } finally { RC_MEMO = null; lock.releaseLock(); }
   log_(u.name, '새 접수', sb.no + ' · ' + sb.ppl.length + '명');
+  try { sb.email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(sb.email || '').trim()) ? String(sb.email).trim() : (u.tid ? acctEmail_(u.tid) : ''); } catch (e) {}   /* 12-01 사용자: 접수 완료 메일 — 회원은 회원관리 계정 이메일 · 비회원은 로그인 때 넣은 주소 */
   try { mail_(sb, u); } catch (e) { Logger.log('메일: ' + e.message); }
   try { if (pqIds.length) parentMarkMany_(pqIds, u); } catch (e) { try { log_('시스템', '학부모 신청 담음 표시 실패', String(e)); } catch (x) {} }   /* 11-27 「담음」 = 접수를 낸 뒤 */
   let famNote = []; try { famNote = famAutoFromParent_(u, pqIds); } catch (e) { famNote = ['가족방 자동 묶기를 못 했어요 · 「가족방 신청」에서 묶어 주세요']; }   /* 11-28 */

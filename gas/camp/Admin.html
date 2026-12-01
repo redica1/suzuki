@@ -3561,7 +3561,9 @@ function vAud(){if(!S.AU){if(!S.AUL)setTimeout(audLoad,0);return '<div class="pa
     .sort((a,b)=>audCons().indexOf(a.con)-audCons().indexOf(b.con)||String(a.acad).localeCompare(String(b.acad),'ko')||String(a.name).localeCompare(String(b.name),'ko')||String(a.at).localeCompare(String(b.at)));
   const seen=S.audSeen||(S.audSeen={}),ro=RO();
   const btn=(x,st,cls)=>`<button class="btn small ${audSt(x)===st?cls:'ghost'}" type="button" data-audst="${esc(x.id)}|${st}" ${ro?'disabled':''}>${st}</button>`;
-  return `<div class="row" style="gap:12px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px">${cards}</div>
+  const jl=S.JL?`<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px">${S.JL.map(j=>`<div style="flex:1;min-width:260px"><b>${esc(j.label)}</b><div class="row" style="gap:6px;margin-top:4px"><input type="text" readonly value="${esc(j.url)}" style="flex:1;min-width:0;font-size:13px"><button class="btn small" type="button" data-jlcp="${esc(j.url)}">복사</button><a class="btn small ghost" href="${esc(j.url)}" target="_blank" rel="noopener">열기</a></div></div>`).join('')}</div>`:'';
+  return `<div class="panel" style="margin-bottom:12px"><div class="spread"><b>심사위원 링크 (이브닝 · 악기마다 1명)</b><button class="btn small ${S.JL?'ghost':'primary'}" type="button" id="jlGo">${S.JL?'닫기':'링크 보기'}</button></div><p class="hint" style="margin:4px 0 0">로그인 없이 링크로 열려요. 바이올린 링크는 바이올린 · 비올라, 첼로 링크는 첼로 학생만 보여요. 심사 결과는 아래 표에 바로 들어와요.</p>${jl}</div>
+  <div class="row" style="gap:12px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px">${cards}</div>
   <div class="panel"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
     <select id="audCon"><option value="">모든 음악회</option>${on.map(k=>`<option ${F.con===k?'selected':''}>${k}</option>`).join('')}</select>
     <select id="audStF"><option value="">모든 상태</option>${['심사 전','승인','비승인','보류','제출 안 함'].map(st=>`<option ${F.st===st?'selected':''}>${st}</option>`).join('')}</select>
@@ -5366,4 +5368,8 @@ function inabRun(root,chips){if(!root||!root.querySelectorAll)return;
   if(chips)root.querySelectorAll('button:not([data-ab])').forEach(b=>{b.setAttribute('data-ab','1');const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let x;while((x=w.nextNode())){const s=x.nodeValue,m=INAB_RE.exec(s.replace(/^\s+/,''));if(m){const pre=s.match(/^\s*/)[0],sp=document.createElement('span');sp.innerHTML=inabH(m[1]);x.nodeValue=pre+s.replace(/^\s+/,'').slice(m[1].length);x.parentNode.insertBefore(sp.firstChild,x);break}}})}
 {const go=()=>{try{inabRun(document.getElementById('app')||document.body,true)}catch(e){}};const mo=new MutationObserver(()=>{clearTimeout(window.__inabT);window.__inabT=setTimeout(go,30)});mo.observe(document.getElementById('app')||document.body,{childList:true,subtree:true});go()}
 </script>
+<script>/* 12-01 심사위원 링크 */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;
+ if(b.id==='jlGo'){if(S.JL){S.JL=null;render();return}call('judgeLinks',[],r=>{S.JL=r;render()},'심사위원 링크를 만드는 중…');return}
+ if(b.dataset.jlcp){const u=b.dataset.jlcp;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요'),()=>{prompt('링크를 복사해 주세요',u)});}});</script>
 </body></html>

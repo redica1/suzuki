@@ -5415,6 +5415,11 @@ function audList(token) {
 }
 function audSet(token, id, st, memo) {
   const a = adm_(token); need_(a, 'aud');
+  audSet_(a.name || '총관리자', '관리자 ' + (a.name || ''), id, st, memo);
+  return audList(token);
+}
+/* 12-01 관리자 · 심사위원 공통: 음원 한 줄의 상태 · 메모 저장 */
+function audSet_(who, logWho, id, st, memo) {
   if (!AUD_ST.includes(st)) throw new Error('상태를 확인해 주세요.');
   const lock = lock_();
   try {
@@ -5429,10 +5434,9 @@ function audSet(token, id, st, memo) {
     }
     if (!r) throw new Error('그 음원을 찾지 못했어요. 새로 불러와 주세요.');
     const c = AUD_HEAD.indexOf('상태') + 1;
-    sh.getRange(r._row, c, 1, 4).setValues([[st, st === '심사 전' ? '' : a.name || '총관리자', st === '심사 전' ? '' : today_(), String(memo == null ? r.memo : memo).slice(0, 200)]]);
-    log_('관리자 ' + (a.name || ''), '음원 심사', r.pid + ' · ' + r.con + ' · ' + st);
+    sh.getRange(r._row, c, 1, 4).setValues([[st, st === '심사 전' ? '' : who, st === '심사 전' ? '' : today_(), String(memo == null ? r.memo : memo).slice(0, 200)]]);
+    log_(logWho, '음원 심사', r.pid + ' · ' + r.con + ' · ' + st);
   } finally { lock.releaseLock(); }
-  return audList(token);
 }
 /** 관리자 음원 고치기 · 지우기 (11-12): 시트에 있는 줄만 (접수 때 넣은 주소 「V:」는 신청서에서 고침) */
 function audEdit(token, id, o) {
@@ -6070,4 +6074,44 @@ function liveStats() {
   return { at: Utilities.formatDate(nowD_(), TZ, 'yyyy-MM-dd HH:mm'), camp, total: live.length, acadN: Object.keys(acad).length, today: todayN, kind, inst, prog, tch, pay,
     acad: Object.keys(acad).map(n => Object.assign({ n }, acad[n])).sort((x, y) => (y.t + y.s + y.f) - (x.t + x.s + x.f) || x.n.localeCompare(y.n, 'ko')),
     aft, eve, les, mc: Object.keys(mc).map(n => ({ n, c: mc[n] })).sort((x, y) => y.c - x.c || x.n.localeCompare(y.n, 'ko')), rooms, ens };
+}
+
+/* ---------------- 12-01 심사위원용 음원 심사 (이브닝 · 악기마다 링크 하나) ----------------
+ * 바이올린 링크 = 바이올린 + 비올라, 첼로 링크 = 첼로. 로그인 없이 링크의 열쇠로 들어옴. 결과는 관리자 「음원 심사」와 같은 줄에 씀. */
+const JUDGE_G = { vn: { label: '바이올린', ok: i => /바이올린|비올라/.test(i) }, vc: { label: '첼로', ok: i => /첼로/.test(i) } };
+function judgeKey_(g, make) {
+  const P = PropertiesService.getScriptProperties(), k = 'JUDGE_' + g.toUpperCase();
+  let v = P.getProperty(k);
+  if (!v && make) { v = Utilities.getUuid().replace(/-/g, '').slice(0, 20); P.setProperty(k, v); }
+  return v || '';
+}
+function judgeGroup_(key) {
+  key = String(key || '').trim(); if (key.length < 12) throw new Error('심사 링크가 맞지 않아요. 협회에서 받은 링크로 다시 열어 주세요.');
+  const g = Object.keys(JUDGE_G).find(x => judgeKey_(x, false) === key);
+  if (!g) throw new Error('심사 링크가 맞지 않아요. 협회에서 받은 링크로 다시 열어 주세요.');
+  return g;
+}
+/** 관리자: 심사위원 링크 (없으면 열쇠를 만듦) */
+function judgeLinks(token) {
+  const a = adm_(token); if (!a.sup && a.perms.aud !== '편집') throw new Error('음원 심사 「편집」 권한이 있어야 해요.');
+  let stg = false; try { stg = !!setting_('테스트 로그인'); } catch (x) {}
+  const base = 'https://app.suzukimusickorea.org/camp/judge.html?k=';
+  return Object.keys(JUDGE_G).map(g => ({ g, label: JUDGE_G[g].label + (g === 'vn' ? ' · 비올라' : ''), url: base + judgeKey_(g, true) + (stg ? '&test' : '') }));
+}
+/** 심사위원 화면: 이브닝 음원 목록 (자기 악기만) */
+function judgeList(key) {
+  const g = judgeGroup_(key), C = audCfg_(), subs = loadSubs_(), age = {};
+  subs.forEach(sb => { const info = ((sb.form || {}).info) || {}; sb.ppl.forEach(p => { const i = info[p.id.slice(sb.no.length + 1)] || {}; age[p.id] = i.age || ''; }); });
+  const rows = audAll_(subs).filter(x => /이브닝/.test(x.con) && C[x.con] && C[x.con].on && !x.pre && JUDGE_G[g].ok(String(x.inst || '')))
+    .map(x => ({ id: x.id, pid: x.pid, name: x.name, acad: x.acad, inst: x.inst, prog: x.prog, age: age[x.pid] || '', song: x.song, url: x.url, at: x.at, st: x.none ? '' : (x.st || '심사 전'), none: !!x.none, rv: x.rv || '', rd: x.rd || '', memo: x.memo || '', con: x.con }))
+    .sort((a, b) => String(a.acad).localeCompare(String(b.acad), 'ko') || String(a.name).localeCompare(String(b.name), 'ko') || String(a.at).localeCompare(String(b.at)));
+  const con = Object.keys(C).find(k => /이브닝/.test(k) && C[k].on) || '';
+  return { g, label: JUDGE_G[g].label + (g === 'vn' ? ' · 비올라' : ''), con, end: con ? C[con].end : '', rows };
+}
+/** 심사위원: 승인 · 보류 · 비승인 (같은 걸 다시 누르면 심사 전) · 메모 */
+function judgeSet(key, id, st, memo) {
+  const g = judgeGroup_(key), L = judgeList(key);
+  if (!L.rows.some(x => x.id === id)) throw new Error('이 링크로 심사할 수 없는 음원이에요. 새로 불러와 주세요.');
+  audSet_('심사위원(' + JUDGE_G[g].label + ')', '심사위원 ' + JUDGE_G[g].label, id, st, memo);
+  return judgeList(key);
 }

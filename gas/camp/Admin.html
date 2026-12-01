@@ -1934,32 +1934,37 @@ function reqChips(t){const r=reqTags(t);return `${r.tags.map(x=>`<span class="pi
 /* 12-01 사용자: 신청서 방 요청 「읽음」 — 키 = 접수번호|(출처 · 누구 · 글)의 지문 · 글을 고치면 다시 안 읽음 */
 function rqKey(x){let h=5381;const t=x.src+'|'+x.who+'|'+x.text;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return x.sb.no+'|'+h.toString(36)}
 const rqRd=x=>((S.D&&S.D.nr&&S.D.nr.rd)||{})[rqKey(x)];
+/* 12-01 사용자: 게시판 방 요청도 「읽음」 — 키 = iss:글번호|(글 + 선생님 답글)의 지문 · 선생님이 글을 고치거나 답글을 더 달면 다시 안 읽음 · 관리자 답글은 그대로 */
+function iqKey(x){let h=5381;const t=x.text+'|'+(x.rps||[]).filter(r=>r.k==='t').map(r=>r.text).join('|');for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return 'iss:'+x.no+'|'+h.toString(36)}
+const iqRd=x=>((S.D&&S.D.nr&&S.D.nr.rd)||{})[iqKey(x)];
+const iqRoom=()=>(S.D.issues||[]).filter(x=>ROOM_REQ.includes(x.where));
+window.iqAutoKey=x=>x&&ROOM_REQ.includes(x.where)&&!iqRd(x)?iqKey(x):'';   /* 게시판 탭 답글 달기(다른 스크립트 범위)에서 씀 */
 function rqUnread(){try{return formReqs().filter(x=>!rqRd(x)).length}catch(e){return 0}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rqrd],[data-rqf],#rqAll');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rqrd],[data-rqf],#rqAll,#iqAll');if(!b)return;
   if(b.dataset.rqf){A.rqf=b.dataset.rqf;render();return}
-  const keys=b.id==='rqAll'?formReqs().filter(x=>!rqRd(x)).map(rqKey):[b.dataset.rqrd],on=b.id==='rqAll'||b.dataset.on==='1';if(!keys.length)return;
+  const keys=b.id==='rqAll'?formReqs().filter(x=>!rqRd(x)).map(rqKey):b.id==='iqAll'?iqRoom().filter(x=>!iqRd(x)).map(iqKey):[b.dataset.rqrd],on=b.id==='rqAll'||b.id==='iqAll'||b.dataset.on==='1';if(!keys.length)return;
   call('reqRead',[keys,on],r=>{if(S.D)S.D.nr=r;render();toast(on?(keys.length>1?keys.length+'건 읽음으로 표시했어요':'읽음으로 표시했어요'):'안 읽음으로 되돌렸어요')})});
 function formReqs(){const L=[];(S.D.subs||[]).forEach(sb=>{if(!sb.ppl.some(p=>p.status!=='취소'))return;const f=sb.form||{};
   if(f.rnote)L.push({src:'신청서 · 일반 방',sb,who:sb.owner,text:f.rnote,n:sb.ppl.filter(p=>p.status!=='취소').length});
   Object.keys(f.rreq||{}).forEach(k=>{if(!(f.room||{})[k])return;const p=sb.ppl.find(q=>q.id===sb.no+'_'+k);if(!p||p.status==='취소')return;L.push({src:'신청서 · 가족방',sb,who:p.name+' 가족',text:f.rreq[k]})})});
   return L.sort((a,b)=>a.sb.acad.localeCompare(b.sb.acad,'ko'))}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#fkReq');if(!b)return;ask('예시 방 요청을 넣을까요?','가상 접수에만 「○○와 같은 층 · 침대방 꼭 · 아기 침대」 같은 요청 글을 넣어요. 진짜 접수는 그대로예요.',()=>call('devFakeRoomReq',[],r=>{if(!r.ok){toast(r.msg);return}setData(r.adm);render();toast('방 요청 예시를 넣었어요 · 일반 방 '+r.nG+'건 · 가족방 '+r.nF+'건')},'예시를 넣지 못했어요'));});
-function vFreq(head){const all=(S.D.issues||[]).filter(x=>ROOM_REQ.includes(x.where)).slice().reverse(),f=A.qf||'open';
-  const L=all.filter(x=>f==='all'||(f==='open'?x.state!=='해결':x.state===f));const pill=st=>st==='해결'?'<span class="pill ok">처리 완료</span>':st==='해결 중'?'<span class="pill new">처리 중</span>':'<span class="pill due">미처리</span>';
+function vFreq(head){const all=iqRoom().slice().reverse(),iun=all.filter(x=>!iqRd(x)).length,f=A.qf||(iun?'un':'open');
+  const L=all.filter(x=>f==='all'||(f==='un'?!iqRd(x):f==='open'?x.state!=='해결':x.state===f));const pill=st=>st==='해결'?'<span class="pill ok">처리 완료</span>':st==='해결 중'?'<span class="pill new">처리 중</span>':'<span class="pill due">미처리</span>';
   const fams=famRooms(),FR=formReqs(),tg={};[...FR.map(x=>x.text),...all.map(x=>x.text)].forEach(t=>{const r=reqTags(t);r.tags.forEach(k=>tg[k]=(tg[k]||0)+1)});
   const formBox=`<div class="panel"><div class="spread"><h3 style="margin:0">신청서에 적은 방 요청 <span class="hint">${FR.length}건 · 일반 방 ${FR.filter(x=>x.src==='신청서 · 일반 방').length} · 가족방 ${FR.filter(x=>x.src==='신청서 · 가족방').length}</span></h3></div>
     ${Object.keys(tg).length?`<p class="hint" style="margin:6px 0">꼬리표 모아 보기 (신청서 + 게시판): ${Object.entries(tg).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="pill ${k==='반드시'?'due':'new'}">${esc(k)} ${n}</span>`).join(' ')}</p>`:''}
     ${(()=>{const un=FR.filter(x=>!rqRd(x)).length,rf=A.rqf||'un';return `<div class="row" style="gap:6px;margin:6px 0">${[['un','안 읽음 '+un],['all','전체 '+FR.length]].map(([k,l])=>`<button class="btn small ${rf===k?'primary':''}" type="button" data-rqf="${k}">${l}</button>`).join('')}${un&&!RO()?'<button class="btn small ghost" type="button" id="rqAll">안 읽은 것 모두 읽음</button>':''}<span class="hint">읽은 요청은 「읽음」 · 선생님이 글을 고치면 다시 안 읽음으로 돌아와요</span></div>`})()}${(FR0=>FR0.length?`<div class="mtblw"><table class="mtbl"><thead><tr><th>읽음</th><th>출처</th><th>학원</th><th>누구</th><th>꼬리표</th><th>요청 글</th></tr></thead><tbody>${FR0.map(x=>{const rd=rqRd(x);return `<tr${rd?' class="locked"':''}><td style="white-space:nowrap">${rd?`<span class="pill ok">✓ 읽음</span><br><small class="faint">${esc(rd.by)} ${esc(String(rd.at).slice(5,16).replace('-','.'))}</small>${RO()?'':`<br><button class="btn small ghost" type="button" data-rqrd="${esc(rqKey(x))}" data-on="0" style="padding:0 6px">되돌리기</button>`}`:RO()?'<span class="pill due">안 읽음</span>':`<button class="btn small primary" type="button" data-rqrd="${esc(rqKey(x))}" data-on="1">읽음</button>`}</td><td>${esc(x.src.replace('신청서 · ',''))}</td><td>${esc(x.sb.acad)}</td><td>${x.n?`${esc(x.sb.owner)} 선생님 접수 <small class="faint">${x.n}명</small>`:`${esc(x.who)}<br><small class="faint">${esc(x.sb.owner)} 선생님 접수</small>`}</td><td style="white-space:normal;text-align:left">${reqChips(x.text)}</td><td style="white-space:pre-wrap;text-align:left;min-width:220px">${esc(x.text)}</td></tr>`}).join('')}</tbody></table></div>`:`<p class="hint" style="margin:0">${FR.length?'안 읽은 요청이 없어요.':'아직 신청서에 적은 방 요청이 없어요.'}</p>`)(FR.filter(x=>(A.rqf||'un')==='all'||!rqRd(x)))}
     ${(S.D.subs||[]).some(sb=>sb.fake)?`<p style="margin:8px 0 0"><button class="btn small" type="button" id="fkReq">예시 방 요청 넣기 (가상 접수에만)</button> <small class="hint">STG 시험용 · 가상 접수 절반쯤에 일반 방 · 가족방 요청 글을 넣어요</small></p>`:''}
     <p class="hint" style="margin:6px 0 0">꼬리표는 글에서 낱말로 찾아 붙여요 (「꼭 · 반드시」가 있으면 <b>반드시</b>, 없으면 <b>되면 좋음</b>). 글에 나온 학원 이름은 「누구와」로 보여요.</p></div>`;
-  return `<div class="act">${head}${formBox}<h3 style="margin:14px 0 6px">게시판 방 요청</h3><div class="panel"><div class="spread"><div class="row" style="gap:6px">${[['open','안 끝난 것 '+all.filter(x=>x.state!=='해결').length],['해결 중','처리 중 '+all.filter(x=>x.state==='해결 중').length],['all','전체 '+all.length],['해결','처리 완료']].map(([k,l])=>`<button class="btn small ${f===k?'primary':''}" type="button" data-rqf="${k}">${l}</button>`).join('')}</div></div>
-    <span class="hint">선생님 · 보호자가 「게시판」에서 분류를 「방 요청」이나 「가족방 요청」으로 골라 올린 글이에요. 처리 상태와 답을 저장하면 올린 분 화면에 보여요 (게시판 메뉴에도 같이 보여요).</span></div>
-  ${L.map(x=>{const fm=fams.filter(y=>y.sb.owner===x.name);return `<div class="panel" style="display:grid;gap:8px"><div class="spread"><span><b class="num">${esc(x.no)}</b> · <span class="pill mute">${esc(x.where)}</span> · ${esc(String(x.at).slice(5,16))} · <b>${esc(x.name)}</b>${x.p4?` <small class="faint">(…${esc(x.p4)})</small>`:''} · ${esc(x.acad)}</span>${pill(x.state)}</div>
+  return `<div class="act">${head}${formBox}<h3 style="margin:14px 0 6px">게시판 방 요청</h3><div class="panel"><div class="spread"><div class="row" style="gap:6px">${[['un','안 읽음 '+iun],['open','안 끝난 것 '+all.filter(x=>x.state!=='해결').length],['해결 중','처리 중 '+all.filter(x=>x.state==='해결 중').length],['all','전체 '+all.length],['해결','처리 완료']].map(([k,l])=>`<button class="btn small ${f===k?'primary':''}" type="button" data-rbf="${k}">${l}</button>`).join('')}${iun&&!RO()?'<button class="btn small ghost" type="button" id="iqAll">안 읽은 것 모두 읽음</button>':''}</div></div>
+    <span class="hint">선생님 · 보호자가 「게시판」에서 분류를 「방 요청」이나 「가족방 요청」으로 골라 올린 글이에요. 처리 상태와 답을 저장하면 올린 분 화면에 보여요 (게시판 메뉴에도 같이 보여요). 읽은 글은 「읽음」 · 답글을 달면 자동으로 읽음 · 선생님이 글을 고치거나 답글을 더 달면 다시 안 읽음.</span></div>
+  ${L.map(x=>{const fm=fams.filter(y=>y.sb.owner===x.name),rd=iqRd(x),ut=(x.rps||[]).some(r=>r.k==='t');return `<div class="panel" style="display:grid;gap:8px${rd?'':';border-left:5px solid #c2410c'}"><div class="spread"><span><b class="num">${esc(x.no)}</b> · <span class="pill mute">${esc(x.where)}</span> · ${esc(String(x.at).slice(5,16))} · <b>${esc(x.name)}</b>${x.p4?` <small class="faint">(…${esc(x.p4)})</small>`:''} · ${esc(x.acad)}${rd?'':` <span class="pill new">${ut?'새 답글':'새 글'}</span>`}</span><span class="row" style="gap:6px;align-items:center">${rd?`<span class="pill ok">✓ 읽음</span><small class="faint">${esc(rd.by)} ${esc(String(rd.at).slice(5,16).replace('-','.'))}</small>${RO()?'':`<button class="btn small ghost" type="button" data-rqrd="${esc(iqKey(x))}" data-on="0" style="padding:0 6px">되돌리기</button>`}`:RO()?'<span class="pill due">안 읽음</span>':`<button class="btn small primary" type="button" data-rqrd="${esc(iqKey(x))}" data-on="1">읽음</button>`}${pill(x.state)}</span></div>
     <div>${reqChips(x.text)}</div><div style="white-space:pre-wrap">${esc(x.text)}</div>${x.pic?`<a href="${esc(x.pic)}" target="_blank" rel="noopener">사진 보기</a>`:''}
     ${fm.length?`<div class="hint">이분의 가족방: ${fm.map(y=>`${esc(y.rep.name)} 가족 ${y.n}명 · ${y.rs.length?y.rs.map(r=>esc(r.no)).join(', '):'방 미정'}`).join(' / ')}</div>`:''}
     ${qThread(x)}<div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap"><select id="qs_${x.row}">${['미해결','해결 중','해결'].map(o=>`<option value="${o}" ${o===x.state?'selected':''}>${ST_LBL[o]}</option>`).join('')}</select>
       <textarea id="qr_${x.row}" rows="2" style="flex:1;min-width:220px" placeholder="${(x.rps||[]).length?'답글 더 쓰기':'올린 분께 보일 답글'} (비우고 누르면 상태만 저장)"></textarea><button class="btn small primary" type="button" data-qsave="${x.row}">답글 달기</button></div>
-    </div>`}).join('')||'<div class="panel hint">해당하는 방 요청 글이 없어요.</div>'}</div>`}
+    </div>`}).join('')||`<div class="panel hint">${f==='un'?'안 읽은 방 요청 글이 없어요 · 모두 읽었어요':'해당하는 방 요청 글이 없어요.'}</div>`}</div>`}
 /* ---------- 배치도 ----------
    층 = 시트 「배치도 …」 탭에서 불러온 도면(있으면) · 없으면 2026 겨울 객실배치도 모양(기본)
    배정 칸 색 = 방마다 따로 정한 색 → 색 기준(방종류별 / 메인별)의 색 */
@@ -2133,7 +2138,7 @@ document.addEventListener('click',ev=>{if(S.tab!=='room')return;const b=ev.targe
   if(!R)return;
   if(d.rv){if(A.v==='setup'&&d.rv!=='setup'&&((A.tyPend&&Object.keys(A.tyPend).length)||(A.pos&&Object.keys(A.pos).length))){toast('저장하지 않은 타입 · 자리가 있어요. 저장하거나 되돌린 뒤 옮겨 주세요');return}A.v=d.rv;A.sel='';A.ed=null;render();return}
   if(d.rff!==undefined){A.ff=d.rff;render();return}
-  if(d.rqf){A.qf=d.rqf;render();return}
+  if(d.rbf){A.qf=d.rbf;render();return}   /* 12-01 게시판 방 요청 거르기 (예전엔 data-rqf 를 신청서 상자와 같이 써서 서로 바뀌었음) */
   if(d.rlyf!==undefined){A.lyF=+d.rlyf;render();return}
   if(d.rbld!==undefined){A.bld=d.rbld;A.fl='';A.sel='';A.ed=null;render();return}
   if(d.rfl!==undefined){A.fl=d.rfl;A.sel='';A.ed=null;render();return}
@@ -3285,7 +3290,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.ntedit){S.ntcEdit=+d.ntedit;render();window.scrollTo({top:0});return}
   if(d.ntdel){const x=(S.ntc.list||[]).find(y=>y.row===+d.ntdel);if(!confirm('「'+((x&&x.title)||'공지')+'」를 지울까요?'))return;call('adminNoticeSave',[{row:+d.ntdel,del:true,title:x&&x.title}],r=>{S.ntc=r;S.ntcEdit=null;render();toast('지웠어요')});return}
   if(d.qcf!==undefined){S.qcf=d.qcf;render();return}
-  if(d.qsave){const row=+d.qsave;const qc=document.getElementById('qc_'+row),qtx=((document.getElementById('qr_'+row)||{}).value||'').trim();call('adminSetIssue',[row,val('qs_'+row),(document.getElementById('qr_'+row)||{}).value||''].concat(qc?[qc.value]:[]),r=>{setData(r);toast(qtx?'답글을 달았어요':'저장했어요')});return}
+  if(d.qsave){const row=+d.qsave;const qc=document.getElementById('qc_'+row),qtx=((document.getElementById('qr_'+row)||{}).value||'').trim();const iq=(S.D.issues||[]).find(y=>y.row===row),ik=typeof window.iqAutoKey==='function'?window.iqAutoKey(iq):'';call('adminSetIssue',[row,val('qs_'+row),(document.getElementById('qr_'+row)||{}).value||''].concat(qc?[qc.value]:[]),r=>{setData(r);toast(qtx?'답글을 달았어요':'저장했어요');if(ik&&qtx)google.script.run.withSuccessHandler(n=>{if(S.D)S.D.nr=n;render()}).withFailureHandler(()=>{}).reqRead(S.tok,[ik],true)});return}   /* 12-01 방 요청 글에 답글을 달면 자동으로 읽음 */
   if(d.ensopen){S.ensOpen=S.ensOpen===d.ensopen?'':d.ensopen;render();return}
   if(d.enssave){const g=k=>val('ee_'+k),c=k=>!!(document.getElementById('ee_'+k)||{}).checked;
     const p={group:g('group'),acads:g('acads').split(/[,，]/).map(x=>x.trim()).filter(Boolean),k1:g('k1'),c1:g('c1'),o1:g('o1'),acc1:c('acc1'),video1:c('video1'),k2:g('k2'),c2:g('c2'),o2:g('o2'),acc2:c('acc2'),video2:c('video2'),tm:g('tm').replace(/\D/g,''),ts:g('ts').replace(/\D/g,''),adminMemo:g('adminMemo')};

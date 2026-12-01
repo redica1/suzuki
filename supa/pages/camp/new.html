@@ -256,6 +256,13 @@ button.pqBox{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointe
 
 /* 12-01 사용자: 나이 숫자는 이름 오른쪽 한 칸 띄고 */
 @media (max-width:640px){.rosT .mag2,.mineL .mag2{display:inline-block!important;font-size:13.5px;font-weight:700;color:var(--muted);margin-left:5px;text-decoration:none}}
+
+/* 12-01 사용자: 캠프 신청 위 안내 링크 */
+.infoLk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.infoLk a{display:flex;align-items:center;gap:8px;background:var(--surface,#fff);border:1.5px solid var(--line);border-radius:14px;padding:10px;text-decoration:none;color:var(--ink);min-width:0}
+.infoLk .ic{flex:none;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center}.infoLk svg{width:22px;height:22px}
+.infoLk .a1 .ic{background:#fff1dc;color:#b45309}.infoLk .a2 .ic{background:#e3f3f2;color:#0b6f6c}
+.infoLk b{display:block;font-size:14.5px;line-height:1.25}.infoLk small{display:block;font-size:12px;color:var(--muted)}
 </style>
 
 <a class="helpfab" id="helpBtn" href="#" target="_blank" rel="noopener" aria-label="도움말 · 접수 안내 (새 창)"><span aria-hidden="true">?</span> 도움말</a>
@@ -451,8 +458,10 @@ function dfeeHTML(){const k=P.kind,b=GU()?GFEE[k]||0:FEE1[k==='연수생'?'교�
  return `<span class="${ok?'':'hint'}">${ok?`<b>${esc(P.dn.trim())}</b> · ${esc(k)} · 참가비 <b>${won(b)}</b>${du?` + ${k==='교사'?'회비':'연회비'} <b>${won(du)}</b> = <b>${won(b+du)}</b>`:''}`:(P.kind?'필수 칸을 채우면 금액이 나와요.':GU()?'참가자 종류를 먼저 골라요.':'참가자격을 먼저 골라요.')}${P.age&&!NOPLAY(P.kind)?` <small class="hint">· 만 ${esc(P.age)}세 → ${byYear(P.age)}년생</small>`:''}</span><button class="btn pri" type="button" data-act="padd2" ${ok?'':'disabled'}>추가</button>`}
 function dfeeUp(){const el=document.getElementById('dfee');if(!el)return;const t=document.createElement('div');t.innerHTML=dfeeHTML();el.firstElementChild.replaceWith(t.firstElementChild);const b=el.querySelector('[data-act=padd2]');if(b)b.disabled=!dOk()}
 function has(n,a){return P.picked.some(x=>x.n===n&&x.sub.indexOf(a)===0)}
+/* 12-01 사용자: 캠프 신청 위에 오후 음악회 곡 보기 · 마스터클래스 교수진 (새 창) */
+function infoLinks(){const st=typeof ENV==='object'&&ENV&&ENV.stg?'?test':'';return `<div class="infoLk"><a class="a1" href="https://app.suzukimusickorea.org/camp/songs.html${st}" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span><b>오후 음악회<br>곡 보기</b><small>신청 가능한 곡 ↗</small></span></a><a class="a2" href="https://app.suzukimusickorea.org/camp/masterclass.html" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M17 4l1.5 1.5L21 3"/></svg></span><span><b>마스터클래스<br>교수진</b><small>교수 소개 ↗</small></span></a></div>`}
 function vPick(){const ros=MEMBERS.filter(m=>m.a===ACAD),g=GU();if(g)P.mode='direct';
- return `<div class="panel"><div class="spread"><h2>${g?'참가학생 · 가족 넣기':ACAD+' 참가자 선택'}</h2><span class="pill ok">2단계</span></div>
+ return `${infoLinks()}<div class="panel"><div class="spread"><h2>${g?'참가학생 · 가족 넣기':ACAD+' 참가자 선택'}</h2><span class="pill ok">2단계</span></div>
  ${P.picked.some(x=>!x.done)?`<div><b style="color:var(--warn)">이번에 신청 ${P.picked.filter(x=>!x.done).length}명</b> <span class="hint">「상세정보 입력」에서 한 사람씩 「캠프 신청」을 눌러요</span></div>`:`<p class="hint" style="margin:0">접수한 사람은 「내 신청 내역」에서 봐요. 새로 신청할 사람을 아래에서 골라요.</p>`}
  <div class="picked"${g?' style="display:none"':''}>${P.picked.map((x,i)=>x.done?'':`<span class="chipP"><span class="kind ${x.k==='학생'||x.k==='교사'?'':'p'}">${esc(kName(x))}</span>${esc(x.n)}${x.pq?' <span class="pill pqc">학부모 신청</span>':''} ${x.done?'<small class="pill ok" style="font-size:11.5px;padding:1px 7px">접수 완료</small>':`<small class="hint">이번에 신청</small><button type="button" data-prm="${i}" aria-label="${esc(x.n)} 빼기">×</button>`}</span>`).join('')}</div></div>
  <div id="dirBox"${P.mode==='direct'?' class="panel"':''}>${g?'':`<button class="btn pri wide dirBtn" type="button" data-pmode="${P.mode==='direct'?'find':'direct'}">${P.mode==='direct'?'직접 입력 닫기':'＋ 아래 명단에 없는 사람 직접 입력하세요'}</button>`}

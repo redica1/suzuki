@@ -4316,19 +4316,26 @@ function mail_(sb, u) {
 /* ---------------- 게시판 게시판 (「문의」 시트) ----------------
    글은 시트 한 줄(칸 13개)이라 용량 걱정 없음. 사진은 드라이브 「캠프 문의 사진」 폴더에(5MB까지). */
 const ISS = '문의';
-const ISS_HEAD = ['번호', '일시', '이름', '연락처 뒤4자리', '학원', '화면', '내용', '사진', '상태', '답변', '처리일', '처리자', '환경', '교사ID', '이메일', '분류'];   // 이메일 (11-15): 해외 게시판(로그인 없이 이름 · 이메일)   // 교사ID (11-11): 회원 계정으로 로그인해 쓴 글 → 회원관리 문의와 연결
+const ISS_HEAD = ['번호', '일시', '이름', '연락처 뒤4자리', '학원', '화면', '내용', '사진', '상태', '답변', '처리일', '처리자', '환경', '교사ID', '이메일', '분류', '답글들', '읽음'];   /* 12-01 답글들 = [{k:a|t, by, at, text}] 시간순 · 읽음 = 선생님이 답글을 본 때 */   // 이메일 (11-15): 해외 게시판(로그인 없이 이름 · 이메일)   // 교사ID (11-11): 회원 계정으로 로그인해 쓴 글 → 회원관리 문의와 연결
 const ISS_STATES = ['미해결', '해결 중', '해결'];
 function issSheet_() {
   const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(ISS);
   if (!sh) { sh = ss.insertSheet(ISS); sh.appendRow(ISS_HEAD); sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('@'); }
-  else { const h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String); let n = h.filter(String).length; ['교사ID', '이메일', '분류'].forEach(k => { if (h.indexOf(k) < 0) sh.getRange(1, ++n).setValue(k); }); }
+  else { const h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String); let n = h.filter(String).length; ['교사ID', '이메일', '분류', '답글들', '읽음'].forEach(k => { if (h.indexOf(k) < 0) sh.getRange(1, ++n).setValue(k); }); }
   return sh;
 }
+/* 12-01 사용자: 답글을 덮어쓰지 않고 시간순으로 쌓음 (예전 답변 한 개는 첫 답글로) */
+function issRps_(r) { let L = []; try { L = JSON.parse(String(r['답글들'] || '[]')); } catch (e) { L = []; } if (!Array.isArray(L)) L = [];
+  if (!L.length && String(r['답변'] || '').trim()) L = [{ k: 'a', by: String(r['처리자'] || '운영진'), at: dstr_(r['처리일']) || '', text: String(r['답변']), old: 1 }];
+  return L.filter(x => x && x.text).map(x => ({ k: x.k === 't' ? 't' : 'a', by: String(x.by || ''), at: String(x.at || ''), text: String(x.text), old: x.old ? 1 : 0 })); }
+function issPush_(sh, row, r, rp) { const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf('답글들'); if (c < 0) return;
+  const L = issRps_(r).map(x => { const o = Object.assign({}, x); if (!o.old) delete o.old; return o; }).concat([rp]).slice(-60); sh.getRange(row, c + 1).setValues([[JSON.stringify(L)]]); }
 function issues_() {
   issSheet_();
   return rows_(ISS).filter(r => r['번호']).map(r => ({ row: r._row, no: String(r['번호']), at: pdt_(r['일시']), name: String(r['이름']), p4: String(r['연락처 뒤4자리'] || ''), acad: String(r['학원'] || ''),
     where: String(r['화면'] || ''), text: String(r['내용'] || ''), pic: String(r['사진'] || ''), state: String(r['상태'] || '미해결'), reply: String(r['답변'] || ''),
-    done: dstr_(r['처리일']), by: String(r['처리자'] || ''), env: String(r['환경'] || ''), tid: String(r['교사ID'] || ''), email: String(r['이메일'] || ''), cat: String(r['분류'] || '') || issCat_(r['내용'], r['화면'], r['환경']) }));
+    done: dstr_(r['처리일']), by: String(r['처리자'] || ''), env: String(r['환경'] || ''), tid: String(r['교사ID'] || ''), email: String(r['이메일'] || ''), cat: String(r['분류'] || '') || issCat_(r['내용'], r['화면'], r['환경']),
+    rps: issRps_(r), seen: String(r['읽음'] || '') })).map(x => Object.assign(x, { need: !x.rps.length || x.rps[x.rps.length - 1].k === 't' }));
 }
 /* 안 되는 것 알리기 · 게시판 글 저절로 분류 (11-16 사용자). 낱말 + 화면 기준 · 관리자가 바꿀 수 있음 */
 const ISS_CATS = ['로그인', '명단 · 학생', '가족방 · 숙소', '레슨', '음악회 · 곡', '입금 · 금액', '화면 오류', '기타'];
@@ -4379,7 +4386,18 @@ function submitIssue(token, d) {
   log_(name, '문의', no);
   return { ok: true, no, mine: u ? myIssues_(u) : [] };
 }
-function myIssues_(u) { return issues_().filter(x => x.tid && u.tid ? x.tid === u.tid : x.name === u.name)   /* 교사ID 있으면 교사ID로, 예전 글 · 비회원은 이름으로 */.reverse().map(x => ({ no: x.no, at: x.at, where: x.where, text: x.text, pic: !!x.pic, state: x.state, reply: x.reply, done: x.done, cat: x.cat })); }
+function myIssues_(u) { return issues_().filter(x => x.tid && u.tid ? x.tid === u.tid : x.name === u.name)   /* 교사ID 있으면 교사ID로, 예전 글 · 비회원은 이름으로 */.reverse().map(x => ({ no: x.no, at: x.at, where: x.where, text: x.text, pic: !!x.pic, state: x.state, reply: x.reply, done: x.done, cat: x.cat, rps: x.rps, unread: x.rps.filter(p => p.k === 'a' && !p.old && String(p.at) > String(x.seen || '')).length })); }
+/** 12-01 사용자: 선생님이 내 글에 답글 더 달기 · 답글 읽음 표시 */
+function issueReply(token, no, text) { const u = who_(token); text = String(text || '').trim(); if (text.length < 1) throw new Error('답글을 적어 주세요.'); if (text.length > 2000) throw new Error('2000자까지 적을 수 있어요.');
+  const lock = lock_(); try { const sh = issSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), r = rows_(ISS).find(x => String(x['번호']) === String(no));
+    if (!r || !(String(r['교사ID'] || '') && u.tid ? String(r['교사ID']) === u.tid : String(r['이름']) === u.name)) throw new Error('내가 올린 글이 아니에요.');
+    issPush_(sh, r._row, r, { k: 't', by: u.name, at: stamp_().slice(0, 16), text });
+    if (String(r['상태']) === '해결') sh.getRange(r._row, h.indexOf('상태') + 1).setValues([['해결 중']]);
+    log_(u.name, '게시판 답글', String(no)); } finally { lock.releaseLock(); }
+  return { ok: true, mine: myIssues_(u) }; }
+function issueSeen(token) { const u = who_(token), sh = issSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf('읽음'); if (c < 0) return { ok: true };
+  const now = stamp_().slice(0, 16); rows_(ISS).filter(r => (String(r['교사ID'] || '') && u.tid ? String(r['교사ID']) === u.tid : String(r['이름']) === u.name)).forEach(r => { const L = issRps_(r); if (L.some(p => p.k === 'a' && !p.old && p.at > String(r['읽음'] || ''))) sh.getRange(r._row, c + 1).setValues([[now]]); });
+  return { ok: true, mine: myIssues_(u) }; }
 /** 내 접수 내역 메일로 받기 (11-16 사용자): 내가 낸 접수 전체를 한 통으로. 하루 5번까지 */
 function mineMail(token, email) {
   const u = who_(token); email = String(email || '').trim().toLowerCase().slice(0, 80);
@@ -4434,11 +4452,13 @@ function adminSetIssue(token, row, state, reply, cat) {
     const r = rows_(ISS).find(x => x._row === row); if (!r) throw new Error('글을 찾지 못했어요. 새로 불러와 주세요.');
     const set = (k, v) => sh.getRange(row, h.indexOf(k) + 1).setValues([[v]]);
     if (cat !== undefined && ISS_CATS.includes(cat) && h.indexOf('분류') >= 0) set('분류', cat);
-    set('상태', state); set('답변', String(reply || '').slice(0, 2000)); set('처리일', state === '미해결' ? '' : today_()); set('처리자', a.name);
-    log_('관리자 ' + a.name, '문의 ' + state, String(r['번호']));
-    /* 해외 게시판 글에 답하면 그 이메일로 알림 (답이 바뀌었을 때만) */
-    const em = intlMail(r['이메일']), rp = String(reply || '').trim();
-    if (em && rp && rp !== String(r['답변'] || '').trim()) sendMail_({ kind: '해외 게시판 답', to: em, name: 'Suzuki Association of Korea', subject: '[Suzuki Winter Music Camp] Reply to your question ' + r['번호'],
+    const rp = String(reply || '').trim().slice(0, 2000), old = issRps_(r), lastA = old.filter(x => x.k === 'a').slice(-1)[0];
+    const isNew = rp && !(lastA && lastA.text.trim() === rp);   /* 예전 화면이 지난 답을 그대로 보내도 겹쳐 쌓이지 않게 */
+    set('상태', state); if (isNew) { issPush_(sh, row, r, { k: 'a', by: a.name, at: stamp_().slice(0, 16), text: rp }); set('답변', rp); } set('처리일', state === '미해결' ? '' : today_()); set('처리자', a.name);
+    log_('관리자 ' + a.name, '문의 ' + state + (isNew ? ' · 답글' : ''), String(r['번호']));
+    /* 해외 게시판 글에 답하면 그 이메일로 알림 (새 답글일 때만) */
+    const em = intlMail(r['이메일']);
+    if (em && isNew) sendMail_({ kind: '해외 게시판 답', to: em, name: 'Suzuki Association of Korea', subject: '[Suzuki Winter Music Camp] Reply to your question ' + r['번호'],
       body: 'Dear ' + r['이름'] + ',\n\nYour question:\n' + String(r['내용'] || '') + '\n\nOur reply:\n' + rp + '\n\nYou can also see it at https:\/\/app.suzukimusickorea.org/camp/intl.html (Questions › My questions) with the same name and email.\n\nKorea Suzuki Music Association' });
   } finally { lock.releaseLock(); }
   return adminData(token);

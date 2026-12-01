@@ -2720,7 +2720,7 @@ function bankCtx_(B) {
   return ctx;
 }
 /** 화면이 은행 엑셀에서 읽은 줄들. rows: [{at, who, out, in, bal, memo, mine, branch}] */
-function bankImport(who, rows, acct) {
+function bankImport(who, rows, acct, dry) {   /* 12-01 사용자: dry = 미리보기 (아무것도 안 씀) → 화면에서 「적용」을 눌러야 더함 */
   rows = (rows || []).slice(0, 5000); if (!rows.length) fail('올릴 거래가 없어요.');
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
@@ -2738,6 +2738,9 @@ function bankImport(who, rows, acct) {
       add.push(o);
     });
     add.sort((p, q) => p['거래일시'].localeCompare(q['거래일시']));
+    if (dry) { const n = k => add.reduce((t, o) => t + (+o[k] || 0), 0);
+      return { preview: { added: add.length, skip, bad, inN: add.filter(o => +o['입금'] > 0).length, outN: add.filter(o => +o['출금'] > 0).length, inSum: n('입금'), outSum: n('출금'), from: add.length ? add[0]['거래일시'] : '', to: add.length ? add[add.length - 1]['거래일시'] : '',
+        sample: add.slice(-12).reverse().map(o => ({ at: o['거래일시'], who: o['보낸분받는분'], in: o['입금'], out: o['출금'] })) } }; }
     B.appendMany(add);
     log_(who.name, '통장', acct || '-', '올리기', '새 거래 ' + add.length + ' · 이미 있음 ' + skip + (bad ? ' · 읽지 못함 ' + bad : ''));
     return Object.assign(bankList(who), { added: add.length, skip, bad });

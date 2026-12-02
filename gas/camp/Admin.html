@@ -2427,13 +2427,14 @@ return {view,rqUnread};
 
 /* ================= 오후음악회 (신청 목록 · 연주 순서 · 리허설) ================= */
 /* 음악회 목록 = 캠프 설정 cons (11-12, 추가 · 빼기) */
+const conCanon=v=>{v=String(v||'').trim();if(!v)return '없음';const b=x=>String(x).replace(/\s|음악회/g,''),c=conList().find(x=>b(x)===b(v));return c||v};
 const conList=()=>{const c=(S.cc&&Array.isArray(S.cc.cons)&&S.cc.cons)||(S.D&&S.D.camp&&Array.isArray(S.D.camp.cons)&&S.D.camp.cons);return c&&c.length?c:['오후','트와일라잇','이브닝']};
 const CAMP_YEAR=2027, CAMP_DAY='01-11';   /* 캠프 첫날 기준 만 나이 (생일을 모르면 출생연도로: 캠프가 1월이라 대부분 생일 전 → 캠프 해 − 출생연도 − 1) */
 const manAge=by=>{by=String(by||'').trim();if(!/^\d{4}/.test(by))return '';const y=+by.slice(0,4);const md=by.length>=10?by.slice(5,10):'';return CAMP_YEAR-y-(md&&md<=CAMP_DAY?0:1)};
 const bookNo=g=>{g=String(g||'');if(/pre/i.test(g))return 0;const m=g.match(/(\d+)권/);return m?+m[1]+(/B/.test(g.slice(m.index,m.index+4))?.5:0)+(/이상/.test(g)?.6:0):99};
 function conRows(){const L=[];(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p.status==='취소')return;const k=p.id.slice(sb.no.length+1),i=(sb.form&&sb.form.info&&sb.form.info[k])||{};
   const type=p.type||i.type||'';if(!['학생','회원의 악기하는 자녀','비회원 학생','해외 학생'].includes(type))return;   /* 11-28 해외 학생도 음악회 · 12-01 사용자: 음악회 신청은 학생만 (교사 뺌) */
-  L.push({id:p.id,key:p.name+'('+String(sb.acad).replace(/스즈키$/,'')+')',at:String(p.addAt||sb.createdAt||''),round:sb.round||'',acad:sb.acad,owner:sb.owner||'',name:p.name,inst:p.inst||i.inst||'',by:i.by||'',age:manAge(i.by),type,prog:i.prog||'',con:String(i.concert||'없음').replace(/\s*음악회$/,''),   /* 12-03 「오후 음악회」로 저장된 신청도 「오후」 */
+  L.push({id:p.id,key:p.name+'('+String(sb.acad).replace(/스즈키$/,'')+')',at:String(p.addAt||sb.createdAt||''),round:sb.round||'',acad:sb.acad,owner:sb.owner||'',name:p.name,inst:p.inst||i.inst||'',by:i.by||'',age:manAge(i.by),type,prog:i.prog||'',con:conCanon(i.concert),   /* 12-03 「오후」 · 「오후 음악회」 처럼 이름이 달라도 캠프 설정 음악회 이름 하나로 */
     song:i.other?'':(i.song||''),oc:i.other?(i.oc||''):'',ot:i.other?(i.ot||''):'',video:i.concert==='이브닝'?(i.video||''):'',dur:i.dur||'',status:p.status})}));return L}
 function conAll(){const m={};(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{m[p.id]={name:p.name,acad:sb.acad,status:p.status}}));return m}
 function vCon(){const sv=S.consv||'list';
@@ -2494,7 +2495,7 @@ function rbOf(){const RB={};conRows().forEach(x=>RB[x.id]=x);return RB}
 /* 12-02 사용자: 맨 위 공연 탭 → 그 공연 날짜 → ① 리허설 → ② 본 공연 → 학생 추가 → 순서표 (기본 시간 · 곡 사이 초 · 30분마다 색)
    이브닝 음원 「비승인」은 오후음악회로 자동으로 넘어옴 (C.eveOut) */
 const coKeep=f=>{const q=c=>document.querySelector(c),l=q('.copkL'),r=q('.copkR'),a=l?l.scrollTop:0,b=r?r.scrollTop:0;f();const l2=q('.copkL'),r2=q('.copkR');if(l2)l2.scrollTop=a;if(r2)r2.scrollTop=b};   /* 12-03 체크해도 목록 자리 그대로 */
-const isAft=x=>x.con==='오후'||(C&&(C.eveOut||[]).includes(x.id));
+const isAft=x=>/^오후/.test(x.con)||(C&&(C.eveOut||[]).includes(x.id));
 function view(){
   if(!C){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="co_retry">다시</button>`:'연주 순서를 불러오고 있어요…'}</div>`}
   if(prune())setTimeout(save);const R=conRows(),RB={};R.forEach(x=>RB[x.id]=x);const ALL=conAll(),EV=new Set(C.eveOut||[]);

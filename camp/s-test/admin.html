@@ -2887,7 +2887,7 @@ function view(){
       ${rows||'<tr><td colspan="11" class="hint">아직 아무도 없어요 · 위 「학생 추가」에서 넣어 주세요.</td></tr>'}</tbody>
       ${T.live.length?`<tfoot><tr class="cofoot${over||(re!=null&&T.rend>re)?' over':''}"><td colspan="11">${rsum}${sum}${T.noMin?` · <span class="cobad">시간 없는 무대 ${T.noMin}개 (0분으로 셈)</span>`:''} <span class="hint">· 기본 시간 = 곡목록 「기본 연주」 · 곡 사이(초)를 바꾸면 바로 다시 셈</span></td></tr></tfoot>`:''}</table></div></div>`;
   setTimeout(()=>stat());
-  return tabs+set+addH+ord}
+  return tabs+set+ord+addH}   /* 12-03 사용자: 순서표(넣은 학생) 위 · 학생 추가 아래 */
 function tsv(){const RB=rbOf();const days=C.days||[];const H=['공연','날짜','공연 장소','공연 시작','번호','연주 시작','시간(분)','리허설','리허설 장소','이름(학원)','만 나이','악기','진도','곡'];const out=[H];
   C.concerts.forEach(x=>{const T=stagesOf(x,RB);T.live.forEach(s=>s.R.forEach(r=>out.push([x.name,days[x.d]||'',x.hall||x.room||'',x.cs,s.no,s.t!=null?fsT(s.t):'',s.min||'',s.rt||'',x.room,r.key,r.age,ia(r.inst),r.prog,songK(r)])))});
   return out.map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}

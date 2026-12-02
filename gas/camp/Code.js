@@ -3781,6 +3781,7 @@ function memberSync_(force) {
     if (!P.getProperty('memberBackup_' + name) && sh.getLastRow() > 1) { let bn = '없음'; try { const b = sh.copyTo(ss); bn = name + '_이전(' + Utilities.formatDate(new Date(), TZ, 'MMdd') + ')'; b.setName(bn); } catch (e) {} P.setProperty('memberBackup_' + name, bn); }   /* 12-01 Supabase 에는 copyTo 가 없어 명단 맞춤이 통째로 멈췄던 것 → 백업은 되면 하고 안 되면 건너뜀 */
     sh.clearContents(); const data = [head].concat(rows); sh.getRange(1, 1, data.length, head.length).setNumberFormat('@').setValues(data); sh.setFrozenRows(1); sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
   };
+  const was = {}; try { rows_(SH.T).forEach(r => { if (r['ID']) was['t_' + r['ID']] = !!dstr_(r['회비 납부일']); }); rows_(SH.S).forEach(r => { if (r['ID']) was[String(r['ID'])] = !!dstr_(r['회비 납부일']); }); } catch (e) { }   /* 12-03 회비가 바뀐 사람 찾기용 */
   const lock = lock_();
   try {
     put(SH.T, ['ID', '이름', '직급', '악기', '휴대전화 뒤 4자리', '소속 학원', '회비 납부일', '연회비', '상태', '회원구분', '계좌', '주민번호', '소득구분'], T);
@@ -3788,7 +3789,25 @@ function memberSync_(force) {
   } finally { lock.releaseLock(); }
   P.setProperty('memberStamp', stamp); P.setProperty('memberSyncAt', stamp_());
   log_('회원관리 연동', '명단 맞춤', '교사 ' + T.length + ' · 학생 ' + S.length + ' · 회원관리 ' + stamp);
-  return { ok: true, at: stamp, t: T.length, s: S.length };
+  let re = 0; try { re = duesChangedReprice_(was, T, S); } catch (e) { Logger.log('회비 바뀐 접수 다시 셈: ' + e.message); }
+  return { ok: true, at: stamp, t: T.length, s: S.length, re };
+}
+/** 12-03 사용자: 회원관리에서 회비가 납부로 바뀌면(또는 풀리면) 그 사람이 든 접수만 바로 다시 셈 (하루 한 번 다시 셈을 기다리지 않게).
+ *  was = 맞추기 전 명단의 납부 여부 { 't_교사ID' | '학생ID': true/false } · 처음 맞춤(was 비었음)은 건너뜀 */
+function duesChangedReprice_(was, T, S) {
+  if (!Object.keys(was).length) return 0;
+  const now = {}; T.forEach(r => now['t_' + r[0]] = !!r[6]); S.forEach(r => now[String(r[0])] = !!r[8]);
+  const ch = {}; Object.keys(now).forEach(k => { if (k in was && was[k] !== now[k]) ch[k] = 1; });
+  if (!Object.keys(ch).length) return 0;
+  const lock = lock_(); let n = 0;
+  try {
+    loadSubs_().forEach(sb => { if (n >= 40 || !sb.form || !sb.ppl.some(p => p.status !== '취소')) return;
+      const hit = sb.ppl.some(p => { const k = p.id.slice(sb.no.length + 1); return ch[k] || ch[lnk_(sb, k)]; }); if (!hit) return;
+      const sig = () => JSON.stringify(sb.ppl.map(p => [p.fee, p.lesson, p.dues, p.room, p.rnd])), before = sig();
+      try { recalc_(sb); } catch (e) { return; } if (sig() !== before) { writeSub_(sb); n++; } });
+  } finally { lock.releaseLock(); }
+  if (n) log_('회원관리 연동', '회비 바뀐 접수 다시 셈', n + '건 · ' + Object.keys(ch).join(', ').slice(0, 300));
+  return n;
 }
 /* 11-25 회원관리 명단 5분 맞춤이 멈춰 있으면(트리거 없음) 다시 켬 · 한 시간에 한 번만 봄 */
 function memberTrigOk_() {

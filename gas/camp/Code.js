@@ -900,7 +900,7 @@ function intlSave(token, list) {
     if (x.type === '해외 학생' && !String(x.prog || '').trim()) throw new Error(at + 'Please choose the current book level.');
     const MC = mcList_(), CONS = camp_().cons || ['오후', '트와일라잇', '이브닝'];
     /* 11-28 곡: 한국 신청서와 같게 — 곡 목록에서 고르거나(song) · 목록에 없는 곡(10권 이상 등)은 작곡가(oc) · 곡명(ot) 직접 */
-    const concert = x.type === '해외 학생' && CONS.includes(x.concert) ? x.concert : '없음', video = concert !== '없음' ? String(x.video || '').trim().slice(0, 300) : '';
+    const concert = x.type === '해외 학생' && CONS.includes(x.concert) ? x.concert : '없음', video = concert !== '없음' ? audFix_(x.video).slice(0, 300) : '';
     const SL = ((songList_() || songDef_() || {})[inst]) || [], pick = String(x.song || '').trim();
     const other = concert !== '없음' && (x.other === true || !SL.length || (x.other === undefined && pick && !SL.includes(pick)));
     const song = concert !== '없음' && !other ? pick : '', oc = other ? String(x.oc || '').trim().slice(0, 80) : '', ot = other ? String(x.ot || (x.other === undefined ? pick : '') || '').trim().slice(0, 120) : '';
@@ -1921,6 +1921,7 @@ function recalc_(sb) {
     if (!staff && STAFF_TYPES.includes(i.type)) throw new Error(p.name + '의 참가 구분(' + i.type + ')은 관계자 접수에서만 쓸 수 있어요.');
     if (guest !== isGuestType_(i.type)) throw new Error(p.name + '의 참가 구분(' + i.type + ')을 확인해 주세요. ' + (guest ? '비회원 접수는 비회원 참가비로만 접수해요.' : ''));
     if (p.status !== '취소' && ['학생', '회원의 악기하는 자녀', '비회원 학생'].includes(i.type) && !String(i.prog || '').trim()) throw new Error(p.name + '의 권수(현재 진도)를 골라 주세요.');
+    if (i.video) i.video = audFix_(i.video);   /* 12-02 https 없이 넣은 유튜브 · 드라이브 주소 */
     if (p.status !== '취소' && plays && String(i.video || '').trim() && !/^https?:\S{6,}$/i.test(String(i.video || '').trim())) throw new Error(p.name + ': 음원 주소는 https 로 시작하게 넣어 주세요. (나중에 「내 접수」에서 넣어도 돼요)');
     const isT = /^t_|^me_/.test(k), isFam = (f.fam || []).some(x => x.id === k);
     const paid = viaCamp[p.id] ? false : guest || staff || intl ? true : isFam ? true : isT ? (k.indexOf('me_') === 0 ? true : !!tPaid[k]) : !!sPaid[k];
@@ -5384,6 +5385,7 @@ const AUD = '음원';
 const AUD_HEAD = ['음원ID', '제출일시', '접수번호', '참가자ID', '이름', '학원', '음악회', '주소', '제출자', '상태', '심사자', '심사일', '메모', '학생ID', '작곡가', '곡명', '악기', '소요시간', '전달'];   /* 12-01 「전달」 = 비승인 사유 (접수한 선생님에게 바로 보임) */   /* 11-25 소요시간(분) · 뒤 4칸 = 접수 전 「음원 먼저 내기」 (11-12) */
 /* 음악회 목록은 캠프 설정 cons (11-12) */
 const AUD_ST = ['심사 전', '승인', '비승인', '보류'];
+const audFix_ = u => { u = String(u == null ? '' : u).trim(); return /^((((www|m|music)\.)?(youtube\.com|youtu\.be)|(drive|docs)\.google\.com)\/)/i.test(u) ? 'https:' + '//' + u : u; };   /* 12-02 사용자: https 없이 붙여 넣은 유튜브 · 드라이브 주소도 받음 → 앞에 https 붙임 */
 const audUrlOk_ = u => /^https?:\/\/(((www|m|music)\.)?(youtube\.com|youtu\.be)|(drive|docs)\.google\.com)\/\S+$/i.test(u) && u.length <= 500;   /* 11-29 사용자: 음원은 유튜브 · 구글 드라이브 주소만 */
 function audCfg_() {
   const c = camp_(), A = c.aud || {}, pub = String(setting_('음원 결과 공개') || '').split(',').map(x => x.trim()).filter(Boolean), o = {};
@@ -5469,7 +5471,7 @@ function audPreFind_(u, id) {
 /* 11-25 소요시간: 분 · 숫자만 (1~60) */
 function durOf_(v) { const t = String(v == null ? '' : v).replace(/[^0-9]/g, ''); return t && +t >= 1 && +t <= 60 ? String(+t) : ''; }
 function audPreEdit(token, id, o) {
-  const u = who_(token); o = o || {}; const url = String(o.url || '').trim(), con = String(o.con || ''), comp = String(o.comp || '').trim().slice(0, 60), title = String(o.title || '').trim().slice(0, 120);
+  const u = who_(token); o = o || {}; const url = audFix_(o.url), con = String(o.con || ''), comp = String(o.comp || '').trim().slice(0, 60), title = String(o.title || '').trim().slice(0, 120);
   if (!audUrlOk_(url)) throw new Error('음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요.');
   if (!title) throw new Error('곡명을 넣어 주세요.');
   const dur = durOf_(o.dur); if (!dur) throw new Error('소요시간을 분으로 넣어 주세요 (숫자만).');
@@ -5498,7 +5500,7 @@ function audPreAddMany(token, items) {
   if (!items.length) throw new Error('낼 음원이 없어요.');
   const CF = audCfg_(), td = today_(), S0 = rows_(SH.S), out = [];
   items.forEach((o, n) => { o = o || {};
-    const url = String(o.url || '').trim(), con = String(o.con || ''), comp = String(o.comp || '').trim().slice(0, 60), title = String(o.title || '').trim().slice(0, 120);
+    const url = audFix_(o.url), con = String(o.con || ''), comp = String(o.comp || '').trim().slice(0, 60), title = String(o.title || '').trim().slice(0, 120);
     let sid = String(o.sid || ''), name, acad, inst;
     if (o.nw) {
       name = String(o.nw.name || '').trim().replace(/\s+/g, ' '); acad = String(o.nw.acad || u.acads[0] || ''); inst = String(o.nw.inst || '').slice(0, 20);
@@ -5534,7 +5536,7 @@ function audPreAddMany(token, items) {
   return audPreList(token);
 }
 function audAdd(token, pid, url) {
-  const u = who_(token); url = String(url || '').trim();
+  const u = who_(token); url = audFix_(url);
   if (!audUrlOk_(url)) throw new Error('음원은 유튜브(일부 공개) 또는 구글 드라이브 주소만 넣을 수 있어요.');
   const lock = lock_();
   try {
@@ -5587,7 +5589,7 @@ function audSet_(who, logWho, id, st, memo, fb) {
 /** 관리자 음원 고치기 · 지우기 (11-12): 시트에 있는 줄만 (접수 때 넣은 주소 「V:」는 신청서에서 고침) */
 function audEdit(token, id, o) {
   const a = adm_(token); need_(a, 'aud'); o = o || {};
-  const url = String(o.url || '').trim(), comp = String(o.comp || '').trim().slice(0, 60), title = String(o.title || '').trim().slice(0, 120), con = String(o.con || '');
+  const url = audFix_(o.url), comp = String(o.comp || '').trim().slice(0, 60), title = String(o.title || '').trim().slice(0, 120), con = String(o.con || '');
   if (!audUrlOk_(url)) throw new Error('음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요.');
   const lock = lock_();
   try {

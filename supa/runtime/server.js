@@ -63,7 +63,7 @@ function makeServer(ctx) {
       async loadLearned(tag) { const r = await q`select v from gs.prop where k = ${'__learn:' + tag}`; try { return r.length ? JSON.parse(r[0].v) : null; } catch (e) { return null; } },
       async saveLearned(tag, o) { await sql`insert into gs.prop (k, v) values (${'__learn:' + tag}, ${JSON.stringify(o)}) on conflict (k) do update set v = excluded.v, updated_at = now()`; },
       async loadProps() {
-        const r = ns ? await q`select k, v from gs.prop where k like ${ns + '%'} or k in ('MAIL_RELAY_URL', 'MAIL_RELAY_KEY')` : await q`select k, v from gs.prop where k not like '\_\_learn:%' and k !~ '^[a-z]+:'`;
+        const r = ns ? await q`select k, v from gs.prop where k like ${ns + '%'} or k in ('MAIL_RELAY_URL', 'MAIL_RELAY_KEY', 'DRIVE_RELAY_URL', 'DRIVE_RELAY_KEY')` : await q`select k, v from gs.prop where k not like '\_\_learn:%' and k !~ '^[a-z]+:'`;
         const m = new Map(); for (const x of r) m.set(ns && x.k.indexOf(ns) === 0 ? x.k.slice(ns.length) : x.k, x.v); return m; },
       /* 12-01 오늘(서울) 보낸 · 못 보낸 메일 수 — 캠프 · 회원관리가 같은 「협회 메일 보내기」 계정을 씀 */
       async mailStat() {
@@ -100,7 +100,7 @@ function makeServer(ctx) {
           }
           for (const a of ch.appends || []) await t`update gs.sheet set rows = rows || ${t.json(a.rows)}, rev = rev + 1, updated_at = now() where ss = ${a.ss} and name = ${a.name}`;   /* 덧붙이기만: rev 확인 없이 끝에 붙임 */
           for (const d of ch.deleted) await t`delete from gs.sheet where ss = ${d.ss} and name = ${d.name}`;
-          for (const p0 of ch.props) { const p = { k: (/^MAIL_RELAY_/.test(p0.k) ? '' : ns) + p0.k, v: p0.v }; if (p.v == null) await t`delete from gs.prop where k = ${p.k}`; else await t`insert into gs.prop (k, v) values (${p.k}, ${p.v}) on conflict (k) do update set v = excluded.v, updated_at = now()`; }
+          for (const p0 of ch.props) { const p = { k: (/^(MAIL|DRIVE)_RELAY_/.test(p0.k) ? '' : ns) + p0.k, v: p0.v }; if (p.v == null) await t`delete from gs.prop where k = ${p.k}`; else await t`insert into gs.prop (k, v) values (${p.k}, ${p.v}) on conflict (k) do update set v = excluded.v, updated_at = now()`; }
           for (const c0 of ch.cache) { const c = Object.assign({}, c0, { k: ns + c0.k }); if (c.v == null) await t`delete from gs.cache where k = ${c.k}`; else await t`insert into gs.cache (k, v, exp) values (${c.k}, ${c.v}, to_timestamp(${c.exp / 1000})) on conflict (k) do update set v = excluded.v, exp = excluded.exp`; }
         };
         try {
@@ -215,7 +215,7 @@ function makeServer(ctx) {
     if (op === 'revs') { const r = await sql`select ss, name, rev, src from gs.sheet order by ss, pos`; return { ok: true, tabs: r }; }
     if (op === 'prop') {   // 스크립트 속성 넣기 (메일 대신 보내기 주소 · 키 등)
       const pre = p.app && p.app !== 'camp' ? p.app + ':' : '';
-      for (const k0 of Object.keys(p.props || {})) { const v = p.props[k0], k = (/^MAIL_RELAY_/.test(k0) ? '' : pre) + k0; if (v == null || v === '') await sql`delete from gs.prop where k = ${k}`; else await sql`insert into gs.prop (k, v) values (${k}, ${String(v)}) on conflict (k) do update set v = excluded.v, updated_at = now()`; }
+      for (const k0 of Object.keys(p.props || {})) { const v = p.props[k0], k = (/^(MAIL|DRIVE)_RELAY_/.test(k0) ? '' : pre) + k0; if (v == null || v === '') await sql`delete from gs.prop where k = ${k}`; else await sql`insert into gs.prop (k, v) values (${k}, ${String(v)}) on conflict (k) do update set v = excluded.v, updated_at = now()`; }
       return { ok: true };
     }
     if (op === 'tick') {   // 시간 트리거 대신 (예: memberSyncTick)

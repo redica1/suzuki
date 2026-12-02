@@ -1069,13 +1069,42 @@ function loginT_(t, consent) { memberTrigOk_();
 }
 
 /** 학생도 같은 학원 다른 접수에 살아 있으면(정상 · 취소 요청 중) 다시 못 넣음 — 새 접수 · 고칠 때 새로 넣는 사람 (11-03: 취소 요청 중인 학생이 다른 접수에 또 들어가던 것) */
-function stuDup_(all, sb, onlyIds) {
-  const key = id => id.slice(id.indexOf('_') + 1), taken = {};
-  all.filter(x => x.acad === sb.acad && x.no !== sb.no).forEach(x => x.ppl.forEach(p => { if (p.kind === '가족') return; if (p.status === '정상' || p.status === '취소요청') taken[key(p.id)] = { no: x.no, cx: p.status === '취소요청' }; }));
-  const dup = sb.ppl.filter(p => p.kind !== '가족' && p.status === '정상' && (!onlyIds || onlyIds.includes(p.id)) && taken[key(p.id)]);
+function stuDup_(all, sb, onlyIds) {   /* 12-02 다른 학원에 대신 접수한 학생(회원 번호 S…)은 모든 학원을 통틀어 한 번만 */
+  const kk = (x, p) => lnk_(x, p.id.slice(p.id.indexOf('_') + 1)), taken = {};
+  all.filter(x => x.no !== sb.no).forEach(x => x.ppl.forEach(p => { if (p.kind === '가족') return; const k = kk(x, p); if (x.acad !== sb.acad && !/^S\d/.test(k)) return; if (p.status === '정상' || p.status === '취소요청') taken[k] = { no: x.no, acad: x.acad, cx: p.status === '취소요청' }; }));
+  const dup = sb.ppl.filter(p => p.kind !== '가족' && p.status === '정상' && (!onlyIds || onlyIds.includes(p.id)) && taken[kk(sb, p)]);
   if (!dup.length) return;
-  const t = taken[key(dup[0].id)];
-  throw new Error(dup.map(p => p.name).join(', ') + '은(는) 이미 ' + t.no + '에 접수돼 있어요' + (t.cx ? ' (취소 요청 중). 다시 오려면 그 접수에서 「취소 요청 거두기」를 해 주세요.' : '. 「내 접수」에서 확인해 주세요.'));
+  const t = taken[kk(sb, dup[0])];
+  throw new Error(dup.map(p => p.name).join(', ') + '은(는) 이미 ' + (t.acad !== sb.acad ? t.acad + ' ' : '') + t.no + '에 접수돼 있어요' + (t.cx ? ' (취소 요청 중). 다시 오려면 그 접수에서 「취소 요청 거두기」를 해 주세요.' : t.acad !== sb.acad ? '. 한 학생은 한 번만 접수할 수 있어요.' : '. 「내 접수」에서 확인해 주세요.'));
+}
+/* ---- 12-02 사용자: 다른 학원 학생 대신 접수 (친한 학원끼리 대신 접수하는 경우가 많음) ----
+ *  · 선생님: 이름을 정확히 넣어 다른 학원 회원 학생을 찾아 담음(stuFind) → 키 = 회원 번호(S…) → 회비 낸 학생이면 회비 0, 캠프 학원은 접수한 학원, info.from = 원래 학원
+ *  · 관리자: 「명단에 없는 학생」(x…)으로 들어온 사람을 회원 학생에 이음(adminStuLink) → form.link[x…] = S… (참가자 번호는 그대로라 입금 · 가족방 · 레슨 기록이 안 흔들림) */
+function lnk_(sb, k) { const L = sb && sb.form && sb.form.link; return (L && L[k]) || k; }
+function stuHits_(name, notAcads) {
+  const nm = String(name || '').replace(/\s/g, ''); if (nm.length < 2) return [];
+  return rows_(SH.S).filter(r => r['ID'] && String(r['이름'] || '').replace(/\s/g, '') === nm && !(notAcads || []).includes(String(r['학원'] || ''))).slice(0, 10)
+    .map(r => ({ id: String(r['ID']), name: String(r['이름']), acad: String(r['학원'] || ''), inst: String(r['악기'] || ''), birth: String(r['출생연도'] || ''), paid: !!dstr_(r['회비 납부일']) }));
+}
+function stuFind(token, name) { const u = who_(token); if (u.guest) return { ok: true, hits: [] }; return { ok: true, hits: stuHits_(name, u.acads) }; }
+function adminStuFind(token, name) { const a = adm_(token); need_(a, 'rp'); return { ok: true, hits: stuHits_(name, []) }; }
+function adminStuLink(token, pid, sid) {
+  const a = adm_(token); need_(a, 'rp'); pid = String(pid || ''); sid = String(sid || '').trim();
+  const lock = lock_();
+  try {
+    const all = loadSubs_(), sb = all.find(x => pid.indexOf(x.no + '_') === 0); if (!sb) throw new Error('참가자를 찾지 못했어요. 새로 불러와 주세요.');
+    const p = sb.ppl.find(q => q.id === pid); if (!p) throw new Error('참가자를 찾지 못했어요.');
+    const k = pid.slice(sb.no.length + 1); if (!/^x\d/.test(k)) throw new Error('「명단에 없는 학생」으로 넣은 사람만 이을 수 있어요.');
+    if (sid) {
+      if (!rows_(SH.S).some(r => String(r['ID']) === sid)) throw new Error('회원 명단에서 그 학생을 찾지 못했어요.');
+      const t = all.find(x => x.ppl.some(q => q.id !== pid && (q.status === '정상' || q.status === '취소요청') && lnk_(x, q.id.slice(x.no.length + 1)) === sid));
+      if (t) throw new Error('그 학생은 이미 ' + t.acad + ' ' + t.no + '에 접수돼 있어요.');
+    }
+    const F = sb.form = sb.form || {}; F.link = F.link || {}; if (sid) F.link[k] = sid; else delete F.link[k]; if (!Object.keys(F.link).length) delete F.link;
+    recalc_(sb); writeSub_(sb);
+    log_('관리자 ' + a.name, sid ? '명단 학생으로 연결' : '명단 연결 풂', pid + ' ' + p.name + (sid ? ' → ' + sid : ''));
+  } finally { lock.releaseLock(); }
+  return adminData(token);
 }
 /** 교사(선생님 본인 포함)는 모든 학원을 통틀어 한 번만 — 다른 학원(겸임·내 클래스)에는 학생만 */
 function teacherDup_(all, sb, onlyIds) {
@@ -1935,7 +1964,7 @@ function recalc_(sb) {
   const staff = sb.acad === STAFF_ACAD;
   const intl = !!sb.intl;   // 해외 단체: 연회비 없음 · 해외 참가비   // 관계자: 연회비 없음 · 본인은 역할 참가비 · 가족은 회원 가족 참가비
   const tPaid = {}; (M.t || teachers_()).forEach(t => tPaid['t_' + t.id] = !!t.paidDate);
-  const sPaid = {}; (M.s || rows_(SH.S)).forEach(r => sPaid[String(r['ID'])] = !!dstr_(r['회비 납부일']));
+  const sPaid = {}, sAcad = {}; (M.s || rows_(SH.S)).forEach(r => { sPaid[String(r['ID'])] = !!dstr_(r['회비 납부일']); sAcad[String(r['ID'])] = String(r['학원'] || ''); });
   const viaCamp = M.via || duesViaCamp_();   /* 이 캠프에서 받은 연회비는 회원관리에 납부로 남아도 그대로 청구 (10-31) */
   const key = p => p.id.slice(sb.no.length + 1);
   /* 사람별 차수 (11-04): 입금해야 그 차수 — 차수 = 늦은 쪽(접수에 들어온 날의 차수, 입금일의 차수). 입금 확인 = 운영진이 확인한 실제 입금일 · 조금이라도 내면 그 차수.
@@ -1976,7 +2005,8 @@ function recalc_(sb) {
     if (i.video) i.video = audFix_(i.video);   /* 12-02 https 없이 넣은 유튜브 · 드라이브 주소 */
     if (p.status !== '취소' && plays && String(i.video || '').trim() && !/^https?:\S{6,}$/i.test(String(i.video || '').trim())) throw new Error(p.name + ': 음원 주소는 https 로 시작하게 넣어 주세요. (나중에 「내 접수」에서 넣어도 돼요)');
     const isT = /^t_|^me_/.test(k), isFam = (f.fam || []).some(x => x.id === k);
-    const paid = viaCamp[p.id] ? false : guest || staff || intl ? true : isFam ? true : isT ? (k.indexOf('me_') === 0 ? true : !!tPaid[k]) : !!sPaid[k];
+    const rk = lnk_(sb, k), paid = viaCamp[p.id] ? false : guest || staff || intl ? true : isFam ? true : isT ? (k.indexOf('me_') === 0 ? true : !!tPaid[k]) : !!sPaid[rk];
+    if (i && !isT && !isFam) { const fa = sAcad[rk]; if (fa && fa !== sb.acad) i.from = fa; else delete i.from; }   /* 12-02 다른 학원 학생 대신 접수: 원래 학원 (캠프 학원은 접수한 학원) */
     const pr = intl ? 0 : p.status === '취소' ? (p.rnd != null ? +p.rnd : ri) : rOf(p); p.rnd = pr; p.rndN = intl ? '' : RD[pr].n;   /* 11-28 사용자: 해외는 차수 없음 · 늘 1차 금액 */
     p.type = i.type; p.fee = FEES[i.type][pr];
     if (intl) { p.usd = +FEES[i.type][pr] || 0; p.fee = Math.round(p.usd * (+OPT.usdRate || 1450)); }   /* 해외: 참가비표 값 = USD, 원화 청구액 = USD × 환율 */ const mcU = intl && plays ? (i.mc || []).reduce((t, n) => { const m = mcList_().find(x => x.n === n); return t + (m ? intlMcUsd_(OPT, m.fee, m.usd) : 0); }, 0) : 0;
@@ -3806,9 +3836,9 @@ function repWant_() {
   loadSubs_().forEach(sb => { if (sb.fake || sb.acad === GUEST_ACAD) return; (sb.ppl || []).forEach(p => {
     const k0 = p.id.slice(sb.no.length + 1);
     /* 12-01 사용자: 캠프에서 「명단에 없는 학생」으로 넣은 학생 → 회원관리 학생 명단에 「확인 필요」로 자동 추가 (회원관리가 같은 학원 · 같은 이름이면 건너뜀) */
-    if (/^x\d/.test(k0) && p.status !== '취소' && sb.acad && !/^(관계자|해외)/.test(sb.acad)) { const i = (((sb.form || {}).info) || {})[k0] || {}, ty = p.type || i.type || '';
+    if (/^x\d/.test(k0) && lnk_(sb, k0) === k0 && p.status !== '취소' && sb.acad && !/^(관계자|해외)/.test(sb.acad)) { const i = (((sb.form || {}).info) || {})[k0] || {}, ty = p.type || i.type || '';
       if (['학생', '회원의 악기하는 자녀'].includes(ty)) out['새학생|' + p.id] = { kind: '새 학생', t: '학생', id: '', name: p.name, v: { 학원: sb.acad, 이름: p.name, 전공: String(p.inst || i.inst || ''), 출생연도: String(i.by || ''), 성별: String(i.gender || ''), 담당교사: String(i.teacher || ''), 시작: String(i.start || ''), 권수: String(i.prog || ''), 접수번호: sb.no, 참가자ID: p.id } }; }
-    const m = memKey_(k0); if (!m) return;
+    const m = memKey_(lnk_(sb, k0)); if (!m) return;
     const st = p.status === '취소' ? '취소' : p.status === '취소요청' ? '취소 요청' : '참가', pk = '참가|' + m.t + '|' + m.id, cur = out[pk];
     if (!cur || (cur.v.상태 !== '참가' && st === '참가')) out[pk] = { kind: '참가', t: m.t, id: m.id, name: p.name, v: { 행사: ev, 년도: yr, 기간: per, 역할: p.type || '', 상태: st, 메모: sb.no + ' · ' + sb.acad } };
     if ((+p.dues || 0) > 0 && (+p.paidAmt || 0) > 0) out['회비|' + m.t + '|' + m.id] = { kind: '회비', t: m.t, id: m.id, name: p.name, v: { 행사: ev, 금액: +p.dues, 입금일: (p.rep && p.rep.ok) || today_(), 접수번호: sb.no, 참가자ID: p.id } };

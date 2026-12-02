@@ -59,6 +59,7 @@
       else if (need.kind === 'cache') { const cg = await api.loadCache([need.key]); if (cg.has(need.key)) store.cache.set(need.key, cg.get(need.key)); else store.cacheMiss.add(need.key); }
       else if (need.kind === 'mailstat') { store.mailStat = await api.mailStat(); }   /* 12-01 오늘 보낸 메일 수 */
       else if (need.kind === 'fetch') { let code = 0, text = ''; try { const r = await fetch(need.key); code = r.status; text = await r.text(); } catch (e) { code = 0; text = String(e && e.message || e); } store.fetches.set('GET ' + need.key, { code, text }); }
+      else if (need.kind === 'fetchp') { const q = JSON.parse(need.key); let code = 0, text = ''; try { const r = await fetch(q.url, { method: 'POST', headers: { 'content-type': q.ct }, body: q.p, redirect: 'follow' }); code = r.status; text = await r.text(); } catch (e) { code = 0; text = String(e && e.message || e); } store.fetches.set('POST ' + q.url + '\u0000' + q.p, { code, text }); }   /* 12-03 파일 저장 다리 */
       remember(need.kind, need.key);
     }
 

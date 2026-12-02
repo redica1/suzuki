@@ -399,6 +399,11 @@ function sha256(bytes) {
     function fetchSync(url, o) {
       o = o || {}; const method = String(o.method || 'get').toLowerCase();
       const hook = opt.fetchHook && opt.fetchHook(url, o); if (hook) return hook;
+      if (method !== 'get' && o.wait) {   /* 12-03 파일 저장 다리: 답(파일 ID)을 기다려야 하는 POST — 러너가 보내고 다시 실행 (진짜 앱스크립트는 wait 무시) */
+        const pk = 'POST ' + url + '\u0000' + String(o.payload || '');
+        if (store.fetches.has(pk)) { const r = store.fetches.get(pk); return resp(r.code, r.text); }
+        throw need('fetchp', JSON.stringify({ url, ct: o.contentType || 'application/json', p: String(o.payload || '') }));
+      }
       if (method !== 'get') { after.posts.push({ url, o }); return resp(200, '{"ok":true,"queued":true}'); }
       const k = 'GET ' + url;
       if (store.fetches.has(k)) { const r = store.fetches.get(k); return resp(r.code, r.text); }

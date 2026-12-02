@@ -1981,9 +1981,12 @@ function recalc_(sb) {
     p.type = i.type; p.fee = FEES[i.type][pr];
     if (intl) { p.usd = +FEES[i.type][pr] || 0; p.fee = Math.round(p.usd * (+OPT.usdRate || 1450)); }   /* 해외: 참가비표 값 = USD, 원화 청구액 = USD × 환율 */ const mcU = intl && plays ? (i.mc || []).reduce((t, n) => { const m = mcList_().find(x => x.n === n); return t + (m ? intlMcUsd_(OPT, m.fee, m.usd) : 0); }, 0) : 0;
     p.lesson = intl ? Math.round((les * INTL_USD(OPT).lesson + mcU) * (+OPT.usdRate || 1450)) : les * OPT.lessonFee + mc; if (intl) { p.lessonUsd = les * INTL_USD(OPT).lesson; p.mcUsd = mcU; }
+    if (!intl) { p.lesA = les * OPT.lessonFee; p.mcA = mc; } else { delete p.lesA; delete p.mcA; }   /* 12-02 청구 내역 · 조정용 (레슨 · 마클 따로) */
     { const lt = !paid && isT && i.type !== '연수생' && !!(ADJ[p.id] && ADJ[p.id].late); p.dues = paid || i.type === '연수생' ? 0 : (isT ? OPT.teacherDues + (lt ? LATE_FEE : 0) : OPT.studentDues); if (lt) p.late = true; else delete p.late; }   /* 늦게 낸 교사 +2만 (11-21) · 12-01 연수생은 교사 회비 없음 */
     p.room = roomBy[k] !== undefined ? Math.max(0, roomBy[k] - (+(((f.roomCredit || {})[k]) || {}).amt || 0)) : ((f.room || {})[k] ? 0 : (+((f.roomPen || {})[k]) || 0));   /* 넘겨받은 가족방 금액만큼 덜 냄 (11-11) */   /* 가족방만 취소한 대표: 남은 취소 수수료 (11-11) */
-    const aj = ADJ[p.id]; if (aj && (aj.fee !== '' || aj.room !== '')) { if (aj.fee !== '') p.fee = +aj.fee; if (aj.room !== '') p.room = +aj.room; p.adj = aj.memo || '운영진 조정'; } else delete p.adj;   /* 운영진 청구 조정 (11-01) */
+    const aj = ADJ[p.id]; if (adjOn_(aj)) { if (aj.fee !== '') p.fee = +aj.fee; if (aj.room !== '') p.room = +aj.room; if (aj.dues !== '' && aj.dues != null) p.dues = +aj.dues;
+      if (!intl && ((aj.les !== '' && aj.les != null) || (aj.mc !== '' && aj.mc != null))) { if (aj.les !== '' && aj.les != null) p.lesA = +aj.les; if (aj.mc !== '' && aj.mc != null) p.mcA = +aj.mc; p.lesson = (+p.lesA || 0) + (+p.mcA || 0); }
+      p.adj = aj.memo || '운영진 조정'; p.adjK = ['fee', 'les', 'mc', 'dues', 'room'].filter(k => aj[k] !== '' && aj[k] != null); } else { delete p.adj; delete p.adjK; }   /* 운영진 청구 조정 (11-01) */
   });
   return sb;
 }
@@ -1999,9 +2002,11 @@ function repriceTick_(force) {
   return { n, more };
 }
 /* ---------- 운영진 청구 조정 (11-01): 사람마다 참가비 · 가족방비를 직접 정함 (관계자 가족 무료 등 그때그때) ---------- */
-const ADJ_SH = '청구조정', ADJ_HEAD = ['참가자ID', '참가비', '가족방비', '메모', '수정일', '수정자', '늦은회비'];
-function adjMap_() { const m = {}; rows_(ADJ_SH).forEach(r => { const id = String(r['참가자ID'] || ''); if (id) m[id] = { fee: String(r['참가비'] === '' || r['참가비'] == null ? '' : r['참가비']), room: String(r['가족방비'] === '' || r['가족방비'] == null ? '' : r['가족방비']), memo: String(r['메모'] || ''), late: String(r['늦은회비'] || '') === '예' }; }); return m; }
-function adminAdjust(token, pid, fee, room, memo) {
+const ADJ_SH = '청구조정', ADJ_HEAD = ['참가자ID', '참가비', '가족방비', '메모', '수정일', '수정자', '늦은회비', '레슨비', '마클비', '회비'];   /* 12-02 레슨비 · 마클비 · 회비도 조정 */
+function adjMap_() { const m = {}; rows_(ADJ_SH).forEach(r => { const id = String(r['참가자ID'] || ''); if (id) m[id] = { fee: String(r['참가비'] === '' || r['참가비'] == null ? '' : r['참가비']), room: String(r['가족방비'] === '' || r['가족방비'] == null ? '' : r['가족방비']), memo: String(r['메모'] || ''), late: String(r['늦은회비'] || '') === '예', les: v_(r['레슨비']), mc: v_(r['마클비']), dues: v_(r['회비']) }; }); return m; }
+function v_(x) { return x === '' || x == null ? '' : String(x); }
+const adjOn_ = aj => !!aj && ['fee', 'room', 'les', 'mc', 'dues'].some(k => aj[k] !== '' && aj[k] != null);
+function adminAdjust(token, pid, fee, room, memo, les, mc, dues) {
   const a = adm_(token); need_(a, 'rp'); pid = String(pid || '');
   const num = v => v === '' || v == null ? '' : Math.max(0, +String(v).replace(/[^\d]/g, '') || 0);
   const lock = lock_();
@@ -2010,11 +2015,11 @@ function adminAdjust(token, pid, fee, room, memo) {
     if (!sh) { sh = ss.insertSheet(ADJ_SH); sh.getRange(1, 1, 1, ADJ_HEAD.length).setValues([ADJ_HEAD]).setFontWeight('bold'); sh.setFrozenRows(1); }
     if (sh.getLastColumn() < ADJ_HEAD.length) sh.getRange(1, 1, 1, ADJ_HEAD.length).setValues([ADJ_HEAD]).setFontWeight('bold');
     const r = rows_(ADJ_SH).find(x => String(x['참가자ID']) === pid), lt = r && String(r['늦은회비'] || '') === '예' ? '예' : '';
-    const row = [pid, num(fee), num(room), String(memo || '').slice(0, 100), stamp_(), a.name, lt], clear = row[1] === '' && row[2] === '' && !lt;
+    const row = [pid, num(fee), num(room), String(memo || '').slice(0, 100), stamp_(), a.name, lt, num(les), num(mc), num(dues)], clear = [1, 2, 7, 8, 9].every(i => row[i] === '') && !lt;
     if (r) { if (clear) sh.deleteRow(r._row); else sh.getRange(r._row, 1, 1, ADJ_HEAD.length).setValues([row]); } else if (!clear) sh.appendRow(row);
     const sb = loadSubs_().find(x => x.ppl.some(p => p.id === pid)); if (!sb) throw new Error('참가자를 찾지 못했어요.');
     recalc_(sb); writeSub_(sb);
-    log_('관리자 ' + a.name, '청구 조정', pid + (clear ? ' · 원래대로' : ' · 참가비 ' + row[1] + ' · 가족방 ' + row[2] + (row[3] ? ' · ' + row[3] : '')));
+    log_('관리자 ' + a.name, '청구 조정', pid + (clear ? ' · 원래대로' : ' · 참가비 ' + row[1] + ' · 가족방 ' + row[2] + ' · 레슨 ' + row[7] + ' · 마클 ' + row[8] + ' · 회비 ' + row[9] + (row[3] ? ' · ' + row[3] : '')));
   } finally { lock.releaseLock(); }
   return adminData(token);
 }
@@ -2181,7 +2186,7 @@ function adminLate(token, pid, on) {
     if (!sh) { sh = ss.insertSheet(ADJ_SH); sh.setFrozenRows(1); }
     if (sh.getLastColumn() < ADJ_HEAD.length) sh.getRange(1, 1, 1, ADJ_HEAD.length).setValues([ADJ_HEAD]).setFontWeight('bold');
     const r = rows_(ADJ_SH).find(x => String(x['참가자ID']) === pid);
-    if (r) { const fee = r['참가비'], room = r['가족방비']; if (!on && (fee === '' || fee == null) && (room === '' || room == null)) sh.deleteRow(r._row); else sh.getRange(r._row, 5, 1, 3).setValues([[stamp_(), a.name, on ? '예' : '']]); }
+    if (r) { if (!on && ['참가비', '가족방비', '레슨비', '마클비', '회비'].every(k => r[k] === '' || r[k] == null)) sh.deleteRow(r._row); else sh.getRange(r._row, 5, 1, 3).setValues([[stamp_(), a.name, on ? '예' : '']]); }
     else if (on) sh.appendRow([pid, '', '', '', stamp_(), a.name, '예']);
     const sb = loadSubs_().find(x => x.ppl.some(p => p.id === pid)); if (!sb) throw new Error('참가자를 찾지 못했어요.');
     recalc_(sb); writeSub_(sb);

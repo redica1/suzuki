@@ -3036,7 +3036,7 @@ function hkTeachers_(aid) {
   const T = tbl_('교사'), tc = col_(T), by = {}; T.v.forEach(r => by[r[tc['교사ID']]] = r);
   const ids = []; workObjs_().list.forEach(w => { if (w['학원ID'] === aid && !w['종료'] && ids.indexOf(w['교사ID']) < 0) ids.push(w['교사ID']); });
   T.v.forEach(r => { const id = r[tc['교사ID']]; if (ids.indexOf(id) < 0 && [r[tc['학원1']], r[tc['학원2']], r[tc['학원3']]].indexOf(aid) >= 0 && !workObjs_().list.some(w => w['교사ID'] === id)) ids.push(id); });
-  return ids.map(id => by[id]).filter(r => r && r[tc['상태']] !== '탈퇴').map(r => ({ id: r[tc['교사ID']], name: String(r[tc['이름']]) }))
+  return ids.map(id => by[id]).filter(r => r && r[tc['상태']] !== '탈퇴').map(r => ({ id: r[tc['교사ID']], name: String(r[tc['이름']]), inst: hkInst_(r[tc['전공']]) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 function hkExtra_() { const X = tbl_('학원비학생'), o = {}; X.v.forEach((r, i) => { const g = k => r[X.h.indexOf(k)]; o[g('학생ID')] = { i, pn: g('보호자') || '', pp: g('보호자전화') || '', kind: g('영수증') || '', no: g('영수증번호') || '', own: g('학생비율') === '' ? null : +g('학생비율') }; }); return { X, o }; }

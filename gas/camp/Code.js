@@ -115,6 +115,7 @@ const SETTINGS = [['관리자 아이디', 'admin', '관리자 화면(?page=admin
   ['학부모 신청 학원', '', '학부모 신청(학부모가 직접 보내는 캠프 신청)을 쓰는 학원을 쉼표로 (예: 마포스즈키, 가상스즈키). 「전체」면 모든 학원, 비우면 아무 학원도 안 씀 (11-15: 이번 캠프는 일부 학원만 시범)'],
   ['시간표 공개', '아니오', '「예」면 선생님 화면 「내 시간표」에 교사 일정·개인레슨이 보여요'],
   ['제이폼 폼 ID', '', '보조 창구 제이폼 폼 번호 (예: 263314146825456). 이 폼에서 온 웹훅만 받아요 (11-28)'],
+  ['파일 저장 폴더', '', '구글 드라이브 폴더 주소 · 진단서 · 악보 등이 이 폴더 안에 종류별로 저장돼요 (12-03)'],
   ['제이폼 키', '', '12자 이상 아무 글자. 제이폼 웹훅 주소 끝에 ?jf=이 값 을 붙여요. 비우면 제이폼을 받지 않아요 (11-28)']];
 
 const SH = {
@@ -2064,15 +2065,40 @@ function orfList_() { orfSheet_(); return rows_(ORF_SH).filter(r => r['ID']).map
 function orfFolder_() { const P = PropertiesService.getScriptProperties(); let id = P.getProperty('orchFolder');
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
   const f = DriveApp.createFolder('캠프 악보 ' + ((camp_().base || {}).id || '')); P.setProperty('orchFolder', f.getId()); return f; }
+/* 12-03 사용자: 파일은 구글 드라이브에 · 행사마다 저장 폴더(설정 「파일 저장 폴더」) — 협회 계정 앱스크립트 「파일 저장 다리」(gs.prop DRIVE_RELAY_URL · KEY)로 보냄 */
+function driveRelay_(act, x) {
+  const P = PropertiesService.getScriptProperties(), url = P.getProperty('DRIVE_RELAY_URL'), key = P.getProperty('DRIVE_RELAY_KEY');
+  if (!url || !key) throw new Error('파일 저장 다리가 연결되지 않았어요.');
+  const body = JSON.stringify(Object.assign({ key, act }, x || {}));
+  const r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: body, muteHttpExceptions: true, followRedirects: true, wait: true });
+  let j = null; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  if (!j) throw new Error('파일 저장 다리에서 답을 못 받았어요 (' + r.getResponseCode() + ').');
+  if (!j.ok) throw new Error(j.msg || '파일을 저장하지 못했어요.');
+  return j;
+}
+function driveFolder_() { const f = setting_('파일 저장 폴더'); if (!f) throw new Error('「설정 › 캠프 설정 › 파일 저장」에서 저장 폴더를 먼저 넣어 주세요.'); return f; }
+/** b64 를 서버에서 풀지 않고 그대로 다리로 (Edge CPU 아낌) · kind = 폴더 안 종류 폴더 */
+function drivePut_(kind, name, mime, b64, share) {
+  b64 = String(b64 || ''); if (b64.length * 0.75 > 15 * 1024 * 1024) throw new Error('15MB까지 올릴 수 있어요.');
+  return driveRelay_('put', { folder: driveFolder_(), kind, name, mime, b64, share: !!share });
+}
+function adminDriveInfo(token) { see_(adm_(token), ['camp']); const P = PropertiesService.getScriptProperties(); return { folder: setting_('파일 저장 폴더'), relay: !!(P.getProperty('DRIVE_RELAY_URL') && P.getProperty('DRIVE_RELAY_KEY')) }; }
+function adminDriveSave(token, folder) {
+  const a = adm_(token); needCamp_(a); folder = String(folder || '').trim();
+  const r = folder ? driveRelay_('ping', { folder }) : null;
+  ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정'), row = rows_('설정').find(q => String(q['항목']) === '파일 저장 폴더');
+  if (row) sh.getRange(row._row, 2).setNumberFormat('@').setValue(folder); else sh.appendRow(['파일 저장 폴더', folder, '']);
+  CacheService.getScriptCache().remove('setMemoJ'); SET_MEMO = null; log_('관리자 ' + a.name, '파일 저장 폴더', folder);
+  return { folder, name: r ? r.name : '', url: r ? r.url : '' };
+}
 function orchFiles(token) { see_(adm_(token), ['act', 'book', 'con', 'tt']); return orfList_().map(x => { delete x._row; return x; }); }
 function orchUpload(token, o, part, name, mime, b64) {
   const a = adm_(token); need_(a, 'act');
   o = String(o || '').slice(0, 40); part = ['전체', '바이올린', '비올라', '첼로', '플루트'].includes(part) ? part : '전체'; name = String(name || '악보').slice(0, 120);
   if (!/^(application\/pdf|image\/(png|jpeg|gif|webp))$/.test(String(mime))) throw new Error('PDF나 그림 파일만 올릴 수 있어요.');
-  const bytes = Utilities.base64Decode(String(b64 || '')); if (bytes.length > 15 * 1024 * 1024) throw new Error('15MB까지 올릴 수 있어요.');
-  const file = orfFolder_().createFile(Utilities.newBlob(bytes, mime, name)); try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
-  const kb = bytes.length / 1024, size = kb > 1024 ? (kb / 1024).toFixed(1) + 'MB' : Math.round(kb) + 'KB';
-  orfSheet_().appendRow(['M' + Date.now().toString(36), o, part, name, file.getId(), size, stamp_(), a.name]);
+  const file = drivePut_('악보', name, mime, b64, true);   /* 12-03 드라이브 다리 · 선생님 화면에서 보게 링크 보기 */
+  const kb = (file.size || String(b64 || '').length * 0.75) / 1024, size = kb > 1024 ? (kb / 1024).toFixed(1) + 'MB' : Math.round(kb) + 'KB';
+  orfSheet_().appendRow(['M' + Date.now().toString(36), o, part, name, file.id, size, stamp_(), a.name]);
   log_('관리자 ' + a.name, '악보 올림', o + ' · ' + part + ' · ' + name);
   return orchFiles(token);
 }
@@ -2087,7 +2113,7 @@ function orchLink(token, o, part, name, url) {
   log_('관리자 ' + a.name, '오케 영상 넣음', o + ' · ' + part + ' · ' + name);
   return orchFiles(token);
 }
-function orchFileDel(token, id) { const a = adm_(token); need_(a, 'act'); const r = orfList_().find(x => x.id === id); if (r) { if (r.fid) try { DriveApp.getFileById(r.fid).setTrashed(true); } catch (e) {} orfSheet_().deleteRow(r._row); log_('관리자 ' + a.name, '악보 뺌', r.o + ' · ' + r.name); } return orchFiles(token); }
+function orchFileDel(token, id) { const a = adm_(token); need_(a, 'act'); const r = orfList_().find(x => x.id === id); if (r) { if (r.fid) try { driveRelay_('del', { id: r.fid }); } catch (e) {} orfSheet_().deleteRow(r._row); log_('관리자 ' + a.name, '악보 뺌', r.o + ' · ' + r.name); } return orchFiles(token); }
 /** 새 접수 화면: 내가 들어간 오케스트라(교사 일정 「Orch …」) · 역할 · 수업 · 악보 (전체 + 내 악기) */
 function orchMine(token) { const u = who_(token); if (!u.tid) return [];
   /* 12-01 사용자: 명단(Orch ABCD)에 넣기만 해도 보임 · 같은 오케 선생님 명단 전체 · 리허설 시간은 프로그램표 칸이 생기면 */
@@ -2501,11 +2527,7 @@ function cancelReq(token, req) {
   if (!String(req.why || '').trim()) throw new Error('취소 사유를 골라 주세요.');
   let link = '';
   if (req.file && req.file.data) {
-    const it = DriveApp.getFoldersByName('캠프 진단서 ' + camp_().base.id);
-    const folder = it.hasNext() ? it.next() : DriveApp.createFolder('캠프 진단서 ' + camp_().base.id);
-    const blob = Utilities.newBlob(Utilities.base64Decode(req.file.data), req.file.type || 'application/octet-stream',
-      `${req.acad}-${req.names.join('_')}-${Utilities.formatDate(new Date(), TZ, 'yyyyMMdd')}-${req.file.name}`);
-    link = folder.createFile(blob).getUrl();
+    link = drivePut_('진단서', `${req.acad}-${req.names.join('_')}-${Utilities.formatDate(new Date(), TZ, 'yyyyMMdd')}-${req.file.name}`, req.file.type || 'application/octet-stream', req.file.data, false).url;   /* 12-03 드라이브 다리 */
   }
   ensureHead_(SH.CX, CX_HEAD);
   SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), req.no, req.acad, u.name, req.names.join(', '), req.why, req.amt || 0,

@@ -76,6 +76,12 @@ const HEAD = {
   '행사보고': ['보고ID', '보낸때', '보낸곳', '종류', '대상', 'ID', '이름', '값', '처리', '처리일', '처리메모'],   // 행사 앱(캠프 등)이 보내는 줄 (10-31): 5분마다 참가이력 · 연회비로 옮김
   '계정': ['이메일', '교사ID', '비번해시', '솔트', '상태', '경로', '만든날', '처리일', '마지막로그인', '메모'],
   '요청': ['요청ID', '종류', '교사ID', '이름', '휴대전화', '이메일', '내용', '상태', '신청일', '처리일', '처리자', '메모'],
+  '학원비학생': ['학생ID', '학원ID', '보호자', '보호자전화', '영수증', '영수증번호', '학생비율', '수정일', '수정자'],   // 학원비 (12-02): 학생마다 학원비만의 칸. 영수증 = 안 함 · 폰 · 사업자, 학생비율 = 비면 선생님 비율표
+  '학원비설정': ['학원ID', '교사ID', '비율', '기본급', '수정일', '수정자'],   // 비율 = 1~10권 · 11권 이상 교사 % JSON, 기본급 = 매달 기본값
+  '학원비월': ['월', '학생ID', '학원ID', '교사ID', '학원비', '권수', '휴강', '비율', '교사몫', '학원몫', '수정일', '수정자'],   // 한 줄 = 그 달 한 학생. 비율은 저장할 때 고정(이번 달부터만 다시 계산)
+  '학원비정산': ['월', '학원ID', '교사ID', '서울페이', '공제', '기본급', '송금일', '송금액', '수정일', '수정자'],   // 공제 = [{amt, memo}] JSON, 기본급 비면 학원비설정 값
+  '학원비쉬는날': ['학원ID', '날짜', '메모', '수정일', '수정자'],   // 출석부 빈칸(평일). YYYY-MM-00 = 그 달 저장 표시
+  '학원비유지': ['토큰', '교사ID', '이메일', '시험', '만료', '만든날'],   // 로그인 유지 30일 (토큰은 해시만)
   '정산': ['교사ID', '은행', '계좌번호', '예금주', '우편번호', '주소', '상세주소', '수정일', '이메일', '집우편번호', '집주소', '집상세주소', '주민번호암호', '주민번호표시', '주민번호동의일', '소득구분'],   // 우편번호·주소·상세주소 = 우편물 받을 주소
 };
 const KEY = { '학원': '학원ID', '교사': '교사ID', '학생': '학생ID' };
@@ -112,7 +118,7 @@ function doGet(e) {
 function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent(); }   // 공통 라이브러리(UiLib)처럼 자바스크립트 파일을 그대로 붙임
 
 function api(name, args) {
-  const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply };
+  const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol };
   const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
@@ -2998,3 +3004,228 @@ function ogSave(who, key, d) {
   return ogGet(who, key);
 }
 
+/* ====================== 학원비 (12-02 · 마포스즈키부터) ======================
+ * 주소: app.suzukimusickorea.org/mapo (?test = STG). 로그인 = 회원관리 선생님 계정 (tLogin · tTestLogin 그대로)
+ * 선생님 = 자기 담당 학생 · 자기 정산만. 원장(학원 원장교사ID · 공동원장ID) = 학원 전체 · 비율표 · 기본급 · 현금영수증 · 출석부
+ * 학생 = 회원관리 「학생」 탭이 원본 (학원비에서 추가 · 퇴원하면 학생 · 담당 · 재원이력에 그대로). 학원비만의 칸은 「학원비학생」
+ * 정산 = 학원 몫 + 교사 몫 × 3.3%(10원 반올림) − 서울페이 − 기타 공제 − 기본급 (마이너스 = 원장이 선생님께 줌)
+ */
+const HK_SLUG = { mapo: '마포스즈키' };   /* 주소 끝 → 학원명. 다른 학원도 여기에 한 줄 */
+const HK_RATES0 = [50, 50, 50, 50, 55, 55, 60, 60, 60, 60, 70];   /* 1~10권 · 11권 이상 교사 % (마포 2026 표) */
+const HK_KEEP_DAYS = 30;
+/* 평일 공휴일 · 대체공휴일 (2027 월력요항 기준, 노동절 · 제헌절 포함). 원장이 달마다 고치면 그 달은 저장한 값 */
+const HK_KR_HOL = ['2026-12-25', '2027-01-01', '2027-02-08', '2027-02-09', '2027-03-01', '2027-05-03', '2027-05-05', '2027-05-13', '2027-07-19', '2027-08-16', '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-04', '2027-10-11', '2027-12-27'];
+function hkYm_(ym) { ym = String(ym || ''); if (/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return ym; return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM'); }
+function hkNowYm_() { return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM'); }
+function hkInst_(v) { v = String(v || ''); return v === '첼로' ? 'Vc' : v === '바이올린' ? 'Vn' : v; }
+function hkInstFull_(v) { return v === 'Vc' ? '첼로' : v === 'Vn' ? '바이올린' : (INSTS_.indexOf(v) >= 0 ? v : ''); }
+function hkTax_(tc) { return Math.round(tc * 0.033 / 10) * 10; }
+/** 주소(slug) + 로그인 → 학원 · 원장 여부. 근무하지 않는 학원이면 막음 */
+function hkCtx_(sess, slug) {
+  const u = tsess_(sess), name = HK_SLUG[String(slug || '').toLowerCase()];
+  if (!name) fail('학원비를 쓰는 학원이 아니에요. 주소를 확인해 주세요.');
+  const A = tbl_('학원'), c = col_(A), r = A.v.find(x => normA_(x[c['학원명']]) === normA_(name) && x[c['상태']] !== '탈퇴');
+  if (!r) fail(name + ' 학원을 명단에서 찾지 못했어요. 협회에 문의해 주세요.');
+  const aid = r[c['학원ID']], head = isHeadOf_(r[c['원장교사ID']], r[c['공동원장ID']], u.tid);
+  if (!head && !myAcads_(u).some(a => a.id === aid)) fail(name + '에서 근무하는 선생님만 쓸 수 있어요.');
+  const T = tbl_('교사'), ti = T.find('교사ID', u.tid);
+  return { u, aid, aname: r[c['학원명']], head, myName: ti >= 0 ? String(T.get(ti, '이름')) : u.email, who: (ti >= 0 ? T.get(ti, '이름') : u.email) + (head ? ' (원장 · 학원비)' : ' (학원비)') };
+}
+/** 이 학원 선생님 (지금 근무 + 예전 불러오기 학원1~3) */
+function hkTeachers_(aid) {
+  const T = tbl_('교사'), tc = col_(T), by = {}; T.v.forEach(r => by[r[tc['교사ID']]] = r);
+  const ids = []; workObjs_().list.forEach(w => { if (w['학원ID'] === aid && !w['종료'] && ids.indexOf(w['교사ID']) < 0) ids.push(w['교사ID']); });
+  T.v.forEach(r => { const id = r[tc['교사ID']]; if (ids.indexOf(id) < 0 && [r[tc['학원1']], r[tc['학원2']], r[tc['학원3']]].indexOf(aid) >= 0 && !workObjs_().list.some(w => w['교사ID'] === id)) ids.push(id); });
+  return ids.map(id => by[id]).filter(r => r && r[tc['상태']] !== '탈퇴').map(r => ({ id: r[tc['교사ID']], name: String(r[tc['이름']]) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}
+function hkExtra_() { const X = tbl_('학원비학생'), o = {}; X.v.forEach((r, i) => { const g = k => r[X.h.indexOf(k)]; o[g('학생ID')] = { i, pn: g('보호자') || '', pp: g('보호자전화') || '', kind: g('영수증') || '', no: g('영수증번호') || '', own: g('학생비율') === '' ? null : +g('학생비율') }; }); return { X, o }; }
+/** 학원 학생 (회원관리 학생 탭) + 학원비 칸. tid = 지금 담당 */
+function hkStudents_(aid) {
+  const S2 = tbl_('학생'), c = col_(S2), cur = {}; rowsOf_('담당').list.forEach(r => { if (!r['종료']) cur[r['학생ID']] = r['교사ID']; });
+  const ex = hkExtra_().o;
+  return S2.v.filter(r => r[c['학원ID']] === aid).map(r => { const id = r[c['학생ID']], e = ex[id] || {};
+    const st = STU_STATES.indexOf(r[c['상태']]) >= 0 ? r[c['상태']] : '재원';
+    return { id, name: String(r[c['이름']]), tag: r[c['구분글자']] || '', inst: hkInst_(r[c['전공']]), sex: r[c['성별']] || '', start: r[c['시작월']] || '', state: st, stateAt: r[c['상태일']] || '', tid: cur[id] || r[c['담당교사ID']] || '',
+      pn: e.pn || '', pp: e.pp || '', kind: e.kind || '', no: e.no || '', own: e.own == null || isNaN(e.own) ? null : e.own }; });
+}
+function hkSet_(aid) { const T = tbl_('학원비설정'), o = {}; T.v.forEach(r => { const g = k => r[T.h.indexOf(k)]; if (g('학원ID') !== aid) return; let rates = null; try { rates = JSON.parse(g('비율') || 'null'); } catch (e) { } o[g('교사ID')] = { rates: Array.isArray(rates) && rates.length === 11 ? rates.map(Number) : HK_RATES0.slice(), base: num_(g('기본급')) }; }); return o; }
+function hkRatesOf_(set, tid) { return (set[tid] && set[tid].rates) || HK_RATES0.slice(); }
+function hkRateFor_(set, tid, stu, book) { if (stu && stu.own != null) return stu.own; const R = hkRatesOf_(set, tid), b = Math.min(Math.max(+book || 1, 1), 11); return R[b - 1]; }
+function hkMonth_(aid, ym) { const T = tbl_('학원비월'), o = {}; T.v.forEach(r => { const g = k => r[T.h.indexOf(k)]; if (g('학원ID') !== aid || g('월') !== ym) return;
+  o[g('학생ID')] = { amt: num_(g('학원비')), book: +g('권수') || 1, off: g('휴강') === '예', rate: +g('비율') || 0, tc: num_(g('교사몫')), ac: num_(g('학원몫')), tid: g('교사ID') }; }); return o; }
+function hkSettle_(aid, ym) { const T = tbl_('학원비정산'), o = {}; T.v.forEach(r => { const g = k => r[T.h.indexOf(k)]; if (g('학원ID') !== aid || g('월') !== ym) return; let etc = []; try { etc = JSON.parse(g('공제') || '[]'); } catch (e) { }
+  o[g('교사ID')] = { sp: num_(g('서울페이')), etc: Array.isArray(etc) ? etc : [], base: g('기본급') === '' ? null : num_(g('기본급')), paid: g('송금일') ? { d: g('송금일'), amt: num_(g('송금액')) } : null }; }); return o; }
+function hkHol_(aid, ym) { const T = tbl_('학원비쉬는날'), L = T.v.filter(r => r[0] === aid && String(r[1]).slice(0, 7) === ym).map(r => String(r[1]));
+  return { days: (L.length ? L.filter(d => !/-00$/.test(d)) : HK_KR_HOL.filter(d => d.slice(0, 7) === ym)).sort(), saved: L.length > 0 }; }
+/** 그 달 · 그 선생님 정산 (서버 계산 = 화면 계산과 같음) */
+function hkCalc_(aid, ym, tid, M, S, set, stus) {
+  let fee = 0, tc = 0, ac = 0; stus.filter(s => s.tid === tid || (M[s.id] && M[s.id].tid === tid)).forEach(s => { const m = M[s.id]; if (!m || m.off || (m.tid && m.tid !== tid)) return; fee += m.amt; tc += m.tc; ac += m.ac; });
+  const st = S[tid] || {}, etc = (st.etc || []).reduce((a, e) => a + (num_(e.amt) || 0), 0), base = st.base == null ? ((set[tid] && set[tid].base) || 0) : st.base, tax = hkTax_(tc), sp = st.sp || 0;
+  return { fee, tc, ac, tax, sp, etc, base, send: ac + tax - sp - etc - base };
+}
+/** 첫 화면 · 저장 뒤 화면 (선생님 = 자기 것만) */
+function hkInit(sess, slug, ym) { return hkData_(hkCtx_(sess, slug), hkYm_(ym)); }
+function hkData_(x, ym) {
+  const set = hkSet_(x.aid), all = hkStudents_(x.aid), M = hkMonth_(x.aid, ym), S = hkSettle_(x.aid, ym), teachers = hkTeachers_(x.aid);
+  if (x.head && !teachers.some(t => t.id === x.u.tid)) teachers.unshift({ id: x.u.tid, name: x.myName });
+  const vis = x.head ? all : all.filter(s => s.tid === x.u.tid || (M[s.id] && M[s.id].tid === x.u.tid));
+  const visIds = {}; vis.forEach(s => visIds[s.id] = 1);
+  const month = {}; Object.keys(M).forEach(k => { if (visIds[k] && (x.head || M[k].tid === x.u.tid || !M[k].tid)) month[k] = M[k]; });
+  const tl = (x.head ? teachers : teachers.filter(t => t.id === x.u.tid).concat(teachers.some(t => t.id === x.u.tid) ? [] : [{ id: x.u.tid, name: x.myName }])).map(t => {
+    const st = S[t.id] || {}; return { id: t.id, name: t.name, rates: hkRatesOf_(set, t.id), base: (set[t.id] && set[t.id].base) || 0, sp: st.sp || 0, etc: st.etc || [], mbase: st.base == null ? null : st.base, paid: st.paid || null, calc: hkCalc_(x.aid, ym, t.id, M, S, set, all) }; });
+  const out = { me: { tid: x.u.tid, name: x.myName, head: x.head, test: !!x.u.test }, acad: { id: x.aid, name: x.aname }, ym, now: hkNowYm_(), teachers: tl, students: vis, month, hol: x.head ? hkHol_(x.aid, ym) : { days: [], saved: false } };
+  if (!x.head) out.students = vis.map(s => { const o = Object.assign({}, s); if (o.own == null) delete o.own; return o; });
+  /* 지난달 학원비 · 권수 (이번 달 입력 창에 미리 채움) */
+  { const y = +ym.slice(0, 4), m = +ym.slice(5, 7), pym = m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0'), PM = hkMonth_(x.aid, pym), pv = {}; Object.keys(PM).forEach(k => { if (visIds[k]) pv[k] = { amt: PM[k].amt, book: PM[k].book, off: PM[k].off }; }); out.prev = pv; }
+  /* 학원 명단에서 고르기: 담당이 없는 재원 학생 이름만 (선생님이 「학생 추가」 때 연결) */
+  out.pool = all.filter(s => !s.tid && s.state !== '퇴원').map(s => ({ id: s.id, name: s.name + (s.tag ? ' ' + s.tag : ''), inst: s.inst, sex: s.sex }));
+  return out;
+}
+function hkOwnStu_(x, sid) { const s = hkStudents_(x.aid).find(z => z.id === sid); if (!s) fail('그 학생을 찾지 못했어요. 새로 고침해 주세요.'); if (!x.head && s.tid !== x.u.tid) fail('담당하는 학생만 고칠 수 있어요.'); return s; }
+function hkPhone_(v, kind) { const d = digits_(v); if (!d) return ''; if (kind === '사업자') { if (d.length !== 10) fail('사업자번호 10자리를 확인해 주세요.'); return d.slice(0, 3) + '-' + d.slice(3, 5) + '-' + d.slice(5); }
+  if (!/^01\d{8,9}$/.test(d)) fail('휴대전화 번호를 확인해 주세요. (010으로 시작)'); return d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(-4); }
+/** 학생 추가 · 고치기 · 학원 명단에서 연결. d = { id?, link?, name, inst(Vn/Vc), sex, start(YYYY-MM-DD), pn, pp, kind(안 함/폰/사업자), no, tid?(원장만) } */
+function hkStu(sess, slug, d, ym) {
+  const x = hkCtx_(sess, slug); d = d || {}; const md = Utilities.formatDate(new Date(), 'Asia/Seoul', 'MM-dd'), today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  const name = String(d.name || '').trim().slice(0, 20), inst = hkInstFull_(d.inst), sex = ['남', '여'].indexOf(d.sex) >= 0 ? d.sex : '';
+  if (!d.link && !name) fail('학생 이름을 넣어 주세요.'); if (!inst) fail('전공을 골라 주세요.'); if (!sex) fail('성별을 골라 주세요.');
+  const start = String(d.start || '').trim(); if (start && !/^\d{4}-\d{2}(-\d{2})?$/.test(start)) fail('시작일을 확인해 주세요.');
+  const kind = ['안 함', '폰', '사업자'].indexOf(d.kind) >= 0 ? d.kind : '안 함', pp = hkPhone_(d.pp, '폰'), no = kind === '안 함' ? '' : hkPhone_(d.no, kind);
+  if (kind !== '안 함' && !no) fail('현금영수증 번호를 넣어 주세요.');
+  let tid = x.u.tid; if (x.head && d.tid) { if (!hkTeachers_(x.aid).some(t => t.id === d.tid) && d.tid !== x.u.tid) fail('이 학원 선생님을 골라 주세요.'); tid = d.tid; }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); let sid = d.id || '';
+  try {
+    const S2 = tbl_('학생');
+    if (!sid && d.link) {   /* 학원 명단에 있는(담당 없는) 학생을 내 학생으로 */
+      const s = hkStudents_(x.aid).find(z => z.id === d.link); if (!s) fail('그 학생을 찾지 못했어요.'); if (s.tid && !x.head) fail('이미 다른 선생님이 담당하는 학생이에요. 원장님께 말씀해 주세요.');
+      sid = s.id; tbl_('담당').append({ '담당ID': rid_('P'), '학생ID': sid, '교사ID': tid, '시작': start || today, '종료': '', '수정일': now_(), '수정자': x.who });
+      const i = S2.find('학생ID', sid), o = { '담당교사ID': tid }; if (!S2.get(i, '전공')) o['전공'] = inst; if (!S2.get(i, '성별')) o['성별'] = sex; S2.set(i, o);
+      stuFlag_(x.aid, sid, '학원비에서 담당 연결(' + md + '): ' + x.myName, x.who);
+    } else if (!sid) {
+      sid = nextId_(S2, '학생ID', 'S');
+      S2.append({ '학생ID': sid, '학원ID': x.aid, '이름': name, '원래이름': name, '성별': sex, '전공': inst, '시작월': start ? start.slice(0, 7) : today.slice(0, 7), '상태': '재원', '상태일': '', '담당교사ID': tid, '확인': '확인 필요', '확인메모': '학원비에서 추가(' + md + ')', '원본': '학원비', '수정일': now_(), '수정자': x.who });
+      tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': '재원', '날짜': start || today, '메모': '학원비에서 추가', '수정일': now_(), '수정자': x.who });
+      tbl_('담당').append({ '담당ID': rid_('P'), '학생ID': sid, '교사ID': tid, '시작': start || today, '종료': '', '수정일': now_(), '수정자': x.who });
+    } else {
+      hkOwnStu_(x, sid); const i = S2.find('학생ID', sid), g = k => String(S2.get(i, k) || ''), o = {}, diff = [];
+      if (name && name !== g('이름')) o['이름'] = name; if (inst !== g('전공')) o['전공'] = inst; if (sex !== g('성별')) o['성별'] = sex; if (start && start.slice(0, 7) !== g('시작월').slice(0, 7)) o['시작월'] = start.slice(0, 7);
+      Object.keys(o).forEach(k => diff.push(k + ' ' + (g(k) || '없음') + ' → ' + o[k]));
+      if (diff.length) { S2.set(i, Object.assign(o, { '수정일': now_(), '수정자': x.who })); stuFlag_(x.aid, sid, '학원비에서 바꿈(' + md + '): ' + diff.join(' · '), x.who); }
+    }
+    const E = hkExtra_(), row = { '학생ID': sid, '학원ID': x.aid, '보호자': String(d.pn || '').trim().slice(0, 30), '보호자전화': pp, '영수증': kind, '영수증번호': no, '수정일': now_(), '수정자': x.who };
+    if (E.o[sid]) E.X.set(E.o[sid].i, row); else E.X.append(row);
+    log_(x.who, '학원비학생', sid, d.id ? '고침' : d.link ? '명단에서 연결' : '추가', name);
+  } finally { lock.releaseLock(); }
+  return hkData_(x, hkYm_(ym));
+}
+/** 퇴원 (date YYYY-MM-DD) · 다시 등록 */
+function hkStuState(sess, slug, sid, state, date, ym) {
+  const x = hkCtx_(sess, slug); hkOwnStu_(x, sid); const today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  if (['퇴원', '재원'].indexOf(state) < 0) fail('잘못된 요청이에요.'); date = String(date || today); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('날짜를 확인해 주세요.');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (!statesOf_(sid).length) { const S2 = tbl_('학생'), i = S2.find('학생ID', sid); tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': '재원', '날짜': S2.get(i, '시작월') || '', '메모': '처음 기록(명단)', '수정일': now_(), '수정자': x.who }); }
+    const L = statesOf_(sid), last = L.length ? String(L[L.length - 1]['날짜'] || '') : '', d2 = state === '재원' ? (last > today ? last : today) : date;
+    tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': state, '날짜': d2, '메모': '학원비에서', '수정일': now_(), '수정자': x.who });
+    stuSyncState_(sid); stuFlag_(x.aid, sid, '학원비에서 ' + state + '(' + d2 + ')', x.who);
+    log_(x.who, '학원비학생', sid, state, date);
+  } finally { lock.releaseLock(); }
+  return hkData_(x, hkYm_(ym));
+}
+/** 그 달 학원비 · 권수 · 휴강 (비율은 저장할 때 고정 = 지난달은 그때 비율) */
+function hkFee(sess, slug, ym, sid, d) {
+  const x = hkCtx_(sess, slug); ym = hkYm_(ym); const s = hkOwnStu_(x, sid); d = d || {};
+  const amt = Math.max(0, Math.min(num_(d.amt), 10000000)), book = Math.min(Math.max(+d.book || 1, 1), 11), off = !!d.off;
+  const tid = s.tid || x.u.tid, rate = hkRateFor_(hkSet_(x.aid), tid, s, book), tc = off ? 0 : Math.round(amt * rate / 100);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const T = tbl_('학원비월'), i = T.v.findIndex(r => r[0] === ym && r[1] === sid), row = { '월': ym, '학생ID': sid, '학원ID': x.aid, '교사ID': tid, '학원비': off ? 0 : amt, '권수': book, '휴강': off ? '예' : '', '비율': rate, '교사몫': tc, '학원몫': off ? 0 : amt - tc, '수정일': now_(), '수정자': x.who };
+    if (i >= 0) T.set(i, row); else T.append(row);
+    hkPaidWarn_(x, ym, tid);
+  } finally { lock.releaseLock(); }
+  return hkData_(x, ym);
+}
+function hkPaidWarn_(x, ym, tid) { }
+function hkSettleRow_(aid, ym, tid) { const T = tbl_('학원비정산'), i = T.v.findIndex(r => r[0] === ym && r[1] === aid && r[2] === tid); return { T, i }; }
+/** 선생님 정산: 서울페이 · 기타 공제 · 송금 완료(날짜). 원장은 tid 로 다른 선생님 기본급(그 달) */
+function hkSettle(sess, slug, ym, d, tid) {
+  const x = hkCtx_(sess, slug); ym = hkYm_(ym); d = d || {}; tid = tid && x.head ? tid : x.u.tid;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const { T, i } = hkSettleRow_(x.aid, ym, tid), o = { '월': ym, '학원ID': x.aid, '교사ID': tid, '수정일': now_(), '수정자': x.who };
+    if ('sp' in d) o['서울페이'] = Math.max(0, num_(d.sp));
+    if ('etc' in d) o['공제'] = JSON.stringify((d.etc || []).slice(0, 20).map(e => ({ amt: Math.max(0, num_(e.amt)), memo: String(e.memo || '').slice(0, 60) })));
+    if ('base' in d) { if (!x.head) fail('기본급은 원장님만 넣을 수 있어요.'); o['기본급'] = d.base === null || d.base === '' ? '' : Math.max(0, num_(d.base)); }
+    if ('paid' in d) {
+      if (d.paid && d.paid.d) { if (!/^\d{4}-\d{2}-\d{2}$/.test(d.paid.d)) fail('날짜를 확인해 주세요.');
+        const all = hkStudents_(x.aid), M = hkMonth_(x.aid, ym), S = hkSettle_(x.aid, ym), set = hkSet_(x.aid);
+        if (i >= 0) { const cur = S[tid] || {}; if ('sp' in d) cur.sp = num_(o['서울페이']); if ('etc' in d) cur.etc = JSON.parse(o['공제']); S[tid] = cur; } else S[tid] = { sp: num_(o['서울페이']), etc: o['공제'] ? JSON.parse(o['공제']) : [], base: null };
+        o['송금일'] = d.paid.d; o['송금액'] = Math.abs(hkCalc_(x.aid, ym, tid, M, S, set, all).send);
+      } else { o['송금일'] = ''; o['송금액'] = ''; }
+    }
+    if (i >= 0) T.set(i, o); else T.append(o);
+    log_(x.who, '학원비정산', tid, ym, JSON.stringify(d).slice(0, 200));
+  } finally { lock.releaseLock(); }
+  return hkData_(x, ym);
+}
+/** 원장: 비율표 · 기본(매달) 기본급 · 학생별 비율 { sid: % | null } → 이번 달부터 다시 계산 */
+function hkRates(sess, slug, tid, rates, base, own, ym) {
+  const x = hkCtx_(sess, slug); if (!x.head) fail('원장님만 바꿀 수 있어요.');
+  if (!Array.isArray(rates) || rates.length !== 11) fail('비율표를 확인해 주세요.'); rates = rates.map(v => Math.min(100, Math.max(0, Math.round(+v || 0))));
+  const now = hkNowYm_(), lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const T = tbl_('학원비설정'), i = T.v.findIndex(r => r[0] === x.aid && r[1] === tid), row = { '학원ID': x.aid, '교사ID': tid, '비율': JSON.stringify(rates), '기본급': Math.max(0, num_(base)), '수정일': now_(), '수정자': x.who };
+    if (i >= 0) T.set(i, row); else T.append(row);
+    const E = hkExtra_(); Object.keys(own || {}).forEach(sid => { const v = own[sid], pct = v === null || v === '' ? '' : Math.min(100, Math.max(0, Math.round(+v)));
+      if (E.o[sid]) E.X.set(E.o[sid].i, { '학생비율': pct, '수정일': now_(), '수정자': x.who }); else if (pct !== '') E.X.append({ '학생ID': sid, '학원ID': x.aid, '학생비율': pct, '영수증': '안 함', '수정일': now_(), '수정자': x.who }); });
+    /* 이번 달 · 그 뒤 달 다시 계산 (지난 달은 그대로) */
+    const set = hkSet_(x.aid), stus = {}; hkStudents_(x.aid).forEach(s => stus[s.id] = s);
+    const M = tbl_('학원비월'), h = k => M.h.indexOf(k);
+    M.v.forEach((r, k) => { if (r[h('학원ID')] !== x.aid || r[h('교사ID')] !== tid || String(r[h('월')]) < now) return; const s = stus[r[h('학생ID')]], amt = num_(r[h('학원비')]), off = r[h('휴강')] === '예', rate = hkRateFor_(set, tid, s, r[h('권수')]), tc = off ? 0 : Math.round(amt * rate / 100);
+      if (+r[h('비율')] !== rate || num_(r[h('교사몫')]) !== tc) M.set(k, { '비율': rate, '교사몫': tc, '학원몫': off ? 0 : amt - tc, '수정일': now_(), '수정자': x.who + ' 비율 바꿈' }); });
+    log_(x.who, '학원비설정', tid, '비율 · 기본급', JSON.stringify(rates) + ' / ' + base);
+  } finally { lock.releaseLock(); }
+  return hkData_(x, hkYm_(ym));
+}
+/** 원장: 그 달 쉬는 날 (평일 YYYY-MM-DD 목록으로 바꿈) */
+function hkHol(sess, slug, ym, days) {
+  const x = hkCtx_(sess, slug); if (!x.head) fail('원장님만 바꿀 수 있어요.'); ym = hkYm_(ym);
+  days = (days || []).map(String).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d.slice(0, 7) === ym);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const T = tbl_('학원비쉬는날'), keep = T.v.filter(r => !(r[0] === x.aid && String(r[1]).slice(0, 7) === ym));
+    const rows = keep.concat([[x.aid, ym + '-00', '저장 표시', now_(), x.who]]).concat(days.map(d => [x.aid, d, '', now_(), x.who]));
+    const sh = T.sh, n = Math.max(T.v.length, rows.length);
+    if (n) sh.getRange(2, 1, n, T.h.length).setValues(Array.from({ length: n }, (_, k) => rows[k] ? T.h.map((_, j) => rows[k][j] == null ? '' : String(rows[k][j])) : T.h.map(() => '')));
+  } finally { lock.releaseLock(); }
+  return hkData_(x, ym);
+}
+/** 로그인 유지 (30일): 이 기기 표를 만들어 줌 · 다시 열 때 hkResume */
+function hkKeep(sess) {
+  const u = tsess_(sess), t = Utilities.getUuid() + Utilities.getUuid().slice(0, 8), exp = Utilities.formatDate(new Date(Date.now() + HK_KEEP_DAYS * 864e5), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+  tbl_('학원비유지').append({ '토큰': hkTokHash_(t), '교사ID': u.tid, '이메일': u.email || '', '시험': u.test ? '예' : '', '만료': exp, '만든날': now_() });
+  return { keep: t, exp };
+}
+function hkTokHash_(t) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'hk|' + t, Utilities.Charset.UTF_8)); }
+function hkResume(t) {
+  t = String(t || ''); if (t.length < 20) fail('LOGIN 다시 로그인해 주세요.');
+  const T = tbl_('학원비유지'), h = hkTokHash_(t), i = T.v.findIndex(r => r[0] === h);
+  if (i < 0 || String(T.get(i, '만료')) < now_()) fail('LOGIN 로그인 유지 기간이 지났어요. 다시 로그인해 주세요.');
+  const tid = String(T.get(i, '교사ID')); if (tBlocked_(tid)) fail('LOGIN ' + T_BLOCK_MSG);
+  return { sess: newSess_({ email: String(T.get(i, '이메일')), tid, test: T.get(i, '시험') === '예' }) };
+}
+function hkForget(t) { t = String(t || ''); if (!t) return {}; const T = tbl_('학원비유지'), i = T.v.findIndex(r => r[0] === hkTokHash_(t)); if (i >= 0) T.set(i, { '만료': '2000-01-01 00:00:00' }); return {}; }
+/** STG 시험 로그인 버튼 이름 (테스트 표시 = 예 일 때만) */
+function hkHello(slug) { const s = settings_(), test = s['테스트 표시'] === '예', name = HK_SLUG[String(slug || '').toLowerCase()] || '';
+  let names = []; if (test && name) { try { const A = tbl_('학원'), c = col_(A), r = A.v.find(x => normA_(x[c['학원명']]) === normA_(name)); if (r) { const head = String(r[c['원장교사ID']] || ''); names = hkTeachers_(r[c['학원ID']]).map(t => ({ name: t.name, head: t.id === head })); } } catch (e) { } }
+  return { test, acad: name, names }; }
+/** STG 시험 로그인: 그 학원 선생님이면 비밀번호 없이 (테스트 표시 = 예 일 때만) */
+function hkTestLogin(slug, name) {
+  const s = settings_(); if (s['테스트 표시'] !== '예') fail('테스트(STG)에서만 쓸 수 있어요.');
+  const h = hkHello(slug), t = h.names.find(z => z.name === name); if (!t) fail('이 학원 선생님이 아니에요.');
+  const T = tbl_('교사'), c = col_(T), r = T.v.find(x => String(x[c['이름']]) === name && x[c['상태']] !== '탈퇴'); if (!r) fail('명단에 없어요.');
+  const tid = r[c['교사ID']], a = acctAll_().filter(x => x.tid === tid && x.state === '사용').pop();
+  log_(name, '교사', tid, 'STG 학원비 시험 로그인', '');
+  return { sess: newSess_({ email: a ? a.email : String(r[c['이메일']] || ''), tid, test: true }) };
+}

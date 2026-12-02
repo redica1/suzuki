@@ -1343,7 +1343,9 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* 12-02 다른 학원 학생 대신 접수 · 명단 학생으로 연결 */
 /* 12-03 사용자: 접수 · 입금 표에 가족방 여부 */
 function famTag(sb,p){if(p.status==='취소')return '';const k=p.id.slice(sb.no.length+1),F=sb.form||{},R0=F.room||{},J=F.join||{},FM=F.fam||[],IN=F.info||{};
-  let t='';if(sb.intl){if(String((IN[k]||{}).room||'').trim())t='가족방'}else if(R0[k])t='가족방 대표';else if(J[k]&&R0[J[k]])t='가족방';else{const f=FM.find(x=>x.id===k);if(f&&(R0[f.link]||(J[f.link]&&R0[J[f.link]])))t='가족방'}
+  if(!S.famR&&!S.famL){S.famL=1;call('adminFam',[],r=>{S.famR=r;S.famL=0;render()})}   /* 12-03 가족방신청(가족방 탭)도 */
+  const FR=(S.famR||[]).find(r=>r.st!=='취소'&&r.mem.some(m=>m.id===p.id));
+  let t='';if(+p.famR>0||(FR&&FR.rep===p.id))t='가족방 대표';else if(FR)t='가족방';else if(sb.intl){if(String((IN[k]||{}).room||'').trim())t='가족방'}else if(R0[k])t='가족방 대표';else if(J[k]&&R0[J[k]])t='가족방';else{const f=FM.find(x=>x.id===k);if(f&&(R0[f.link]||(J[f.link]&&R0[J[f.link]])))t='가족방'}
   return t?` <span class="pill info" style="font-size:11px" title="가족방 신청${+p.room?' · '+(+p.room).toLocaleString('ko-KR')+'원':''}">${t}</span>`:''}
 /* 12-03 사용자: 「명단 연결」 탭 (취소 앞) — 회원 학원 학생 중 새 학생 · 대신 접수 · 명단 연결을 한곳에서 */
 function lnkRows(){const L=[];(S.D.subs||[]).forEach(sb=>{if(sbCat(sb)!=='mem')return;const F=sb.form||{};sb.ppl.forEach(p=>{if(p.status==='취소')return;const k=p.id.slice(sb.no.length+1),i=(F.info||{})[k]||{},ty=p.type||i.type||'';if(!['학생','회원의 악기하는 자녀'].includes(ty))return;

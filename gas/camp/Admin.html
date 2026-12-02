@@ -2400,7 +2400,7 @@ const manAge=by=>{by=String(by||'').trim();if(!/^\d{4}/.test(by))return '';const
 const bookNo=g=>{g=String(g||'');if(/pre/i.test(g))return 0;const m=g.match(/(\d+)권/);return m?+m[1]+(/B/.test(g.slice(m.index,m.index+4))?.5:0)+(/이상/.test(g)?.6:0):99};
 function conRows(){const L=[];(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p.status==='취소')return;const k=p.id.slice(sb.no.length+1),i=(sb.form&&sb.form.info&&sb.form.info[k])||{};
   const type=p.type||i.type||'';if(!['학생','회원의 악기하는 자녀','비회원 학생','해외 학생'].includes(type))return;   /* 11-28 해외 학생도 음악회 · 12-01 사용자: 음악회 신청은 학생만 (교사 뺌) */
-  L.push({id:p.id,key:p.name+'('+String(sb.acad).replace(/스즈키$/,'')+')',at:String(p.addAt||sb.createdAt||''),round:sb.round||'',acad:sb.acad,owner:sb.owner||'',name:p.name,inst:p.inst||i.inst||'',by:i.by||'',age:manAge(i.by),type,prog:i.prog||'',con:i.concert||'없음',
+  L.push({id:p.id,key:p.name+'('+String(sb.acad).replace(/스즈키$/,'')+')',at:String(p.addAt||sb.createdAt||''),round:sb.round||'',acad:sb.acad,owner:sb.owner||'',name:p.name,inst:p.inst||i.inst||'',by:i.by||'',age:manAge(i.by),type,prog:i.prog||'',con:String(i.concert||'없음').replace(/\s*음악회$/,''),   /* 12-03 「오후 음악회」로 저장된 신청도 「오후」 */
     song:i.other?'':(i.song||''),oc:i.other?(i.oc||''):'',ot:i.other?(i.ot||''):'',video:i.concert==='이브닝'?(i.video||''):'',dur:i.dur||'',status:p.status})}));return L}
 function conAll(){const m={};(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{m[p.id]={name:p.name,acad:sb.acad,status:p.status}}));return m}
 function vCon(){const sv=S.consv||'list';
@@ -2464,7 +2464,7 @@ const isAft=x=>x.con==='오후'||(C&&(C.eveOut||[]).includes(x.id));
 function view(){
   if(!C){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="co_retry">다시</button>`:'연주 순서를 불러오고 있어요…'}</div>`}
   if(prune())setTimeout(save);const R=conRows(),RB={};R.forEach(x=>RB[x.id]=x);const ALL=conAll(),EV=new Set(C.eveOut||[]);
-  const in_=new Set(Object.values(C.order).flat());
+  const in_=new Set(C.concerts.flatMap(c=>C.order[c.id]||[]));   /* 12-03 지운 공연의 순서는 셈에서 뺌 */
   const pool=R.filter(x=>isAft(x)&&!in_.has(x.id)).sort(sortBy.age);
   const days=C.days||[];if(!C.concerts.some(y=>y.id===A.ci))A.ci=(C.concerts[0]||{}).id;
   const ci=C.concerts.findIndex(y=>y.id===A.ci),x=C.concerts[ci];A.pk=A.pk||{};
@@ -2521,9 +2521,9 @@ document.addEventListener('click',ev=>{if(S.tab!=='con'||(S.consv||'list')!=='or
   if(d.coci){A.ci=d.coci;A.pk={};render();return}
   if(d.cod){const [i,k]=d.cod.split('|');C.concerts[+i].d=+k;save();render();return}
   if(b.id==='co_dev'){ask('STG 더미 학생을 넣을까요?','음악회를 안 고른 가상 접수 학생 30명을 「오후」로 바꾸고 악기 · 진도 · 곡 · 생년을 채워요. 그중 몇 명은 이브닝 음원 「비승인」으로 넣어요. STG에서만 돼요.',()=>run('devCon',[30],r=>{toast(r.n+'명 넣었어요'+(r.eve?' (이브닝 비승인 '+r.eve+'명)':'')+' · 다시 불러와요');call('adminData',[],d=>{setData(d);C=null;render()},'불러오고 있어요…')},m=>toast('안 됐어요 · '+m)),'넣기');return}
-  if(b.id==='co_put'){const x=C.concerts.find(y=>y.id===A.ci);if(!x)return;const inn=new Set(Object.values(C.order).flat()),ids=Object.keys(A.pk||{}).filter(p=>A.pk[p]&&!inn.has(p));(C.order[x.id]=C.order[x.id]||[]).push(...ids);A.pk={};save();render();toast(ids.length+'명을 '+x.name+'에 넣었어요');return}
+  if(b.id==='co_put'){const x=C.concerts.find(y=>y.id===A.ci);if(!x)return;const inn=new Set(C.concerts.flatMap(c=>C.order[c.id]||[])),ids=Object.keys(A.pk||{}).filter(p=>A.pk[p]&&!inn.has(p));(C.order[x.id]=C.order[x.id]||[]).push(...ids);A.pk={};save();render();toast(ids.length+'명을 '+x.name+'에 넣었어요');return}
   if(d.codel!==undefined){const x=C.concerts[+d.codel];const n=(C.order[x.id]||[]).length;ask('「'+esc(x.name)+'」 공연을 뺄까요?',n?n+'명이 들어 있어요. 빼면 그 사람들은 「아직 안 넣은 사람」으로 돌아가요.':'',()=>{C.concerts.splice(+d.codel,1);delete C.order[x.id];delete C.meta[x.id];save();render()},'빼기');return}
-  if(b.id==='co_auto'){const R=conRows(),inn=new Set(Object.values(C.order).flat());const pool=R.filter(x=>isAft(x)&&!inn.has(x.id)).sort(sortBy.age);
+  if(b.id==='co_auto'){const R=conRows(),inn=new Set(C.concerts.flatMap(c=>C.order[c.id]||[]));const pool=R.filter(x=>isAft(x)&&!inn.has(x.id)).sort(sortBy.age);
     const n=C.concerts.length,cur=C.concerts.map(x=>(C.order[x.id]||[]).length),total=cur.reduce((t,v)=>t+v,0)+pool.length,per=Math.ceil(total/n);let ci=0;
     pool.forEach(r=>{while(ci<n-1&&C.order[C.concerts[ci].id].length>=per)ci++;C.order[C.concerts[ci].id].push(r.id)});
     C.concerts.forEach(x=>{const RB={};R.forEach(r=>RB[r.id]=r);C.order[x.id].sort((a,b)=>RB[a]&&RB[b]?sortBy.age(RB[a],RB[b]):0);tidy(x.id)});
@@ -2540,7 +2540,7 @@ document.addEventListener('change',ev=>{if(S.tab!=='con'||(S.consv||'list')!=='o
   if(el.dataset.co){const [i,k]=el.dataset.co.split('|');const x=C.concerts[+i];let v=el.value.trim();if((k==='cs'||k==='rs'||k==='ce'||k==='re')&&v){v=v.replace(/^(\d):/,'0$1:');if(!/^\d{2}:\d{2}$/.test(v)){toast('시간은 10:00 처럼 넣어 주세요');el.focus();return}}x[k]=k==='d'||k==='min'||k==='gap'||k==='rgap'?+v:v;save();render();return}
   if(el.dataset.copk){A.pk=A.pk||{};A.pk[el.dataset.copk]=el.checked;render();return}
   if(el.id==='co_acq'){A.acq=el.value;render();return}
-  if(el.dataset.cobk!==undefined){const R=conRows(),inn=new Set(Object.values(C.order).flat());A.pk=A.pk||{};R.filter(x=>isAft(x)&&!inn.has(x.id)&&(!A.acq||x.acad===A.acq)&&(String(x.prog||'').match(/^\d+권/)||['기타'])[0]===el.dataset.cobk).forEach(x=>{if(el.checked)A.pk[x.id]=1;else delete A.pk[x.id]});render();return}
+  if(el.dataset.cobk!==undefined){const R=conRows(),inn=new Set(C.concerts.flatMap(c=>C.order[c.id]||[]));A.pk=A.pk||{};R.filter(x=>isAft(x)&&!inn.has(x.id)&&(!A.acq||x.acad===A.acq)&&(String(x.prog||'').match(/^\d+권/)||['기타'])[0]===el.dataset.cobk).forEach(x=>{if(el.checked)A.pk[x.id]=1;else delete A.pk[x.id]});render();return}
   if(el.dataset.cosel){const [id,k]=el.dataset.cosel.split('|');const L=A.sel[id]=(A.sel[id]||[]).filter(z=>z!==k);if(el.checked)L.push(k);render();return}
   if(el.dataset.comin){const [id,k]=el.dataset.comin.split('|'),m=MT(id),v=el.value.trim();if(v==='')delete m.m[k];else m.m[k]=Math.max(0,Math.min(60,Math.round(+v*2)/2));save();render();return}
   if(el.dataset.cogo){const [id,k]=el.dataset.cogo.split('|');const to=el.value;if(!to)return;const s=stageOf(id,k);if(!s)return;const m=MT(id),mt=MT(to);

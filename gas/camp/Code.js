@@ -186,7 +186,7 @@ function doPost(e) {
     /* op=sub: 새 접수 1건 (교사 1 · 학생 3) */
     const i = +q.i || 0, acad = '가상몰림' + (i % 20) + '스즈키';
     let t = Date.now(); const all = loadSubs_(); const tRead = Date.now() - t;
-    RC_MEMO = { adj: adjMap_(), t: teachers_(), s: rows_(SH.S), via: duesViaCamp_(), am: adminMap_() };
+    RC_MEMO = { adj: adjMap_(), t: teachers_(), s: rows_(SH.S), via: duesViaCamp_(), am: adminMap_(), famR: famRepAmt_() };
     let tw = Date.now(); const lock = lock_(); const wait = Date.now() - tw, tIn = Date.now(); let no = '', tWrite = 0, tTeam = 0;
     try {
       no = subNoNext_();
@@ -535,7 +535,7 @@ function jfPromote_(sid, L, c, sh) {
   if (email) sb.email = email;
   let mcNote = '';
   const t0 = Date.parse(String(at).replace(' ', 'T') + '+09:00');
-  RC_MEMO = { adj: adjMap_(), t: tc, s: st, via: duesViaCamp_(), am: adminMap_() };
+  RC_MEMO = { adj: adjMap_(), t: tc, s: st, via: duesViaCamp_(), am: adminMap_(), famR: famRepAmt_() };
   const lock = lock_();
   try {
     NOW_AT = t0 && t0 <= Date.now() ? new Date(t0) : null;   /* 차수 = 제이폼에서 받은 때 */
@@ -1952,7 +1952,7 @@ function writeTeams_(all) {
 /* ---------------- 금액은 서버가 다시 계산 ---------------- */
 /** 화면이 보낸 금액을 믿지 않고 참가 구분·차수·레슨·마스터클래스·연회비·가족방으로 다시 계산 */
 function recalc_(sb) {
-  const M = RC_MEMO || {}, CC = camp_(), FEES = CC.fees, OPT = CC.opt, ADJ = M.adj || adjMap_();
+  const M = RC_MEMO || {}, CC = camp_(), FEES = CC.fees, OPT = CC.opt, ADJ = M.adj || adjMap_(), FRA = M.famR || famRepAmt_();
   if (sb.form) { delete sb.form.red; if (sb.form.note != null) sb.form.note = String(sb.form.note || '').trim().slice(0, 100) || null; }
   if (sb.form) {   /* 방 요청 (11-14): 일반 방 rnote · 가족방 rreq[대표] — 글자 수만 자름 */
     const F = sb.form; if (F.rnote != null) F.rnote = String(F.rnote || '').trim().slice(0, 300) || null;
@@ -2014,7 +2014,8 @@ function recalc_(sb) {
     p.lesson = intl ? Math.round((les * INTL_USD(OPT).lesson + mcU) * (+OPT.usdRate || 1450)) : les * OPT.lessonFee + mc; if (intl) { p.lessonUsd = les * INTL_USD(OPT).lesson; p.mcUsd = mcU; }
     if (!intl) { p.lesA = les * OPT.lessonFee; p.mcA = mc; } else { delete p.lesA; delete p.mcA; }   /* 12-02 청구 내역 · 조정용 (레슨 · 마클 따로) */
     { const lt = !paid && isT && i.type !== '연수생' && !!(ADJ[p.id] && ADJ[p.id].late); p.dues = paid || i.type === '연수생' ? 0 : (isT ? OPT.teacherDues + (lt ? LATE_FEE : 0) : OPT.studentDues); if (lt) p.late = true; else delete p.late; }   /* 늦게 낸 교사 +2만 (11-21) · 12-01 연수생은 교사 회비 없음 */
-    p.room = roomBy[k] !== undefined ? Math.max(0, roomBy[k] - (+(((f.roomCredit || {})[k]) || {}).amt || 0)) : ((f.room || {})[k] ? 0 : (+((f.roomPen || {})[k]) || 0));   /* 넘겨받은 가족방 금액만큼 덜 냄 (11-11) */   /* 가족방만 취소한 대표: 남은 취소 수수료 (11-11) */
+    p.room = roomBy[k] !== undefined ? Math.max(0, roomBy[k] - (+(((f.roomCredit || {})[k]) || {}).amt || 0)) : ((f.room || {})[k] ? 0 : (+((f.roomPen || {})[k]) || 0));
+    if (!intl && FRA[p.id] && p.status !== '취소') { p.room += FRA[p.id]; p.famR = FRA[p.id]; } else delete p.famR;   /* 12-03 사용자: 「가족방신청」(학부모 · 관리자가 묶은 가족방) 빈자리 금액도 대표 청구에 */   /* 넘겨받은 가족방 금액만큼 덜 냄 (11-11) */   /* 가족방만 취소한 대표: 남은 취소 수수료 (11-11) */
     const aj = ADJ[p.id]; if (adjOn_(aj)) { if (aj.fee !== '') p.fee = +aj.fee; if (aj.room !== '') p.room = +aj.room; if (aj.dues !== '' && aj.dues != null) p.dues = +aj.dues;
       if (!intl && ((aj.les !== '' && aj.les != null) || (aj.mc !== '' && aj.mc != null))) { if (aj.les !== '' && aj.les != null) p.lesA = +aj.les; if (aj.mc !== '' && aj.mc != null) p.mcA = +aj.mc; p.lesson = (+p.lesA || 0) + (+p.mcA || 0); }
       p.adj = aj.memo || '운영진 조정'; p.adjK = ['fee', 'les', 'mc', 'dues', 'room'].filter(k => aj[k] !== '' && aj[k] != null); } else { delete p.adj; delete p.adjK; }   /* 운영진 청구 조정 (11-01) */
@@ -2026,7 +2027,7 @@ let RC_MEMO = null;
 function repriceTick_(force) {
   const P = PropertiesService.getScriptProperties(), d = today_(); if (!force && P.getProperty('repriceDay') === d) return { skip: true };
   const lock = lock_(); let n = 0, more = false;
-  try { RC_MEMO = { adj: adjMap_(), t: teachers_(), s: rows_(SH.S), via: duesViaCamp_(), am: adminMap_() };
+  try { RC_MEMO = { adj: adjMap_(), t: teachers_(), s: rows_(SH.S), via: duesViaCamp_(), am: adminMap_(), famR: famRepAmt_() };
     loadSubs_().forEach(sb => { if (more || !sb.form || !sb.ppl.some(p => p.status !== '취소')) return; const sig = () => JSON.stringify(sb.ppl.map(p => [p.fee, p.lesson, p.dues, p.room, p.rnd])), before = sig();
       try { recalc_(sb); } catch (e) { return; } if (sig() !== before) { if (n >= 40) { more = true; return; } writeSub_(sb); n++; } });   /* 한 번에 40건까지 · 남으면 다음 5분 트리거에서 이어서 */
     if (!more) P.setProperty('repriceDay', d); if (n) log_('자동', '차수 금액 다시 셈', n + '건' + (more ? ' (이어서 함)' : '')); } finally { RC_MEMO = null; lock.releaseLock(); }
@@ -2133,6 +2134,15 @@ function orchMine(token) { const u = who_(token); if (!u.tid) return [];
  * 빈자리 금액(정원 - 인원) × 빈자리 금액은 사람 참가비와 따로 한 줄로 입금 신고 · 확인 */
 const FAMR_SH = '가족방신청', FAMR_HEAD = ['ID', '대표ID', '대표', '학원', '낸 사람', '가족', '인원', '빈자리', '금액', '상태', '입금', '입금자', '입금일', '확인액', '확인일', '만든 때', '고친 때', '메모'];   /* 메모 = 가족방 요구사항 (11-29) */
 function famSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(FAMR_SH); if (!sh) { sh = ss.insertSheet(FAMR_SH); sh.getRange(1, 1, 1, FAMR_HEAD.length).setValues([FAMR_HEAD]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange(2, 1, 1000, FAMR_HEAD.length).setNumberFormat('@'); } else ensureHead_(FAMR_SH, FAMR_HEAD); return sh; }
+/** 12-03 가족방신청 금액을 대표(참가자 ID)별로 */
+function famRepAmt_() { const o = {}; try { famRooms_().forEach(r => { if (r.st !== '취소' && r.rep && r.amt > 0) o[r.rep] = (o[r.rep] || 0) + r.amt; }); } catch (e) {} return o; }
+/** 가족방신청이 바뀌면 대표 청구를 다시 셈 (잠금은 부르는 쪽) */
+function famSync_() { const F = famRepAmt_(); let n = 0; const keep = RC_MEMO;
+  try { RC_MEMO = { adj: adjMap_(), t: teachers_(), s: rows_(SH.S), via: duesViaCamp_(), am: adminMap_(), famR: F };
+    loadSubs_().forEach(sb => { if (!sb.form || sb.intl) return; if (!sb.ppl.some(p => (p.status !== '취소' && F[p.id] || 0) !== (+p.famR || 0))) return;
+      try { recalc_(sb); writeSub_(sb); n++; } catch (e) {} });
+  } finally { RC_MEMO = keep; }
+  if (n) log_('자동', '가족방 금액 대표 청구에 반영', n + '건'); return n; }
 function famRooms_() {
   return rows_(FAMR_SH).filter(r => r['ID']).map(r => { let mem = []; try { mem = JSON.parse(String(r['가족'] || '[]')); } catch (e) {}
     return { id: String(r['ID']), rep: String(r['대표ID'] || ''), repName: String(r['대표'] || ''), acad: String(r['학원'] || ''), owner: String(r['낸 사람'] || ''), mem, n: +r['인원'] || mem.length, empty: +r['빈자리'] || 0, amt: +r['금액'] || 0,
@@ -2174,7 +2184,7 @@ function famSave(token, room) {
     const empty = Math.max(0, cap - mem.length);
     const r = cur || { id: 'F' + Date.now().toString(36).toUpperCase(), owner: u.name, at: stamp_(), st: '정상', pay: '전' };
     Object.assign(r, { rep: room.rep, repName: rep.name, acad: rep.acad, mem, empty, amt: empty * fee, memo: String(room.memo == null ? (r.memo || '') : room.memo).trim().slice(0, 300) });
-    famWrite_(sh, r); log_(u.name, cur ? '가족방 고침' : '가족방 신청', r.id + ' · ' + rep.name + ' · ' + mem.length + '명');
+    famWrite_(sh, r); log_(u.name, cur ? '가족방 고침' : '가족방 신청', r.id + ' · ' + rep.name + ' · ' + mem.length + '명'); famSync_();
   } finally { lock.releaseLock(); }
   return famList(token);
 }
@@ -2201,6 +2211,7 @@ function famAutoFromParent_(u, ids) {
       famWrite_(sh, room); all.push(room); log_(u.name, '가족방 자동', room.id + ' · ' + rep.name + ' · ' + mem.length + '명 · 학부모 신청 ' + r.id);
       notes.push(tag + ': ' + rep.name + ' 외 ' + (mem.length - 1) + '명 자동으로 묶었어요' + (miss.length ? ' (못 찾음: ' + miss.join(', ') + ')' : ''));
     });
+    famSync_();
   } finally { lock.releaseLock(); }
   return notes;
 }
@@ -2208,7 +2219,7 @@ function famDel(token, id) { const u = who_(token); const lock = lock_();
   try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.');
     if (!(r.owner === u.name || (u.acads || []).includes(r.acad))) throw new Error('신청한 선생님만 취소할 수 있어요.');
     if (r.pay !== '전') throw new Error('입금 신고한 가족방은 운영진에게 취소를 요청해 주세요.');
-    r.st = '취소'; famWrite_(sh, r); log_(u.name, '가족방 취소', r.id + ' · ' + r.repName);
+    r.st = '취소'; famWrite_(sh, r); log_(u.name, '가족방 취소', r.id + ' · ' + r.repName); famSync_();
   } finally { lock.releaseLock(); } return famList(token); }
 /** 가족방 빈자리 금액 입금 신고 · 수정 (name/date) · 취소 (name 빈칸) */
 function famPay(token, ids, name, date) { const u = who_(token); name = String(name || '').trim().slice(0, 40); date = String(date || '').slice(0, 10);
@@ -2222,7 +2233,7 @@ function famPay(token, ids, name, date) { const u = who_(token); name = String(n
       famWrite_(sh, r); log_(u.name, name ? '가족방 입금 신고' : '가족방 신고 취소', r.id + ' · ' + r.amt); });
   } finally { lock.releaseLock(); } return famList(token); }
 /** 관리자: 가족방 목록 · 입금 확인 (amt 0 이면 되돌리기) · 취소 */
-function adminFam(token) { const a = adm_(token); see_(a, ['fam', 'room', 'subs']); return famRooms_().map(r => { const o = Object.assign({}, r); delete o._row; return o; }); }
+function adminFam(token) { const a = adm_(token); see_(a, ['fam', 'room', 'subs']); let can = true; try { need_(a, ['fam', 'subs']); } catch (e) { can = false; } if (can) { const lock = lock_(); try { famSync_(); } finally { lock.releaseLock(); } }   /* 12-03 예전 가족방도 대표 청구에 */ return famRooms_().map(r => { const o = Object.assign({}, r); delete o._row; return o; }); }
 function adminFamOk(token, id, amt, date) { const a = adm_(token); need_(a, ['fam', 'subs']); const lock = lock_();
   try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.');
     amt = Math.max(0, +String(amt || '').replace(/[^\d]/g, '') || 0);
@@ -2230,7 +2241,7 @@ function adminFamOk(token, id, amt, date) { const a = adm_(token); need_(a, ['fa
     famWrite_(sh, r); log_('관리자 ' + a.name, amt ? '가족방 입금 확인' : '가족방 확인 되돌림', r.id + ' · ' + amt);
   } finally { lock.releaseLock(); } return adminFam(token); }
 function adminFamCancel(token, id) { const a = adm_(token); need_(a, ['fam', 'subs']); const lock = lock_();
-  try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.'); r.st = r.st === '취소' ? '정상' : '취소'; famWrite_(sh, r); log_('관리자 ' + a.name, r.st === '취소' ? '가족방 취소' : '가족방 되살림', r.id); }
+  try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.'); r.st = r.st === '취소' ? '정상' : '취소'; famWrite_(sh, r); log_('관리자 ' + a.name, r.st === '취소' ? '가족방 취소' : '가족방 되살림', r.id); famSync_(); }
   finally { lock.releaseLock(); } return adminFam(token); }
 /** 늦게 낸 교사 회비 (11-21): 관리자가 체크하면 교사 회비에 2만 원을 더함 (신규 교사 회비 30만 원 + 2만) */
 const LATE_FEE = 20000;
@@ -2307,7 +2318,7 @@ function submitNew0_(token, sb) {
   sb.owner = u.name;
   if (u.guest) sb.contact = String(u.phone || '').replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3');   // 비회원 보호자 연락처 (관리자 화면 · 시트에만)
   sb.rev = 1;
-  RC_MEMO = { adj: adjMap_(), t: teachers_(), s: rows_(SH.S), via: duesViaCamp_(), am: adminMap_() };   /* 금액 계산에 쓰는 시트도 잠그기 전에 읽어 둠 */
+  RC_MEMO = { adj: adjMap_(), t: teachers_(), s: rows_(SH.S), via: duesViaCamp_(), am: adminMap_(), famR: famRepAmt_() };   /* 금액 계산에 쓰는 시트도 잠그기 전에 읽어 둠 */
   const lock = lock_();
   try {
     if (sb.reqId && C.get('req_' + sb.reqId)) { lock.releaseLock(); const d = C.get('req_' + sb.reqId); return Object.assign({ ok: true, no: d, again: true }, bundle_(u.acads, u.name)); }

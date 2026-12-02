@@ -1835,7 +1835,57 @@ function teams_(all) {
     const e = sb.form && sb.form.ens;
     if (e && e.member && e.joinNo && sb.ppl.some(p => p.status === '정상')) { const t = L.find(x => x.no === e.joinNo); if (t) { if (!t.acads.includes(sb.acad)) t.acads.push(sb.acad); t.mem.push({ acad: sb.acad, by: sb.owner || '', no: sb.no }); } }
   });
-  return L.map(t => ({ name: t.name, rep: t.rep, by: t.by, acads: t.acads, no: t.no, mem: t.mem }));
+  return L.map(t => ({ name: t.name, rep: t.rep, by: t.by, acads: t.acads, no: t.no, mem: t.mem, n: t.e.n || '', tm: t.e.tm || '', s: ensSongs_(t.e) }));
+}
+/** 12-02 앙상블 곡 (곡명 · 작곡가 · 연주 분 · 반주): 반주 = 반주자 / 영상 / 없음 (예전 acc · video 체크도 읽음) */
+function ensSongs_(e) { return [1, 2].map(n => ({ c: e['c' + n] || '', k: e['k' + n] || '', d: e['d' + n] || '', bj: e['bj' + n] || (e['acc' + n] ? '반주자' : e['video' + n] ? '영상' : '') })).filter(x => x.c); }
+let ENS_DROP = [];
+/** 12-02 함께하는 학원이 스스로 팀에서 빠짐 (대표가 넣은 학원 · 스스로 함께한 학원 모두) */
+function ensLeave(token, acad) {
+  const u = who_(token); acad = String(acad || '');
+  if (!(u.acads || []).includes(acad) && !(u.heads || []).includes(acad)) throw new Error(acad + ' 선생님만 빠질 수 있어요.');
+  const lock = lock_();
+  try {
+    const all = loadSubs_(); const t = teams_(all).find(x => x.rep !== acad && x.acads.includes(acad));
+    if (!t) throw new Error('들어가 있는 앙상블 팀이 없어요. 화면을 새로 고쳐 주세요.');
+    const W = [];
+    const rs = all.find(x => x.no === t.no), re = rs.form.ens;
+    if ((re.acads || []).includes(acad)) { re.acads = re.acads.filter(a => a !== acad); rs.rev = (+rs.rev || 0) + 1; W.push(rs); }
+    all.forEach(x => { const xe = x.form && x.form.ens; if (x.acad === acad && xe && xe.member && xe.joinNo === t.no) { xe.member = false; xe.joinNo = ''; x.rev = (+x.rev || 0) + 1; W.push(x); } });
+    W.forEach(x => writeSub_(x, false)); writeTeams_(all);
+    log_(u.name, '앙상블에서 빠짐', t.name + ' · ' + acad);
+  } finally { lock.releaseLock(); }
+  return Object.assign({ ok: true }, bundle_(u.acads, u.name));
+}
+/** 12-02 대표 학원 바꾸기: 팀(form.ens)을 새 대표 학원 접수로 옮기고, 옛 대표는 함께하는 학원(member)이 됨 */
+function ensHand_(all, no, to) {
+  const rs = all.find(x => x.no === no); const e = rs && rs.form && rs.form.ens;
+  if (!e || !e.on) throw new Error('앙상블 팀 접수를 찾지 못했어요. 새로 고쳐 주세요.');
+  const t = teams_(all).find(x => x.no === no); if (!t || !t.acads.includes(to) || to === rs.acad) throw new Error(to + '은(는) 이 팀의 함께하는 학원이 아니에요.');
+  const live = x => x.acad === to && (x.ppl || []).some(p => p.status === '정상');
+  const ns = all.find(x => live(x) && x.form && x.form.ens && x.form.ens.member && x.form.ens.joinNo === no) || all.filter(live).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+  if (!ns) throw new Error(to + '은(는) 아직 캠프 신청이 없어서 대표가 될 수 없어요. 먼저 캠프 신청을 해 주세요.');
+  const ne = Object.assign({}, e, { on: true, member: false, joinNo: '', acads: [...new Set((e.acads || []).filter(a => a !== to).concat([rs.acad]))] });
+  ns.form = ns.form || {}; ns.form.ens = ne;
+  rs.form.ens = { on: false, member: false, joinNo: '' };   /* 옛 대표: acads 로 들어감 */
+  all.forEach(x => { const xe = x.form && x.form.ens; if (xe && xe.member && xe.joinNo === no && x !== ns) xe.joinNo = ns.no; });
+  [rs, ns].concat(all.filter(x => x.form && x.form.ens && x.form.ens.member && x.form.ens.joinNo === ns.no)).forEach(x => { x.rev = (+x.rev || 0) + 1; writeSub_(x, false); });
+  writeTeams_(all);
+  return { name: ne.group, from: rs.acad, to };
+}
+function ensHand(token, no, to) {
+  const u = who_(token); const lock = lock_(); let r;
+  try {
+    const all = loadSubs_(); const rs = all.find(x => x.no === no);
+    if (!rs || !canEdit_(u, rs)) throw new Error('팀을 만든 학원 선생님만 대표를 넘길 수 있어요.');
+    r = ensHand_(all, no, String(to || '')); log_(u.name, '앙상블 대표 넘김', r.name + ' · ' + r.from + ' → ' + r.to);
+  } finally { lock.releaseLock(); }
+  return Object.assign({ ok: true }, bundle_(u.acads, u.name));
+}
+function adminEnsHand(token, no, to) {
+  const a = adm_(token); need_(a, 'ens'); const lock = lock_();
+  try { const all = loadSubs_(); const r = ensHand_(all, no, String(to || '')); log_('관리자 ' + a.name, '앙상블 대표 바꿈', r.name + ' · ' + r.from + ' → ' + r.to); } finally { lock.releaseLock(); }
+  return adminData(token);
 }
 /** 대표 팀에 함께하는 학원이 있으면: 앙상블을 끄거나 그 접수의 사람을 모두 취소할 수 없음 */
 function guardRepTeam_(no, all, ensOn, leftCount) {
@@ -2272,7 +2322,7 @@ function saveSubs(token, subs) {
   pressAt_(Array.isArray(subs) && subs[0] && subs[0].pressAt); try { return saveSubs0_(token, subs); } finally { NOW_AT = null; }
 }
 function saveSubs0_(token, subs) {
-  const u = who_(token); PQ_NOW = [];
+  const u = who_(token); PQ_NOW = []; ENS_DROP = [];
   const lock = lock_();
   try {
     const all = loadSubs_();
@@ -2293,8 +2343,12 @@ function saveSubs0_(token, subs) {
       teacherDup_(all, sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
       stuDup_(all, sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
       joinGate_(sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
+      const dropL = ((sb.form || {}).ens && Array.isArray(sb.form.ens.drop)) ? sb.form.ens.drop.map(String) : []; if (sb.form && sb.form.ens) delete sb.form.ens.drop;   /* 12-02 대표가 × 로 뺀 「스스로 함께한」 학원 */
       if (JSON.stringify((sb.form || {}).ens || {}) !== JSON.stringify((cur.form || {}).ens || {})) checkEns_(sb, all);
-      guardRepTeam_(cur.no, all, !!(sb.form && sb.form.ens && sb.form.ens.on), sb.ppl.filter(p => p.status === '정상').length);
+      if (dropL.length) all.forEach(x => { const xe = x.form && x.form.ens; if (x.no !== cur.no && xe && xe.member && xe.joinNo === cur.no && dropL.includes(x.acad)) { xe.member = false; xe.joinNo = ''; x.rev = (+x.rev || 0) + 1; ENS_DROP.push(x); } });
+      { const nE = (sb.form || {}).ens || {}, oE = (cur.form || {}).ens || {};
+        const fake = Object.assign({}, cur, { form: Object.assign({}, cur.form, { ens: Object.assign({}, oE, { acads: (nE.acads || []).slice() }) }) });
+        guardRepTeam_(cur.no, all.map(x => x.no === cur.no ? fake : x), !!nE.on, sb.ppl.filter(p => p.status === '정상').length); }
       // 새로 낸 신고에는 그때까지 확인된 금액(base)을 적어 둠 → 차액 신고를 운영진 확인 전까지 지킴
       sb.ppl.forEach(p => { const c = cur.ppl.find(x => x.id === p.id); const row = p.rep && p.rep.rows && p.rep.rows[p.id];
         if (p.pay === '신고' && row) { const old = c && c.rep && c.rep.rows && c.rep.rows[p.id]; if (!(c && c.pay === '신고' && c.rep && c.rep.id === p.rep.id && old)) row.base = c ? (+c.paidAmt || 0) : 0; else row.base = old.base !== undefined ? old.base : (+c.paidAmt || 0); } });
@@ -2353,6 +2407,7 @@ function saveSubs0_(token, subs) {
       const i = all.indexOf(cur); all[i] = sb;
       log_(u.name, '접수 저장', sb.no);
     });
+    ENS_DROP.forEach(x => { writeSub_(x, false); log_(u.name, '앙상블에서 뺌', x.no + ' · ' + x.acad); }); ENS_DROP = [];
     writeTeams_(all);
   } finally { lock.releaseLock(); }
   let famNote = [];
@@ -4192,6 +4247,7 @@ function adminSaveEns(token, no, patch) {
     e.acads = [...new Set((patch.acads || []).map(t).filter(x => x && x !== sb.acad))];
     ['k1', 'c1', 'o1', 'k2', 'c2', 'o2', 'adminMemo'].forEach(k => e[k] = t(patch[k]));
     ['acc1', 'video1', 'acc2', 'video2'].forEach(k => e[k] = !!patch[k]);
+    ['bj1', 'bj2'].forEach((k, i) => { const n = i + 1; e[k] = patch[k] !== undefined ? (['반주자', '영상', '없음'].includes(patch[k]) ? patch[k] : '') : (e['c' + n] ? (e['acc' + n] ? '반주자' : e['video' + n] ? '영상' : '없음') : ''); });   /* 12-02 반주: 관리자 화면 체크(acc · video)와 맞춤 */ ['d1', 'd2'].forEach(k => { if (patch[k] !== undefined) e[k] = String(parseInt(patch[k], 10) || '').slice(0, 2); });
     e.tm = String(Math.min(99, Math.max(0, parseInt(patch.tm, 10) || 0)) || ''); e.ts = String(Math.min(59, Math.max(0, parseInt(patch.ts, 10) || 0)) || '');
     if (JSON.stringify(e) === before) return adminData(token);
     ensMates_(e.acads, teams_(all.filter(x => x.no !== no)), no);

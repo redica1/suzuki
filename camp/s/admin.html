@@ -241,6 +241,7 @@ tr.off td{opacity:.5}
 .act .tt.les td button{width:auto;min-width:124px;height:auto;min-height:38px;padding:4px 7px;white-space:normal;overflow:visible}
 .act .tt.les td button b,.act .tt.les td button small{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all}
 .act .tt.les thead th{min-width:124px}
+.act .tt.les{max-height:calc(100vh - 110px)}   /* 12-03 아래 여백 없앰 */
 .act .tt td.fill{background:var(--surface)}
 .act .tt td.empty button{color:var(--faint)}
 .act .tt td.sel{outline:2px solid var(--accent);outline-offset:-2px}
@@ -2209,13 +2210,12 @@ function view(){
   const done=L.rows.filter(x=>SB[x.pid]).length,short=reqS.filter(s=>lessonsOf(s.id).length<s.req).length;
   const clash=L.rows.filter(x=>grpAt(x.d,x.t,x.pr)).length,gone=L.rows.filter(x=>!SB[x.pid]).length;
   if(NRG.take('lesson')){A.mode='nrg';A.sel=null}
-  const head=NRG.top('lesson')+`<div class="panel"><div class="spread"><div class="row" style="gap:6px">${[['day','날짜별'],['prof','교수별'],['stu','학생 찾기'],['need','신청 현황'],['nrg','접수 처리 현황']].map(([k,l])=>`<button class="btn small ${A.mode===k?'primary':''}" type="button" data-lmode="${k}">${l}${k==='nrg'&&NRG.count('lesson')?` <span class="pill bad">${NRG.count('lesson')}</span>`:''}</button>`).join('')}</div><div class="row" style="gap:6px">${txBtns('개인레슨_'+({day:'날짜별',prof:'교수별',stu:'학생',need:'신청현황',nrg:'접수처리'}[A.mode]||''))}</div>
-      <div class="row" style="gap:6px"><button class="onoff ${L.open?'on':''}" type="button" id="l_open" role="switch" aria-checked="${L.open?'true':'false'}" title="선생님 화면 「내 시간표」에 교사 일정·개인레슨을 보여 줄지 · 누르면 바뀌어요"><span>선생님께 시간표 공개</span><i><b></b></i><em>${L.open?'ON':'OFF'}</em></button><button class="btn small" type="button" id="l_reload">새로 불러오기</button></div></div>
-    <div class="row" style="gap:6px;margin-top:8px"><span class="pill info">개인레슨 ${reqS.length}명 · ${reqN}회</span><span class="pill ${done>=reqN?'ok':'mute'}">배정 ${done}칸</span>${short?`<span class="pill due">덜 배정 ${short}명</span>`:''}${clash?`<span class="pill bad">교사 일정과 겹침 ${clash}칸</span>`:''}${gone?`<span class="pill bad">취소한 학생 칸 ${gone} · 흐린 칸</span>`:''}</div></div>`;
+  const head=NRG.top('lesson')+`<div class="panel"><div class="spread"><div class="row" style="gap:6px">${[['day','날짜별'],['prof','교수별'],['stu','학생 찾기'],['need','신청 현황'],['nrg','접수 처리 현황']].map(([k,l])=>`<button class="btn small ${A.mode===k?'primary':''}" type="button" data-lmode="${k}">${l}${k==='nrg'&&NRG.count('lesson')?` <span class="pill bad">${NRG.count('lesson')}</span>`:''}</button>`).join('')}<span style="width:6px"></span><span class="pill info">개인레슨 ${reqS.length}명 · ${reqN}회</span><span class="pill ${done>=reqN?'ok':'mute'}">배정 ${done}칸</span>${short?`<span class="pill due">덜 배정 ${short}명</span>`:''}${clash?`<span class="pill bad">교사 일정과 겹침 ${clash}칸</span>`:''}${gone?`<span class="pill bad">취소한 학생 칸 ${gone} · 흐린 칸</span>`:''}</div><div class="row" style="gap:6px">${txBtns('개인레슨_'+({day:'날짜별',prof:'교수별',stu:'학생',need:'신청현황',nrg:'접수처리'}[A.mode]||''))}</div>
+      <div class="row" style="gap:6px"><button class="onoff ${L.open?'on':''}" type="button" id="l_open" role="switch" aria-checked="${L.open?'true':'false'}" title="선생님 화면 「내 시간표」에 교사 일정·개인레슨을 보여 줄지 · 누르면 바뀌어요"><span>선생님께 시간표 공개</span><i><b></b></i><em>${L.open?'ON':'OFF'}</em></button><button class="btn small" type="button" id="l_reload">새로 불러오기</button></div></div>`;
   if(A.mode==='nrg')return `<div class="act">${head}${NRG.table('lesson')}</div>`;
-  if(A.mode==='day'){if(A.day>=days.length)A.day=0;
-    return `<div class="act">${head}<div class="row"><div class="seg" role="group" aria-label="날짜">${days.map((x,i)=>`<button type="button" data-lday="${i}" aria-pressed="${A.day===i}">${esc(x)}</button>`).join('')}</div></div>${picker()}
-    <div class="tt les"><table><thead><tr><th>시간</th>${P.map(p=>`<th>${esc(p.name)}<small>${esc(p.room||'방 미정')} · ${p.inst==='첼로'?'Vc':p.inst==='플루트'?'Fl':'Vn'}</small></th>`).join('')}</tr></thead><tbody>${TIMES.map(t=>`<tr><th>${t}</th>${P.map(p=>cell(A.day,t,p.name)).join('')}</tr>`).join('')}</tbody></table></div></div>`}
+  if(A.mode==='day'){if(A.day>=days.length)A.day=0;const INS2=i=>({'바이올린':'Vn','비올라':'Va','첼로':'Vc','플루트':'Fl','피아노':'Pf','기타':'Gt'})[i]||i;const PD=A.linst?P.filter(p=>p.inst===A.linst):P;   /* 12-03 날짜 + 악기 */
+    return `<div class="act">${head}<div class="row"><div class="seg" role="group" aria-label="날짜">${days.map((x,i)=>`<button type="button" data-lday="${i}" aria-pressed="${A.day===i}">${esc(x)}</button>`).join('')}</div>${(()=>{const IS=[...new Set(P.map(p=>p.inst))];if(IS.length<2)return '';if(A.linst&&!IS.includes(A.linst))A.linst='';return `<div class="seg" role="group" aria-label="악기"><button type="button" data-linst="" aria-pressed="${!A.linst}">전체</button>${IS.map(i=>`<button type="button" data-linst="${esc(i)}" aria-pressed="${A.linst===i}">${INS2(i)}</button>`).join('')}</div>`})()}</div>${picker()}
+    <div class="tt les"><table><thead><tr><th>시간</th>${PD.map(p=>`<th>${esc(p.name)}<small>${esc(p.room||'방 미정')} · ${INS2(p.inst)}</small></th>`).join('')}</tr></thead><tbody>${TIMES.map(t=>`<tr><th>${t}</th>${PD.map(p=>cell(A.day,t,p.name)).join('')}</tr>`).join('')}</tbody></table></div></div>`}
   if(A.mode==='prof'){const pr=P.find(p=>p.name===A.prof);const n=L.rows.filter(x=>x.pr===pr.name).length;
     return `<div class="act">${head}<div class="row"><label for="l_prof" class="cap" style="margin:0">교수</label><select id="l_prof">${P.map(p=>`<option value="${esc(p.name)}" ${p.name===A.prof?'selected':''}>${esc(p.name)}${p.room?' · '+esc(p.room):' · 레슨실 미정'}</option>`).join('')}</select><span class="pill info">${esc(pr.room||'레슨실 미정')}</span><span class="pill mute">총 ${n}회</span></div>${picker()}
     <div class="tt les"><table><thead><tr><th>시간</th>${days.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${TIMES.map(t=>`<tr><th>${t}</th>${days.map((_,d)=>cell(d,t,pr.name)).join('')}</tr>`).join('')}</tbody></table></div>
@@ -2242,6 +2242,7 @@ document.addEventListener('click',ev=>{if(S.tab!=='tt')return;const b=ev.target.
   if(!L)return;
   if(d.lmode){A.mode=d.lmode;A.sel=null;render();return}
   if(d.lday!==undefined){A.day=+d.lday;A.sel=null;render();return}
+  if(d.linst!==undefined){A.linst=d.linst;A.sel=null;render();return}
   if(d.lnf){A.nf=d.lnf;render();return}
   if(d.lstu){const s=SB[d.lstu];A.stu=s?s.name:'';A.stuId=d.lstu;render();return}
   if(b.id==='l_stuAll'){A.stu='';A.stuId='';render();return}

@@ -1313,12 +1313,12 @@ if(GS)google.script.run.withSuccessHandler(L=>{S.apOpen=Array.isArray(L)?L:null;
 
 /* 11-23 앙상블 저장: 내 접수(form.ens)에 저장 · 서버 teams_ 가 팀을 다시 만듦 · 한 학원은 한 팀 (checkEns_) */
 function ensOwn(){return (S.subs||[]).find(sb=>sb.owner===WHO&&sb.acad===ACAD&&(sb.ppl||[]).some(p=>p.status!=='취소'))}
-function ensIn(teams,subs){if(Array.isArray(teams)){TEAMS.length=0;teams.forEach(t=>TEAMS.push({name:t.name,rep:t.rep,by:t.by||'',no:t.no,mates:(t.acads||[]).filter(a=>a!==t.rep),self:(t.mem||[]).map(m=>m.acad),n:t.n||'',tm:t.tm||'',s:t.s||[]}))}
+function ensIn(teams,subs){if(Array.isArray(teams)){S.teamsRaw=teams;TEAMS.length=0;teams.forEach(t=>TEAMS.push({name:t.name,rep:t.rep,by:t.by||'',no:t.no,mates:(t.acads||[]).filter(a=>a!==t.rep),self:(t.mem||[]).map(m=>m.acad),n:t.n||'',tm:t.tm||'',s:t.s||[]}))}
  const own=ensOwn(),e=(own&&own.form&&own.form.ens)||{},E=S.ens;E.err='';E.aq='';
  E.drop=[];E.to='';E.ask='';const sg=[1,2].map(n=>({c:e['c'+n]||'',k:e['k'+n]||'',d:String(e['d'+n]||''),bj:e['bj'+n]||(e['acc'+n]?'반주자':e['video'+n]?'영상':'')})).filter((x,i)=>!i||x.c);E.songs=sg;
  if(e.on){Object.assign(E,{on:'rep',name:e.group||'',mates:(e.acads||[]).slice(),n:String(e.n||''),done:true,team:''})}
- else if(e.member){const t=TEAMS.find(x=>x.no===e.joinNo);Object.assign(E,{on:'mem',team:t?t.name:'',done:true})}
- else Object.assign(E,{on:'',done:false,team:''});
+ else if(e.member){const t=TEAMS.find(x=>x.no===e.joinNo);Object.assign(E,{on:'mem',team:t?t.name:'',done:true,name:'',mates:[],n:''})}
+ else Object.assign(E,{on:'',done:false,team:'',name:'',mates:[],n:''});
  E.saved=e.on?'rep':e.member?'mem':'';
  const lk=TEAMS.find(t=>(t.rep===ACAD||t.mates.includes(ACAD))&&(!own||(t.no!==own.no&&!(e.member&&e.joinNo===t.no))));
  E.lock=lk?{name:lk.name,rep:lk.rep,by:lk.by}:null}
@@ -1349,7 +1349,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.
 
 /* 11-23 학원 고르기 (소속 여럿 · 겸임): 같은 로그인 묶음으로 그 학원 명단 · 접수를 다시 그림 */
 function acadGo(A){const r=S.R;if(!r||!A||A===ACAD)return;if(P.picked.some(x=>!x.done)&&!confirm('아직 신청하지 않은 사람이 있어요. 학원을 바꾸면 지워져요. 바꿀까요?'))return;
- const keep=S.tab;S.acPick=A;liveIn(Object.assign({},r,{subs:S.subs}));if(keep&&keep!=='login'&&keep!=='home'&&keep!=='audp'){S.tab=keep;render()}toast(A+' 접수로 바꿨어요')}
+ const keep=S.tab;S.acPick=A;liveIn(Object.assign({},r,{subs:S.subs},S.teamsRaw?{teams:S.teamsRaw}:{}));if(keep&&keep!=='login'&&keep!=='home'&&keep!=='audp'){S.tab=keep;render()}toast(A+' 접수로 바꿨어요')}
 document.addEventListener('click',e=>{if(!S.token)return;const b=e.target.closest&&e.target.closest('[data-acgo],[data-acopen],[data-accls]');if(!b)return;e.stopImmediatePropagation();if(S.busy)return;
  if(b.dataset.acgo){acadGo(b.dataset.acgo);return}
  const v=b.dataset.accls?WHO+' 클래스':(b.dataset.acv||S.acq||'').trim();if(!v){toast('학원 이름을 넣어 주세요',true);return}S.busy=true;toast('명단을 불러오고 있어요…');

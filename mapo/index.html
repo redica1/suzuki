@@ -494,7 +494,7 @@ function vStu(){ const tid = me(), A = stus(tid), O = outs(tid), W = wide();
   const hd = W ? ['', '학생', '전공', '보호자', '연락처', '현금영수증', '번호', '시작일'] : ['학생', '보호자', '연락처', '영수증'];
   const row = (s, i) => W ? `<tr class="tap" data-sed="${s.id}"><td>${i + 1}</td><td class="l"><b class="nm2">${esc(s.name)}</b></td><td>${INS(s)}</td><td>${esc(s.pn) || '-'}</td><td>${esc(s.pp) || '-'}</td><td>${rc(s)}</td><td>${esc(s.kind === '안 함' || !s.kind ? '-' : s.no)}</td><td>${esc(ymd(s.start))}</td></tr>`
     : `<tr class="tap" data-sed="${s.id}"><td class="l"><b class="nm2">${esc(s.name)}</b> ${INS(s)}</td><td>${esc(s.pn) || '-'}</td><td class="r tel">${esc(s.pp) || '-'}</td><td>${rc(s)}</td></tr>`;
-  return `<div class="card"><h3 style="margin:0 0 8px">내 학생 <span class="faint">${A.length}명 · Vn ${A.filter(s => s.inst === 'Vn').length} · Vc ${A.filter(s => s.inst === 'Vc').length}</span></h3>
+  return `<div class="card"><h3 style="margin:0 0 8px">내 학생 <span class="faint">${A.length}명</span></h3>
   <div class="mtblw"><table class="mt ${W ? 'wt' : 'st'}"><thead>${th(hd)}</thead><tbody>${A.map(row).join('') || `<tr><td colspan="${hd.length}" class="faint">아직 학생이 없어요</td></tr>`}</tbody></table></div>
   <button class="btn full" id="sAdd" style="margin-top:10px;min-height:46px">+ 학생 추가</button>
   <p class="faint" style="margin:6px 0 0">학생 이름을 누르면 정보를 고치거나 퇴원 처리해요.</p>
@@ -540,7 +540,7 @@ function vAll(){ const T = D.teachers, C = T.map(t => t.calc), S = k => C.reduce
   return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px">${mon()}<span class="faint">송금 ${done} / ${T.length}</span></div>
   <div class="kpi"><div><small>받을 금액</small><b>${won(recv)}</b></div><div><small>줄 금액</small><b style="color:var(--warn)">${won(give)}</b></div><div><small>학원비 합계</small><b>${won(S('fee'))}</b></div><div><small>학원 몫</small><b>${won(S('ac'))}</b></div></div>
   <div class="mtblw" style="margin-top:10px"><table class="mt ot"><thead>${th(['선생님', '학생', '보낼 금액', '송금'])}</thead><tbody>
-  ${T.map(t => { const c = t.calc, L = stus(t.id); return `<tr class="tap" data-od="${t.id}"><td><b class="nm2">${esc(t.name)}</b></td><td>${L.length}<small>Vn ${L.filter(s => s.inst === 'Vn').length} · Vc ${L.filter(s => s.inst === 'Vc').length}</small></td>
+  ${T.map(t => { const c = t.calc, L = stus(t.id); return `<tr class="tap" data-od="${t.id}"><td><b class="nm2">${esc(t.name)}</b> ${t.inst ? INS(t) : ''}</td><td>${L.length}</td>
    <td class="r" style="${c.send < 0 ? 'color:var(--warn)' : ''}">${c.send < 0 ? '줄 돈<br>' : ''}${won(Math.abs(c.send))}</td><td>${t.paid ? `<span class="chip">${t.paid.d.slice(5).replace('-', '/')}</span>` : '<span class="chip x">아직</span>'}</td></tr>`; }).join('')}</tbody>
   <tfoot><tr><td>합계</td><td>${T.reduce((a, t) => a + stus(t.id).length, 0)}</td><td class="r">${won(S('send'))}</td><td>${done}/${T.length}</td></tr></tfoot></table></div>
   <p class="faint" style="margin:6px 0 0">선생님 이름을 누르면 정산을 자세히 보고 기본급을 넣어요.</p></div>`; }

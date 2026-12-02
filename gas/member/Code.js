@@ -106,7 +106,7 @@ const SETTINGS = [
   ['지난 회비 원본', '', '설정 › 지난 해 교사 회비 불러오기에 마지막으로 넣은 시트 ID'],
   ['공문 번호 형식', 'KSA 제{년}-{번호}호', '공문을 발행할 때 매기는 문서번호 모양. {년} = 시행 년도, {번호} = 그 해 발행 순서(3자리). 예) KSA 제{년}-{번호}호 → KSA 제2026-001호'],
   ['행사 명단 시트', '', '캠프 · 졸업연주가 읽는 「행사용 명단」 파일 ID. 바뀌면 5분 안에(그리고 매시간) 자동으로 새로 씀 (주민번호 · 계좌 · 주소 없음). 공유하지 마세요'],
-  ['서류 폴더', '', '학원 서류(사업자등록증 · 인가증 · 임대계약서)를 넣는 관리자 전용 드라이브 폴더 ID. 처음 올릴 때 자동으로 만듦'],
+  ['서류 폴더', '', '학원 서류(사업자등록증 · 인가증 · 임대계약서)를 넣는 관리자 전용 구글 드라이브 폴더 주소(또는 ID). 12-03 파일 저장 다리로 저장 · 폴더 안에 학원별 폴더'],
 ];
 
 /* ====================== 웹 앱 ====================== */
@@ -121,7 +121,7 @@ function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent
 
 function api(name, args) {
   const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
-  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
+  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
     if (!fns[name]) throw new UserError('알 수 없는 요청이에요.');
@@ -1434,31 +1434,38 @@ function tSaveAcad(sess, aid, d) {
 const DOC_KINDS = ['사업자등록증', '교육청인가증', '임대계약서', '등기부등본', '학생 명단'], DOC_MIME = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' };
 /* 11-29 사용자: 원장이 학생 명단을 엑셀로 보냄(맞추기는 협회가 손으로) · 엑셀 · CSV 도 받음 · 지난 것도 지우지 않고 쌓음 */
 const XL_MIME = { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx', 'application/vnd.ms-excel': '.xls', 'text/csv': '.csv' };
-function docFolder_() {
-  const s = settings_(); let id = String(s['서류 폴더'] || '');
-  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { id = ''; } }
-  const f = DriveApp.createFolder((s['테스트 표시'] === '예' ? '[STG] ' : '') + '스즈키 회원관리 – 학원 서류 (관리자 전용)');
-  setSetting_('서류 폴더', f.getId()); return f;
+/* 12-03 새 서버에는 DriveApp 이 없어서 캠프와 같은 「파일 저장 다리」(gs.prop DRIVE_RELAY_URL · KEY)로 */
+function driveRelay_(act, x) {
+  const P = PropertiesService.getScriptProperties(), url = P.getProperty('DRIVE_RELAY_URL'), key = P.getProperty('DRIVE_RELAY_KEY');
+  if (!url || !key) fail('파일 저장 다리가 연결되지 않았어요.');
+  const r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(Object.assign({ key, act }, x || {})), muteHttpExceptions: true, followRedirects: true, wait: true });
+  let j = null; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  if (!j) fail('파일 저장 다리에서 답을 못 받았어요 (' + r.getResponseCode() + ').');
+  if (!j.ok) fail(j.msg || '파일을 저장하지 못했어요.');
+  return j;
 }
+function docFolder_() { const f = String(settings_()['서류 폴더'] || '').trim(); if (!f) fail('「설정 › 학원 서류 저장 폴더」에 구글 드라이브 폴더 주소를 먼저 넣어 주세요.'); return f; }
+function docFolderGet(who) { const P = PropertiesService.getScriptProperties(); return { folder: String(settings_()['서류 폴더'] || ''), relay: !!(P.getProperty('DRIVE_RELAY_URL') && P.getProperty('DRIVE_RELAY_KEY')) }; }
+function docFolderSave(who, v) { v = String(v || '').trim(); const r = v ? driveRelay_('ping', { folder: v }) : null; setSetting_('서류 폴더', v); log_(who.name, '설정', '서류 폴더', '바꿈', r ? r.name : '(비움)'); return Object.assign(docFolderGet(who), { name: r ? r.name : '' }); }
 function docList_(aid) { const D = tbl_('학원서류'); return D.v.filter(r => r[1] === aid).map(r => ({ id: r[0], kind: r[2], name: r[4], mime: r[5], size: +r[6] || 0, at: r[7], by: r[8] })); }
 function docPut_(aid, kind, name, mime, b64, by) {
   if (DOC_KINDS.indexOf(kind) < 0) fail('서류 종류를 골라 주세요.');
   const xl = kind === '학생 명단', ext = DOC_MIME[mime] || (xl ? XL_MIME[mime] : '');
   if (!ext) fail(xl ? '엑셀(xlsx · xls) · CSV · PDF · 사진 파일만 올릴 수 있어요.' : 'PDF · JPG · PNG 파일만 올릴 수 있어요.');
   b64 = String(b64 || ''); if (!b64) fail('파일을 골라 주세요.'); if (b64.length > 14000000) fail('파일이 너무 커요. 10MB 아래로 올려 주세요.');
-  const bytes = Utilities.base64Decode(b64), A = tbl_('학원'), an = A.get(A.find('학원ID', aid), '학원명') || aid;
+  const size = Math.floor(b64.replace(/=+$/, '').length * 3 / 4), A = tbl_('학원'), an = A.get(A.find('학원ID', aid), '학원명') || aid;
   const fname = an + '_' + kind + '_' + Utilities.formatDate(new Date(), 'Asia/Seoul', xl ? 'yyMMdd-HHmm' : 'yyMMdd') + ext;
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    const file = docFolder_().createFile(Utilities.newBlob(bytes, mime, fname));
+    const file = driveRelay_('put', { folder: docFolder_(), kind: an, name: fname, mime, b64, share: false });   /* 12-03 다리 · 학원별 폴더 */
     const D = tbl_('학원서류'); const same = xl ? [] : kind === '임대계약서' || kind === '등기부등본' ? ['임대계약서', '등기부등본'] : [kind];
-    D.v.map((r, i) => ({ r, i })).filter(x => x.r[1] === aid && same.indexOf(x.r[2]) >= 0).sort((a, b) => b.i - a.i).forEach(x => { try { DriveApp.getFileById(x.r[3]).setTrashed(true); } catch (e) {} D.sh.deleteRow(x.i + 2); });
-    tbl_('학원서류').append({ '서류ID': 'D' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10), '학원ID': aid, '종류': kind, '파일ID': file.getId(), '파일명': String(name || fname).slice(0, 80), '형식': mime, '크기': bytes.length, '올린날': now_(), '올린사람': by });
-    log_(by, '학원서류', aid, '서류 올림', kind + ' · ' + Math.round(bytes.length / 1024) + 'KB');
+    D.v.map((r, i) => ({ r, i })).filter(x => x.r[1] === aid && same.indexOf(x.r[2]) >= 0).sort((a, b) => b.i - a.i).forEach(x => { try { driveRelay_('del', { id: x.r[3] }); } catch (e) {} D.sh.deleteRow(x.i + 2); });
+    tbl_('학원서류').append({ '서류ID': 'D' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10), '학원ID': aid, '종류': kind, '파일ID': file.id, '파일명': String(name || fname).slice(0, 80), '형식': mime, '크기': size, '올린날': now_(), '올린사람': by });
+    log_(by, '학원서류', aid, '서류 올림', kind + ' · ' + Math.round(size / 1024) + 'KB');
   } finally { lock.releaseLock(); }
 }
 function docRead_(aid, did) { const D = tbl_('학원서류'), i = D.find('서류ID', did); if (i < 0 || (aid && D.get(i, '학원ID') !== aid)) fail('서류를 찾지 못했어요.');
-  const f = DriveApp.getFileById(D.get(i, '파일ID')); return { name: D.get(i, '파일명'), mime: D.get(i, '형식'), b64: Utilities.base64Encode(f.getBlob().getBytes()) }; }
+  const f = driveRelay_('get', { id: D.get(i, '파일ID') }); return { name: D.get(i, '파일명'), mime: D.get(i, '형식'), b64: f.b64 }; }
 function tDocUp(sess, aid, kind, name, mime, b64) { const u = tsess_(sess); headOf_(u, aid); limit_('du:' + u.tid, 30, 3600, '파일을 여러 번 올렸어요. 잠시 뒤 다시 해 주세요.');
   const T = tbl_('교사'), ti = T.find('교사ID', u.tid); docPut_(aid, kind, name, mime, b64, (ti >= 0 ? T.get(ti, '이름') : u.email) + ' (원장)');
   const A = tbl_('학원'), i = A.find('학원ID', aid); A.set(i, { '확인': '확인 필요', '확인메모': [String(A.get(i, '확인메모') || ''), '원장이 ' + kind + ' 올림(' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'MM-dd') + ')'].filter(Boolean).join(' · ').slice(0, 500) });
@@ -1471,7 +1478,7 @@ function stuSheets(who) { const A = tbl_('학원'), ac = col_(A), an = {}; A.v.f
 function docUp(who, aid, kind, name, mime, b64) { docPut_(aid, kind, name, mime, b64, who.name + ' (관리자)'); return { docs: docList_(aid) }; }
 function docGet(who, did) { log_(who.name, '학원서류', did, '관리자 열람', ''); return docRead_('', did); }
 function docDel(who, did) { const D = tbl_('학원서류'), i = D.find('서류ID', did); if (i < 0) fail('서류를 찾지 못했어요.'); const aid = D.get(i, '학원ID');
-  try { DriveApp.getFileById(D.get(i, '파일ID')).setTrashed(true); } catch (e) {} D.sh.deleteRow(i + 2); log_(who.name, '학원서류', aid, '서류 지움', did); return { docs: docList_(aid) }; }
+  try { driveRelay_('del', { id: D.get(i, '파일ID') }); } catch (e) {} D.sh.deleteRow(i + 2); log_(who.name, '학원서류', aid, '서류 지움', did); return { docs: docList_(aid) }; }
 
 /* ---------- 원장: 학생 명단 (10-28) ---------- */
 const STU_STATES = ['재원', '휴원', '퇴원'];

@@ -3410,25 +3410,32 @@ function bookSave(token, rev, rows, del, set) {
 }
 /** 책자 그림 (11-05): 드라이브 폴더 「캠프 책자 이미지 {캠프코드}」에 저장 · 시트에는 파일 ID만 (<img data-fid>) */
 function bookImgFolder_() { const n = '캠프 책자 이미지 ' + camp_().base.id, it = DriveApp.getFoldersByName(n); return it.hasNext() ? it.next() : DriveApp.createFolder(n); }
+/* 12-03 그림은 파일 저장 다리로 · 받을 수 있는 그림 = 여기서 올린 것(속성 bookImgIds) + 책자 원고에 들어 있는 것 */
+function bookImgOk_() { const P = PropertiesService.getScriptProperties(); let L = []; try { L = JSON.parse(P.getProperty('bookImgIds') || '[]'); } catch (e) { L = []; } return L; }
+function driveGets_(ids) {
+  const out = {}; if (!ids.length) return out;
+  try { const j = driveRelay_('gets', { ids }); Object.keys(j.files || {}).forEach(id => { const f = j.files[id]; if (f && f.b64) out[id] = 'data:' + f.mime + ';base64,' + f.b64; }); return out; }
+  catch (e) { if (!/모르는 요청/.test(String(e.message))) throw e; }
+  ids.slice(0, 8).forEach(id => { try { const f = driveRelay_('get', { id }); out[id] = 'data:' + f.mime + ';base64,' + f.b64; } catch (e) {} });   /* 다리 옛 판(gets 없음) */
+  return out;
+}
 function bookImgPut(token, dataUrl, name) {
   const a = adm_(token); bookPerm_(a, true);
   const m = String(dataUrl || '').match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+\/=]+)$/);
   if (!m) throw new Error('그림 파일만 올릴 수 있어요.');
   if (m[2].length > 9000000) throw new Error('그림이 너무 커요(6MB까지).');
   const nm = Utilities.formatDate(new Date(), TZ, 'MMdd-HHmmss') + '-' + String(name || '그림').replace(/[^\w가-힣.\- ]/g, '').slice(0, 40);
-  const f = bookImgFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], nm));
+  const f = drivePut_('책자 그림', nm, m[1], m[2], false);
+  const P = PropertiesService.getScriptProperties(), L = bookImgOk_(); L.push(f.id); P.setProperty('bookImgIds', JSON.stringify(L.slice(-800)));
   log_(a.name, '책자 그림 올림', nm);
   return { ok: true, id: f.getId() };
 }
 /** 책자 그림 받기: 이 캠프 책자 폴더 안 파일만 (다른 드라이브 파일은 막음) */
 function bookImgs(token, ids) {
   const a = adm_(token); bookPerm_(a, false);
-  const fid = bookImgFolder_().getId(), out = {};
-  (Array.isArray(ids) ? ids : []).map(String).filter(x => /^[\w-]{10,80}$/.test(x)).slice(0, 30).forEach(id => {
-    try { const f = DriveApp.getFileById(id); const ps = f.getParents(); let ok = false; while (ps.hasNext()) if (ps.next().getId() === fid) ok = true;
-      if (!ok) return; const b = f.getBlob(); out[id] = 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()); } catch (e) {}
-  });
-  return out;
+  const L = bookImgOk_(), txt = JSON.stringify(bookPages_().pages);
+  const ok = (Array.isArray(ids) ? ids : []).map(String).filter(x => /^[\w-]{10,80}$/.test(x) && (L.indexOf(x) >= 0 || txt.indexOf(x) >= 0)).slice(0, 30);
+  return driveGets_(ok);
 }
 /** 책자 검사 재료 (11-05): 접수 참가자 · 교사 · 교수진의 이름 · 학원 · 악기 · 출생연도 — 화면에서 책자 글과 대조만 (저장 안 함) */
 function bookCheckData(token) {
@@ -4612,9 +4619,7 @@ function submitIssue(token, d) {
   if (d.file && d.file.data) {
     if (String(d.file.data).length > 7000000) throw new Error('사진은 5MB까지 올릴 수 있어요.');
     if (!/^image\//.test(d.file.type || '')) throw new Error('사진(이미지) 파일만 올릴 수 있어요.');
-    const it = DriveApp.getFoldersByName('캠프 문의 사진 ' + camp_().base.id);
-    const folder = it.hasNext() ? it.next() : DriveApp.createFolder('캠프 문의 사진 ' + camp_().base.id);
-    pic = folder.createFile(Utilities.newBlob(Utilities.base64Decode(d.file.data), d.file.type, Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss') + '-' + name + '-' + String(d.file.name || 'pic').slice(-40))).getUrl();
+    pic = drivePut_('문의 사진', Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss') + '-' + name + '-' + String(d.file.name || 'pic').slice(-40), d.file.type, d.file.data, false).url;   /* 12-03 다리 */
   }
   const lock = lock_();
   let no;
@@ -6117,7 +6122,7 @@ function lost_(me, req) {
     keep: String(r['보관 장소'] || ''), st: String(r['상태'] || '보관 중'), owner: mask(r['주인']), ownAt: ts(r['찾은일시']), mine: String(r['본인키']) === me.key, myClaim: String(r['주인키']) === me.key });
   if (op === 'list') { lostSheet_(); return { ok: true, me: me.name, items: rows().filter(r => String(r['상태']) !== '삭제').map(out).reverse() }; }
   if (op === 'photo') { const r = rows().find(x => String(x['번호']) === String(a.id)); if (!r || !r['사진ID']) return { ok: false, msg: '사진이 없어요.' };
-    try { const b = DriveApp.getFileById(String(r['사진ID'])).getBlob(); return { ok: true, img: 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()) }; } catch (e) { return { ok: false, msg: '사진을 불러오지 못했어요.' }; } }
+    try { const b = driveRelay_('get', { id: String(r['사진ID']) }); return { ok: true, img: 'data:' + b.mime + ';base64,' + b.b64 }; } catch (e) { return { ok: false, msg: '사진을 불러오지 못했어요.' }; } }
   const C = CacheService.getScriptCache(), rk = 'lost_' + me.key; if (op === 'add' && C.get(rk)) return { ok: false, msg: '방금 올렸어요. 20초 뒤에 다시 올려 주세요.' };
   const lock = lock_();
   try {
@@ -6128,7 +6133,7 @@ function lost_(me, req) {
       if (th.length > 45000) return { ok: false, msg: '작은 사진이 너무 커요. 다시 골라 주세요.' };
       if (a.img && String(a.img).length > 1500000) return { ok: false, msg: '사진이 너무 커요. 다시 골라 주세요.' };
       let pid = ''; if (a.img) { const m = String(a.img).match(/^data:(image\/\w+);base64,(.+)$/); if (!m) return { ok: false, msg: '사진 파일만 올릴 수 있어요.' };
-        pid = lostFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], Utilities.formatDate(new Date(), TZ, 'MMdd-HHmmss') + '.jpg')).getId(); }
+        pid = drivePut_('분실물 사진', Utilities.formatDate(new Date(), TZ, 'MMdd-HHmmss') + '.jpg', m[1], m[2], false).id; }   /* 12-03 다리 */
       const n = rows().reduce((m, r) => Math.max(m, +String(r['번호']).replace(/\D/g, '') || 0), 0) + 1;
       sh.appendRow(['L' + String(n).padStart(3, '0'), stamp_(), me.name, me.kind, where, desc, pid, th, '보관 중', '', '', '', me.key, '', String(a.keep || '').trim().slice(0, 40)]);
       C.put(rk, '1', 20); log_(me.name, '분실물 올림', where + ' ' + desc.slice(0, 30));

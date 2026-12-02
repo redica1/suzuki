@@ -2513,7 +2513,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
 const SUP_TABS=[['doc','공문'],['camp','캠프 설정'],['cons','동의서'],['staff','담당자']];
 const ME=()=>(S.D&&S.D.me)||{sup:true,perms:{}};
 const permOf=k=>{const m=ME();if(m.sup)return '편집';if(k==='pmod')k='book';if(k==='pq'||k==='jf')k='subs';if(k==='staff'||k==='cons'||k==='doc')return '';return (m.perms||{})[k]||''};
-const visTabs=()=>TABS.concat(SUP_TABS).filter(([k])=>permOf(k));
+const visTabs=()=>TABS.concat(SUP_TABS).filter(([k])=>k!=='home'&&permOf(k));   /* 12-02 밤 사용자: 관리자 대시보드 숨김 (코드는 둠, k!=='home' 만 빼면 다시 보임) */
 /* 11-17: 메뉴별 주소 — 겉 페이지(app.suzukimusickorea.org/camp/admin.html)에 지금 메뉴를 알리고, 뒤로가기 · 처음 주소(#메뉴)로 그 메뉴를 염 */
 (function(){const okT=t=>S.D&&visTabs().some(([k])=>k===t);
   const post=()=>{try{if(S.D&&S.tab&&S.tab!==S._pt){S._pt=S.tab;window.top.postMessage({campAdm:1,tab:S.tab},'*')}}catch(e){}};

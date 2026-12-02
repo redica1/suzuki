@@ -81,7 +81,9 @@ const HEAD = {
   '학원비월': ['월', '학생ID', '학원ID', '교사ID', '학원비', '권수', '휴강', '비율', '교사몫', '학원몫', '수정일', '수정자'],   // 한 줄 = 그 달 한 학생. 비율은 저장할 때 고정(이번 달부터만 다시 계산)
   '학원비정산': ['월', '학원ID', '교사ID', '서울페이', '공제', '기본급', '송금일', '송금액', '수정일', '수정자'],   // 공제 = [{amt, memo}] JSON, 기본급 비면 학원비설정 값
   '학원비쉬는날': ['학원ID', '날짜', '메모', '수정일', '수정자'],   // 출석부 빈칸(평일). YYYY-MM-00 = 그 달 저장 표시
-  '학원비유지': ['토큰', '교사ID', '이메일', '시험', '만료', '만든날'],   // 로그인 유지 30일 (토큰은 해시만)
+  '학원비유지': ['토큰', '교사ID', '이메일', '시험', '만료', '만든날'],
+  '학원비새학생': ['학생ID', '학원ID', '교사ID', '방법', '추가일', '확인일', '확인자'],   // 선생님이 넣은 학생 → 원장 알림 (확인일 = 원장이 봄)
+  '학원비출석': ['월', '학생ID', '학원ID', '교사ID', '출석', '수정일', '수정자'],   // 선생님 기록용 (출석 JSON {일: o|x}). 교육청 출석부와 따로   // 로그인 유지 30일 (토큰은 해시만)
   '정산': ['교사ID', '은행', '계좌번호', '예금주', '우편번호', '주소', '상세주소', '수정일', '이메일', '집우편번호', '집주소', '집상세주소', '주민번호암호', '주민번호표시', '주민번호동의일', '소득구분'],   // 우편번호·주소·상세주소 = 우편물 받을 주소
 };
 const KEY = { '학원': '학원ID', '교사': '교사ID', '학생': '학생ID' };
@@ -118,7 +120,7 @@ function doGet(e) {
 function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent(); }   // 공통 라이브러리(UiLib)처럼 자바스크립트 파일을 그대로 붙임
 
 function api(name, args) {
-  const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol };
+  const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
   const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
@@ -3074,7 +3076,10 @@ function hkData_(x, ym) {
   const month = {}; Object.keys(M).forEach(k => { if (visIds[k] && (x.head || M[k].tid === x.u.tid || !M[k].tid)) month[k] = M[k]; });
   const tl = (x.head ? teachers : teachers.filter(t => t.id === x.u.tid).concat(teachers.some(t => t.id === x.u.tid) ? [] : [{ id: x.u.tid, name: x.myName }])).map(t => {
     const st = S[t.id] || {}; return { id: t.id, name: t.name, inst: t.inst || '', rates: hkRatesOf_(set, t.id), base: (set[t.id] && set[t.id].base) || 0, sp: st.sp || 0, etc: st.etc || [], mbase: st.base == null ? null : st.base, paid: st.paid || null, calc: hkCalc_(x.aid, ym, t.id, M, S, set, all) }; });
-  const out = { me: { tid: x.u.tid, name: x.myName, head: x.head, test: !!x.u.test }, acad: { id: x.aid, name: x.aname }, ym, now: hkNowYm_(), teachers: tl, students: vis, month, hol: x.head ? hkHol_(x.aid, ym) : { days: [], saved: false } };
+  const out = { me: { tid: x.u.tid, name: x.myName, head: x.head, test: !!x.u.test }, acad: { id: x.aid, name: x.aname }, ym, now: hkNowYm_(), teachers: tl, students: vis, month, hol: hkHol_(x.aid, ym) };
+  { const A = tbl_('학원비출석'), at = {}; A.v.forEach(r => { if (r[0] === ym && r[2] === x.aid && visIds[r[1]]) { try { at[r[1]] = JSON.parse(r[4] || '{}'); } catch (e) { } } }); out.att = at; }
+  if (x.head) { const N = tbl_('학원비새학생'), by = {}; all.forEach(s => by[s.id] = s);
+    out.newStu = N.v.filter(r => r[1] === x.aid && !r[5] && by[r[0]] && by[r[0]].state !== '퇴원').map(r => { const s = by[r[0]]; return { id: s.id, name: s.name, inst: s.inst, tid: s.tid || r[2], how: r[3], at: String(r[4]).slice(0, 10), pn: s.pn || '', start: s.start || '' }; }); }
   if (!x.head) out.students = vis.map(s => { const o = Object.assign({}, s); if (o.own == null) delete o.own; return o; });
   /* 지난달 학원비 · 권수 (이번 달 입력 창에 미리 채움) */
   { const y = +ym.slice(0, 4), m = +ym.slice(5, 7), pym = m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0'), PM = hkMonth_(x.aid, pym), pv = {}; Object.keys(PM).forEach(k => { if (visIds[k]) pv[k] = { amt: PM[k].amt, book: PM[k].book, off: PM[k].off }; }); out.prev = pv; }
@@ -3115,6 +3120,7 @@ function hkStu(sess, slug, d, ym) {
     }
     const E = hkExtra_(), row = { '학생ID': sid, '학원ID': x.aid, '보호자': String(d.pn || '').trim().slice(0, 30), '보호자전화': pp, '영수증': kind, '영수증번호': no, '수정일': now_(), '수정자': x.who };
     if (E.o[sid]) E.X.set(E.o[sid].i, row); else E.X.append(row);
+    if (!x.head && !d.id) tbl_('학원비새학생').append({ '학생ID': sid, '학원ID': x.aid, '교사ID': tid, '방법': d.link ? '명단에서 고름' : '새로 추가', '추가일': now_(), '확인일': '', '확인자': '' });
     log_(x.who, '학원비학생', sid, d.id ? '고침' : d.link ? '명단에서 연결' : '추가', name);
   } finally { lock.releaseLock(); }
   return hkData_(x, hkYm_(ym));
@@ -3200,6 +3206,30 @@ function hkHol(sess, slug, ym, days) {
     if (n) sh.getRange(2, 1, n, T.h.length).setValues(Array.from({ length: n }, (_, k) => rows[k] ? T.h.map((_, j) => rows[k][j] == null ? '' : String(rows[k][j])) : T.h.map(() => '')));
   } finally { lock.releaseLock(); }
   return hkData_(x, ym);
+}
+/** 원장: 새로 추가된 학생 확인 (ids = 학생ID 목록 또는 'all') */
+function hkNewOk(sess, slug, ids, ym) {
+  const x = hkCtx_(sess, slug); if (!x.head) fail('원장님만 할 수 있어요.'); const N = tbl_('학원비새학생');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { N.v.forEach((r, i) => { if (r[1] === x.aid && !r[5] && (ids === 'all' || (ids || []).indexOf(r[0]) >= 0)) N.set(i, { '확인일': now_(), '확인자': x.who }); }); } finally { lock.releaseLock(); }
+  return hkData_(x, hkYm_(ym));
+}
+/** 선생님 출석 기록 (기록용 · 교육청 출석부와 따로). v = '' (지움) | { s: 'o'|'x', t: 'HH:MM'(시작), m: 분(수업 시간) } */
+function hkAtt(sess, slug, ym, sid, day, v) {
+  const x = hkCtx_(sess, slug); ym = hkYm_(ym); const s = hkOwnStu_(x, sid); day = +day;
+  if (!(day >= 1 && day <= 31)) fail('잘못된 요청이에요.');
+  if (v && typeof v === 'object') { const st = v.s === 'x' ? 'x' : v.s === 'o' ? 'o' : ''; if (!st) fail('잘못된 요청이에요.');
+    const t = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v.t || '')) ? String(v.t) : '', m = Math.max(0, Math.min(240, Math.round(+v.m || 0)));
+    v = st === 'o' ? { s: 'o', t, m } : { s: 'x' }; } else v = '';
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); let o = {};
+  try {
+    const A = tbl_('학원비출석'), i = A.v.findIndex(r => r[0] === ym && r[1] === sid && r[2] === x.aid);
+    if (i >= 0) { try { o = JSON.parse(A.v[i][4] || '{}'); } catch (e) { o = {}; } }
+    if (v) o[day] = v; else delete o[day];
+    const row = { '월': ym, '학생ID': sid, '학원ID': x.aid, '교사ID': s.tid || x.u.tid, '출석': JSON.stringify(o), '수정일': now_(), '수정자': x.who };
+    if (i >= 0) A.set(i, row); else A.append(row);
+  } finally { lock.releaseLock(); }
+  return { sid, att: o };
 }
 /** 로그인 유지 (30일): 이 기기 표를 만들어 줌 · 다시 열 때 hkResume */
 function hkKeep(sess) {

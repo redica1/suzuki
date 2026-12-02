@@ -280,7 +280,7 @@ tr.off td{opacity:.5}
 .evm.cat-edu{--evc:#1d4ed8;--evs:#e8efff}.evm.cat-work{--evc:#64748b;--evs:#eef2f6}
 .evm-h{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:5px solid var(--evc);background:var(--evs);border-bottom:1px solid var(--line)}.evm-h b{font-size:17px}
 .evm-tabs{display:none}
-.evm-cols{flex:1;display:grid;min-height:0}.evm-cols.n4{grid-template-columns:1.25fr .85fr 1.3fr 1fr}.evm-cols.n5{grid-template-columns:1.05fr 1.35fr .8fr 1.15fr .95fr}
+.evm-cols{flex:1;display:grid;min-height:0}.evm-cols.n3{grid-template-columns:1.2fr .9fr 1.5fr}.evm-cols.n4{grid-template-columns:1.25fr 1.5fr .85fr 1.35fr}.evm-cols.n5{grid-template-columns:1.05fr 1.35fr .8fr 1.15fr .95fr}
 .evc{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}.evc:last-child{border-right:0}
 .evc h4{margin:0;padding:9px 14px;font-size:14px;background:var(--sunk);border-bottom:1px solid var(--line);white-space:nowrap}.evc h4 i{font-style:normal;font-weight:400;color:var(--muted);font-size:12px}
 .evb{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
@@ -1429,7 +1429,7 @@ function editor(){
   const tsel=(id,v)=>hmIn(id,v,id==='a_edS'?'시작':'끝');
   /* 12-03 사용자: 일정 「＋」 → 큰 창 · 공연 · 업무 4열(기본 · 역할 · 사람 · 인쇄), 교육 5열(+ 대상) · 휴대폰은 탭 */
   const edu=e.cat==='레슨',RL=roleList(e.cat);if(!A.addR||!RL.includes(A.addR))A.addR=RL[0];
-  const cols=edu?['기본','대상','역할','사람','인쇄']:['기본','역할','사람','인쇄'],tab=Math.min(A.edTab||0,cols.length-1);
+  const cols=edu?['기본','대상','역할','사람']:['기본','역할','사람'],tab=Math.min(A.edTab||0,cols.length-1);
   const C=(i,h,body)=>`<section class="evc${tab===i?' on':''}"><h4>${i+1} · ${h}</h4><div class="evb">${body}</div></section>`;
   const c1=`<label class="f" for="a_edDay">날짜<select id="a_edDay">${D.days.map((x,i)=>`<option value="${i}" ${i===e.d?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
         <div class="f"><span>시간 <span class="cap" style="margin:0">시 · 분</span></span><div class="row" style="flex-wrap:nowrap">${tsel('a_edS',e.s)}<span>~</span>${tsel('a_edE',e.e)}</div></div>
@@ -1465,7 +1465,7 @@ function editor(){
       return `<li><label class="${dis?'warn':''}"><input type="checkbox" data-apin="${esc(p.id)}" ${on?'checked':''} ${dis?'disabled':''}>${(soft||(other.length&&FREE(p.id)))&&!on?RDOT:''}<span><b>${LBH(p.id)}</b> <small>${esc(p.inst||'')} · ${esc(p.acad||'')}${p.kind!=='교사'?' · '+p.kind:''}</small>${other.map(r=>` <span class="evrt">${FREE(p.id)?'':'이미 '}${esc(r)}</span>`).join('')}</span><span class="row" style="gap:4px;flex-wrap:nowrap;margin-left:auto">${busy?'<span class="pill bad">이 시간 다른 일정</span>':''}${soft?'<span class="pill bad" title="연수생 · Orch 보조는 겹쳐도 넣을 수 있어요">겹쳐도 됨</span>':''}${off?'<span class="pill bad">못 오는 날</span>':''}<span class="pill ${x.total?'mute':'due'}">${x.total?cnt3(x):'0회'}</span></span></label></li>`}).join('')||'<li class="cap" style="padding:8px">찾는 사람이 없어요.</li>'}</ul>`;
   const prCol=`${(()=>{const PM=e.pm||{},rs=[...new Set(e.ppl.map(p=>p.r).concat(Object.keys(PM)))];return rs.length?`<div class="f" style="display:grid;gap:4px"><span>인쇄 메모 <span class="cap" style="margin:0">적으면 인쇄 · 책자 시간표에 그 역할 이름들 대신 이 글이 나와요 (배정 · 겹침 검사는 그대로)</span></span>${rs.map(r=>`<div class="row" style="gap:6px;flex-wrap:nowrap"><span class="rl r-${esc(r)}" style="min-width:5.5em">${esc(r)}</span><input type="text" class="a_pm" data-r="${esc(r)}" value="${esc(PM[r]||'')}" maxlength="40" placeholder="예: 보조교사: 10일과 동일" style="flex:1"></div>`).join('')}</div>`:''})()}
     ${poBox(e)}`;
-  const body=C(0,'기본',c1)+(edu?C(1,'대상',cTg):'')+C(edu?2:1,`역할 <i>모두 ${nIn}명</i>`,roleCol)+C(edu?3:2,`사람 <i>체크하면 「${esc(A.addR)}」(으)로</i>`,pplCol)+C(edu?4:3,'인쇄 <i>체크한 줄만 시간표 · 책자에</i>',prCol);
+  const body=C(0,'기본',c1)+(edu?C(1,'대상',cTg):'')+C(edu?2:1,`역할 <i>모두 ${nIn}명</i>`,roleCol)+C(edu?3:2,`사람 <i>체크하면 「${esc(A.addR)}」(으)로</i>`,pplCol);   /* 12-03 사용자: 인쇄 칸은 일단 안 보임 (prCol 남겨 둠) */
   return `<div class="evm-bg" id="a_edClose2"></div><div class="evm cat-${edu?'edu':e.cat==='공연'?'con':'work'}" role="dialog" aria-modal="true" aria-label="일정 편집">
     <div class="evm-h"><b>${D.days[e.d]} ${e.s}~${e.e} · ${esc(e.room)}</b><span class="cap" style="margin:0">${esc(locOf(e.d,e.room))}</span><span style="flex:1"></span><div class="seg" role="group" aria-label="구분">${CATS.map(c=>`<button type="button" data-acat="${c}" aria-pressed="${e.cat===c}">${catLbl(c)}</button>`).join('')}</div></div>
     <div class="evm-tabs">${cols.map((x,i)=>`<button type="button" data-aedtab="${i}" class="${i===tab?'on':''}">${x}</button>`).join('')}</div>
@@ -1545,7 +1545,7 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
   if(b.id==='a_rowCopy'){const dd=A.day,T=[...new Set([...((D.rows||{})[dd]||[]),...D.events.filter(e=>e.d===dd).map(e=>e.s)])].sort((a,c)=>mins(a)-mins(c));if(!T.length){toast('이 날에 시간 줄이 없어요');return}
     ask('다른 날짜에 복사할까요?',`${D.days[dd]}의 시간 줄 ${T.length}개(${T.join(', ')})를 다른 ${D.days.length-1}개 날짜에도 넣어요. 다른 날에 이미 있는 줄 · 일정은 그대로 두고, 필요 없는 줄은 날짜마다 「줄 빼기」로 빼면 돼요.`,()=>{D.rows=D.rows||{};let n=0;D.days.forEach((x,i)=>{if(i===dd)return;const L=D.rows[i]=D.rows[i]||[];T.forEach(t=>{if(!L.includes(t)&&!D.events.some(e=>e.d===i&&e.s===t)){L.push(t);n++}})});logIt(`시간 줄 복사: ${D.days[dd]} → 다른 날짜 (${n}줄)`);refresh();toast(n?`다른 날짜에 ${n}줄 넣었어요`:'다른 날짜에 이미 다 있어요')},'복사');return}
   if(d.arowdel){const L=(D.rows||{})[A.day]||[];const i=L.indexOf(d.arowdel);if(i>=0)L.splice(i,1);refresh();toast(`${d.arowdel} 줄을 뺐어요`);return}
-  if(d.anew){const [dd,room,t]=d.anew.split('|');const id='n'+Date.now();{const k0=kindsOf('레슨')[0]||D.kinds[0]||{n:'새 일정',c:'레슨'};D.events.push({id,d:+dd,room,s:t,e:hhmm(mins(t)+50),title:k0.n,sub:'',stage:k0.c==='공연'?(D.stages[0]||''):'',desc:[],cat:k0.c,type:k0.c,ppl:[]})}
+  if(d.anew){const [dd,room,t]=d.anew.split('|');const id='n'+Date.now();{const k0=kindsOf('공연')[0]||D.kinds[0]||{n:'새 일정',c:'공연'};   /* 12-03 새 일정 = 공연 */D.events.push({id,d:+dd,room,s:t,e:hhmm(mins(t)+50),title:k0.n,sub:'',stage:k0.c==='공연'?(D.stages[0]||''):'',desc:[],cat:k0.c,type:k0.c,ppl:[]})}
     logIt(`새 일정: ${D.days[+dd]} ${t} ${room}`);A.edTab=0;A.sel=id;refresh();setTimeout(()=>{const k=document.getElementById('a_edK');if(k)k.focus()});return}
   if(b.id==='a_edClose'){A.sel=null;render();return}
   if(d.aedtab!=null){const e=evById(A.sel);if(e)readEditor(e);A.edTab=+d.aedtab;render();return}

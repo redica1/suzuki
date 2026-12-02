@@ -161,6 +161,10 @@ body.stg header{background:#b4590f}body.stg header h1::after{content:' · STG �
 .mt.wt{table-layout:auto}.mt.wt th,.mt.wt td{white-space:nowrap;width:auto!important;padding:7px 8px}
 .mt.wt th:nth-child(1),.mt.wt td:nth-child(1){width:1%!important;color:var(--sub)}
 
+/* 12-02 사용자: 퇴원 처리 버튼 숨기기 — 작은 체크를 눌러야 퇴원 창이 열림 */
+.outchk{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:10px 2px 0;font-size:12px;color:var(--sub);font-weight:400;cursor:pointer}
+.outchk input{width:14px;height:14px;margin:0;accent-color:var(--warn)}
+
 </style></head><body class="m">
 <div id="busy"></div>
 <div id="shell">
@@ -511,7 +515,7 @@ function edS(sid){ const nw = !sid, s = nw ? { name: '', inst: '', sex: '', pn: 
   <label>시작일</label><input id="sSt" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(s.start) ? s.start : /^\d{4}-\d{2}$/.test(s.start) ? s.start + '-01' : '')}">
   </div>
   <div class="row" style="margin-top:14px;flex-wrap:nowrap"><button class="btn g" id="pNo">닫기</button><button class="btn" id="sOk" style="flex:1">${nw ? '추가' : '저장'}</button></div>
-  ${nw ? '' : `<button class="btn g full" id="sOut" style="margin-top:8px;color:var(--warn);border-color:#f3c7a8">퇴원 처리</button>`}`);
+  ${nw ? '' : `<label class="outchk"><input type="checkbox" id="sOut"> 퇴원 처리</label>`}`);
   const g = $;
   const upd = () => { g('rNoBox').style.display = rk === '안 함' ? 'none' : ''; g('rSameL').style.display = rk === '폰' ? '' : 'none';
     if (rk === '폰' && g('rSame').checked) { g('sNo').value = g('sPp').value; g('sNo').disabled = true; } else g('sNo').disabled = false; g('sNo').placeholder = rk === '사업자' ? '000-00-00000' : '010-0000-0000'; };

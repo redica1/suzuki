@@ -157,6 +157,9 @@ body.stg header{background:#b4590f}body.stg header h1::after{content:' · STG �
 /* 12-02 사용자: 표는 모두 가운데 정렬 */
 .mt th,.mt td,.mt td.l,.mt td.r,.mt tfoot td{text-align:center!important}
 .mt td small{text-align:center}
+/* 12-02 사용자: 넓이 배분 — PC 학생 표는 글 너비대로, 줄바꿈 없이 */
+.mt.wt{table-layout:auto}.mt.wt th,.mt.wt td{white-space:nowrap;width:auto!important;padding:7px 8px}
+.mt.wt th:nth-child(1),.mt.wt td:nth-child(1){width:1%!important;color:var(--sub)}
 
 </style></head><body class="m">
 <div id="busy"></div>
@@ -373,6 +376,7 @@ const $ = id => document.getElementById(id);
 const app = $('app'), nav = $('nav'), rs = $('rs'), pop = $('pop'), popIn = $('popIn');
 let SESS = SSn.get('sess') || '', D = null, YM = '', tab = '', viewAs = '', HELLO = null, busy = 0;
 const wide = () => window.innerWidth >= 760;
+const ymd = v => { const d = String(v || '').match(/\d+/g) || []; return d.length >= 2 ? d[0] + '.' + String(d[1]).padStart(2, '0') + (d[2] ? '.' + String(d[2]).padStart(2, '0') : '') : String(v || '-'); };
 function toast(m){ const e = $('toast'); e.textContent = m; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2600); }
 function load(on){ busy += on ? 1 : -1; $('busy').classList.toggle('show', busy > 0); }
 function call(name, args, quiet){
@@ -484,10 +488,10 @@ function billPop(){ openPop(billHtml()); const tid = viewAs || '';
 function vStu(){ const tid = me(), A = stus(tid), O = outs(tid), W = wide();
   const rc = s => s.kind === '폰' ? `<span class="chip">${W ? '휴대전화' : '전화'}</span>` : s.kind === '사업자' ? '<span class="chip">사업자</span>' : '<span class="chip x">안 함</span>';
   const hd = W ? ['', '학생', '전공', '보호자', '연락처', '현금영수증', '번호', '시작일'] : ['학생', '보호자', '연락처', '영수증'];
-  const row = (s, i) => W ? `<tr class="tap" data-sed="${s.id}"><td>${i + 1}</td><td class="l"><b class="nm2">${esc(s.name)}</b></td><td>${INS(s)}</td><td>${esc(s.pn) || '-'}</td><td>${esc(s.pp) || '-'}</td><td>${rc(s)}</td><td>${esc(s.kind === '안 함' || !s.kind ? '-' : s.no)}</td><td>${esc(String(s.start).replace(/-/g, '.'))}</td></tr>`
+  const row = (s, i) => W ? `<tr class="tap" data-sed="${s.id}"><td>${i + 1}</td><td class="l"><b class="nm2">${esc(s.name)}</b></td><td>${INS(s)}</td><td>${esc(s.pn) || '-'}</td><td>${esc(s.pp) || '-'}</td><td>${rc(s)}</td><td>${esc(s.kind === '안 함' || !s.kind ? '-' : s.no)}</td><td>${esc(ymd(s.start))}</td></tr>`
     : `<tr class="tap" data-sed="${s.id}"><td class="l"><b class="nm2">${esc(s.name)}</b> ${INS(s)}</td><td>${esc(s.pn) || '-'}</td><td class="r tel">${esc(s.pp) || '-'}</td><td>${rc(s)}</td></tr>`;
   return `<div class="card"><h3 style="margin:0 0 8px">내 학생 <span class="faint">${A.length}명 · Vn ${A.filter(s => s.inst === 'Vn').length} · Vc ${A.filter(s => s.inst === 'Vc').length}</span></h3>
-  <div class="mtblw"><table class="mt ${W ? '' : 'st'}"><thead>${th(hd)}</thead><tbody>${A.map(row).join('') || `<tr><td colspan="${hd.length}" class="faint">아직 학생이 없어요</td></tr>`}</tbody></table></div>
+  <div class="mtblw"><table class="mt ${W ? 'wt' : 'st'}"><thead>${th(hd)}</thead><tbody>${A.map(row).join('') || `<tr><td colspan="${hd.length}" class="faint">아직 학생이 없어요</td></tr>`}</tbody></table></div>
   <button class="btn full" id="sAdd" style="margin-top:10px;min-height:46px">+ 학생 추가</button>
   <p class="faint" style="margin:6px 0 0">학생 이름을 누르면 정보를 고치거나 퇴원 처리해요.</p>
   ${O.length ? `<details style="margin-top:12px"><summary class="faint" style="cursor:pointer">퇴원한 학생 ${O.length}명</summary><table class="mt nosort" style="margin-top:6px"><thead>${th(['학생', '퇴원일', ''])}</thead><tbody>${O.map(s => `<tr><td class="l">${esc(s.name)} ${INS(s)}</td><td>${esc(String(s.stateAt).replace(/-/g, '.'))}</td><td><button class="btn g" style="min-height:30px;padding:2px 8px;font-size:13px" data-back="${s.id}">다시 등록</button></td></tr>`).join('')}</tbody></table></details>` : ''}</div>`; }

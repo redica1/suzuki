@@ -175,6 +175,8 @@ body.wide #app>*:not(.full):not(.sdlg):not(.sdlg-bg){max-width:760px;margin-left
 .stt{border-collapse:collapse;width:100%;font-size:16px}.stt th{font-size:14px;color:var(--muted);font-weight:600;text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.stt td{padding:5px 6px;border-bottom:1px solid var(--line)}.stt .r{text-align:right}.stt tr.sum td{font-weight:600;border-top:2px solid var(--line)}
 @media (min-width:900px){body.wide .two{grid-template-columns:1fr 1fr}}
 .sdlg-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50}.sdlg{position:fixed;z-index:51;left:50%;top:5vh;transform:translateX(-50%);width:min(760px,calc(100vw - 24px));max-height:90vh;overflow:auto;background:var(--surface);border-radius:14px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:grid;gap:12px}.sdsec{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
+/* 12-02 사용자: 휴대폰에서 자세히 창이 옆으로 잘림 → 창은 화면 폭, 넓은 표만 안에서 옆으로 */
+.sdlg,.sdsec{grid-template-columns:minmax(0,1fr)}.sdlg>*,.sdsec>*{min-width:0}.sdsec>table{display:block;overflow-x:auto;max-width:100%}
 .postWrap{height:420px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .red{color:#c0392b}
 table.tcht td,table.tcht th{white-space:nowrap}
@@ -268,6 +270,12 @@ h1,h2,h3,.band h1,.sec>h2,.card h2{font-weight:800;letter-spacing:0}
  .mSheet h3{margin:0 0 6px;font-size:19px}.mSheet .f{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
  .mSheet .f>span{color:var(--muted);font-size:14px}.mSheet .f select,.mSheet .f input{width:100%;max-width:100%;min-height:42px;font-size:16px}
  .mSheet .acts{display:flex;gap:8px;margin-top:12px}.mSheet .acts>*{flex:1;min-height:46px}
+ /* 12-02 사용자: 휴대폰 학생 추가 · 고치기 = 마포 학원비와 같은 창 */
+ .mSheet .sfm label{display:block;font-size:14px;color:var(--muted);margin:12px 0 5px}.mSheet .sfm input,.mSheet .sfm select{width:100%;min-height:44px;font-size:16px}
+ .mSheet .seg{display:flex;gap:6px;flex-wrap:wrap}.mSheet .seg button{flex:1 0 auto;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit;font-size:15px}
+ .mSheet .seg button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+ .mSheet .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.mSheet .serr{color:#b4423a;font-size:14px;margin-top:10px}
+ .mSheet .sbot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.mSheet .sbot .lk{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;padding:8px 0}.mSheet .sbot label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
 }
 </style>
 </head><body>
@@ -1514,12 +1522,12 @@ document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&
    var b=document.createElement('button');b.type='button';b.className='mCard'+(tr.classList.contains('dirty')?' dirty':'')+(tr.classList.contains('past')?' past':'');
    b.innerHTML='<span class="t"><b>'+esc(nm)+'</b>'+(id&&id!=='-'?'<small>'+esc(id)+'</small>':'')+'<span class="st">'+stH+'</span></span>'+(L1.length?'<span class="l">'+L1.join(' · ')+'</span>':'')+(L2.length?'<span class="l">'+L2.join(' · ')+'</span>':'');
    var go=t.classList.contains('stt')&&c.querySelector('[data-mtab="stu"]');   /* 12-01 사용자: 보기 전용 명단이면 「학생 관리」로 가서 그 학생 고치기 창을 엶 */
-   b.addEventListener('click',function(){if(go&&id&&id!=='-'){go.click();openById(id,0);return}openSheet(k,ri)});box.appendChild(b)});
+   b.addEventListener('click',function(){if(go&&id&&id!=='-'){go.click();openById(id,0);return}if(t.classList.contains('stu')&&id&&/^S/.test(id)){stuPop(id);return}openSheet(k,ri)});box.appendChild(b)});
   if(!box.children.length)box.innerHTML='<div class="mEmpty">찾는 사람이 없어요.</div>';
   var st=c.querySelector('.stbl');st.parentNode.insertBefore(box,st)}
  function openById(id,n){var hit=null;[].slice.call(document.querySelectorAll('#app .card.mList')).forEach(function(c){var t=c.querySelector('.stbl table.stu');if(!t||hit)return;var H=heads(t),ix=H.indexOf('번호'),h=c.querySelector(':scope>.spread>h3');if(ix<0||!h)return;
    [].slice.call(t.querySelectorAll('tbody tr')).forEach(function(tr,ri){if(!hit&&tr.children[ix]&&cv(tr.children[ix])===id)hit={k:(h.firstChild&&h.firstChild.textContent||'').trim(),ri:ri}})});
-  if(hit){openSheet(hit.k,hit.ri);return}if(n<30)setTimeout(function(){openById(id,n+1)},150)}
+  if(hit){stuPop(id);return}if(n<30)setTimeout(function(){openById(id,n+1)},150)}
  function tblOf(k){var r=null;[].slice.call(document.querySelectorAll('#app .card.mList')).forEach(function(c){var h=c.querySelector(':scope>.spread>h3');if(h&&(h.firstChild&&h.firstChild.textContent||'').trim()===k)r=c.querySelector('.stbl table')});return r}
  function closeSheet(keep){if(!SH)return;var o=SH;SH=null;if(!keep)o.mv.forEach(function(m){m.nodes.forEach(function(n){m.td.appendChild(n)})});o.el.remove();document.body.style.overflow='';later()}
  function openSheet(k,ri){closeSheet();var t=tblOf(k);if(!t)return;var tr=t.querySelectorAll('tbody tr')[ri];if(!tr)return;var H=heads(t),el=document.createElement('div');el.className='mSheet';
@@ -1530,6 +1538,42 @@ document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&
   var ok=document.createElement('button');ok.type='button';ok.className='btn primary';ok.textContent=/학생/.test(k)?'적용':'닫기';acts.appendChild(ok);
   document.body.appendChild(el);document.body.style.overflow='hidden';SH={el:el,mv:mv,k:k,ri:ri,tr:tr};
   el.addEventListener('click',function(e){if(e.target.classList.contains('bg')||e.target===ok){closeSheet();return}var b=e.target.closest('button');if(b&&b!==ok)setTimeout(function(){closeSheet()},0)})}
+ /* 12-02 사용자: 휴대폰 학생 추가 · 고치기는 마포 학원비 「학생 추가」 같은 창으로 (PC 는 표에서 그대로). 저장은 PC 와 같은 tSaveStus 에 이 학생 한 줄만 */
+ function stuPop(sid){closeSheet();var old=document.getElementById('stuPop');if(old)old.remove();var A=S.myac&&S.myac.data;if(!A)return;
+  var r=sid?(S.stuRows||[]).filter(function(x){return x.id===sid})[0]:null;if(sid&&!r)return;var nw=!r;
+  var P=nw?{name:'',sex:'',inst:'',birth:'',start:todayYmd(),state:'재원',stateAt:'',tid:'',tid0:''}:{name:r.name,sex:r.sex||'',inst:r.inst||'',birth:r.birth||'',start:/^\d{4}-\d{2}$/.test(r.start||'')?r.start+'-01':(r.start||''),state:r.state||'재원',stateAt:r.stateAt||'',tid:r.tid||'',tid0:r.tid0||r.tid||''},st0=P.state,out=false,err='',busy=false;
+  var el=document.createElement('div');el.className='mSheet';el.id='stuPop';document.body.appendChild(el);document.body.style.overflow='hidden';
+  function TT(){var all=(A.teachers||[]),tn={};all.forEach(function(t){tn[t.id]=t.name});var L=all.filter(function(t){return !t.end&&(!P.inst||!t.inst||t.inst===P.inst)}),seen={},o='<option value="">-</option>';
+   L.forEach(function(t){if(seen[t.id])return;seen[t.id]=1;o+='<option value="'+esc(t.id)+'"'+(t.id===P.tid?' selected':'')+'>'+esc(t.name)+'</option>'});
+   if(P.tid&&!seen[P.tid])o+='<option value="'+esc(P.tid)+'" selected>'+esc(tn[P.tid]||P.tid)+' (지난)</option>';return o}
+  function grab(){var g=function(id){return el.querySelector('#'+id)};if(g('spN'))P.name=g('spN').value;if(g('spBy'))P.birth=g('spBy').value;if(g('spSt'))P.start=g('spSt').value;if(g('spT'))P.tid=g('spT').value;if(g('spTf'))P.tidFrom=g('spTf').value;if(g('spSd'))P.stateAt=g('spSd').value;if(g('spOd'))P.outAt=g('spOd').value}
+  function seg(k,list,v){return '<div class="seg">'+list.map(function(x){return '<button type="button" data-sp'+k+'="'+esc(x)+'" class="'+(x===v?'on':'')+'">'+esc(x)+'</button>'}).join('')+'</div>'}
+  function draw(){var cy=new Date().getFullYear(),ys='<option value="">-</option>';for(var y=cy;y>=1990;y--)ys+='<option'+(String(y)===String(P.birth)?' selected':'')+'>'+y+'</option>';
+   var h;if(out)h='<h3>'+esc(P.name)+' 퇴원 처리</h3><div class="sfm"><label>퇴원일</label><input type="date" id="spOd" value="'+esc(P.outAt||todayYmd())+'"></div>'+(err?'<div class="serr">'+esc(err)+'</div>':'')+'<div class="acts"><button type="button" class="btn" data-spx="back">취소</button><button type="button" class="btn primary" data-spx="out"'+(busy?' disabled':'')+'>퇴원</button></div>';
+   else h='<h3>'+(nw?'학생 추가':esc(P.name)+' <span class="hint num">'+esc(sid)+'</span>')+'</h3><div class="sfm">'+
+    (nw?'<label>학생 이름 *</label><input id="spN" value="'+esc(P.name)+'" placeholder="이름" maxlength="20">':'')+
+    '<label>전공 *</label>'+seg('i',INSTS,P.inst)+'<label>성별 *</label>'+seg('s',['남','여'],P.sex)+
+    (nw?'':'<label>상태</label>'+seg('t',['재원','휴원'],P.state)+(P.state==='휴원'?'<label>휴원일</label><input type="date" id="spSd" value="'+esc(P.stateAt||todayYmd())+'">':''))+
+    '<div class="two"><div><label>출생연도</label><select id="spBy">'+ys+'</select></div><div><label>재원 시작</label><input type="date" id="spSt" value="'+esc(P.start)+'"></div></div>'+
+    '<label>담당 선생님</label><select id="spT">'+TT()+'</select>'+(!nw&&P.tid&&P.tid!==P.tid0?'<label>새 담당 시작일</label><input type="date" id="spTf" value="'+esc(P.tidFrom||todayYmd())+'">':'')+
+    '</div>'+(err?'<div class="serr">'+esc(err)+'</div>':'')+'<div class="acts"><button type="button" class="btn" data-spx="close">닫기</button><button type="button" class="btn primary" data-spx="ok"'+(busy?' disabled':'')+'>'+(busy?'저장 중…':nw?'추가':'저장')+'</button></div>'+
+    (nw?'':'<div class="sbot"><button type="button" class="lk" data-spx="det">회비 · 이력 보기</button><label><input type="checkbox" data-spx="outchk"> 퇴원 처리</label></div>');
+   el.innerHTML='<div class="bg" data-spx="close"></div><div class="bd" role="dialog" aria-modal="true" aria-label="'+(nw?'학생 추가':esc(P.name))+'">'+h+'</div>'}
+  function close(){el.remove();document.body.style.overflow=''}
+  function save(row,msg){busy=true;err='';draw();call('tSaveStus',[S.sess,S.myac.id,[row]]).then(function(x){busy=false;if(!x.ok){err=x.msg||'저장하지 못했어요';draw();return}S.myac.data=x;S.stuRows=stuRowsFrom(x.students);S.err={};S.msg='';close();render();toast(msg)},function(e){busy=false;err=(e&&e.message)||'저장하지 못했어요';draw()})}
+  el.addEventListener('click',function(e){var b=e.target.closest('[data-spi],[data-sps],[data-spt],[data-spx]');if(!b||busy)return;grab();var d=b.dataset;
+   if(d.spi){P.inst=d.spi;if(P.tid){var t=(A.teachers||[]).filter(function(q){return q.id===P.tid&&!q.end})[0];if(!t||t.inst&&t.inst!==P.inst)P.tid=''}draw();return}
+   if(d.sps){P.sex=d.sps;draw();return}
+   if(d.spt){P.state=d.spt;if(P.state==='재원')P.stateAt='';else if(!P.stateAt)P.stateAt=todayYmd();draw();return}
+   if(d.spx==='close'){close();return}
+   if(d.spx==='outchk'){out=true;err='';draw();return}
+   if(d.spx==='back'){out=false;err='';draw();return}
+   if(d.spx==='det'){close();var x=document.createElement('button');x.type='button';x.hidden=true;x.setAttribute('data-sdet',sid);document.body.appendChild(x);x.click();x.remove();return}
+   if(d.spx==='out'){if(!P.outAt){err='퇴원일을 넣어 주세요';draw();return}save({id:sid,name:P.name,sex:P.sex,birth:P.birth,inst:P.inst,start:P.start,state:'퇴원',stateAt:P.outAt,tid:P.tid0,tidFrom:''},P.name+' 학생을 퇴원 처리했어요');return}
+   if(d.spx==='ok'){var n=String(P.name||'').trim();if(nw&&!n){err='학생 이름을 넣어 주세요';draw();return}if(!P.inst){err='전공을 골라 주세요';draw();return}if(!P.sex){err='성별을 골라 주세요';draw();return}if(P.state==='휴원'&&!P.stateAt){err='휴원일을 넣어 주세요';draw();return}
+    save({id:sid||'',name:n,sex:P.sex,birth:P.birth,inst:P.inst,start:P.start,state:P.state,stateAt:P.state==='재원'?'':P.stateAt,tid:P.tid,tidFrom:!nw&&P.tid!==P.tid0?(P.tidFrom||todayYmd()):''},nw?n+' 학생을 추가했어요':'저장했어요');return}});
+  el.addEventListener('change',function(e){if(e.target.id==='spT'){grab();draw()}});
+  draw();if(nw){var q=el.querySelector('#spN');if(q)q.focus()}}
  document.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('.mList .tfind'))later()});
  var busy=false;
  function enhance(){if(busy)return;busy=true;try{
@@ -1546,7 +1590,7 @@ document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&
   var pairs=[['tAddOpen','tchUndo','tchSaveAll'],['stuAdd','stuUndo','stuSaveAll']];
   pairs.forEach(function(p){var a=document.getElementById(p[0]),u=document.getElementById(p[1]),s=document.getElementById(p[2]);if(!a&&!s)return;if(document.getElementById('mFoot'))return;
    var f=document.createElement('div');f.className='mFoot';f.id='mFoot';
-   [a,u,s].forEach(function(o){if(!o)return;o.style.display='none';var b=document.createElement('button');b.type='button';b.className='btn'+(o===s?' primary':'');b.textContent=o.textContent;b.disabled=o.disabled;b.addEventListener('click',function(){o.click();if(o.id==='stuAdd')setTimeout(function(){var t=tblOf('학생 명단');if(!t)return;var R=[].slice.call(t.querySelectorAll('tbody tr')),ri=-1;R.forEach(function(tr,i){if(tr.querySelector('[data-sf$="|name"]'))ri=i});if(ri>=0)openSheet('학생 명단',ri)},120)});f.appendChild(b)});
+   [a,u,s].forEach(function(o){if(!o)return;o.style.display='none';var b=document.createElement('button');b.type='button';b.className='btn'+(o===s?' primary':'');b.textContent=o.textContent;b.disabled=o.disabled;b.addEventListener('click',function(){if(o.id==='stuAdd'){stuPop('');return}o.click()});f.appendChild(b)});
    document.body.appendChild(f);document.body.classList.add('mFootOn')});
  }finally{busy=false}}
  var tm=null;function later(){clearTimeout(tm);tm=setTimeout(enhance,30)}

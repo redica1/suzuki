@@ -2166,7 +2166,7 @@ const A={mode:'day',day:0,prof:'',sel:null,cq:'',stu:'',only:true,nf:'need'};
 const mins=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+m};
 function run(fn,args,ok,fail){if(roBlock(fn)){fail&&fail(RO_MSG);return}google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{const m=(e&&e.message)||String(e);fail&&fail(m)})[fn](S.tok,...args)}
 function load(){LOADING=true;ERR='';run('lessonData',[],r=>{LOADING=false;L=r;NRG.setNr(r.nr);NRG.setL(r.rows);if(A.day>=(L.days||[]).length)A.day=0;render()},m=>{LOADING=false;ERR=m;render()})}
-const profs=()=>(S.D.profs||[]).filter(p=>p.on&&p.lesson).slice().sort((a,b)=>(IO.indexOf(a.inst)+1||9)-(IO.indexOf(b.inst)+1||9));
+const profs=()=>(S.D.profs||[]).filter(p=>p.on&&p.lesson).slice().sort((a,b)=>(IO.indexOf(a.inst)+1||9)-(IO.indexOf(b.inst)+1||9)||(/^[가-힣]/.test(b.name)-/^[가-힣]/.test(a.name))||String(a.name).localeCompare(String(b.name),'ko'));   /* 12-03 악기 → 한글 가나다 → 영어 ABC */
 let GONE={};
 function students(){const out=[];GONE={};(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p.status==='취소'){GONE[p.id]={name:p.name,acad:sb.acad};return}const k=p.id.slice(sb.no.length+1),i=(sb.form&&sb.form.info&&sb.form.info[k])||{};const type=p.type||i.type||'';
   if(!['학생','회원의 악기하는 자녀','비회원 학생','해외 학생'].includes(type))return;out.push({id:p.id,name:p.name,acad:sb.acad,no:sb.no,inst:p.inst||i.inst||'',teacher:i.teacher||'',prog:i.prog||'',req:(i.noBase?0:1)+(+i.lessons||0),base:i.noBase?0:1,extra:+i.lessons||0,p1:String(i.p1||'').split(' · ')[0].trim(),p2:String(i.p2||'').split(' · ')[0].trim(),round:sb.round||''})}));return out}   /* 12-03 선호 교수는 「이름 · 악기」로 저장됨 → 이름만 */

@@ -4171,6 +4171,20 @@ function adminBank(token) {
     const id = r[B.c('거래ID')], L = lines[id] || []; tx.push({ id, at: at.slice(0, 16), who: String(r[B.c('보낸분받는분')] || ''), amt: inn, k: String(r[B.c('구분')] || ''), ac: an[r[B.c('통장ID')]] || '', used: L.reduce((t, x) => t + x.a, 0), pids: L.filter(x => x.t === '캠프').map(x => x.id) }); });
   return { ok: true, tx: tx.slice(-2000) };
 }
+/** 12-02 사용자: 입금 탭 금액 카드에 통장 입금 — 회원관리 통장에서 이 캠프(27W) 행사로 체크된 입금 · 행사가 비었으면 「스즈키캠프」 구분 + 캠프 입금 기간. 보기만 */
+function adminBankSum(token) {
+  see_(adm_(token), ['rp']); const ss = bankBook_(); if (!ss) return { ok: true, none: true, why: '회원관리 정산 파일을 못 열었어요' };
+  const B = bankTab_(ss, '통장'); if (!B) return { ok: true, none: true, why: '통장 탭이 없어요' };
+  const D = bankTab_(ss, '통장상세'), P = bankTab_(ss, '프로젝트'), C = camp_(), from = setting_('입금 시작일') || '2026-10-01';
+  const to = (() => { const m = String(C.base.end || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + 60)).toISOString().slice(0, 10) : '9999'; })();
+  const prow = P && P.c('캠프ID') >= 0 ? P.v.find(r => r[P.c('캠프ID')] === C.base.id) : null, pid = prow ? prow[0] : '', pname = prow && P.c('이름') >= 0 ? prow[P.c('이름')] : '';
+  const used = {}; if (D) D.v.forEach(r => { const id = r[D.c('거래ID')]; used[id] = (used[id] || 0) + bankNum_(r[D.c('금액')]); });
+  const cp = B.c('프로젝트ID'), tx = [];
+  B.v.forEach(r => { const inn = bankNum_(r[B.c('입금')]); if (!inn) return; const at = String(r[B.c('거래일시')] || ''), d = at.slice(0, 10), pj = cp >= 0 ? String(r[cp] || '') : '', k = String(r[B.c('구분')] || '');
+    const mine = pid ? pj === pid || (!pj && /^스즈키캠프/.test(k) && d >= from && d <= to) : /^스즈키캠프/.test(k) && d >= from && d <= to; if (!mine) return;
+    const id = r[B.c('거래ID')]; tx.push({ id, at: at.slice(0, 16), who: String(r[B.c('보낸분받는분')] || ''), amt: inn, k, used: Math.min(inn, used[id] || 0) }); });
+  return { ok: true, pid, pname, tx };
+}
 /** 입금 확인한 사람들을 그 통장 입금에 사람별 줄로 이음 (확인 취소면 그 사람 줄을 뺌) */
 function bankLinkCamp_(byTx, unlink, who) {
   const ss = bankBook_(); if (!ss) return { skip: true };

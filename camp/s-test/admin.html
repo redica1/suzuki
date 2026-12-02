@@ -1386,12 +1386,15 @@ function vCx(){const cf=S.cxf||'all';const ord={'요청':0,'환불 예정':1};co
     <td>${c.state==='환불 예정'?`<input type="date" id="cd_${c.row}" value="">`:''}</td>
     <td>${c.state==='요청'?`<div class="row" style="flex-wrap:nowrap"><button class="btn small primary" type="button" data-cxacc="${c.row}">${c.amt||c.why==='차액 환불'?'환불 접수':'취소 확정'}</button><button class="btn small" type="button" data-cxno="${c.row}">반려</button></div>`:c.state==='환불 예정'?`<div class="row" style="flex-wrap:nowrap"><button class="btn small primary" type="button" data-cxok="${c.row}">환불 완료</button><button class="btn small ghost" type="button" data-cxno="${c.row}">반려</button></div>`:`<small class="faint">${esc(c.memo)}</small>`}</td></tr>`).join('')||'<tr><td colspan="14" class="hint">환불 요청이 없어요.</td></tr>'}
   </tbody></table></div>`}
+/* 12-02 사용자: 곡 최대 2개 · 곡마다 반주 · 영상 칸 */
+function ensCols(e,n){const c=String(e['c'+n]||'').trim(),k=String(e['k'+n]||'').trim();if(!c&&!k)return '<td>-</td><td>-</td><td>-</td>';const bj=String(e['bj'+n]||[e['acc'+n]&&'반주자',e['video'+n]&&'영상'].filter(Boolean).join(',')),ck=v=>v?'<b style="color:var(--ok,#1e7a3c)">✓</b>':'<span class="faint">-</span>';
+  return `<td style="text-align:left;white-space:normal">${esc([k,c].filter(Boolean).join(' · '))}${e['d'+n]?` <small class="faint">${esc(e['d'+n])}분</small>`:''}</td><td>${ck(/반주자/.test(bj))}</td><td>${ck(/영상/.test(bj))}</td>`}
 function vEns(){const T=S.D.teams||[];
   return ensRehBox(T)+`<div class="panel"><span class="hint">팀 줄을 누르면 자세한 내용이 열려요. 운영진은 여기서 바로 고칠 수 있어요 (선생님 화면에도 바뀐 내용이 보여요).</span></div>
-  <div class="panel tbl ensT"><table><thead><tr><th></th><th>팀 이름</th><th>대표 학원</th><th>신청 선생님</th><th>함께하는 학원</th><th>곡</th><th>연주시간</th></tr></thead><tbody>
+  <div class="panel tbl ensT"><table><thead><tr><th></th><th>팀 이름</th><th>대표 학원</th><th>신청 선생님</th><th>함께하는 학원</th><th>곡 1</th><th>반주</th><th>영상</th><th>곡 2</th><th>반주</th><th>영상</th><th>연주<br>시간</th></tr></thead><tbody>
   ${T.map(t=>{const sb=S.D.subs.find(x=>x.no===t.no),e=sb&&sb.form&&sb.form.ens||{},on=S.ensOpen===t.no;
-    return `<tr class="ensrow" data-ensopen="${esc(t.no)}" style="cursor:pointer${on?';background:var(--soft,#eef3ff)':''}"><td>${on?'▾':'▸'}</td><td><b>${esc(t.name)}</b>${e.adminEdited?'<br><small class="faint">운영진 수정</small>':''}</td><td>${esc(t.rep)}</td><td>${esc(t.by||'')}</td><td>${t.acads.map(esc).join(', ')||'-'}</td><td>${[1,2].map(n=>songA(e,n)).filter(x=>x.trim()).join('<br>')||'-'}</td><td>${e.tm||e.ts?`${+e.tm||0}분 ${+e.ts||0}초`:'-'}</td></tr>
-    ${on?`<tr><td colspan="7" style="background:var(--soft,#f6f8ff)">${ensDetail(t,sb,e)}</td></tr>`:''}`}).join('')||'<tr><td colspan="7" class="hint">신청된 팀이 없어요.</td></tr>'}
+    return `<tr class="ensrow" data-ensopen="${esc(t.no)}" style="cursor:pointer${on?';background:var(--soft,#eef3ff)':''}"><td>${on?'▾':'▸'}</td><td><b>${esc(t.name)}</b>${e.adminEdited?'<br><small class="faint">운영진 수정</small>':''}</td><td>${esc(t.rep)}</td><td>${esc(t.by||'')}</td><td>${t.acads.map(esc).join(', ')||'-'}</td>${[1,2].map(n=>ensCols(e,n)).join('')}<td>${e.tm||e.ts?`${+e.tm||0}분 ${+e.ts||0}초`:'-'}</td></tr>
+    ${on?`<tr><td colspan="13" style="background:var(--soft,#f6f8ff)">${ensDetail(t,sb,e)}</td></tr>`:''}`}).join('')||'<tr><td colspan="13" class="hint">신청된 팀이 없어요.</td></tr>'}
   </tbody></table></div>`}
 /* 11-22 앙상블 › 리허설 시간 (직접 입력) → 교사 일정 「앙상블 … 리허설」 칸 세부 순서 */
 function ensRehBox(T){if(!S.ensRE&&!S.ensREL){S.ensREL=1;call('adminEnsRehInfo',[],r=>{S.ensRE=r.events||[];S.ensREL=0;if(!S.ensRev&&S.ensRE.length)S.ensRev=S.ensRE[0].id;render()},null)}

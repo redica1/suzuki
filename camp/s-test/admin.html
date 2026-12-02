@@ -231,7 +231,7 @@ tr.off td{opacity:.5}
 .act table.pv .pvgap td{border:0;height:10px}
 .act .tt table{font-size:14.5px;min-width:max-content}
 .act .tt th, .act .tt td{padding:0;border:1px solid var(--line);white-space:nowrap}
-.act .tt thead th{padding:6px 8px;text-align:center;z-index:2}
+.act .tt thead th{padding:6px 8px;text-align:center;z-index:2;position:sticky;top:0;background:var(--sunk)}.act .tt thead th:first-child{left:0;z-index:4}   /* 12-03 머리 줄 · 시간 칸 고정 */
 .act .tt thead th small{display:block;font-weight:500;color:var(--faint)}
 .act .tt tbody th{position:sticky;left:0;z-index:1;background:var(--sunk);padding:0 8px;font-family:var(--mono);font-weight:500;color:var(--muted)}
 .act .tt td button{all:unset;cursor:pointer;display:block;width:112px;height:34px;padding:2px 6px;box-sizing:border-box;line-height:1.25;overflow:hidden}
@@ -1716,14 +1716,14 @@ function vGrid(){
   const starts=[...new Set([...evs.map(e=>e.s),...meals.map(m=>m.s),...extra])].sort((a,b)=>mins(a)-mins(b));
   const nLes=evs.filter(e=>e.cat==='레슨').length, nP=new Set(evs.flatMap(e=>e.ppl.map(p=>p.n))).size;
   const bad=evs.flatMap(e=>e.ppl.filter(p=>ST.clash.has(e.id+'|'+p.n)||ST.off.has(e.id+'|'+p.n)).map(p=>p.n));
-  return `<div class="sec-h"><div><h2>프로그램표</h2><p>장소 × 시간. 칸을 누르면 고치고, 빈 칸을 누르면 새 일정을 넣어요. 사람 칩의 「바꾸기」로 두 사람을 맞바꿔요.</p></div>
+  return `<div class="sec-h"><div><h2>프로그램표</h2></div>
     <div class="row"><button class="btn small primary" type="button" data-atab="prev" title="프로그램북 모양으로 날짜별 미리보기 → 확인하고 구글 시트로 보내기">미리보기 · 시트 보내기</button><button class="btn small" type="button" id="a_reload">새로 불러오기</button></div></div>
   <div class="row"><div class="seg" role="group" aria-label="날짜">${D.days.map((x,i)=>`<button type="button" data-aday="${i}" aria-pressed="${d===i}">${x}</button>`).join('')}</div>
     <span class="pill info">일정 ${evs.length} · 수업 ${nLes}</span>${(()=>{const np=evs.filter(noPpl).length,all=D.events.filter(noPpl).length;return (np?`<span class="pill due" title="사람을 아직 안 넣은 일정 (아웃라인) · 모든 날짜 ${all}개">교사 미정 ${np}</span>`:all?`<span class="pill mute">다른 날 교사 미정 ${all}</span>`:'')})()}<span class="pill mute">이날 나오는 사람 ${nP}명</span>${bad.length?`<span class="pill bad">겹침·못 오는 날 ${new Set(bad).size}명</span>`:'<span class="pill ok">사람 겹침 없음</span>'}${(()=>{const rc=roomClash(d),oth=D.days.reduce((t,_,i)=>t+(i===d?0:roomClash(i).length),0);return (rc.length?`<span class="pill bad" title="${esc(rc.map(clashTxt).join('\n'))}">장소 겹침 ${rc.length}건</span>`:'<span class="pill ok">장소 겹침 없음</span>')+(oth?`<span class="pill due" title="다른 날짜에도 같은 장소 · 같은 시간 일정이 있어요">다른 날 장소 겹침 ${oth}건</span>`:'')})()}</div>
   ${roomClash(d).length?`<div class="note warn" style="margin:6px 0"><b>같은 장소에 시간이 겹쳐요</b><br>${roomClash(d).map(x=>esc(clashTxt(x))).join('<br>')}</div>`:''}
   ${A.swap?`<div class="note"><b>바꾸기</b> · ${esc(LB(evById(A.swap.eid).ppl[A.swap.i].n))} 선생님과 바꿀 사람 칩을 아무 날짜에서나 누르세요. <button class="btn small" type="button" id="a_swapX">취소</button></div>`:''}
   ${editor()}
-  <div class="row"><span class="cap" style="margin:0">시간 줄 추가</span>${hmIn('a_rowT',A.rowT||'09:00','추가할 시간')}<label class="cap" style="margin:0;display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="a_rowAll" ${A.rowAll!==false?'checked':''}>모든 날짜에</label><button class="btn small" type="button" id="a_rowAdd">+ 이 시간 줄 넣기</button>${D.days.length>1?`<button class="btn small ghost" type="button" id="a_rowCopy" title="이 날 시간 줄(일정 시작 시간 포함)을 다른 날짜에도 넣어요. 이미 있는 줄 · 일정은 그대로">이 날 시간 줄 → 다른 날짜에 복사</button>`:''}<span class="cap" style="margin:0">줄을 넣으면 그 시간에 장소마다 빈 칸(+)이 생겨요 · 날짜마다 필요 없는 줄은 「줄 빼기」</span></div>
+  <div class="row"><span class="cap" style="margin:0">시간 줄 추가</span>${hmIn('a_rowT',A.rowT||'09:00','추가할 시간')}<label class="cap" style="margin:0;display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="a_rowAll" ${A.rowAll!==false?'checked':''}>모든 날짜에</label><button class="btn small" type="button" id="a_rowAdd">+ 이 시간 줄 넣기</button>${D.days.length>1?`<button class="btn small ghost" type="button" id="a_rowCopy" title="이 날 시간 줄(일정 시작 시간 포함)을 다른 날짜에도 넣어요. 이미 있는 줄 · 일정은 그대로">이 날 시간 줄 → 다른 날짜에 복사</button>`:''}</div>
   <div class="tt pgrid"><table><thead><tr><th class="tcol">시간</th>${rooms.map(([r,l])=>`<th>${esc(r)}<small>${esc(l)}${capOf(d,r)?' · '+capOf(d,r)+'명':''}</small></th>`).join('')}</tr></thead><tbody>
   ${starts.map(t=>{const ml=meals.filter(m=>m.s===t).map(m=>`<tr class="meal${m.k||/아침|점심|저녁|breakfast|lunch|dinner/i.test(m.t||'')?'':' nt'}"><th class="tcol num">${t}</th><td colspan="${rooms.length}">${esc(m.t)} <span class="cap" style="margin:0">${m.s}~${m.e}</span></td></tr>`).join('');
     if(!evs.some(e=>e.s===t)&&!extra.includes(t)) return ml;
@@ -2138,7 +2138,7 @@ function view(){
   if(!D){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">교사 일정을 불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="a_retry">다시</button>`:'교사 일정을 불러오고 있어요…'}</div>`}
   const zero=P().filter(p=>p.kind!=='연수생'&&!ST.st[p.id]).length, cl=Object.values(ST.st).filter(x=>x.clash||x.off).length;
   const tabs=`<div class="panel"><div class="spread"><div class="row" style="gap:6px">${TABS.filter(t=>t[0]!=='set'||!ME().sup).map(([k,l])=>`<button class="btn small ${A.tab===k?'primary':''}" type="button" data-atab="${k}">${l}${k==='count'&&(zero+cl)?` <span class="pill due">${zero+cl}</span>`:''}</button>`).join('')}</div>
-    <div class="row" style="gap:6px"><span class="pill ok" id="a_stat">시트와 같음</span><span class="hint">고치면 1~2초 뒤 시트 「교사일정」에 저장돼요</span></div></div></div>`;
+    <div class="row" style="gap:6px"><span class="pill ok" id="a_stat">시트와 같음</span></div></div></div>`;
   if(!D.days.length&&A.tab!=='set')A.tab='set';if(A.tab==='set'&&ME().sup){if(!D.days.length)return `<div class="act">${tabs}<div class="panel">날짜가 없어요. 「설정 › 캠프 설정 › 홀 설정」에서 캠프 날짜를 넣어 주세요.</div></div>`;A.tab='grid'}
   const body={grid:vGrid,orch:vOrchT,prev:vPrev,count:vCount,who:vWho,set:vSet,log:vLog}[A.tab]();
   setTimeout(()=>stat());
@@ -2303,7 +2303,7 @@ function count(w){const n=N();if(!n||!n.base||!n.base[w])return 0;return rowsOf(
 function top(w){const n=N();if(!n)return '';const b=n.base[w],c=count(w),what=w==='room'?'방 배정':'개인레슨 배정',ed=RO()?'disabled':'';
   const ban=b&&c?`<div class="note warn nrgban" role="alert"><span class="nrgic">⚠</span><div><b>${what} 완료 뒤 새 접수 ${c}건 — 처리해 주세요</b><div class="hint">새로 들어왔거나 바뀐 접수(추가 · 취소${w==='lesson'?' · 레슨 횟수':''})예요.</div></div><button class="btn small primary" type="button" data-nrggo="${w}">목록 보기</button></div>`:'';
   const bar=b?`<div class="nrgbar"><span>✓ <b>${what} 완료 기준</b> ${fmt(b.at)}${b.by?` <small class="hint">${esc(b.by)}</small>`:''}</span><span class="hint">이 시각 뒤에 들어오거나 바뀐 접수를 「NEW」로 세요</span><span class="sp"></span><button class="btn small" type="button" data-nrgbase="${w}" ${ed}>지금으로 다시 잡기</button><button class="btn small" type="button" data-nrgunbase="${w}" ${ed}>기준 풀기</button></div>`
-    :`<div class="nrgbar"><span class="hint">아직 「${what} 완료」 기준이 없어요 · 기준이 없으면 새 접수 경고가 뜨지 않아요</span><span class="sp"></span><button class="btn small primary" type="button" data-nrgbase="${w}" ${ed}>${what} 완료 (기준 잡기)</button></div>`;
+    :`<div class="nrgbar"><span class="sp"></span><button class="btn small primary" type="button" data-nrgbase="${w}" ${ed}>${what} 완료 (기준 잡기)</button></div>`;
   return ban+bar}
 function table(w){const n=N();if(!n)return '<div class="panel hint">불러오는 중이에요…</div>';const L=rowsOf(w),f=F[w],ed=RO()?'disabled':'';
   const nNew=L.filter(x=>x.nw).length,nTodo=L.filter(x=>x.nw&&!x.done).length;

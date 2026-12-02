@@ -1838,7 +1838,9 @@ function teams_(all) {
   return L.map(t => ({ name: t.name, rep: t.rep, by: t.by, acads: t.acads, no: t.no, mem: t.mem, n: t.e.n || '', tm: t.e.tm || '', s: ensSongs_(t.e) }));
 }
 /** 12-02 앙상블 곡 (곡명 · 작곡가 · 연주 분 · 반주): 반주 = 반주자 / 영상 / 없음 (예전 acc · video 체크도 읽음) */
-function ensSongs_(e) { return [1, 2].map(n => ({ c: e['c' + n] || '', k: e['k' + n] || '', d: e['d' + n] || '', bj: e['bj' + n] || (e['acc' + n] ? '반주자' : e['video' + n] ? '영상' : '') })).filter(x => x.c); }
+/** 12-02 반주 값: 반주자 · 영상은 같이(「반주자,영상」), 없음은 혼자 */
+function bjNorm_(v) { const L = String(v || '').split(',').map(x => x.trim()); if (L.includes('없음')) return '없음'; return ['반주자', '영상'].filter(x => L.includes(x)).join(','); }
+function ensSongs_(e) { return [1, 2].map(n => ({ c: e['c' + n] || '', k: e['k' + n] || '', d: e['d' + n] || '', bj: e['bj' + n] || [e['acc' + n] && '반주자', e['video' + n] && '영상'].filter(Boolean).join(',') })).filter(x => x.c); }
 let ENS_DROP = [];
 /** 12-02 함께하는 학원이 스스로 팀에서 빠짐 (대표가 넣은 학원 · 스스로 함께한 학원 모두) */
 function ensLeave(token, acad) {
@@ -4247,7 +4249,7 @@ function adminSaveEns(token, no, patch) {
     e.acads = [...new Set((patch.acads || []).map(t).filter(x => x && x !== sb.acad))];
     ['k1', 'c1', 'o1', 'k2', 'c2', 'o2', 'adminMemo'].forEach(k => e[k] = t(patch[k]));
     ['acc1', 'video1', 'acc2', 'video2'].forEach(k => e[k] = !!patch[k]);
-    ['bj1', 'bj2'].forEach((k, i) => { const n = i + 1; e[k] = patch[k] !== undefined ? (['반주자', '영상', '없음'].includes(patch[k]) ? patch[k] : '') : (e['c' + n] ? (e['acc' + n] ? '반주자' : e['video' + n] ? '영상' : '없음') : ''); });   /* 12-02 반주: 관리자 화면 체크(acc · video)와 맞춤 */ ['d1', 'd2'].forEach(k => { if (patch[k] !== undefined) e[k] = String(parseInt(patch[k], 10) || '').slice(0, 2); });
+    ['bj1', 'bj2'].forEach((k, i) => { const n = i + 1; e[k] = patch[k] !== undefined ? bjNorm_(patch[k]) : (e['c' + n] ? ([e['acc' + n] && '반주자', e['video' + n] && '영상'].filter(Boolean).join(',') || '없음') : ''); });   /* 12-02 반주: 관리자 화면 체크(acc · video)와 맞춤 */ ['d1', 'd2'].forEach(k => { if (patch[k] !== undefined) e[k] = String(parseInt(patch[k], 10) || '').slice(0, 2); });
     e.tm = String(Math.min(99, Math.max(0, parseInt(patch.tm, 10) || 0)) || ''); e.ts = String(Math.min(59, Math.max(0, parseInt(patch.ts, 10) || 0)) || '');
     if (JSON.stringify(e) === before) return adminData(token);
     ensMates_(e.acads, teams_(all.filter(x => x.no !== no)), no);

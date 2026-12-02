@@ -4758,6 +4758,9 @@ function actSheets_() {
 function actCfg_() {
   actSheets_(); const o = {};
   rows_(SH.ACTCFG).forEach(r => { const k = String(r['항목'] || ''); if (!k) return; try { o[k] = JSON.parse(String(r['값'] || 'null')); } catch (x) { o[k] = null; } });
+  /* 12-03 사용자: 「1일째」 대신 「11일(월)」 — 이름을 따로 안 붙인 날은 캠프 시작일로 */
+  if (Array.isArray(o.days)) { let m = null; try { m = String(camp_().base.start || '').match(/^(\d{4})-(\d{2})-(\d{2})/); } catch (e) {}
+    if (m) o.days = o.days.map((x, i) => { if (!/^\s*(\d+\s*일째)?\s*$/.test(String(x || ''))) return x; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + i)); return d.getUTCDate() + '일(' + '일월화수목금토'[d.getUTCDay()] + ')'; }); }
   return o;
 }
 const hm_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'HH:mm') : (/^\d{1,2}:\d{2}/.test(String(v)) ? String(v).replace(/^(\d):/, '0$1:').slice(0, 5) : String(v || ''));

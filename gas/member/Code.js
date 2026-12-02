@@ -3073,7 +3073,7 @@ function hkData_(x, ym) {
   const visIds = {}; vis.forEach(s => visIds[s.id] = 1);
   const month = {}; Object.keys(M).forEach(k => { if (visIds[k] && (x.head || M[k].tid === x.u.tid || !M[k].tid)) month[k] = M[k]; });
   const tl = (x.head ? teachers : teachers.filter(t => t.id === x.u.tid).concat(teachers.some(t => t.id === x.u.tid) ? [] : [{ id: x.u.tid, name: x.myName }])).map(t => {
-    const st = S[t.id] || {}; return { id: t.id, name: t.name, rates: hkRatesOf_(set, t.id), base: (set[t.id] && set[t.id].base) || 0, sp: st.sp || 0, etc: st.etc || [], mbase: st.base == null ? null : st.base, paid: st.paid || null, calc: hkCalc_(x.aid, ym, t.id, M, S, set, all) }; });
+    const st = S[t.id] || {}; return { id: t.id, name: t.name, inst: t.inst || '', rates: hkRatesOf_(set, t.id), base: (set[t.id] && set[t.id].base) || 0, sp: st.sp || 0, etc: st.etc || [], mbase: st.base == null ? null : st.base, paid: st.paid || null, calc: hkCalc_(x.aid, ym, t.id, M, S, set, all) }; });
   const out = { me: { tid: x.u.tid, name: x.myName, head: x.head, test: !!x.u.test }, acad: { id: x.aid, name: x.aname }, ym, now: hkNowYm_(), teachers: tl, students: vis, month, hol: x.head ? hkHol_(x.aid, ym) : { days: [], saved: false } };
   if (!x.head) out.students = vis.map(s => { const o = Object.assign({}, s); if (o.own == null) delete o.own; return o; });
   /* 지난달 학원비 · 권수 (이번 달 입력 창에 미리 채움) */

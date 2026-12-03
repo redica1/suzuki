@@ -1780,8 +1780,8 @@ document.addEventListener('click',function(e){
   if(d.bcpk!=null){var gq=bcGroups()[+d.bcpk],sv=document.querySelector('[data-bcn="'+d.bcpk+'"]');if(!gq)return;var sel={};gq.ppl.forEach(function(p){sel[p['참가자ID']]=1});S.bcPk={i:+d.bcpk,tid:sv?sv.value:(gq.near[0]||{})['거래ID'],sel:sel};render();return}
   if(d.bcpx){S.bcPk=null;render();return}
   if(d.bcpgo!=null){var K=S.bcPk,gg=bcGroups()[+d.bcpgo];if(!K||!gg)return;var ps=gg.ppl.filter(function(p){return K.sel[p['참가자ID']]});if(!ps.length){toast('사람을 골라 주세요');return}var o=(S.bank||[]).filter(function(x){return x['거래ID']===K.tid})[0],sm=ps.reduce(function(t,p){return t+bcAmt(p)},0);
-    var go=function(){b.disabled=true;bCampLink({acad:gg.acad,name:gg.name,date:gg.date,ppl:ps,dues:[],dsum:0,sum:sm},K.tid).then(function(){S.bcPk=null;toast(ps.length+'명을 이었어요');render()})};
-    if(o&&bIn(o)!==sm){if(!confirm('고른 사람 합계 '+won(sm)+'과 통장 입금 '+won(bIn(o))+'이 달라요. 그래도 이을까요?'))return}go();return}
+    var bcDo=function(){b.disabled=true;bCampLink({acad:gg.acad,name:gg.name,date:gg.date,ppl:ps,dues:[],dsum:0,sum:sm},K.tid).then(function(){S.bcPk=null;toast(ps.length+'명을 이었어요');render()})};
+    if(o&&bIn(o)!==sm){if(!confirm('고른 사람 합계 '+won(sm)+'과 통장 입금 '+won(bIn(o))+'이 달라요. 그래도 이을까요?'))return}bcDo();return}
   if(d.bcl!=null){var RR=bCampCalc(),LT0=bcLater(),gl=S.bLtShow?RR.groups:RR.groups.filter(function(g){return g.link||!LT0[g.key]}),cg=gl[+d.bcl],cs=document.querySelector('[data-bcs="'+d.bcl+'"]');if(!cg||!cs)return;
     if(cs.value==='later'){LT0[cg.key]=1;try{localStorage.setItem('bCampLater',JSON.stringify(LT0))}catch(x){}render();toast('「나중에」로 넘겼어요 · 위 「나중에 … 보기」에서 다시 볼 수 있어요');return}   /* 12-01 */
     if(/^M:/.test(cs.value)){var sp2=cg.split[+cs.value.slice(2)];if(!sp2)return;b.disabled=true;var ch=Promise.resolve();sp2.os.forEach(function(o,j){var sub={acad:cg.acad,name:cg.name,date:cg.date,ppl:sp2.parts[j].map(function(ix){return cg.ppl[ix]}),dues:[],dsum:0};ch=ch.then(function(){return bCampLink(sub,o['거래ID'])})});ch.then(function(){toast('나눠 낸 입금 '+sp2.os.length+'건을 이었어요 · '+cg.ppl.length+'명')});return}

@@ -1038,21 +1038,23 @@ function staffCancel(token, no) {
 /** 12-03 사용자: 관리자가 신청자 한 사람을 바로 취소. 입금 전 = 바로 「취소」 · 입금 후 = 「취소 · 환불」 요청을 대신 만들어 둠(환불액은 그 화면에서) */
 function adminCancelPpl(token, pid, why) {
   const a = adm_(token); need_(a, ['subs']); why = String(why || '').trim().slice(0, 60) || '운영진 취소';
-  const lock = lock_(); let paid = 0;
+  const ids = [].concat(pid).map(String).filter(Boolean).slice(0, 200); if (!ids.length) throw new Error('고른 사람이 없어요.');
+  const lock = lock_(); let paidN = 0, n = 0;
   try {
-    const all = loadSubs_(), sb = all.find(x => x.ppl.some(p => p.id === pid)); if (!sb) throw new Error('사람을 찾지 못했어요. 새로 불러와 주세요.');
-    const p = sb.ppl.find(q => q.id === pid); if (p.status === '취소') throw new Error('이미 취소된 사람이에요.');
-    applyAdmin_(sb, adminMap_()); paid = +p.paidAmt || 0;
-    if (!paid) { p.status = '취소'; p.cxAt = stamp_(); p.cxWhy = '[운영진] ' + why; sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); writeTeams_(all); famSync_(); log_('관리자 ' + a.name, '신청자 취소', sb.no + ' · ' + p.name + ' · ' + why); }
-    else {
-      const open = rows_(SH.CX).some(r => String(r['처리'] || '') === '요청' && String(r['참가자ID'] || '').split(',').map(x => x.trim()).includes(pid));
-      if (open) throw new Error('이미 취소 · 환불 요청이 있어요. 「취소 · 환불」에서 처리해 주세요.');
+    const all = loadSubs_(), AM = adminMap_(), CX = rows_(SH.CX), touched = {};
+    ids.forEach(id => {
+      const sb = all.find(x => x.ppl.some(p => p.id === id)); if (!sb) return; const p = sb.ppl.find(q => q.id === id); if (p.status === '취소') return;
+      applyAdmin_(sb, AM); const paid = +p.paidAmt || 0;
+      if (!paid) { p.status = '취소'; p.cxAt = stamp_(); p.cxWhy = '[운영진] ' + why; touched[sb.no] = sb; n++; log_('관리자 ' + a.name, '신청자 취소', sb.no + ' · ' + p.name + ' · ' + why); return; }
+      if (CX.some(r => String(r['처리'] || '') === '요청' && String(r['참가자ID'] || '').split(',').map(x => x.trim()).includes(id))) return;
       ensureHead_(SH.CX, CX_HEAD);
-      SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), sb.no, sb.acad, '운영진 ' + a.name, p.name, '[운영진] ' + why, 0, '', '', '', '', '요청', '', '', pid, amt_(p), paid, '운영진 취소']);
-      log_('관리자 ' + a.name, '신청자 취소 요청(입금 후)', sb.no + ' · ' + p.name + ' · ' + why);
-    }
+      SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), sb.no, sb.acad, '운영진 ' + a.name, p.name, '[운영진] ' + why, 0, '', '', '', '', '요청', '', '', id, amt_(p), paid, '운영진 취소']);
+      paidN++; log_('관리자 ' + a.name, '신청자 취소 요청(입금 후)', sb.no + ' · ' + p.name + ' · ' + why);
+    });
+    Object.values(touched).forEach(sb => { sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); });
+    if (n) { writeTeams_(all); famSync_(); }
   } finally { lock.releaseLock(); }
-  return Object.assign(adminData(token), { cxPaid: paid });
+  return Object.assign(adminData(token), { cxN: n, cxPaid: paidN });
 }
 /** 회원관리 계정 이메일 (이름 · 휴대전화로 들어와도 접수 확인 메일을 다시 묻지 않게) */
 function acctEmail_(tid) {
@@ -2034,7 +2036,7 @@ function recalc_(sb) {
     if (!intl) { p.lesA = les * OPT.lessonFee; p.mcA = mc; } else { delete p.lesA; delete p.mcA; }   /* 12-02 청구 내역 · 조정용 (레슨 · 마클 따로) */
     { const lt = !paid && isT && i.type !== '연수생' && !!(ADJ[p.id] && ADJ[p.id].late); p.dues = paid || i.type === '연수생' ? 0 : (isT ? OPT.teacherDues + (lt ? LATE_FEE : 0) : OPT.studentDues); if (lt) p.late = true; else delete p.late; }   /* 늦게 낸 교사 +2만 (11-21) · 12-01 연수생은 교사 회비 없음 */
     p.room = roomBy[k] !== undefined ? Math.max(0, roomBy[k] - (+(((f.roomCredit || {})[k]) || {}).amt || 0)) : ((f.room || {})[k] ? 0 : (+((f.roomPen || {})[k]) || 0));
-    if (!intl && FRA[p.id] && p.status !== '취소') { p.room += FRA[p.id]; p.famR = FRA[p.id]; } else delete p.famR;   /* 12-03 사용자: 「가족방신청」(학부모 · 관리자가 묶은 가족방) 빈자리 금액도 대표 청구에 */   /* 넘겨받은 가족방 금액만큼 덜 냄 (11-11) */   /* 가족방만 취소한 대표: 남은 취소 수수료 (11-11) */
+    if (!intl && FRA[p.id] && p.status !== '취소') { if (roomBy[k] === undefined) p.room += FRA[p.id]; p.famR = FRA[p.id]; }   /* 12-03 접수 안 가족방이 있으면 가족방신청 금액을 또 더하지 않음 (이중 청구 고침) */ else delete p.famR;   /* 12-03 사용자: 「가족방신청」(학부모 · 관리자가 묶은 가족방) 빈자리 금액도 대표 청구에 */   /* 넘겨받은 가족방 금액만큼 덜 냄 (11-11) */   /* 가족방만 취소한 대표: 남은 취소 수수료 (11-11) */
     const aj = ADJ[p.id]; if (adjOn_(aj)) { if (aj.fee !== '') p.fee = +aj.fee; if (aj.room !== '') p.room = +aj.room; if (aj.dues !== '' && aj.dues != null) p.dues = +aj.dues;
       if (!intl && ((aj.les !== '' && aj.les != null) || (aj.mc !== '' && aj.mc != null))) { if (aj.les !== '' && aj.les != null) p.lesA = +aj.les; if (aj.mc !== '' && aj.mc != null) p.mcA = +aj.mc; p.lesson = (+p.lesA || 0) + (+p.mcA || 0); }
       p.adj = aj.memo || '운영진 조정'; p.adjK = ['fee', 'les', 'mc', 'dues', 'room'].filter(k => aj[k] !== '' && aj[k] != null); } else { delete p.adj; delete p.adjK; }   /* 운영진 청구 조정 (11-01) */

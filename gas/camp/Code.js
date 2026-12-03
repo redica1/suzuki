@@ -3466,6 +3466,28 @@ function bookImgPut(token, dataUrl, name) {
   log_(a.name, '책자 그림 올림', nm);
   return { ok: true, id: f.id };   /* 12-03 다리 답은 JSON(id) — f.getId() 때문에 올린 뒤 오류가 났음 */
 }
+/* 12-03 사용자: 책자 쪽 「템플릿으로 저장」 · 「＋ 쪽 추가 › 템플릿에서」 — 캠프와 상관없는 공용 목록(시트 「책자템플릿」) · 모양과 글을 그대로 */
+const BTPL_SH = '책자템플릿', BTPL_HEAD = ['ID', '이름', '종류', '내용', '저장일', '저장자'];
+function btplSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(BTPL_SH); if (!sh) { sh = ss.insertSheet(BTPL_SH); sh.appendRow(BTPL_HEAD); sh.setFrozenRows(1); sh.getRange('A:F').setNumberFormat('@'); } else ensureHead_(BTPL_SH, BTPL_HEAD); return sh; }
+function btplList_() { btplSheet_(); return rows_(BTPL_SH).filter(r => String(r['ID'] || '')).map(r => ({ id: String(r['ID']), n: String(r['이름'] || ''), kind: String(r['종류'] || 'base'), h: String(r['내용'] || ''), at: r['저장일'] instanceof Date ? Utilities.formatDate(r['저장일'], TZ, 'yyyy-MM-dd') : String(r['저장일'] || '').slice(0, 10), by: String(r['저장자'] || '') })); }
+function bookTplList(token) { const a = adm_(token); bookPerm_(a, false); return { ok: true, list: btplList_() }; }
+function bookTplSave(token, t) {
+  const a = adm_(token); bookPerm_(a, true); t = t || {};
+  const n = String(t.n || '').trim().slice(0, 80), h = String(t.h || ''), kind = ['con', 'sch', 'base'].includes(t.kind) ? t.kind : 'base';
+  if (!n) throw new Error('템플릿 이름을 넣어 주세요.'); if (!h.trim()) throw new Error('내용이 없는 쪽이에요.'); if (h.length > 48000) throw new Error('쪽이 너무 길어요.');
+  const lock = lock_();
+  try { const sh = btplSheet_(), L = btplList_(), same = rows_(BTPL_SH).find(r => String(r['이름'] || '').trim() === n);
+    if (same) sh.getRange(same._row, 3, 1, 4).setValues([[kind, h, stamp_(), a.name]]);
+    else { if (L.length >= 60) throw new Error('템플릿은 60개까지예요. 안 쓰는 것을 지워 주세요.'); sh.appendRow(['T' + Date.now().toString(36), n, kind, h, stamp_(), a.name]); }
+    log_(a.name, '책자 템플릿 저장', n + (same ? ' (덮어씀)' : ''));
+  } finally { lock.releaseLock(); }
+  return { ok: true, list: btplList_() };
+}
+function bookTplDel(token, id) {
+  const a = adm_(token); bookPerm_(a, true); const lock = lock_();
+  try { const r = rows_(BTPL_SH).find(x => String(x['ID']) === String(id)); if (r) { btplSheet_().deleteRow(r._row); log_(a.name, '책자 템플릿 지움', String(r['이름'] || '')); } } finally { lock.releaseLock(); }
+  return { ok: true, list: btplList_() };
+}
 /** 책자 그림 받기: 이 캠프 책자 폴더 안 파일만 (다른 드라이브 파일은 막음) */
 function bookImgs(token, ids) {
   const a = adm_(token); bookPerm_(a, false);

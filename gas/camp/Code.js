@@ -3464,7 +3464,7 @@ function bookImgPut(token, dataUrl, name) {
   const f = drivePut_('책자 그림', nm, m[1], m[2], false);
   const P = PropertiesService.getScriptProperties(), L = bookImgOk_(); L.push(f.id); P.setProperty('bookImgIds', JSON.stringify(L.slice(-800)));
   log_(a.name, '책자 그림 올림', nm);
-  return { ok: true, id: f.getId() };
+  return { ok: true, id: f.id };   /* 12-03 다리 답은 JSON(id) — f.getId() 때문에 올린 뒤 오류가 났음 */
 }
 /** 책자 그림 받기: 이 캠프 책자 폴더 안 파일만 (다른 드라이브 파일은 막음) */
 function bookImgs(token, ids) {

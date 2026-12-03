@@ -1110,6 +1110,21 @@ function stuHits_(name, notAcads) {
 }
 function stuFind(token, name) { const u = who_(token); if (u.guest) return { ok: true, hits: [] }; return { ok: true, hits: stuHits_(name, u.acads) }; }
 function adminStuFind(token, name) { const a = adm_(token); need_(a, 'rp'); return { ok: true, hits: stuHits_(name, []) }; }
+/* 12-04 사용자: 같은 이름 학생이 명단에 있어도 다른 사람이면 「괜찮아요」 — 새 학생 그대로 두고 연결 안내를 끔 (on=false 면 되돌림) · 회원관리에는 같은 이름이어도 새 학생으로 넣게 알림 */
+function adminStuNoLink(token, pid, on) {
+  const a = adm_(token); need_(a, 'rp'); pid = String(pid || '');
+  const lock = lock_();
+  try {
+    const all = loadSubs_(), sb = all.find(x => pid.indexOf(x.no + '_') === 0); if (!sb) throw new Error('참가자를 찾지 못했어요. 새로 불러와 주세요.');
+    const p = sb.ppl.find(q => q.id === pid); if (!p) throw new Error('참가자를 찾지 못했어요.');
+    const k = pid.slice(sb.no.length + 1); if (!/^x\d/.test(k)) throw new Error('「명단에 없는 학생」으로 넣은 사람만 돼요.');
+    const F = sb.form = sb.form || {}; F.info = F.info || {}; const i = F.info[k] = F.info[k] || {};
+    if (on !== false) { i.nolnk = 1; if (F.link) { delete F.link[k]; if (!Object.keys(F.link).length) delete F.link; } } else delete i.nolnk;
+    recalc_(sb); writeSub_(sb);
+    log_('관리자 ' + a.name, on !== false ? '새 학생 맞음(연결 안 함)' : '새 학생 확인 되돌림', pid + ' ' + p.name);
+  } finally { lock.releaseLock(); }
+  return adminData(token);
+}
 function adminStuLink(token, pid, sid) {
   const a = adm_(token); need_(a, 'rp'); pid = String(pid || ''); sid = String(sid || '').trim();
   const lock = lock_();
@@ -3973,7 +3988,7 @@ function repWant_() {
     const k0 = p.id.slice(sb.no.length + 1);
     /* 12-01 사용자: 캠프에서 「명단에 없는 학생」으로 넣은 학생 → 회원관리 학생 명단에 「확인 필요」로 자동 추가 (회원관리가 같은 학원 · 같은 이름이면 건너뜀) */
     if (/^x\d/.test(k0) && lnk_(sb, k0) === k0 && p.status !== '취소' && sb.acad && !/^(관계자|해외)/.test(sb.acad)) { const i = (((sb.form || {}).info) || {})[k0] || {}, ty = p.type || i.type || '';
-      if (['학생', '회원의 악기하는 자녀'].includes(ty)) out['새학생|' + p.id] = { kind: '새 학생', t: '학생', id: '', name: p.name, v: { 학원: sb.acad, 이름: p.name, 전공: String(p.inst || i.inst || ''), 출생연도: String(i.by || ''), 성별: String(i.gender || ''), 담당교사: String(i.teacher || ''), 시작: String(i.start || ''), 권수: String(i.prog || ''), 접수번호: sb.no, 참가자ID: p.id } }; }
+      if (['학생', '회원의 악기하는 자녀'].includes(ty)) out['새학생|' + p.id] = { kind: '새 학생', t: '학생', id: '', name: p.name, v: { 학원: sb.acad, 이름: p.name, ...(i.nolnk ? { 다른학생: true } : {}), 전공: String(p.inst || i.inst || ''), 출생연도: String(i.by || ''), 성별: String(i.gender || ''), 담당교사: String(i.teacher || ''), 시작: String(i.start || ''), 권수: String(i.prog || ''), 접수번호: sb.no, 참가자ID: p.id } }; }
     const m = memKey_(lnk_(sb, k0)); if (!m) return;
     const st = p.status === '취소' ? '취소' : p.status === '취소요청' ? '취소 요청' : '참가', pk = '참가|' + m.t + '|' + m.id, cur = out[pk];
     if (!cur || (cur.v.상태 !== '참가' && st === '참가')) out[pk] = { kind: '참가', t: m.t, id: m.id, name: p.name, v: { 행사: ev, 년도: yr, 기간: per, 역할: p.type || '', 상태: st, 메모: sb.no + ' · ' + sb.acad } };

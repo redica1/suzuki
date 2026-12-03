@@ -2551,7 +2551,8 @@ function cancelReq(token, req) {
   req.amt = Math.max(0, Math.min(+req.amt || 0, maxAmt));
   if (req.amt > 0) {
     const acct = String(req.acct || '').replace(/[^\d-]/g, ''), n = acct.replace(/-/g, '').length;
-    if (!req.bank || n < 6 || n > 20 || !String(req.holder || '').trim()) throw new Error('환불 받을 은행·계좌번호(6~20자리)·예금주를 확인해 주세요.');
+    const noFee = req.amt >= maxAmt && !req.bank && !n && !String(req.holder || '').trim();   /* 12-03 사용자: 취소 수수료 없으면 계좌 없이도 요청 */
+    if (!noFee && (!req.bank || n < 6 || n > 20 || !String(req.holder || '').trim())) throw new Error('환불 받을 은행·계좌번호(6~20자리)·예금주를 확인해 주세요.');
     req.acct = acct;
   }
   if (!String(req.why || '').trim()) throw new Error('취소 사유를 골라 주세요.');

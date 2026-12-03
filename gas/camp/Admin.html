@@ -2151,7 +2151,7 @@ function famRooms(){const L=[];(S.D.subs||[]).forEach(sb=>{const f=sb.form||{},r
   /* 11-23 새 접수 「가족방 신청」(시트 가족방신청)도 방배정에 · 방 = 배정에 그 가족방 ID가 든 방 */
   if(!S.famR&&!S.famL&&S.tok){S.famL=1;google.script.run.withSuccessHandler(r=>{S.famR=r||[];S.famL=0;render()}).withFailureHandler(()=>{S.famL=0}).adminFam(S.tok)}
   (S.famR||[]).filter(q=>q.st!=='취소').forEach(q=>{const mem=(q.mem||[]).map((m,i)=>({name:m.name||m.n||'',t:i===0?'대표':(m.kind||m.k||'가족')+(m.acad&&m.acad!==q.acad?' · '+m.acad:'')}));const rs=(R?R.rooms:[]).filter(r=>(r.occ||[]).some(o=>o.k==='fam'&&o.no===q.id));
-    L.push({sb:{no:q.id,acad:q.acad,owner:q.owner,ppl:[]},rep:{name:q.repName,room:q.amt},mem,rq:'',n:q.n||mem.length,fee:+q.amt||0,paid:q.pay==='확인'||(+q.ok||0)>=(+q.amt||0),due:Math.max(0,(+q.amt||0)-(+q.ok||0)),rs,req:(S.D.issues||[]).filter(x=>ROOM_REQ.includes(x.where)&&(x.name===q.owner||x.acad===q.acad)).length,nw:1})});
+    L.push({sb:{no:q.id,acad:q.acad,owner:q.owner,ppl:[]},rep:{name:q.repName,room:q.amt},mem,rq:String(q.memo||'').trim(),n:q.n||mem.length,fee:+q.amt||0,paid:q.pay==='확인'||(+q.ok||0)>=(+q.amt||0),due:Math.max(0,(+q.amt||0)-(+q.ok||0)),rs,req:(S.D.issues||[]).filter(x=>ROOM_REQ.includes(x.where)&&(x.name===q.owner||x.acad===q.acad)).length,nw:1})});
   return L.sort((a,b)=>a.sb.acad.localeCompare(b.sb.acad,'ko')||a.rep.name.localeCompare(b.rep.name,'ko'))}
 function vFam(head){const L=famRooms(),q=(A.fq||'').trim(),cap=(S.D.camp&&S.D.camp.opt&&+S.D.camp.opt.roomCap)||4;
   const show=L.filter(x=>(!q||[x.sb.acad,x.sb.owner,x.rep.name,...x.mem.map(m=>m.name)].some(v=>String(v).includes(q)))&&(A.ff!=='none'||!x.rs.length));
@@ -2190,6 +2190,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function formReqs(){const L=[];(S.D.subs||[]).forEach(sb=>{if(!sb.ppl.some(p=>p.status!=='취소'))return;const f=sb.form||{};
   if(f.rnote)L.push({src:'신청서 · 일반 방',sb,who:sb.owner,text:f.rnote,n:sb.ppl.filter(p=>p.status!=='취소').length});
   Object.keys(f.rreq||{}).forEach(k=>{if(!(f.room||{})[k])return;const p=sb.ppl.find(q=>q.id===sb.no+'_'+k);if(!p||p.status==='취소')return;L.push({src:'신청서 · 가족방',sb,who:p.name+' 가족',text:f.rreq[k]})})});
+  (S.famR||[]).forEach(q=>{const t=String(q.memo||'').trim();if(q.st!=='취소'&&t)L.push({src:'신청서 · 가족방',sb:{no:q.id,acad:q.acad||'',owner:q.owner||'',ppl:[]},who:(q.repName||'')+' 가족',text:t})});   /* 12-03 사용자: 가족방 신청 메모도 방 요청에 */
   return L.sort((a,b)=>a.sb.acad.localeCompare(b.sb.acad,'ko'))}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#fkReq');if(!b)return;ask('예시 방 요청을 넣을까요?','가상 접수에만 「○○와 같은 층 · 침대방 꼭 · 아기 침대」 같은 요청 글을 넣어요. 진짜 접수는 그대로예요.',()=>call('devFakeRoomReq',[],r=>{if(!r.ok){toast(r.msg);return}setData(r.adm);render();toast('방 요청 예시를 넣었어요 · 일반 방 '+r.nG+'건 · 가족방 '+r.nF+'건')},'예시를 넣지 못했어요'));});
 function vFreq(head){const all=iqRoom().slice().reverse(),iun=all.filter(x=>!iqRd(x)).length,f=A.qf||(iun?'un':'open');

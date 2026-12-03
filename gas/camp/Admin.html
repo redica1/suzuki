@@ -4895,6 +4895,11 @@ function ebOpen(){const L=S.EB.openReh||[];
   return `<section class="bls txt opn"><table class="ot2 op"><thead><tr><th colspan="5" class="t1">오프닝 콘서트 리허설 대기시간<br><span>Opening Concert Rehearsal</span></th></tr><tr><th colspan="5" class="t2">${esc(ebSet().opNote||'동선체크, 그룹리허설 (반주없이 진행됩니다)')}</th></tr>
     <tr><th>대기시간</th><th>리허설시간</th><th>권(bk)</th><th>곡명 (Piece)</th><th>리더(Leader)</th></tr></thead><tbody>
     ${L.map(x=>`<tr><td>${esc(x.wait)||'<span style="color:#b4423a">—</span>'}</td><td>${esc(x.reh)}</td><td>${esc(x.bk)}</td><td class="pc">${esc(x.song)}</td><td>${esc(x.lead)}</td></tr>`).join('')||'<tr><td colspan="5" style="color:#888">(교사 일정에 「오프닝」 리허설 일정이 없어요)</td></tr>'}</tbody></table></section>`}
+/* 12-03 사용자: 폐회 음악회 리허설 — 교사 일정의 「폐회」 대기 · 리허설 일정(폐회 본공연에 이어 둔 것 포함)을 그룹마다 한 줄로 · 일정을 고치면 같이 바뀜 */
+function ebFare(){const L=S.EB.fareReh||[],dd=[...new Set(L.map(x=>x.d))];
+  return `<section class="bls txt opn"><table class="ot2 op"><thead><tr><th colspan="5" class="t1">폐회 음악회 리허설 대기시간<br><span>Farewell Concert Rehearsal</span></th></tr>${dd.length===1?`<tr><th colspan="5" class="t2">${esc(ebDayKo(dd[0]))}</th></tr>`:''}
+    <tr><th>그룹</th><th>대기시간</th><th>리허설시간</th><th>장소</th><th>담당</th></tr></thead><tbody>
+    ${L.map(x=>`<tr><td>${esc(x.grp)}${x.bk?`<br><small>${esc(x.bk)}</small>`:''}</td><td>${esc(x.wait)||'—'}</td><td>${x.reh?esc(x.reh)+(x.end?'~'+esc(x.end):''):'—'}</td><td>${esc(x.room)}</td><td>${esc(x.lead)}</td></tr>`).join('')||'<tr><td colspan="5" style="color:#888">(교사 일정에 「폐회」 대기 · 리허설 일정이 없어요)</td></tr>'}</tbody></table></section>`}
 /* 마스터클래스 (마스터클래스 순서 화면) */
 function ebMcp(){const M=S.EB.mc||{s:[]},P={};(M.pf||[]).forEach(p=>P[p.n]=p);const L=(M.s||[]).slice().sort((a,b)=>a.d-b.d||a.s.localeCompare(b.s));
   const box=x=>{const p=P[x.prof]||{n:x.prof},T=mcTimes(x),title=x.title||`${p.en||p.n} ${MC_INS[p.i]||p.i||''} Master Class`;
@@ -4925,6 +4930,7 @@ function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach
   if(((E.mc||{}).s||[]).length)auto.push({k:'mcp',t:'마스터클래스',d:160,a:()=>ebMcp()});
   if((E.orchBook||[]).some(o=>/^orch/i.test(o.k)))auto.push({k:'oasst',t:'오케스트라 보조교사',d:805,a:()=>ebOasst()});
   if((E.orchReh||[]).length)auto.push({k:'oreh',t:'오케 리허설 대기 · 진행 시간',d:790,a:()=>ebOreh()});
+  if((E.fareReh||[]).length)auto.push({k:'fare',t:'폐회 음악회 리허설 대기시간',d:795,a:()=>ebFare()});   /* 12-03 교사 일정 「폐회」 대기 · 리허설 */
   if((E.orch||[]).length)auto.push({k:'orch',t:'오케스트라 명단',d:800,a:()=>ebOrch()});
   auto.push({k:'tch',t:'참가 교실 · 교사 명단',d:900,a:()=>ebTch()});
   const kindOf=k=>k.split(':')[0],L=[];
@@ -5333,7 +5339,7 @@ function ebAcOk(a,b){const r=x=>String(x||'').replace(/\s/g,'').toLowerCase();if
 function ebCheck(){call('bookCheckData',[],R=>{S.ebCD=R;ebCheckRun();S.ebSide='chk';S.ebSeen=new Set();S.ebCurChk=null;render()},'책자를 접수 명단과 대조하고 있어요…')}
 /* ---- 원본은 원본에서 (11-05): 책자 자동 쪽의 내용(곡 · 이름 · 시간 · 장소)이 데이터와 다르면 「원본에서 고치세요」 + 바로 가기. 모양(줄바꿈 · 글꼴 · 칸 폭)만 다르면 괜찮음.
  * 영어 곡명만 예외: 음악회 쪽에서 고친 영어 곡명은 저장할 때 원본(영어 곡명 목록 songEn)에도 같이 저장할지 물음. */
-const EB_SRC={open:['act','스케줄관리 › 교사 일정 (오프닝 리허설)'],mcp:['mcs','스케줄관리 › 마스터클래스'],oasst:['act','스케줄관리 › 교사 일정 (Orch A~D 역할)'],oreh:['act','스케줄관리 › 교사 일정 (Orch 대기 · 리허설)'],fac:['prof','설정 › 교수진'],cover:['camp','캠프 설정'],sched:['act','스케줄관리 › 교사 일정'],orch:['act','스케줄관리 › 교사 일정 (역할)'],con:['con','스케줄관리 › 오후음악회 › 연주 순서'],tch:['subs','운영관리 › 접수']};
+const EB_SRC={open:['act','스케줄관리 › 교사 일정 (오프닝 리허설)'],mcp:['mcs','스케줄관리 › 마스터클래스'],oasst:['act','스케줄관리 › 교사 일정 (Orch A~D 역할)'],oreh:['act','스케줄관리 › 교사 일정 (Orch 대기 · 리허설)'],fare:['act','스케줄관리 › 교사 일정 (폐회 대기 · 리허설)'],fac:['prof','설정 › 교수진'],cover:['camp','캠프 설정'],sched:['act','스케줄관리 › 교사 일정'],orch:['act','스케줄관리 › 교사 일정 (역할)'],con:['con','스케줄관리 › 오후음악회 › 연주 순서'],tch:['subs','운영관리 › 접수']};
 const ebFlat=U=>U.join('').replace(/\s+/g,'');
 function ebDiff(A,B){const cnt=new Map();A.forEach(u=>cnt.set(u,(cnt.get(u)||0)+1));const extra=[];B.forEach(u=>{const c=cnt.get(u)||0;if(c>0)cnt.set(u,c-1);else extra.push(u)});
   const miss=[];cnt.forEach((c,u)=>{for(let i=0;i<c;i++)miss.push(u)});const pairs=[];

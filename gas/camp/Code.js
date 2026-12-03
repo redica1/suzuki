@@ -3269,8 +3269,16 @@ function progBuild_(opt) {
     const o = progCellS_(base, c, nameOf, base.s, base.e), bk = o.h.filter(h => !/오프닝|opening/i.test(h)).join(' · '), song = o.b.filter(b => !/오프닝|opening/i.test(b)).join(' · ');
     return { d: base.d, wait: wait.map(e => e.s).sort()[0] || '', reh: reh.map(e => e.s).sort()[0] || (base.stage === '리허설' ? base.s : ''), bk, song, lead: o.l };
   }).filter(x => x.reh || x.wait).sort((x, y) => x.d - y.d || (x.reh || x.wait).localeCompare(y.reh || y.wait));
+  // 12-03 사용자: 책자 「폐회 음악회 리허설 대기시간」 — 교사 일정과 이어짐: 단계 「대기 · 리허설」 일정 중 이름에 「폐회 · Farewell」이 있거나 폐회 본공연에 이어 둔 것. 그룹(종류 · 이름)마다 한 줄
+  const isFare = t => /폐회|farewell/i.test(String(t || '')), byId = {}; evs.forEach(e => { byId[e.id] = e; });
+  const FG = {}; evs.filter(e => (e.stage === '리허설' || e.stage === '대기') && (isFare(e.title) || (e.main && byId[e.main] && isFare(byId[e.main].title)))).forEach(e => {
+    const nm = String(e.title || '').replace(/\s*(폐회\s*(음악회)?|farewell\s*(concert)?)\s*/ig, ' ').replace(/\s*(리허설|대기|rehearsal|waiting)\s*/ig, ' ').trim(), k = (e.type || e.cat || '') + '|' + nm; (FG[k] = FG[k] || []).push(e); });
+  const fareReh = Object.keys(FG).map(k => { const L = FG[k], reh = L.filter(e => e.stage === '리허설'), wait = L.filter(e => e.stage === '대기'), base = reh[0] || wait[0];
+    const o = progCellS_(base, c, nameOf, base.s, base.e), grp = k.split('|')[1] || k.split('|')[0] || base.title;
+    return { d: base.d, grp, wait: wait.map(e => e.s).sort()[0] || '', reh: reh.map(e => e.s).sort()[0] || '', end: reh.map(e => e.e).sort().slice(-1)[0] || '', room: (reh[0] || base).room || '', bk: o.h.filter(h => !isFare(h) && h !== grp).join(' · '), lead: o.l };
+  }).sort((x, y) => x.d - y.d || (x.wait || x.reh).localeCompare(y.wait || y.reh));
   const HT = opt && opt.all ? new Set() : pvHide_(c).t;   // 책자(11-05)는 탭 숨기기와 상관없이 모두 받음
-  return { title: C.base.name, days: out, teachers: HT.has('t') ? null : teachers, orch: HT.has('o') ? null : orch, orchReh, openReh, orchBook, concerts: HT.has('c') ? [] : progConcerts_(c, C, evs, nameOf, dayDate), hide: c.pvHide || { f: [], r: [], t: [] }, roleSets: Object.assign({}, ACT_ROLESETS, c.roleSets || {}), used: [...new Set(evs.flatMap(e => e.ppl.map(p => e.cat + ':' + p.r)))] };
+  return { title: C.base.name, days: out, teachers: HT.has('t') ? null : teachers, orch: HT.has('o') ? null : orch, orchReh, openReh, fareReh, orchBook, concerts: HT.has('c') ? [] : progConcerts_(c, C, evs, nameOf, dayDate), hide: c.pvHide || { f: [], r: [], t: [] }, roleSets: Object.assign({}, ACT_ROLESETS, c.roleSets || {}), used: [...new Set(evs.flatMap(e => e.ppl.map(p => e.cat + ':' + p.r)))] };
 }
 /** 음악회 프로그램 (오후음악회 · 이브닝 …): 「오후음악회」 탭의 연주 순서 그대로 · 같은 곡이 이어지면 한 번호로 묶고 학원별로 이름을 모음
  *  곡 이름: 목록 곡 「V01-14 미뉴에트 2번 (바흐)」 → 「바흐 미뉴에트 2번」, 직접 입력은 작곡가 + 곡명 · 영어 곡명은 설정 songEn(관리자가 미리보기에서 입력) */
@@ -3377,7 +3385,7 @@ function bookData(token) {
     camp: { id: C.base.id, name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, cellSty: actCfg_().cellSty || {},
     days: P.days.map((D, i) => ({ i, label: D.label, date: ymd(i), V: D.V, W: D.W, meals: D.meals, S: D.S })),
     ensT: (() => { try { const all = loadSubs_(); return teams_(all).map(t => { const sb = all.find(s => s.no === t.no), e = (sb && sb.form && sb.form.ens) || {}; return { n: t.name, rep: t.rep, a: t.acads, s: [[e.k1, e.c1, e.o1], [e.k2, e.c2, e.o2]].filter(x => x[0] || x[1]).map(x => x.map(y => String(y || ''))) }; }); } catch (x) { return []; } })(),
-    concerts: (P.concerts || []).map(x => x.book), teachers: P.teachers || [], orch: P.orch || [], tchBook: bookTch_(), orchReh: P.orchReh || [], openReh: P.openReh || [], orchBook: P.orchBook || [], mc: (() => { try { const c = actCfg_(), A = mcApps_(), PR = profs_(); return { s: ((c.mcOrder || {}).s || []), pf: PR.filter(p => p.mc).map(p => ({ n: p.name, i: p.inst, en: p.en })), napp: Object.keys(A).reduce((o, k) => (o[k] = A[k].length, o), {}) }; } catch (x) { return { s: [], pf: [], napp: {} }; } })(), fac: profs_().map(p => ({ n: p.name, i: p.inst, b: p.book, g: p.bgrp, en: p.en, ti: p.title, bio: p.bio, o: p.bord })) }, bookPages_());
+    concerts: (P.concerts || []).map(x => x.book), teachers: P.teachers || [], orch: P.orch || [], tchBook: bookTch_(), orchReh: P.orchReh || [], openReh: P.openReh || [], fareReh: P.fareReh || [], orchBook: P.orchBook || [], mc: (() => { try { const c = actCfg_(), A = mcApps_(), PR = profs_(); return { s: ((c.mcOrder || {}).s || []), pf: PR.filter(p => p.mc).map(p => ({ n: p.name, i: p.inst, en: p.en })), napp: Object.keys(A).reduce((o, k) => (o[k] = A[k].length, o), {}) }; } catch (x) { return { s: [], pf: [], napp: {} }; } })(), fac: profs_().map(p => ({ n: p.name, i: p.inst, b: p.book, g: p.bgrp, en: p.en, ti: p.title, bio: p.bio, o: p.bord })) }, bookPages_());
 }
 /* ---------------- 마스터클래스 순서 (11-05) ----------------
  * 교수별 세션(날짜 · 시작 · 장소 · 1인 시간) + 줄(신청자 · 곡 / 휴식 / 안내). 신청자 = 접수에서 그 교수 마스터클래스를 고른 사람(취소 빼고).

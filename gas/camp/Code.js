@@ -2222,6 +2222,9 @@ function famAutoFromParent_(u, ids) {
       const d = r.d || {}, me = d.me || {}, tag = r.name + ' 보호자 가족방';
       const names = (d.kids || []).filter(k => k && k.name && (k.go == null || k.go === '간다' || k.go === true)).map(k => k.name)
         .concat(me.go !== false && !me.stu ? [String(me.name || '').trim() || r.name] : []).concat((d.fam || []).map(f => f && f.name).filter(Boolean));
+      const kidN = (d.kids || []).filter(k => k && k.name && (k.go == null || k.go === '간다' || k.go === true)).map(k => k.name);
+      const kidMiss = kidN.filter(n => !P.some(p => p.acad === r.acad && nm(p.name) === nm(n)));
+      if (kidMiss.length) { notes.push(tag + ': 학생(' + kidMiss.join(', ') + ')까지 신청되면 가족방이 묶여요'); return; }   /* 12-03 사용자: 보호자 · 가족 먼저, 마지막 학생 신청 때 가족방 묶고 청구 */
       const mem = [], miss = [];
       names.forEach(n => { const c = P.filter(p => p.acad === r.acad && nm(p.name) === nm(n) && !mem.some(m => m.id === p.id)); if (c.length === 1) mem.push({ id: c[0].id, name: c[0].name, acad: c[0].acad, kind: c[0].kind }); else miss.push(n); });
       if (all.some(x => x.st !== '취소' && x.mem.some(m => mem.some(y => y.id === m.id)))) { const o = all.find(x => x.st !== '취소' && x.mem.some(m => mem.some(y => y.id === m.id))); notes.push(tag + ': 이미 ' + o.repName + ' 가족방이 있어 자동으로 묶지 않았어요'); return; }

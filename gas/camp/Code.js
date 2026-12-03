@@ -6235,6 +6235,61 @@ function mealSh_(name, head) { const ss = SpreadsheetApp.getActive(); let sh = s
 function mealVals_(name, head) { const sh = mealSh_(name, head), n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, head.length).getDisplayValues(); }
 function mealPerm_(a, edit) { if (a.sup) return; const p = a.perms.meal; if (edit ? p !== '편집' : !['보기', '편집'].includes(p)) throw new Error(edit ? '식권 「편집」 권한이 있어야 해요.' : '식권 권한이 있어야 볼 수 있어요.'); }
 function mealAddDays_(ymd, n) { const [y, m, d] = String(ymd).split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n)); return t.toISOString().slice(0, 10); }
+/* 12-03 식사 확인 — 명찰 QR(참가자ID) 스캔 · 직접 입력(학원 + 이름) · 게스트(학원 고름 · 이름 · 전화 → 입금 안내)
+   식권(판매용 · 식권발급/식권제출)과 따로 · 탭 「식사확인」 한 줄 = 한 번 확인 · 같은 날 같은 끼니는 한 사람 한 번 */
+const EAT_SH = '식사확인', EAT_HEAD = ['시각', '날짜', '끼니', '참가자ID', '이름', '학원', '구분', '방법', '전화', '상태', '메모'];
+function eatSlots_() { const C = camp_(), ctx = menuCtx_(); return ctx.meals.map(m => ({ date: mealAddDays_(C.base.start, m.d), k: m.k, s: hm_(m.s), e: hm_(m.e) })); }
+function eatPeople_() { const L = []; loadSubs_().forEach(sb => { if (!sb) return; (sb.ppl || []).forEach(p => { if (p.status === '취소') return; L.push({ id: p.id, n: String(p.name || ''), a: String(sb.acad || ''), k: String(p.type || p.kind || ''), baby: /15개월/.test(String(p.type || '')) }); }); }); return L; }
+function eatSlot_(date, k) { const s = eatSlots_().find(x => x.date === String(date) && x.k === String(k)); if (!s) throw new Error('식사 날짜 · 끼니를 다시 골라 주세요.'); return s; }
+function eatSh_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(EAT_SH);
+  if (!sh) { sh = ss.insertSheet(EAT_SH); sh.getRange(1, 1, 1, EAT_HEAD.length).setValues([EAT_HEAD]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange(1, 1, Math.max(sh.getMaxRows(), 2), EAT_HEAD.length).setNumberFormat('@'); }
+  return sh; }
+const eatD_ = v => { const m = String(v || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : String(v || ''); };
+function eatRows_(date, k) { const sh = eatSh_(), n = sh.getLastRow(); return (n < 2 ? [] : sh.getRange(2, 1, n - 1, EAT_HEAD.length).getDisplayValues()).filter(r => eatD_(r[1]) === date && r[2] === k).map(r => ({ t: r[0], id: r[3], n: r[4], a: r[5], k: r[6], how: r[7], ph: r[8], st: r[9] })); }
+function eatFee_() { return Math.max(0, +String(setting_('게스트 식사 금액') || 0).replace(/[^\d]/g, '') || 0); }
+function eatInit(token) {
+  const a = adm_(token); mealPerm_(a, false);
+  const P = eatPeople_(); let acads = []; try { acads = guestAcads_(); } catch (e) {}
+  P.forEach(p => { if (p.a && !acads.includes(p.a)) acads.push(p.a); }); acads.sort((x, y) => x.localeCompare(y, 'ko'));
+  const b = bankInfo_() || {};
+  return { slots: eatSlots_(), people: P, acads, bank: { bank: b.bank || '', acct: b.acct || '', holder: b.holder || '' }, fee: eatFee_(),
+    now: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), edit: !!(a.sup || a.perms.meal === '편집') };
+}
+function eatLog(token, date, k) { const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k); return eatRows_(date, k); }
+function eatAdd(token, date, k, v, how) {
+  const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k);
+  v = String(v || '').trim(); const m = v.match(/\d{2}[A-Z]{1,3}-\d{3}_[A-Za-z0-9_]+/), id = m ? m[0] : v;
+  const t = Utilities.formatDate(new Date(), TZ, 'HH:mm:ss');
+  const p = eatPeople_().find(x => x.id === id);
+  if (!p) return { st: 'err', t, v: v.slice(0, 60) };
+  if (p.baby) return { st: 'baby', t, p };
+  const lock = lock_();
+  try {
+    const old = eatRows_(date, k).find(r => r.id === id && r.st !== '취소');
+    if (old) return { st: 'dup', t, at: old.t, p };
+    eatSh_().appendRow([t, date, k, p.id, p.n, p.a, p.k, how === 'self' ? '직접 입력' : 'QR', '', '확인', '']);
+  } finally { lock.releaseLock(); }
+  return { st: 'ok', t, p };
+}
+function eatGuest(token, date, k, acad, name, phone) {
+  const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k);
+  acad = String(acad || '').trim(); name = String(name || '').trim().slice(0, 30); phone = String(phone || '').replace(/[^\d-]/g, '').slice(0, 20);
+  let acads = []; try { acads = guestAcads_(); } catch (e) {} eatPeople_().forEach(p => { if (p.a && !acads.includes(p.a)) acads.push(p.a); });
+  if (!acads.includes(acad)) throw new Error('소속 학원을 목록에서 골라 주세요.');
+  if (!name) throw new Error('이름을 넣어 주세요.');
+  if (phone.replace(/\D/g, '').length < 9) throw new Error('전화번호를 확인해 주세요.');
+  const t = Utilities.formatDate(new Date(), TZ, 'HH:mm:ss'), fee = eatFee_();
+  const lock = lock_(); try { eatSh_().appendRow([t, date, k, '', name, acad, '게스트', '게스트', phone, '입금 전', fee ? fee + '원' : '']); } finally { lock.releaseLock(); }
+  const b = bankInfo_() || {};
+  return { ok: true, t, fee, bank: { bank: b.bank || '', acct: b.acct || '', holder: b.holder || '' } };
+}
+function eatFeeSave(token, n) {
+  const a = adm_(token); mealPerm_(a, true); const v = String(Math.max(0, Math.round(+String(n || 0).replace(/[^\d]/g, '') || 0)));
+  ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정'), row = rows_('설정').find(q => String(q['항목']) === '게스트 식사 금액');
+  if (row) sh.getRange(row._row, 2).setNumberFormat('@').setValue(v); else sh.appendRow(['게스트 식사 금액', v, '식사 확인 · 게스트 한 끼 금액(원)']);
+  CacheService.getScriptCache().remove('setMemoJ'); SET_MEMO = null; log_('관리자 ' + a.name, '게스트 식사 금액', v);
+  return { fee: +v };
+}
 function mealScanUrl_() { let stg = false; try { stg = !!setting_('테스트 로그인'); } catch (x) {}
   let exec = ''; try { exec = ScriptApp.getService().getUrl(); } catch (x) {}
   return { pretty: 'https://app.suzukimusickorea.org/camp/meal.html' + (stg ? '?test' : ''), exec: exec ? exec + '?page=meal' : '' }; }

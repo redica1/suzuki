@@ -3253,7 +3253,84 @@ function prgPanel(){if(!S.prgEd){S.prgEd=prgLoad();S.prgDirty=false}const E=S.pr
     <div class="row" style="margin-top:8px"><button class="btn small" type="button" id="prgAdd">+ ${esc(cur)} 권수 추가</button></div></div>`}
 /* 11-21 식사 설정 */
 /* 11-21: 식사 설정 = 식사시간 | 식권 | 식사메뉴 */
-function mealSubs(){const v=S.mealSub||'time';return `<div class="seg2t" role="tablist">${[['time','식사시간'],['ticket','식권'],['menu','식사메뉴']].map(([k,l])=>`<button type="button" data-msub="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`}
+/* 12-03 식사 확인 (캠프 설정 › 식사 › 식사 확인) · ① 스캔 화면(줄만 쌓임) ② 직접 입력 화면(학원 · 이름 → 확인되었습니다 · 게스트 → 입금 안내) · 식권(판매용)과 따로 */
+const EA={D:null,L:false,slot:'',rows:[],scr:'',qa:'',qn:'',g:false,cnt:0};
+function eaSlotAuto(){const D=EA.D;if(!D||!D.slots.length)return '';const [dd,tt]=D.now.split(' '),T=D.slots.filter(s=>s.date===dd);
+  const m=x=>{const [h,mm]=String(x||'00:00').split(':').map(Number);return h*60+mm},n=m(tt);
+  const cur=T.find(s=>n>=m(s.s)-60&&n<=m(s.e)+30)||T.find(s=>n<m(s.s))||T[T.length-1]||D.slots.find(s=>s.date>=dd)||D.slots[0];return cur.date+'|'+cur.k}
+const eaSlot=()=>{const [d,k]=String(EA.slot).split('|');return {d,k}};
+const eaLb=()=>{const {d,k}=eaSlot();if(!d)return '';const [,mo,da]=d.split('-').map(Number);return mo+'월 '+da+'일 '+k};
+function eaLoad(){if(EA.L)return;EA.L=true;google.script.run.withSuccessHandler(r=>{EA.L=false;EA.D=r;if(!EA.slot)EA.slot=eaSlotAuto();eaLog()}).withFailureHandler(e=>{EA.L=false;EA.err=(e&&e.message)||String(e);render()}).eatInit(S.tok)}
+function eaLog(){const {d,k}=eaSlot();if(!d){render();return}google.script.run.withSuccessHandler(r=>{EA.rows=(r||[]).slice().reverse().map(x=>({t:x.t,id:x.id,p:{n:x.n,a:x.a,k:x.k},st:x.st==='입금 전'?'guest':'ok',how:x.how}));EA.cnt=(r||[]).filter(x=>x.st==='확인').length;render();eaDraw()}).withFailureHandler(e=>toast((e&&e.message)||String(e))).eatLog(S.tok,d,k)}
+function vEat(){if(!EA.D){if(!EA.L)setTimeout(eaLoad,0);return EA.err?`<div class="panel err">식사 확인을 불러오지 못했어요 · ${esc(EA.err)}</div>`:'<div class="panel hint">식사 확인을 불러오고 있어요…</div>'}
+  const D=EA.D,b=D.bank||{},gst=EA.rows.filter(r=>r.st==='guest').length;
+  return `<div class="panel"><div class="spread"><h3>식사 확인 <span class="hint">명찰 QR · 직접 입력 · 게스트 — 식권(판매용)과 따로</span></h3><button class="btn small" type="button" data-ea="re">새로 불러오기</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><select data-ea-slot style="font-size:16px;min-height:40px">${D.slots.map(s=>{const v=s.date+'|'+s.k,[,mo,da]=s.date.split('-').map(Number);return `<option value="${esc(v)}" ${v===EA.slot?'selected':''}>${mo}월 ${da}일 ${esc(s.k)} (${esc(s.s)}~${esc(s.e)})</option>`}).join('')}</select>
+  <span class="hint">확인 <b>${EA.cnt}</b>명 · 게스트 ${gst}명</span></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" type="button" data-ea="a">① 스캔 화면 열기</button><button class="btn primary" type="button" data-ea="b">② 직접 입력 화면 열기</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><span class="hint">게스트 한 끼</span><input id="eaFee" inputmode="numeric" value="${D.fee||''}" placeholder="0" style="width:110px" ${D.edit?'':'disabled'}><span class="hint">원</span>${D.edit?'<button class="btn small" type="button" data-ea="fee">저장</button>':''}<span class="hint">입금 안내 계좌: ${b.acct?esc((b.bank||'')+' '+b.acct+' '+(b.holder||'')):'없음 (입금 안내 통장을 정해 주세요)'}</span></div></div>
+  <div class="panel tbl"><table class="mtbl"><thead><tr><th>시각</th><th>이름</th><th>학원</th><th>구분</th><th>결과</th></tr></thead><tbody>${EA.rows.length?EA.rows.map(eaRow).join(''):'<tr><td colspan="5" class="hint" style="text-align:center">아직 없어요</td></tr>'}</tbody></table></div>`}
+function eaRow(r,i){const c={ok:'#15a34a',dup:'#ea7a0c',err:'#dc2626',guest:'#2563eb',baby:'#6b7280',wait:'#6b7280'}[r.st]||'';const l=r.st==='ok'?'✓ 확인'+(r.how==='직접 입력'?' · 직접':''):r.st==='dup'?'이미 확인 ('+String(r.at||'').slice(0,5)+')':r.st==='guest'?'게스트 · 입금 전':r.st==='baby'?'식사 대상 아님':r.st==='wait'?'확인 중…':'없는 QR';
+  return `<tr class="${i===0&&r.fresh?'eaNew':''}"><td style="white-space:nowrap;color:#6b7280">${esc(r.t||'')}</td><td><b>${r.p?esc(r.p.n):'-'}</b></td><td>${r.p?esc(r.p.a):esc(r.v||'')}</td><td>${r.p?esc(r.p.k||''):''}</td><td style="white-space:nowrap;font-weight:700;color:${c}">${l}</td></tr>`}
+function eaCss(){if(document.getElementById('eaCss'))return;const st=document.createElement('style');st.id='eaCss';st.textContent=`
+#eaOv{position:fixed;inset:0;z-index:9500;background:#eef1f6;overflow:auto;font-size:16px;color:#16203a}
+#eaOv *{box-sizing:border-box}
+#eaOv .eah{position:sticky;top:0;background:#1b2540;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;z-index:2}
+#eaOv .eah b{font-size:24px}#eaOv .eah .c{font-size:15px;color:#c8d2ea}#eaOv .eah .c b{font-size:20px;color:#fff}
+#eaOv .eax{font:inherit;font-size:13px;background:#ffffff26;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;min-height:34px}
+#eaOv .eab{max-width:900px;margin:0 auto;padding:16px}#eaOv .eab.sm{max-width:460px}
+#eaOv #eaScan{display:block;width:100%;font:inherit;font-size:20px;padding:14px;border:2px solid #3b82f6;border-radius:12px;background:#fff;color:#16203a}
+#eaOv table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin-top:12px}#eaOv th,#eaOv td{padding:8px;border-bottom:1px solid #dde2ec;text-align:left}#eaOv th{font-size:13px;color:#5d6680}
+#eaOv tr.eaNew td{animation:eaNw 1.2s ease-out}@keyframes eaNw{from{background:#dcfce7}}
+#eaOv label.f{display:grid;gap:4px;font-size:14px;color:#5d6680;font-weight:700;margin-top:10px}
+#eaOv label.f input,#eaOv label.f select{width:100%;font:inherit;font-size:21px;padding:11px;border:2px solid #dde2ec;border-radius:12px;background:#fff;color:#16203a;min-height:54px}
+#eaOv .crd{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #dde2ec;border-radius:12px;padding:12px;margin-top:8px}
+#eaOv .crd b{font-size:20px}#eaOv .crd .m{color:#5d6680;font-size:14px}#eaOv .crd .dn{color:#ea7a0c;font-weight:700;font-size:14px;white-space:nowrap}
+#eaOv .go{font:inherit;font-weight:900;font-size:17px;min-height:50px;padding:8px 18px;border:0;border-radius:12px;background:#15a34a;color:#fff;cursor:pointer;white-space:nowrap}
+#eaOv .gb{margin-top:18px;width:100%;font:inherit;font-weight:700;min-height:48px;border-radius:12px;border:2px dashed #c3cad8;background:none;color:#16203a;cursor:pointer}
+#eaOv .emp{color:#5d6680;text-align:center;padding:20px 0}
+.eaPop{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,20,40,.5);z-index:9600;padding:16px}
+.eaPop>div{background:#fff;color:#16203a;border-radius:22px;border-top:14px solid #15a34a;padding:26px 24px;text-align:center;width:min(440px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.eaPop.pay>div{border-top-color:#2563eb}.eaPop .ck{width:64px;height:64px;border-radius:50%;background:#15a34a;color:#fff;font-size:38px;display:grid;place-items:center;margin:0 auto 10px;font-weight:900}
+.eaPop .v{font-size:28px;font-weight:900}.eaPop .nm{font-size:22px;font-weight:700;margin-top:6px}.eaPop .sub{color:#5d6680}
+.eaPop .ac{margin:12px 0 4px;background:#eff6ff;border-radius:14px;padding:14px}.eaPop .ac .no{font-size:24px;font-weight:900;letter-spacing:.5px}.eaPop .ac .amt{font-size:20px;font-weight:900;color:#2563eb;margin-top:4px}
+.eaPop button{margin-top:16px;font:inherit;font-weight:700;min-height:46px;padding:6px 22px;border-radius:12px;border:1px solid #dde2ec;background:#fff;cursor:pointer}`;document.head.appendChild(st)}
+function eaOpen(scr){eaCss();EA.scr=scr;EA.g=false;EA.qa=EA.qn='';let el=document.getElementById('eaOv');if(!el){el=document.createElement('div');el.id='eaOv';document.body.appendChild(el)}eaDraw(true)}
+function eaDraw(full){const el=document.getElementById('eaOv');if(!el||!EA.D)return;
+  if(EA.scr==='a'){if(full)el.innerHTML=`<div class="eah"><b>${esc(eaLb())} 식사 확인</b><span class="c">확인 <b id="eaCnt">${EA.cnt}</b>명 <button class="eax" type="button" data-ea="x">닫기</button></span></div><div class="eab"><input id="eaScan" autocomplete="off" placeholder="여기에 커서를 두고 명찰 QR을 찍어 주세요" aria-label="스캔 입력"><table><thead><tr><th>시각</th><th>이름</th><th>학원</th><th>구분</th><th>결과</th></tr></thead><tbody id="eaRows"></tbody></table></div>`;
+    const tb=document.getElementById('eaRows');if(tb)tb.innerHTML=EA.rows.length?EA.rows.slice(0,300).map(eaRow).join(''):'<tr><td colspan="5" class="emp">찍으면 여기에 한 줄씩 쌓여요</td></tr>';EA.rows.forEach(r=>r.fresh=0);
+    const c=document.getElementById('eaCnt');if(c)c.textContent=EA.cnt;if(full){const s=document.getElementById('eaScan');if(s)s.focus()}return}
+  if(full){const A=[...new Set(EA.D.people.map(p=>p.a))].filter(Boolean).sort((x,y)=>x.localeCompare(y,'ko'));
+    el.innerHTML=`<div class="eah"><b>${esc(eaLb())} 식사 확인</b><button class="eax" type="button" data-ea="x">닫기</button></div><div class="eab sm" id="eaBody">
+    <div id="eaFind"><label class="f">학원<select id="eaQa"><option value="">학원 고르기</option>${A.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label><label class="f">이름<input id="eaQn" autocomplete="off" placeholder="이름"></label><div id="eaFound"></div><button class="gb" type="button" data-ea="g">캠프 참가자가 아니에요 · 게스트</button></div>
+    <form id="eaG" hidden><div style="font-weight:900;font-size:20px;margin-top:6px">게스트 식사</div><label class="f">소속 학원<select id="eaGa" required><option value="">학원 고르기</option>${EA.D.acads.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label><label class="f">이름<input id="eaGn" autocomplete="off" required></label><label class="f">전화번호<input id="eaGp" inputmode="numeric" placeholder="010-0000-0000" autocomplete="off" required></label>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="gb" style="margin:0;width:auto;padding:0 18px;border-style:solid" type="button" data-ea="gx">취소</button><button class="go" type="submit" style="flex:1">입력 완료</button></div></form></div>`}
+  const f=document.getElementById('eaFound');if(!f)return;const n=EA.qn.replace(/\s/g,'').toLowerCase();
+  if(!EA.qa||!n){f.innerHTML='<div class="emp">학원을 고르고 이름을 넣어 주세요</div>';return}
+  const L=EA.D.people.filter(p=>p.a===EA.qa&&p.n.replace(/\s/g,'').toLowerCase().includes(n)).slice(0,20),done={};EA.rows.forEach(r=>{if(r.id&&r.st==='ok')done[r.id]=r.t});
+  f.innerHTML=L.length?L.map(p=>`<div class="crd"><div><b>${esc(p.n)}</b><div class="m">${esc(p.a)} · ${esc(p.k)}</div></div>${p.baby?'<span class="dn" style="color:#6b7280">식사 대상 아님</span>':done[p.id]?`<span class="dn">${esc(String(done[p.id]).slice(0,5))} 확인됨</span>`:`<button class="go" type="button" data-ea-eat="${esc(p.id)}">식사 확인</button>`}</div>`).join(''):'<div class="emp">찾는 사람이 없어요 · 운영진에게 말해 주세요</div>'}
+function eaPop(html,cls,ms){const t=document.createElement('div');t.className='eaPop '+(cls||'');t.innerHTML='<div role="alertdialog">'+html+'</div>';document.body.appendChild(t);const x=()=>{t.remove();const s=document.getElementById(EA.scr==='a'?'eaScan':'eaQa');if(s)s.focus()};t.querySelector('button').addEventListener('click',x);if(ms)setTimeout(x,ms)}
+function eaBeep(ok){try{EA.ac=EA.ac||new (window.AudioContext||window.webkitAudioContext)();const o=EA.ac.createOscillator(),g=EA.ac.createGain();o.frequency.value=ok?880:220;g.gain.value=.07;o.connect(g);g.connect(EA.ac.destination);o.start();o.stop(EA.ac.currentTime+(ok?.12:.3))}catch(e){}}
+function eaSend(v,how,cb){const {d,k}=eaSlot(),row={t:'',st:'wait',p:null,v:String(v).slice(0,40),fresh:1};EA.rows.unshift(row);eaDraw();
+  google.script.run.withSuccessHandler(r=>{Object.assign(row,{t:r.t,st:r.st,p:r.p||null,at:r.at,id:r.p&&r.p.id,v:r.v||row.v,how:how==='self'?'직접 입력':'QR',fresh:1});if(r.st==='ok')EA.cnt++;eaBeep(r.st==='ok');eaDraw();cb&&cb(r)})
+    .withFailureHandler(e=>{row.st='err';row.v=(e&&e.message)||String(e);eaBeep(false);eaDraw()}).eatAdd(S.tok,d,k,v,how||'qr')}
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='eaScan'&&e.key==='Enter'){e.preventDefault();const v=e.target.value.trim();e.target.value='';if(v)eaSend(v,'qr')}});
+document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='eaQn'){EA.qn=t.value;eaDraw()}});
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='eaQa'){EA.qa=t.value;eaDraw();const n=document.getElementById('eaQn');if(n)n.focus()}if(t.dataset&&t.dataset.eaSlot!=null){EA.slot=t.value;EA.rows=[];EA.cnt=0;eaLog()}});
+document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='eaG')return;e.preventDefault();const {d,k}=eaSlot(),ga=document.getElementById('eaGa').value,gn=document.getElementById('eaGn').value.trim(),gp=document.getElementById('eaGp').value.trim();
+  if(!ga){toast('소속 학원을 골라 주세요');return}
+  call('eatGuest',[d,k,ga,gn,gp],r=>{EA.rows.unshift({t:r.t,st:'guest',p:{n:gn,a:ga,k:'게스트'},fresh:1});const b=r.bank||{};
+    eaPop(`<div class="v">아래 계좌로 입금해 주세요</div><div class="nm">${esc(gn)} <span class="sub">${esc(ga)}</span></div><div class="ac"><div class="sub">${esc(b.bank||'')} · ${esc(b.holder||'')}</div><div class="no">${esc(b.acct||'계좌를 운영진에게 물어봐 주세요')}</div>${r.fee?`<div class="amt">${esc(eaLb())} 식사 ${(+r.fee).toLocaleString()}원</div>`:''}</div><div class="sub">입금자명은 「${esc(gn)}」으로 해 주세요</div><button type="button">확인</button>`,'pay');
+    EA.g=false;eaDraw(true)},'보내고 있어요…')});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ea],[data-ea-eat]');if(!b)return;const v=b.dataset.ea;
+  if(b.dataset.eaEat){const id=b.dataset.eaEat;b.disabled=true;eaSend(id,'self',r=>{if(r.st==='ok'||r.st==='dup'){const p=r.p||{};eaPop(r.st==='ok'?`<div class="ck">✓</div><div class="v">확인되었습니다</div><div class="nm">${esc(p.n||'')}</div><div class="sub">${esc(p.a||'')} · ${esc(eaLb())} 식사</div><button type="button">닫기</button>`:`<div class="v" style="color:#ea7a0c">이미 확인했어요</div><div class="nm">${esc(p.n||'')}</div><div class="sub">${esc(eaLb())} · ${esc(String(r.at||'').slice(0,5))}</div><button type="button">닫기</button>`,'',3000);EA.qa=EA.qn='';eaDraw(true)}else eaDraw()});return}
+  if(v==='re'){EA.D=null;EA.rows=[];render();return}
+  if(v==='a'||v==='b'){eaOpen(v);return}
+  if(v==='x'){const el=document.getElementById('eaOv');if(el)el.remove();render();return}
+  if(v==='g'){document.getElementById('eaFind').hidden=true;document.getElementById('eaG').hidden=false;document.getElementById('eaGa').focus();return}
+  if(v==='gx'){document.getElementById('eaG').reset();document.getElementById('eaG').hidden=true;document.getElementById('eaFind').hidden=false;return}
+  if(v==='fee'){const n=document.getElementById('eaFee');call('eatFeeSave',[n?n.value:0],r=>{EA.D.fee=r.fee;toast('게스트 한 끼 금액을 저장했어요');render()},'저장하고 있어요…')}});
+function mealSubs(){const v=S.mealSub||'time';return `<div class="seg2t" role="tablist">${[['time','식사시간'],['ticket','식권'],['eat','식사 확인'],['menu','식사메뉴']].map(([k,l])=>`<button type="button" data-msub="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`}
 function mealMenuTab(){if(!S.ntc){if(!S.ntcLoading){S.ntcLoading=true;call('adminNotices',[],r=>{S.ntcLoading=false;S.ntc=r;render()},'식단표를 불러오고 있어요…')}return '<div class="panel hint">불러오는 중…</div>'}return menuPanel(S.ntc)}   /* 11-21: 공지사항 밑 식단표를 식사 설정 › 식사메뉴로 */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-msub]');if(!b||S.tab!=='camp')return;S.mealSub=b.dataset.msub;render()});
 
@@ -3319,7 +3396,7 @@ function vCamp(){if(!S.cc){S.cc=ccCopy();try{if(S.cc.doc&&S.cc.fees&&S.cc.rounds
     <div class="row" style="gap:16px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:6px">${inp('refund.after.allow','check')} 캠프 시작 뒤에도 취소 요청 받기</label><label class="row" style="gap:6px">${inp('refund.duesRefund','check')} 연회비도 환불</label></div>
     <p class="hint">공문 문장: <b>${esc(dRefund(c))}</b></p>
     <p class="hint" style="margin:0">취소 요청한 날이 든 구간의 수수료를 빼고 환불해요. 「진단서 제출」 칸을 비우면 미제출과 같아요. 숫자를 넣으면 선생님이 취소할 때 「진단서 제출 / 미제출」을 고르고, 제출을 고르면 진단서 파일을 꼭 올려야 해요. 기본값 = 시작 10일 전부터 10% · 6일 전부터 20% · 2일 전부터 환불 불가.</p></div>
-  </div>${T==='meal'?mealSubs():''}${T==='meal'&&(S.mealSub||'time')==='ticket'?vMeal():''}${T==='meal'&&S.mealSub==='menu'?mealMenuTab():''}<div class="cctb" ${T==='meal'&&(S.mealSub||'time')==='time'?'':'hidden'}>  <div class="panel"><div class="spread"><h3>식사 시간 <span class="hint">교사 일정 모든 날짜의 식사 줄 · 프로그램북에도 그대로</span></h3><button class="btn small" type="button" data-ccm="add" ${(c.meals||[]).length>=6?'disabled':''}>＋ 식사 추가</button></div>
+  </div>${T==='meal'?mealSubs():''}${T==='meal'&&(S.mealSub||'time')==='ticket'?vMeal():''}${T==='meal'&&S.mealSub==='menu'?mealMenuTab():''}${T==='meal'&&S.mealSub==='eat'?vEat():''}<div class="cctb" ${T==='meal'&&(S.mealSub||'time')==='time'?'':'hidden'}>  <div class="panel"><div class="spread"><h3>식사 시간 <span class="hint">교사 일정 모든 날짜의 식사 줄 · 프로그램북에도 그대로</span></h3><button class="btn small" type="button" data-ccm="add" ${(c.meals||[]).length>=6?'disabled':''}>＋ 식사 추가</button></div>
     <table class="pft cct"><thead><tr><th>식사</th><th>시작</th><th>끝</th><th>표에 나오는 글</th><th class="c">사용</th><th></th></tr></thead><tbody>
     ${(c.meals||[]).map((m,i)=>`<tr class="${m.on===false?'off':''}"><td>${inp('meals.'+i+'.k','text','maxlength="10" style="width:70px"')}</td><td>${inp('meals.'+i+'.s','time')}</td><td>${inp('meals.'+i+'.e','time')}</td><td>${inp('meals.'+i+'.t','text','maxlength="120" style="min-width:220px" placeholder="예: Lunch 점심 식사 · 식사 장소: 밀타임"')}</td><td class="c">${inp('meals.'+i+'.on','check')}</td><td><button class="btn small ghost" type="button" data-ccm="del|${i}">빼기</button></td></tr>`).join('')||'<tr><td colspan="6" class="hint">식사 시간이 없어요.</td></tr>'}</tbody></table>
     ${mealGrid(c)}

@@ -1087,7 +1087,9 @@ function loginT_(t, consent) { memberTrigOk_();
   const heads = t.role === '원장' ? t.acads.filter(a => acads.includes(a)) : [];   /* 원장: 소속 학원 접수는 누가 냈든 고칠 수 있음 (11-13) */
   CacheService.getScriptCache().put('tok_' + token, JSON.stringify({ name: t.name, acads, tid: t.id, heads }), 21600);
   log_(t.name, '로그인', '');
-  return Object.assign({ ok: true, token, today: today_(), teacher: { id: t.id, name: t.name, role: t.role, inst: t.inst, acads, home: t.acads, heads, p4: t.p4, email: acctEmail_(t.id) }, myAcct: myAcct_(t.name) }, bundle_(acads, t.name));
+  /* 12-04 사용자: 학생만 신청하고 선생님 본인 신청을 깜빡함 → 본인이 어느 학원에든 신청돼 있는지 알려 줌 (접수 화면 확인창) */
+  let selfIn = false; try { selfIn = loadSubs_().some(sb => (sb.ppl || []).some(p => p.status !== '취소' && lnk_(sb, p.id.slice(sb.no.length + 1)) === 't_' + t.id)); } catch (e) { selfIn = true; }
+  return Object.assign({ ok: true, token, today: today_(), teacher: { id: t.id, name: t.name, role: t.role, inst: t.inst, acads, home: t.acads, heads, p4: t.p4, email: acctEmail_(t.id), selfIn }, myAcct: myAcct_(t.name) }, bundle_(acads, t.name));
 }
 
 /** 학생도 같은 학원 다른 접수에 살아 있으면(정상 · 취소 요청 중) 다시 못 넣음 — 새 접수 · 고칠 때 새로 넣는 사람 (11-03: 취소 요청 중인 학생이 다른 접수에 또 들어가던 것) */

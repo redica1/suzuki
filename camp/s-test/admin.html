@@ -820,10 +820,10 @@ function payPill0(p){if(p.status==='정상'&&!pAmt(p)&&!(+p.paidAmt>0))return '<
 
 /* ---------- 화면 ---------- */
 /* GNB: 1단(묶음) › 2단(메뉴). 권한은 2단 메뉴마다 · 아래 메뉴가 다 「없음」이면 묶음도 숨김 */
-const GROUPS=[['dash','대시보드',['home']],['ops','접수관리',['subs','rp','fam','pq','lnk','cx','q','ntc']],['sch','스케줄관리',['act','tt','ens','con','mcs','aud']],['room','방배정',['room']],['print','인쇄물',['book','pmod']],['stat','통계',['stat']],['fin','정산',['bplan','bset','schol']],['cfg','설정',['doc','camp','mem','cons','prof','staff']]];
-const SUBL={pq:'학부모 신청',jf:'제이폼',aud:'음원 심사',doc:'공문',mem:'회원 명단',home:'대시보드',subs:'접수 확인',rp:'입금',fam:'가족방',pmod:'모듈별 인쇄',lnk:'명단 연결',cx:'취소 · 환불',q:'게시판',act:'교사 일정',tt:'개인레슨',ens:'앙상블',con:'음악회 신청',mcs:'마스터클래스',meal:'식권',book:'행사 책자',ntc:'공지사항',room:'방배정',stat:'통계',schol:'장학금',cons:'동의서',camp:'캠프 설정',prof:'교수진',staff:'담당자',bplan:'예산 계획',bset:'결산'};
+const GROUPS=[['dash','대시보드',['home']],['ops','접수관리',['subs','rp','fam','pq','lnk','cx','q','ntc']],['sch','스케줄관리',['act','tt','ens','con','mcs','aud']],['room','방배정',['room']],['print','인쇄물',['book','pmod','tag']],['stat','통계',['stat']],['fin','정산',['bplan','bset','schol']],['cfg','설정',['doc','camp','mem','cons','prof','staff']]];
+const SUBL={pq:'학부모 신청',jf:'제이폼',aud:'음원 심사',doc:'공문',mem:'회원 명단',home:'대시보드',subs:'접수 확인',rp:'입금',fam:'가족방',pmod:'모듈별 인쇄',tag:'명찰',lnk:'명단 연결',cx:'취소 · 환불',q:'게시판',act:'교사 일정',tt:'개인레슨',ens:'앙상블',con:'음악회 신청',mcs:'마스터클래스',meal:'식권',book:'행사 책자',ntc:'공지사항',room:'방배정',stat:'통계',schol:'장학금',cons:'동의서',camp:'캠프 설정',prof:'교수진',staff:'담당자',bplan:'예산 계획',bset:'결산'};
 const groupOf=t=>(GROUPS.find(g=>g[2].includes(t))||GROUPS[0]);
-const TABS=[['home','한눈에'],['subs','접수 확인'],['rp','입금'],['fam','가족방'],['pq','학부모 신청'],['jf','제이폼'],['lnk','명단 연결'],['cx','취소 · 환불'],['ens','앙상블'],['aud','음원 심사'],['prof','교수진'],['act','교사 일정'],['tt','개인레슨'],['room','방 배정'],['con','음악회 신청'],['mcs','마스터클래스'],['meal','식권'],['book','행사 책자'],['stat','통계'],['q','게시판'],['ntc','공지사항'],['schol','장학금'],['mem','회원 명단'],['bplan','예산 계획'],['bset','결산'],['camp','캠프 설정'],['pmod','모듈별 인쇄']];
+const TABS=[['home','한눈에'],['subs','접수 확인'],['rp','입금'],['fam','가족방'],['pq','학부모 신청'],['jf','제이폼'],['lnk','명단 연결'],['cx','취소 · 환불'],['ens','앙상블'],['aud','음원 심사'],['prof','교수진'],['act','교사 일정'],['tt','개인레슨'],['room','방 배정'],['con','음악회 신청'],['mcs','마스터클래스'],['meal','식권'],['book','행사 책자'],['stat','통계'],['q','게시판'],['ntc','공지사항'],['schol','장학금'],['mem','회원 명단'],['bplan','예산 계획'],['bset','결산'],['camp','캠프 설정'],['pmod','모듈별 인쇄'],['tag','명찰']];
 function render(){if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;document.body.classList.toggle('opsw',GROUPS.filter(g=>g[0]==='ops'||g[0]==='sch').some(g=>g[2].includes(S.tab)));   /* 12-02 사용자: 스케줄관리도 접수관리 넓이로 */   /* 12-02 사용자: 접수관리에서는 넓은 모니터 양옆 여백 줄임 *//* 공문을 미리보기에서 고치는 동안에는 화면을 다시 그리지 않음 (불러오기 · 자동 새로 고침에 지워지지 않게) */
 
   const app=document.getElementById('app'),tabs=document.getElementById('tabs');
@@ -842,7 +842,7 @@ function render(){if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;do
   const ro=RO();app.classList.toggle('ro',ro);
   /* 다시 그려도 가로 스크롤 자리 그대로 (11-15: 담당자 표에서 고르면 맨 앞으로 가던 것) */
   const XS=S._xsTab===S.tab?[...app.querySelectorAll('.mtblw,.tbl')].map(e=>e.scrollLeft):[];
-  app.innerHTML=(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{home:vHome,subs:vSubs,rp:vRp,fam:vFam,pq:vPq,jf:vJf,pmod:vPmod,cx:vCx,lnk:vLnk,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set')}[S.tab]();
+  app.innerHTML=(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{home:vHome,subs:vSubs,rp:vRp,fam:vFam,pq:vPq,jf:vJf,pmod:vPmod,tag:vTag,cx:vCx,lnk:vLnk,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set')}[S.tab]();
   if(XS.some(x=>x))app.querySelectorAll('.mtblw,.tbl').forEach((e,i)=>{if(XS[i])e.scrollLeft=XS[i]});S._xsTab=S.tab;
   if(S.tab==='stat'||S.tab==='home')reSort();
   if(document.getElementById('docPrev'))setTimeout(dCut,0);
@@ -3129,7 +3129,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
 /* ---------- 권한: 총관리자(아이디·비밀번호) = 전부 · 담당자(교사 회원) = 메뉴마다 편집 / 보기 / 없음 ---------- */
 const SUP_TABS=[['doc','공문'],['camp','캠프 설정'],['cons','동의서'],['staff','담당자']];
 const ME=()=>(S.D&&S.D.me)||{sup:true,perms:{}};
-const permOf=k=>{const m=ME();if(m.sup)return '편집';if(k==='pmod')k='book';if(k==='pq'||k==='jf'||k==='lnk')k='subs';if(k==='staff'||k==='cons'||k==='doc')return '';return (m.perms||{})[k]||''};
+const permOf=k=>{const m=ME();if(m.sup)return '편집';if(k==='pmod'||k==='tag')k='book';if(k==='pq'||k==='jf'||k==='lnk')k='subs';if(k==='staff'||k==='cons'||k==='doc')return '';return (m.perms||{})[k]||''};
 const visTabs=()=>TABS.concat(SUP_TABS).filter(([k])=>k!=='home'&&permOf(k));   /* 12-02 밤 사용자: 관리자 대시보드 숨김 (코드는 둠, k!=='home' 만 빼면 다시 보임) */
 /* 11-17: 메뉴별 주소 — 겉 페이지(app.suzukimusickorea.org/camp/admin.html)에 지금 메뉴를 알리고, 뒤로가기 · 처음 주소(#메뉴)로 그 메뉴를 염 */
 (function(){const okT=t=>S.D&&visTabs().some(([k])=>k===t);
@@ -3613,25 +3613,23 @@ const T_TEACH=['교사','연수생','소속없는 중급연수생','해외 교�
 const byTot=(A,f)=>A.map(a=>[a,f(a)]).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0],'ko')).map(x=>x[0]);
 const nz=n=>n||'';
 function stBadge(L){const A=[...L.map(x=>x.acad)].filter((x,i,arr)=>arr.indexOf(x)===i).sort((x,y)=>x.localeCompare(y,'ko'));const tc=G=>G.filter(x=>T_TEACH.includes(x.type)).length,pc=G=>G.filter(x=>T_PLAY.includes(x.type)).length,fc=G=>G.length-tc(G)-pc(G);
-  return `<div class="panel"><div class="spread"><b>이름표</b><button class="btn small primary" type="button" data-ntopen>이름표 인쇄 (라벨 4×10)</button></div></div><div class="panel"><b>명찰 통계</b> <span class="hint">학원 이름순 · 교수진은 「교수진」 탭에서 사용 중인 분 (같은 이름은 한 장)</span>${(()=>{const pf=[...new Set((S.D.profs||[]).filter(p=>p.on).map(p=>p.name))].length;return ST(['학원','교사','학생','가족','필요 명찰 수'],A.map(a=>{const G=L.filter(x=>x.acad===a);return [esc(a),nz(tc(G)),nz(pc(G)),nz(fc(G)),G.length]}).concat(pf?[['교수진','','','',pf]]:[]),['총계',tc(L),pc(L),fc(L),L.length+pf])})()}</div>`}
-/* 12-03 이름표 (폼텍 A4 라벨 4×10) · 통계 › 명찰 「이름표 인쇄」 · QR = 고유 참가번호(참가자ID), 교수진은 캠프-PROF-순번 */
+  return `<div class="panel"><b>명찰 통계</b> <span class="hint">학원 이름순 · 교수진은 「교수진」 탭에서 사용 중인 분 (같은 이름은 한 장)</span>${(()=>{const pf=[...new Set((S.D.profs||[]).filter(p=>p.on).map(p=>p.name))].length;return ST(['학원','교사','학생','가족','필요 명찰 수'],A.map(a=>{const G=L.filter(x=>x.acad===a);return [esc(a),nz(tc(G)),nz(pc(G)),nz(fc(G)),G.length]}).concat(pf?[['교수진','','','',pf]]:[]),['총계',tc(L),pc(L),fc(L),L.length+pf])})()}</div>`}
+/* 12-03 명찰 (폼텍 A4 라벨 4×10) · 인쇄물 › 명찰 · QR = 고유 참가번호(참가자ID) · 교수진은 따로 있어 뺌 */
 const NT={a:'',o:'name',st:1,c:4,r:10,lib:0};
 const NT_SH={'교사':'교사','해외 교사':'교사','소속없는 중급연수생':'교사','연수생':'연수교사','학생':'학생','비회원 학생':'학생','해외 학생':'학생','회원의 악기하는 자녀':'회원자녀','회원의 첫번째 보호자':'보호자','비회원 보호자':'보호자','동반가족 중 15개월 미만':'돌전아기'};
 const ntKind=t=>NT_SH[t]||(/15개월/.test(t)?'돌전아기':/보호자/.test(t)?'보호자':/동반|가족/.test(t)?'동반가족':/교사/.test(t)?'교사':/학생/.test(t)?'학생':t||'');
 const NT_KO={'교수':0,'교사':1,'연수교사':2,'학생':3,'회원자녀':4,'보호자':5,'동반가족':6,'돌전아기':7};
 const ntInst=i=>{i=String(i||'');return /바이올린|violin|^vln|^vn/i.test(i)?'Vln':/첼로|cello|^vc/i.test(i)?'Vc':/비올라|viola|^va/i.test(i)?'Va':/플루트|flute|^fl/i.test(i)?'Fl':/피아노|piano|^pf/i.test(i)?'Pf':/없음|^-$/.test(i)?'':i};
-function ntPeople(){const L=statRows(),pre=((S.D.subs||[])[0]||{}).no?String(S.D.subs[0].no).split('-')[0]:'CAMP';
-  const pf=[];const seen={};(S.D.profs||[]).filter(p=>p.on).forEach((p,ix)=>{if(seen[p.name])return;seen[p.name]=1;pf.push({a:'교수진',n:p.name,i:ntInst(p.inst),k:'교수',id:pre+'-PROF-'+String(pf.length+1).padStart(2,'0')})});
-  return pf.concat(L.map(x=>({a:x.acad||'',n:x.p.name||'',i:ntInst(x.inst),k:ntKind(x.type),id:x.p.id})))}
-function ntList(){const col=new Intl.Collator('ko');return ntPeople().filter(p=>!NT.a||p.a===NT.a).sort((x,y)=>{const ax=x.a==='교수진'?'':x.a,ay=y.a==='교수진'?'':y.a;return col.compare(ax,ay)||(NT.o==='kind'?(NT_KO[x.k]??9)-(NT_KO[y.k]??9):0)||col.compare(x.n,y.n)})}
+function ntPeople(){return statRows().map(x=>({a:x.acad||'',n:x.p.name||'',i:ntInst(x.inst),k:ntKind(x.type),id:x.p.id}))}
+function ntList(){const col=new Intl.Collator('ko');return ntPeople().filter(p=>!NT.a||p.a===NT.a).sort((x,y)=>{return col.compare(x.a,y.a)||(NT.o==='kind'?(NT_KO[x.k]??9)-(NT_KO[y.k]??9):0)||col.compare(x.n,y.n)})}
 const ntLat=n=>/^[\x00-\x7f]+$/.test(n);
 function ntSize(n,w){const len=[...n].length;if(ntLat(n)&&n.trim().includes(' ')){const m=Math.max(...n.trim().split(/\s+/).map(x=>x.length));return Math.max(3.6,Math.min(6,(w-25)/(m*.62)))}return Math.max(3.8,Math.min(7.6,(w-25)/(len*(ntLat(n)?.62:1))))}
 function ntQr(t){try{if(!window.qrcode)return '';qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(String(t));q.make();return q.createSvgTag({cellSize:2,margin:0,scalable:true})}catch(e){return ''}}
 function ntLib(){if(window.qrcode||NT.lib)return;NT.lib=1;const src=['https:\/\/cdnjs.cloudflare.com\/ajax\/libs\/qrcode-generator\/1.4.4\/qrcode.min.js','https:\/\/cdn.jsdelivr.net\/npm\/qrcode-generator@1.4.4\/qrcode.min.js'];
   const go=i=>{if(i>=src.length){NT.lib=2;ntDraw();return}const s=document.createElement('script');s.src=src[i];s.onload=()=>ntDraw();s.onerror=()=>{s.remove();go(i+1)};document.head.appendChild(s)};go(0)}
 function ntCss(){if(document.getElementById('ntCss'))return;const st=document.createElement('style');st.id='ntCss';st.textContent=`
-#ntOv{position:fixed;inset:0;z-index:9000;background:#e9eeee;overflow:auto}
-#ntOv .nttop{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #d6dfdf;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end}
+#ntOv{background:#e9eeee;border-radius:12px;overflow:hidden}
+#ntOv .nttop{background:#fff;border-bottom:1px solid #d6dfdf;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end}
 #ntOv .nttop label{display:grid;gap:2px;font-size:12px;color:#66787a}
 #ntOv .nttop select,#ntOv .nttop input{font:inherit;font-size:15px;min-height:38px;border:1px solid #d6dfdf;border-radius:8px;padding:4px 8px;background:#fff}
 #ntOv .nttop input[type=number]{width:70px}
@@ -3640,27 +3638,27 @@ function ntCss(){if(document.getElementById('ntCss'))return;const st=document.cr
 #ntOv .ntz{transform-origin:top left}
 #ntOv .ntsheet{width:210mm;height:297mm;background:#fff;color:#000;box-shadow:0 2px 10px rgba(0,0,0,.18);position:relative;page:ntA4;font-family:Pretendard,"Noto Sans KR",sans-serif}
 #ntOv,#ntOv *{box-sizing:border-box}
-#ntOv .ntl{position:absolute;border:.2mm solid #c9c9c9;border-radius:2.5mm;overflow:hidden;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;padding:1.4mm 2mm 1.2mm 2.2mm;column-gap:1.5mm}
-#ntOv .ntl.e{border-style:dashed;border-color:#e6e6e6}
-#ntOv .ntac{grid-column:1/3;font-size:2.9mm;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ntOv .ntnm{align-self:center;justify-self:center;text-align:center;font-weight:800;line-height:1.05;word-break:keep-all}
-#ntOv .ntqr{grid-row:2/4;grid-column:2;align-self:center;width:18.5mm;height:18.5mm}
-#ntOv .ntqr svg{width:100%;height:100%;display:block}
-#ntOv .ntbt{display:flex;gap:6mm;font-size:2.7mm;font-weight:700;padding-left:2mm}
-#ntOv .ntbt span:empty{display:none}
+#ntOv .ntl,#ntPrint .ntl{position:absolute;border:.2mm solid #c9c9c9;border-radius:2.5mm;overflow:hidden;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;padding:1.4mm 2mm 1.2mm 2.2mm;column-gap:1.5mm}
+#ntOv .ntl.e,#ntPrint .ntl.e{border-style:dashed;border-color:#e6e6e6}
+#ntOv .ntac,#ntPrint .ntac{grid-column:1/3;font-size:2.9mm;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ntOv .ntnm,#ntPrint .ntnm{align-self:center;justify-self:center;text-align:center;font-weight:800;line-height:1.05;word-break:keep-all}
+#ntOv .ntqr,#ntPrint .ntqr{grid-row:2/4;grid-column:2;align-self:center;width:18.5mm;height:18.5mm}
+#ntOv .ntqr svg,#ntPrint .ntqr svg{width:100%;height:100%;display:block}
+#ntOv .ntbt,#ntPrint .ntbt{display:flex;gap:6mm;font-size:2.7mm;font-weight:700;padding-left:2mm}
+#ntOv .ntbt span:empty,#ntPrint .ntbt span:empty{display:none}
 #ntOv .ntpn{font-size:12px;color:#66787a;margin-bottom:-10px}
 @page ntA4{size:A4;margin:0}
-@media print{body.ntp{margin:0!important;padding:0!important}body.ntp>*:not(#ntOv){display:none!important}
-body.ntp #ntOv{position:static;background:#fff;overflow:visible;margin:0;padding:0}body.ntp #ntOv .nttop,body.ntp #ntOv .ntpn{display:none}body.ntp #ntOv .ntpages{padding:0;gap:0;display:block}
-body.ntp #ntOv .ntz{transform:none!important;width:auto!important;height:auto!important}body.ntp #ntOv .ntsheet{box-shadow:none;break-after:page}body.ntp #ntOv .ntz:last-child .ntsheet{break-after:auto}body.ntp #ntOv .ntl.e{border-color:transparent}}`;document.head.appendChild(st)}
-function ntOpen(){ntCss();ntLib();let el=document.getElementById('ntOv');if(!el){el=document.createElement('div');el.id='ntOv';document.body.appendChild(el)}
-  const A=[...new Set(ntPeople().map(p=>p.a))].sort((x,y)=>x==='교수진'?-1:y==='교수진'?1:x.localeCompare(y,'ko'));
-  el.innerHTML=`<div class="nttop"><b style="font-size:17px;align-self:center">이름표</b>
+#ntPrint{display:none}
+#ntPrint .ntsheet{width:210mm;height:297mm;background:#fff;color:#000;position:relative;page:ntA4;font-family:Pretendard,"Noto Sans KR",sans-serif;break-after:page}#ntPrint .ntsheet:last-child{break-after:auto}
+#ntPrint,#ntPrint *{box-sizing:border-box}#ntPrint .ntl.e{border-color:transparent}
+@media print{body.ntp{margin:0!important;padding:0!important}body.ntp>*:not(#ntPrint){display:none!important}body.ntp #ntPrint{display:block}}`;document.head.appendChild(st)}
+function vTag(){ntCss();ntLib();const A=[...new Set(ntPeople().map(p=>p.a))].sort((x,y)=>x.localeCompare(y,'ko'));setTimeout(ntDraw,0);
+  return `<div class="panel" id="ntOv"><div class="nttop"><b style="font-size:17px;align-self:center">명찰</b>
   <label>학원<select data-nt="a"><option value="">모든 학원</option>${A.map(a=>`<option ${a===NT.a?'selected':''}>${esc(a)}</option>`).join('')}</select></label>
   <label>학원 안 순서<select data-nt="o"><option value="name" ${NT.o==='name'?'selected':''}>이름 가나다</option><option value="kind" ${NT.o==='kind'?'selected':''}>구분 다음 가나다</option></select></label>
   <label>시작 칸<input data-nt="st" type="number" min="1" value="${NT.st}"></label>
   <label>칸(가로×세로)<span style="display:flex;gap:4px;align-items:center"><input data-nt="c" type="number" min="1" max="6" value="${NT.c}">×<input data-nt="r" type="number" min="1" max="15" value="${NT.r}"></span></label>
-  <button class="btn primary" type="button" data-ntp>인쇄</button><button class="btn" type="button" data-ntx>닫기</button><div class="ntsum" id="ntSum"></div></div><div class="ntpages" id="ntPg"></div>`;ntDraw()}
+  <button class="btn primary" type="button" data-ntp>인쇄</button><button class="btn" type="button" id="reload">새로 불러오기</button><div class="ntsum" id="ntSum"></div></div><div class="ntpages" id="ntPg"></div></div>`}
 function ntDraw(){const pg0=document.getElementById('ntPg');if(!pg0)return;const C=Math.max(1,+NT.c||4),R=Math.max(1,+NT.r||10),N=C*R,st=Math.min(N,Math.max(1,+NT.st||1))-1;
   const W=210/C,H=297/R,g=1.2,L=ntList(),cells=Array(st).fill(null).concat(L),pg=Math.max(1,Math.ceil(cells.length/N));
   document.getElementById('ntSum').textContent=`${L.length}명 · A4 ${pg}장 · 한 장 ${N}칸 (${W.toFixed(1)}×${H.toFixed(1)}mm)`+(NT.lib===2&&!window.qrcode?' · QR을 못 불러왔어요 (인터넷 확인 뒤 다시 열기)':'');
@@ -3672,10 +3670,10 @@ function ntDraw(){const pg0=document.getElementById('ntPg');if(!pg0)return;const
   pg0.innerHTML=h;ntFit()}
 function ntFit(){const el=document.getElementById('ntPg');if(!el)return;const px=210*96/25.4,z=Math.min(1,(el.clientWidth-32)/px);el.querySelectorAll('.ntz').forEach(e=>{e.style.transform=`scale(${z})`;e.style.width=(px*z)+'px';e.style.height=(297*96/25.4*z)+'px'})}
 addEventListener('resize',()=>ntFit());
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ntopen],[data-ntx],[data-ntp]');if(!b)return;
-  if(b.dataset.ntopen!=null){ntOpen();return}
-  if(b.dataset.ntx!=null){const el=document.getElementById('ntOv');if(el)el.remove();return}
-  if(b.dataset.ntp!=null){if(!window.qrcode){toast('QR을 아직 불러오는 중이에요 · 잠시 뒤 다시 눌러 주세요');ntLib();return}document.body.classList.add('ntp');setTimeout(()=>{window.print();document.body.classList.remove('ntp')},50)}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ntp]');if(!b)return;
+  if(!window.qrcode){toast('QR을 아직 불러오는 중이에요 · 잠시 뒤 다시 눌러 주세요');ntLib();return}
+  let pr=document.getElementById('ntPrint');if(pr)pr.remove();pr=document.createElement('div');pr.id='ntPrint';pr.innerHTML=[...document.querySelectorAll('#ntPg .ntsheet')].map(x=>x.outerHTML).join('');document.body.appendChild(pr);
+  document.body.classList.add('ntp');setTimeout(()=>{window.print();document.body.classList.remove('ntp');pr.remove()},50)});
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.nt||!document.getElementById('ntOv'))return;NT[t.dataset.nt]=t.type==='number'?+t.value:t.value;ntDraw()});
 function stLes(L){const LS=L.filter(x=>x.lessons>0);const M=L.filter(x=>x.mc.length);
   return `<div class="panel"><b>추가 개인레슨</b> <span class="hint">${LS.length}명 · ${LS.reduce((t,x)=>t+x.lessons,0)}회 · ${won(LS.reduce((t,x)=>t+x.lessons,0)*60000)}</span></div>`

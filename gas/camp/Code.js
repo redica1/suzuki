@@ -1080,7 +1080,7 @@ function loginT_(t, consent) { memberTrigOk_();
   try { ensureSettings_(); } catch (x) {}
   const open = acadOpen_();
   const own = [...new Set(loadSubs_().filter(x => x.owner === t.name).map(x => x.acad))];
-  let acads = [...new Set(t.acads.concat(own))].filter(a => !open || open.includes(a));
+  let acads = [...new Set(t.acads.concat(own))].filter(a => !open || open.includes(a)).filter(a => a !== NOACAD || !t.acads.length);   /* 12-04 소속이 생긴 선생님에게는 「소속 없음」을 더 보이지 않음 */
   if (!acads.length && !t.acads.length && (!open || open.includes(NOACAD))) acads = [NOACAD];
   if (!acads.length) return { ok: false, msg: open ? '지금은 ' + open.join(', ') + '만 접수할 수 있어요.' : '소속 학원이 없어요. 협회에 문의해 주세요.' };
   const token = Utilities.getUuid();
@@ -3885,7 +3885,24 @@ function memberSync_(force) {
   P.setProperty('memberStamp', stamp); P.setProperty('memberSyncAt', stamp_());
   log_('회원관리 연동', '명단 맞춤', '교사 ' + T.length + ' · 학생 ' + S.length + ' · 회원관리 ' + stamp);
   let re = 0; try { re = duesChangedReprice_(was, T, S); } catch (e) { Logger.log('회비 바뀐 접수 다시 셈: ' + e.message); }
-  return { ok: true, at: stamp, t: T.length, s: S.length, re };
+  let mv = { n: 0, ask: [] }; try { mv = noacadMove_(); } catch (e) { Logger.log('소속 없음 접수 옮기기: ' + e.message); }
+  return { ok: true, at: stamp, t: T.length, s: S.length, re, mv: mv.n, ask: mv.ask };
+}
+/** 12-04 사용자: 「소속 없음」으로 낸 접수는 그 선생님이 회원관리에서 소속(학원 · 클래스)이 하나 생기면 그 학원으로 옮김 — 접수번호 · 입금 · 가족방은 그대로, 학원만.
+ *  같은 이름 선생님이 둘 이상이면 건너뜀, 소속이 둘 이상이면 옮기지 않고 ask 로 알림 */
+function noacadMove_() {
+  const ts = teachers_().filter(t => !/대기|탈퇴|반려/.test(t.state)), by = {}; ts.forEach(t => (by[t.name] = by[t.name] || []).push(t));
+  const lock = lock_(); let n = 0; const ask = [];
+  try {
+    const all = loadSubs_();
+    all.forEach(sb => { if (sb.acad !== NOACAD) return; const L = by[sb.owner] || []; if (L.length !== 1) return; const A = L[0].acads.filter(a => a !== NOACAD); if (!A.length) return;
+      if (A.length > 1) { if (!ask.includes(sb.owner)) ask.push(sb.owner); return; }
+      const to = A[0]; sb.acad = to; try { recalc_(sb); } catch (e) { } sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); n++;
+      log_('회원관리 연동', '소속 없음 접수 옮김', sb.no + ' · ' + sb.owner + ' · 소속 없음 → ' + to); });
+    if (n) writeTeams_(all);
+  } finally { lock.releaseLock(); }
+  if (ask.length) log_('회원관리 연동', '소속 없음 접수 — 학원 정해 주세요', ask.join(', ') + ' (소속이 둘 이상)');
+  return { n, ask };
 }
 /** 12-03 사용자: 회원관리에서 회비가 납부로 바뀌면(또는 풀리면) 그 사람이 든 접수만 바로 다시 셈 (하루 한 번 다시 셈을 기다리지 않게).
  *  was = 맞추기 전 명단의 납부 여부 { 't_교사ID' | '학생ID': true/false } · 처음 맞춤(was 비었음)은 건너뜀 */

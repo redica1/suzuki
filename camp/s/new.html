@@ -597,6 +597,14 @@ function jfWaitBox(){const L=(S.jfW||[]).filter(x=>x.acad===ACAD||!(S.myAcads||[
 function vMine(){const b=sumBox();return jfWaitBox()+(b?`<div class="panel">${b}</div>`:'')+vMine0()+cxRule()}
 /* 12-01 사용자: 비승인 사유가 있으면 로그인 때 알림 · 처음 화면 띠 · 내 접수 ! */
 function redoL(){const M=(S.aud&&S.aud.list)||{},out=[];(P.picked||[]).forEach(x=>{if(!x.done||!x.no||!x.key)return;const L=M[x.no+'_'+x.key]||[],l=L[L.length-1];if(l&&l.st==='다시 내 주세요')out.push({n:x.n,con:l.con||'이브닝',fb:l.fb||'',pid:x.no+'_'+x.key})});return out}
+/* 12-04 사용자 「방설화는 자신을 신청하지 않았었네요」: 학생을 신청할 때 선생님 본인이 아직 어디에도 신청 안 돼 있으면 한 번 물어봄 (안 가는 선생님은 그대로 신청) */
+function selfDone(){const M=S.me||{};if(!M.name||M.admin||M.staff||M.selfIn!==false)return true;return P.picked.some(y=>y.n===M.name&&!STU3(y.k)&&!NOPLAY(y.k))}
+function selfAsk(ix){if(S.selfNo||selfDone())return false;const M=S.me,d=document.createElement('div');d.id='selfPop';d.className='redoDim';
+ d.innerHTML=`<div class="redoBox" role="dialog" aria-modal="true" aria-labelledby="selfT"><div class="ic2" aria-hidden="true">!</div><h3 id="selfT">${esc(M.name)} 선생님은 아직 신청 안 하셨어요</h3><p style="text-align:center">학생만 신청하고 있어요. 선생님도 캠프에 가시면 함께 신청해 주세요.</p><div class="r2"><button type="button" data-selfno="${ix}">저는 안 가요 · 학생만 신청</button><button type="button" class="go" data-selfgo>저도 신청할게요</button></div></div>`;
+ document.body.appendChild(d);return true}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-selfno],[data-selfgo]');if(!t)return;const p=document.getElementById('selfPop');if(p)p.remove();
+ if(t.dataset.selfno!==undefined){S.selfNo=true;const b=document.querySelector('button[data-fsave="'+t.dataset.selfno+'"]');if(b)b.click();return}
+ S.tab='pick';S.rq=(S.me||{}).name||'';render();scrollTo(0,0);toast('2단계에서 선생님 이름을 담고 3단계에서 신청해 주세요')});
 function redoGo(con){const p=document.getElementById('redoPop');if(p)p.remove();S.tab='mine';S.mv='con';S.ms=con||'이브닝';render();window.scrollTo(0,0)}
 function redoBan(){const R=redoL();if(!R.length)return '';const con=R[0].con;return `<div class="redoBan"><span class="ic" aria-hidden="true">!</span><span><b>음원을 다시 내 주세요 · ${R.length}명</b><small>${esc(R.map(r=>r.n).join(' · '))}${audDue(con)?' — 마감 '+esc(mdK(audDue(con))):''}</small></span><button type="button" class="btn sm" data-redogo="${esc(con)}">고치기</button></div>`}
 function redoPop(){const R=redoL();if(!R.length)return;try{if(sessionStorage.getItem('redoSeen')===R.map(r=>r.pid).join(','))return}catch(x){}
@@ -1226,6 +1234,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   f.err=infoErr(ix);   /* 11-29 사용자: 이브닝 음원 필수 (이미 이브닝으로 접수돼 있던 사람은 고칠 때 안 막음 · 서버 eveAudChk_ 도 같은 검사) */
   if(f.err){render();toast(x.n+' · '+f.err.replace(/\.$/,'')+' (저장 안 됨)',true);const el=document.getElementById('card'+ix);if(el)el.scrollIntoView({block:'start'});return}
   if(x.edit){f.saved=true;if(typeof nEdit==='function'&&S.token){nEdit(x);return}x.edit=false;delete x.bak;S.tab='mine';S.mv='pay';render();scrollTo(0,0);toast(x.n+' · 고친 내용을 저장했어요');return}
+  if(S.token&&stu&&selfAsk(ix))return;
   if(S.token){f.saved=true;nSubmit([x]);return}f.saved=true;x.done=true;x.now=true;x.at=nowTs();const left=P.picked.filter(y=>!y.done).length;render();toast(x.n+' · 캠프 신청했어요'+(left?'':' · 모두 신청했어요'));if(!left){scrollTo(0,0);return}const nx=P.picked.findIndex((y,k)=>k>ix&&!y.done),nx2=nx<0?P.picked.findIndex(y=>!y.done):nx;const el=document.getElementById('card'+nx2);if(el)el.scrollIntoView({block:'start'});return}
  if(d.tt){useTest(d.tt,d.ta);return}
  if(d.mode!==undefined){S.mode=d.mode;S.after=d.after||'';render();scrollTo(0,0);return}

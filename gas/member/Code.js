@@ -526,7 +526,10 @@ function inboxNewStu_(v, from, X) {
   const A = tbl_('학원'), ac = col_(A), ar = A.v.find(x => normA_(x[ac['학원명']]) === normA_(v.학원));
   if (!ar) return ['확인 필요', '학원을 찾지 못했어요: ' + (v.학원 || '') + ' · ' + nm + ' (' + (v.접수번호 || '') + ')'];
   const aid = ar[ac['학원ID']], S2 = X.S, sc = col_(S2);
-  const dup = S2.v.find(x => x[sc['학원ID']] === aid && normN_(x[sc['이름']]) === normN_(nm));
+  /* 12-04 같은 이름 · 다른 학생(캠프 관리자가 「괜찮아요」 = 다른학생, 또는 출생연도가 다름)이면 새로 넣음. 같은 접수에서 이미 넣은 줄은 다시 안 넣음 */
+  const by0 = (String(v.출생연도 || '').match(/(19|20)\d{2}/) || [''])[0], tag0 = (v.접수번호 || '') + ' 접수에서 추가';
+  const dup = S2.v.find(x => x[sc['학원ID']] === aid && normN_(x[sc['이름']]) === normN_(nm) && (String(x[sc['확인메모']] || '').indexOf(tag0) >= 0 && !!v.접수번호
+    || (!v.다른학생 && !(by0 && x[sc['출생연도']] && String(x[sc['출생연도']]) !== by0))));
   if (dup) return ['완료', '이미 명단에 있어요: ' + dup[sc['학생ID']] + ' ' + nm];
   const T = X.T, tc = col_(T), tr = v.담당교사 ? T.v.find(x => normN_(x[tc['이름']]) === normN_(v.담당교사) && [x[tc['학원1']], x[tc['학원2']], x[tc['학원3']]].indexOf(aid) >= 0) : null;
   const by = (String(v.출생연도 || '').match(/(19|20)\d{2}/) || [''])[0], st = (String(v.시작 || '').match(/((?:19|20)\d{2})[.\-/](\d{1,2})/) || []);

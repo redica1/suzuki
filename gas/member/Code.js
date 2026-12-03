@@ -455,7 +455,8 @@ function rosterBuild_() {
   const evs = {}; rowsOf_('재원이력').list.forEach(h => { (evs[h['학생ID']] = evs[h['학생ID']] || []).push({ s: h['상태'], d: String(h['날짜'] || '') }); });
   const rows = {};
   const stuN = {}; S2.v.forEach(r => { if ((r[sc['상태']] || '재원') === '재원') stuN[r[sc['학원ID']]] = (stuN[r[sc['학원ID']]] || 0) + 1; });
-  rows['학원'] = A.v.filter(r => r[ac['구분']] !== '클래스' || stuN[r[ac['학원ID']]]).map(r => ROSTER_HEAD['학원'].map(k => k === '교습과목' || k in ac ? String(r[ac[k]] || '') : ''));
+  const tWork = {}; T.v.forEach(r => { if (r[tc['상태']] !== '탈퇴') ['학원1', '학원2', '학원3'].forEach(k => { const a = r[tc[k]]; if (a) tWork[a] = 1; }); });   /* 12-04 학생이 아직 없어도 선생님이 소속된 클래스는 내보냄 (캠프 「이름 클래스」 접수가 그 선생님 소속으로 묶이게) */
+  rows['학원'] = A.v.filter(r => r[ac['구분']] !== '클래스' || stuN[r[ac['학원ID']]] || tWork[r[ac['학원ID']]]).map(r => ROSTER_HEAD['학원'].map(k => k === '교습과목' || k in ac ? String(r[ac[k]] || '') : ''));
   const pf = {}; try { const P = payTbl_(), c = col_(P); P.v.forEach(r => { pf[r[0]] = { a: r[c['계좌번호']] ? '있음' : '', r: r[c['주민번호암호']] ? '있음' : '', i: c['소득구분'] != null ? r[c['소득구분']] || '' : '' }; }); } catch (e) {}   /* 값은 넣지 않고 있음 · 없음만 (11-03) */
   rows['교사'] = T.v.filter(r => r[tc['상태']] !== '탈퇴').map(r => { const id = r[tc['교사ID']], d = tdu[id] || [], free = r[tc['회비구분']] === '면제', pp = pf[id] || {};
     const o = { '계좌': pp.a || '', '주민번호': pp.r || '', '소득구분': pp.i || '', '교사ID': id, '이름': r[tc['이름']], '구분글자': r[tc['구분글자']], '성별': r[tc['성별']], '휴대전화': r[tc['휴대전화']], '회원구분': r[tc['회원구분']], '직급': r[tc['직급']], '전공': r[tc['전공']], '자격': r[tc['본인자격']] || r[tc['명단자격']], '캠프교수': r[tc['캠프교수']], '회비구분': r[tc['회비구분']], '학원1': r[tc['학원1']], '학원2': r[tc['학원2']], '학원3': r[tc['학원3']], '상태': r[tc['상태']],

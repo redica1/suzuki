@@ -1038,21 +1038,23 @@ function staffCancel(token, no) {
 /** 12-03 사용자: 관리자가 신청자 한 사람을 바로 취소. 입금 전 = 바로 「취소」 · 입금 후 = 「취소 · 환불」 요청을 대신 만들어 둠(환불액은 그 화면에서) */
 function adminCancelPpl(token, pid, why) {
   const a = adm_(token); need_(a, ['subs']); why = String(why || '').trim().slice(0, 60) || '운영진 취소';
-  const lock = lock_(); let paid = 0;
+  const ids = [].concat(pid).map(String).filter(Boolean).slice(0, 200); if (!ids.length) throw new Error('고른 사람이 없어요.');
+  const lock = lock_(); let paidN = 0, n = 0;
   try {
-    const all = loadSubs_(), sb = all.find(x => x.ppl.some(p => p.id === pid)); if (!sb) throw new Error('사람을 찾지 못했어요. 새로 불러와 주세요.');
-    const p = sb.ppl.find(q => q.id === pid); if (p.status === '취소') throw new Error('이미 취소된 사람이에요.');
-    applyAdmin_(sb, adminMap_()); paid = +p.paidAmt || 0;
-    if (!paid) { p.status = '취소'; p.cxAt = stamp_(); p.cxWhy = '[운영진] ' + why; sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); writeTeams_(all); famSync_(); log_('관리자 ' + a.name, '신청자 취소', sb.no + ' · ' + p.name + ' · ' + why); }
-    else {
-      const open = rows_(SH.CX).some(r => String(r['처리'] || '') === '요청' && String(r['참가자ID'] || '').split(',').map(x => x.trim()).includes(pid));
-      if (open) throw new Error('이미 취소 · 환불 요청이 있어요. 「취소 · 환불」에서 처리해 주세요.');
+    const all = loadSubs_(), AM = adminMap_(), CX = rows_(SH.CX), touched = {};
+    ids.forEach(id => {
+      const sb = all.find(x => x.ppl.some(p => p.id === id)); if (!sb) return; const p = sb.ppl.find(q => q.id === id); if (p.status === '취소') return;
+      applyAdmin_(sb, AM); const paid = +p.paidAmt || 0;
+      if (!paid) { p.status = '취소'; p.cxAt = stamp_(); p.cxWhy = '[운영진] ' + why; touched[sb.no] = sb; n++; log_('관리자 ' + a.name, '신청자 취소', sb.no + ' · ' + p.name + ' · ' + why); return; }
+      if (CX.some(r => String(r['처리'] || '') === '요청' && String(r['참가자ID'] || '').split(',').map(x => x.trim()).includes(id))) return;
       ensureHead_(SH.CX, CX_HEAD);
-      SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), sb.no, sb.acad, '운영진 ' + a.name, p.name, '[운영진] ' + why, 0, '', '', '', '', '요청', '', '', pid, amt_(p), paid, '운영진 취소']);
-      log_('관리자 ' + a.name, '신청자 취소 요청(입금 후)', sb.no + ' · ' + p.name + ' · ' + why);
-    }
+      SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), sb.no, sb.acad, '운영진 ' + a.name, p.name, '[운영진] ' + why, 0, '', '', '', '', '요청', '', '', id, amt_(p), paid, '운영진 취소']);
+      paidN++; log_('관리자 ' + a.name, '신청자 취소 요청(입금 후)', sb.no + ' · ' + p.name + ' · ' + why);
+    });
+    Object.values(touched).forEach(sb => { sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); });
+    if (n) { writeTeams_(all); famSync_(); }
   } finally { lock.releaseLock(); }
-  return Object.assign(adminData(token), { cxPaid: paid });
+  return Object.assign(adminData(token), { cxN: n, cxPaid: paidN });
 }
 /** 회원관리 계정 이메일 (이름 · 휴대전화로 들어와도 접수 확인 메일을 다시 묻지 않게) */
 function acctEmail_(tid) {

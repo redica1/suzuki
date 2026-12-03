@@ -1267,13 +1267,20 @@ function bankTable(list){var sig=JSON.stringify(S.bf||{});if(S._bfSig!==sig){S._
 function bSpTxt(o){var L=(S.bSplits||{})[o['거래ID']]||[],inn=bIn(o)||bOut(o);if(!inn||!L.length)return '';var sm=0;L.forEach(function(x){sm+=+x['금액']||0});
   var nm=L.map(function(x){return x['이름']+' '+won(+x['금액']||0)+(x['구분']?' · '+bCatName(x['구분']):'')}).join('\n');
   return '<div class="cap" title="'+esc(nm)+'">'+(sm!==inn?'<b style="color:#c0392b;font-weight:700">'+(sm<inn?'남은 '+won(inn-sm):'넘침 '+won(sm-inn))+'</b> ':'')+'<button class="btn small ghost" type="button" data-bsp="'+esc(o['거래ID'])+'" style="padding:0 5px">'+L.length+'명 나눔</button></div>'}
+/* 12-03 사용자 「여기 왜 유독 느릴까」: 체크 · 금액 하나 바꿀 때마다 통장 표 전체(줄마다 학원 · 사람 고르기)를 다시 그렸음 → 나누기 상자만 다시 그림 (찾기 · 표 스크롤 · 커서 그대로) */
+function bspDraw(){var el=document.getElementById('bspBox');if(!el){render();return}
+  var q=(document.getElementById('bspQ')||{}).value||'',gs=(el.querySelector('.bspg')||{}).scrollTop||0,tb=el.querySelector('.tbl'),ts=tb?tb.scrollTop:0,ae=document.activeElement,fk=null;
+  if(ae&&el.contains(ae)){['bspm','bspn','bspk','bspt','bsps'].some(function(k){if(ae.dataset&&ae.dataset[k]!=null){fk='[data-'+k+'="'+ae.dataset[k]+'"]';return true}});if(!fk&&ae.id)fk='#'+ae.id}
+  var w=document.createElement('div');w.innerHTML=bankSplitBox();var nb=w.firstChild;el.parentNode.replaceChild(nb,el);
+  var qi=document.getElementById('bspQ');if(qi&&q){qi.value=q;var qq=q.replace(/\s+/g,'');[].forEach.call(nb.querySelectorAll('.bspg label'),function(l){l.style.display=String(l.dataset.nm).replace(/\s+/g,'').indexOf(qq)>=0?'':'none'})}
+  var g2=nb.querySelector('.bspg');if(g2)g2.scrollTop=gs;var t2=nb.querySelector('.tbl');if(t2)t2.scrollTop=ts;if(fk){var f=nb.querySelector(fk);if(f)f.focus()}}
 /* 한 입금을 사람별로: 학원 재원 학생 · 선생님을 체크하면 1인 금액으로 줄이 생김 */
 function bankSplitBox(){var id=S.bSp;if(!id)return '';var o=(S.bank||[]).filter(function(x){return x['거래ID']===id})[0];if(!o)return '';
   var L=S.bSpL||[],amt=bIn(o)||bOut(o),sm=0,ac=S.bSpA!=null?S.bSpA:(o['학원ID']||''),on={};L.forEach(function(x){sm+=+x['금액']||0;if(x.ID)on[x['대상']+'|'+x.ID]=1});
   var stu=ac?S.D.stu.filter(function(x){return x['학원ID']===ac&&x['상태']==='재원'}).sort(function(a,b){return String(a['이름']).localeCompare(b['이름'],'ko')}):[];
   var tch=ac?S.D.tch.filter(function(t){return t['상태']!=='탈퇴'&&tAcadTxt(t).indexOf(aName(ac))>=0}):[];
   var box=function(kind,x,idk,nm){var key=kind+'|'+x[idk];return '<label data-nm="'+esc(nm)+'"><input type="checkbox" data-bsps="'+esc(key)+'" data-nmv="'+esc(nm)+'" '+(on[key]?'checked':'')+'> '+esc(nm)+'</label>'};
-  return '<div class="panel" style="border-color:var(--accent);margin-bottom:8px"><div class="row" style="justify-content:space-between"><b>사람별 나누기 · '+esc(o['보낸분받는분'])+' '+won(amt)+' · '+esc(String(o['거래일시']).slice(0,10))+(o['구분']?' · '+esc(bCatName(o['구분'])):'')+'</b><span>'+L.length+'명 · 합 <b class="num">'+won(sm)+'</b> '+(sm===amt?'<span class="pill ok">입금액과 같아요</span>':'<span class="pill due">'+won(Math.abs(amt-sm))+' '+(sm<amt?'모자라요':'넘쳐요')+'</span>')+'</span></div>'+
+  return '<div class="panel" id="bspBox" style="border-color:var(--accent);margin-bottom:8px"><div class="row" style="justify-content:space-between"><b>사람별 나누기 · '+esc(o['보낸분받는분'])+' '+won(amt)+' · '+esc(String(o['거래일시']).slice(0,10))+(o['구분']?' · '+esc(bCatName(o['구분'])):'')+'</b><span>'+L.length+'명 · 합 <b class="num">'+won(sm)+'</b> '+(sm===amt?'<span class="pill ok">입금액과 같아요</span>':'<span class="pill due">'+won(Math.abs(amt-sm))+' '+(sm<amt?'모자라요':'넘쳐요')+'</span>')+'</span></div>'+
     '<div class="row" style="margin:6px 0"><span class="cap">1인 금액</span><input type="number" id="bspEach" value="'+esc(S.bSpEach||'')+'" step="1000" min="0" style="width:120px"><button class="btn small" type="button" id="bspFill">모두 이 금액으로</button><span class="cap">학원</span><select id="bspA" style="max-width:220px">'+bOpts(bAcOpts(),ac,'학원 고르기')+'</select><input type="search" id="bspQ" placeholder="이름 찾기" style="width:140px"></div>'+
     (ac?'<div class="bspg">'+(stu.length?stu.map(function(x){return box('학생',x,'학생ID',x['이름']+(x['구분글자']?' '+x['구분글자']:''))}).join(''):'<span class="cap">재원 학생이 없어요</span>')+(tch.length?tch.map(function(t){return box('교사',t,'교사ID',t['이름']+' 선생님')}).join(''):'')+'</div>':'<p class="cap">학원을 고르면 그 학원 재원 학생 · 선생님이 나와요.</p>')+
     '<div class="tbl" style="max-height:320px;margin-top:6px"><table style="width:100%"><thead><tr><th>#</th><th>이름</th><th>대상</th><th>구분</th><th class="r">금액</th><th>메모</th><th></th></tr></thead><tbody>'+L.map(function(x,i){return '<tr><td class="num cap">'+(i+1)+'</td><td><b>'+esc(x['이름'])+'</b></td><td>'+(x['대상']==='캠프'?'<span class="cap">캠프</span>':'<select data-bspt="'+i+'">'+['학생','교사','기타'].map(function(t){return '<option'+(x['대상']===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select>')+'</td><td><select data-bspk="'+i+'" style="max-width:200px">'+bCatOpts(!!bIn(o),x['구분']||'')+'</select></td><td class="r"><input type="number" data-bspm="'+i+'" value="'+esc(x['금액'])+'" step="1000" style="width:100px"></td><td><input type="text" data-bspn="'+i+'" value="'+esc(x['메모']||'')+'" style="width:160px"></td><td><button class="btn small ghost" type="button" data-bspx="'+i+'">빼기</button></td></tr>'}).join('')+'</tbody></table></div>'+
@@ -1764,9 +1771,9 @@ document.addEventListener('click',function(e){
   if(b.id==='bPayCopy'){var tb=document.getElementById('bPayTax');var tsv=[].map.call(tb.querySelectorAll('tr'),function(tr){return [].map.call(tr.children,function(c){return c.textContent.replace(/원$/,'').replace(/,/g,'')}).join('\t')}).join('\n');navigator.clipboard.writeText(tsv).then(function(){toast('복사했어요 · 엑셀에 붙여넣기 하세요')},function(){toast('복사하지 못했어요')});return}
   if(d.bsp){S.bSp=d.bsp;S.bSpA=null;S.bSpL=((S.bSplits||{})[d.bsp]||[]).map(function(x){return {'대상':x['대상'],ID:x['ID'],'이름':x['이름'],'금액':x['금액'],'메모':x['메모'],'구분':x['구분']||''}});S.bSpEach=S.bSpL.length?S.bSpL[0]['금액']:'';render();var pb=document.getElementById('bspEach');if(pb)pb.closest('.panel').scrollIntoView({block:'nearest'});return}
   if(b.id==='bspNo'){S.bSp=null;render();return}
-  if(b.id==='bspFill'){var ev=document.getElementById('bspEach').value;S.bSpEach=ev;(S.bSpL||[]).forEach(function(x){x['금액']=ev});render();return}
-  if(d.bspx!=null){S.bSpL.splice(+d.bspx,1);render();return}
-  if(b.id==='bspAdd'){var nn=document.getElementById('bspNm').value.trim();if(!nn)return;S.bSpL.push({'대상':'기타',ID:'','이름':nn,'금액':document.getElementById('bspEach').value||'','메모':'','구분':''});render();return}
+  if(b.id==='bspFill'){var ev=document.getElementById('bspEach').value;S.bSpEach=ev;(S.bSpL||[]).forEach(function(x){x['금액']=ev});bspDraw();return}
+  if(d.bspx!=null){S.bSpL.splice(+d.bspx,1);bspDraw();return}
+  if(b.id==='bspAdd'){var nn=document.getElementById('bspNm').value.trim();if(!nn)return;S.bSpL.push({'대상':'기타',ID:'','이름':nn,'금액':document.getElementById('bspEach').value||'','메모':'','구분':''});bspDraw();return}
   if(b.id==='bspGo'){b.disabled=true;callS('bankSplitSave',S.bSp,S.bSpL).then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}bankTake(r);S.bSp=null;render();toast(r.n?r.n+'명으로 나눠 저장했어요 · 합 '+won(r.sum):'나눈 내용을 지웠어요')});return}
   if(d.bme){S.bMemo=d.bme;render();var mi=document.querySelector('[data-bm="'+d.bme+'"]');if(mi){mi.focus();mi.select()}return}
   if(b.id==='bMemoClr'){var mids=Object.keys(S.bSel||{}).filter(function(id){var o=(S.bank||[]).filter(function(x){return x['거래ID']===id})[0];return o&&o['메모']});if(!mids.length){toast('고른 줄에 메모가 없어요');return}if(!confirm('고른 줄 가운데 메모가 있는 '+mids.length+'줄의 메모를 지울까요?'))return;b.disabled=true;bankSave(mids,{'메모':''},'%n줄 메모를 지웠어요').then(function(){S.bSel={};render()});return}
@@ -1876,9 +1883,9 @@ document.addEventListener('change',function(e){var bt=e.target,bd=bt.dataset||{}
   if(bd.pyl){if(bt.value)bPayGo('link',[{'지급ID':bd.pyl,'거래ID':bt.value}],'이었어요');return}
   if(bd.pyg){bPayGo('set',{'지급ID':bd.pyg,'지급액':bt.value});return}if(bd.pyr){bPayGo('set',{'지급ID':bd.pyr,'세율':bt.value});return}
   if(bd.pyc){bPayGo('set',{'지급ID':bd.pyc,'내용':bt.value});return}if(bd.pyd){bPayGo('set',{'지급ID':bd.pyd,'지급예정일':bt.value});return}
-  if(bt.id==='bspA'){S.bSpA=bt.value;render();return}
-  if(bd.bsps){var pp2=bd.bsps.split('|');if(bt.checked)S.bSpL.push({'대상':pp2[0],ID:pp2[1],'이름':bd.nmv,'금액':document.getElementById('bspEach').value||'','메모':''});else S.bSpL=S.bSpL.filter(function(x){return !(x['대상']===pp2[0]&&x.ID===pp2[1])});render();return}
-  if(bd.bspm!=null){S.bSpL[+bd.bspm]['금액']=bt.value;render();return}if(bd.bspk!=null){S.bSpL[+bd.bspk]['구분']=bt.value;return}if(bd.bspt!=null){S.bSpL[+bd.bspt]['대상']=bt.value;return}
+  if(bt.id==='bspA'){S.bSpA=bt.value;bspDraw();return}
+  if(bd.bsps){var pp2=bd.bsps.split('|');if(bt.checked)S.bSpL.push({'대상':pp2[0],ID:pp2[1],'이름':bd.nmv,'금액':document.getElementById('bspEach').value||'','메모':''});else S.bSpL=S.bSpL.filter(function(x){return !(x['대상']===pp2[0]&&x.ID===pp2[1])});bspDraw();return}
+  if(bd.bspm!=null){S.bSpL[+bd.bspm]['금액']=bt.value;bspDraw();return}if(bd.bspk!=null){S.bSpL[+bd.bspk]['구분']=bt.value;return}if(bd.bspt!=null){S.bSpL[+bd.bspt]['대상']=bt.value;return}
   if(bd.bspn!=null){S.bSpL[+bd.bspn]['메모']=bt.value;return}
   if(bd.kcb!=null||bd.kcm!=null){var kk=bd.kcb||bd.kcm,row=bCatRow(kk)||{};bankMetaGo('cat',{'구분':kk,edit:1,'대분류':bd.kcb?bt.value:row['대분류'],'중분류':bd.kcm?bt.value:row['중분류']},'분류를 바꿨어요');return}
   if(bd.bpj){bankSave([bd.bpj],{'프로젝트ID':bt.value});return}

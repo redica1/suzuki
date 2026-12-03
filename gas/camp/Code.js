@@ -1080,7 +1080,7 @@ function loginT_(t, consent) { memberTrigOk_();
   try { ensureSettings_(); } catch (x) {}
   const open = acadOpen_();
   const own = [...new Set(loadSubs_().filter(x => x.owner === t.name).map(x => x.acad))];
-  let acads = [...new Set(t.acads.concat(own))].filter(a => !open || open.includes(a));
+  let acads = [...new Set(t.acads.concat(own))].filter(a => !open || open.includes(a)).filter(a => a !== NOACAD || !t.acads.length);   /* 12-04 소속이 생긴 선생님에게는 「소속 없음」을 더 보이지 않음 */
   if (!acads.length && !t.acads.length && (!open || open.includes(NOACAD))) acads = [NOACAD];
   if (!acads.length) return { ok: false, msg: open ? '지금은 ' + open.join(', ') + '만 접수할 수 있어요.' : '소속 학원이 없어요. 협회에 문의해 주세요.' };
   const token = Utilities.getUuid();
@@ -3269,8 +3269,16 @@ function progBuild_(opt) {
     const o = progCellS_(base, c, nameOf, base.s, base.e), bk = o.h.filter(h => !/오프닝|opening/i.test(h)).join(' · '), song = o.b.filter(b => !/오프닝|opening/i.test(b)).join(' · ');
     return { d: base.d, wait: wait.map(e => e.s).sort()[0] || '', reh: reh.map(e => e.s).sort()[0] || (base.stage === '리허설' ? base.s : ''), bk, song, lead: o.l };
   }).filter(x => x.reh || x.wait).sort((x, y) => x.d - y.d || (x.reh || x.wait).localeCompare(y.reh || y.wait));
+  // 12-03 사용자: 책자 「폐회 음악회 리허설 대기시간」 — 교사 일정과 이어짐: 단계 「대기 · 리허설」 일정 중 이름에 「폐회 · Farewell」이 있거나 폐회 본공연에 이어 둔 것. 그룹(종류 · 이름)마다 한 줄
+  const isFare = t => /폐회|farewell/i.test(String(t || '')), byId = {}; evs.forEach(e => { byId[e.id] = e; });
+  const FG = {}; evs.filter(e => (e.stage === '리허설' || e.stage === '대기') && (isFare(e.title) || (e.main && byId[e.main] && isFare(byId[e.main].title)))).forEach(e => {
+    const nm = String(e.title || '').replace(/\s*(폐회\s*(음악회)?|farewell\s*(concert)?)\s*/ig, ' ').replace(/\s*(리허설|대기|rehearsal|waiting)\s*/ig, ' ').trim(), k = (e.type || e.cat || '') + '|' + nm; (FG[k] = FG[k] || []).push(e); });
+  const fareReh = Object.keys(FG).map(k => { const L = FG[k], reh = L.filter(e => e.stage === '리허설'), wait = L.filter(e => e.stage === '대기'), base = reh[0] || wait[0];
+    const o = progCellS_(base, c, nameOf, base.s, base.e), grp = k.split('|')[1] || k.split('|')[0] || base.title;
+    return { d: base.d, grp, wait: wait.map(e => e.s).sort()[0] || '', reh: reh.map(e => e.s).sort()[0] || '', end: reh.map(e => e.e).sort().slice(-1)[0] || '', room: (reh[0] || base).room || '', bk: o.h.filter(h => !isFare(h) && h !== grp).join(' · '), lead: o.l };
+  }).sort((x, y) => x.d - y.d || (x.wait || x.reh).localeCompare(y.wait || y.reh));
   const HT = opt && opt.all ? new Set() : pvHide_(c).t;   // 책자(11-05)는 탭 숨기기와 상관없이 모두 받음
-  return { title: C.base.name, days: out, teachers: HT.has('t') ? null : teachers, orch: HT.has('o') ? null : orch, orchReh, openReh, orchBook, concerts: HT.has('c') ? [] : progConcerts_(c, C, evs, nameOf, dayDate), hide: c.pvHide || { f: [], r: [], t: [] }, roleSets: Object.assign({}, ACT_ROLESETS, c.roleSets || {}), used: [...new Set(evs.flatMap(e => e.ppl.map(p => e.cat + ':' + p.r)))] };
+  return { title: C.base.name, days: out, teachers: HT.has('t') ? null : teachers, orch: HT.has('o') ? null : orch, orchReh, openReh, fareReh, orchBook, concerts: HT.has('c') ? [] : progConcerts_(c, C, evs, nameOf, dayDate), hide: c.pvHide || { f: [], r: [], t: [] }, roleSets: Object.assign({}, ACT_ROLESETS, c.roleSets || {}), used: [...new Set(evs.flatMap(e => e.ppl.map(p => e.cat + ':' + p.r)))] };
 }
 /** 음악회 프로그램 (오후음악회 · 이브닝 …): 「오후음악회」 탭의 연주 순서 그대로 · 같은 곡이 이어지면 한 번호로 묶고 학원별로 이름을 모음
  *  곡 이름: 목록 곡 「V01-14 미뉴에트 2번 (바흐)」 → 「바흐 미뉴에트 2번」, 직접 입력은 작곡가 + 곡명 · 영어 곡명은 설정 songEn(관리자가 미리보기에서 입력) */
@@ -3377,7 +3385,7 @@ function bookData(token) {
     camp: { id: C.base.id, name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, cellSty: actCfg_().cellSty || {},
     days: P.days.map((D, i) => ({ i, label: D.label, date: ymd(i), V: D.V, W: D.W, meals: D.meals, S: D.S })),
     ensT: (() => { try { const all = loadSubs_(); return teams_(all).map(t => { const sb = all.find(s => s.no === t.no), e = (sb && sb.form && sb.form.ens) || {}; return { n: t.name, rep: t.rep, a: t.acads, s: [[e.k1, e.c1, e.o1], [e.k2, e.c2, e.o2]].filter(x => x[0] || x[1]).map(x => x.map(y => String(y || ''))) }; }); } catch (x) { return []; } })(),
-    concerts: (P.concerts || []).map(x => x.book), teachers: P.teachers || [], orch: P.orch || [], tchBook: bookTch_(), orchReh: P.orchReh || [], openReh: P.openReh || [], orchBook: P.orchBook || [], mc: (() => { try { const c = actCfg_(), A = mcApps_(), PR = profs_(); return { s: ((c.mcOrder || {}).s || []), pf: PR.filter(p => p.mc).map(p => ({ n: p.name, i: p.inst, en: p.en })), napp: Object.keys(A).reduce((o, k) => (o[k] = A[k].length, o), {}) }; } catch (x) { return { s: [], pf: [], napp: {} }; } })(), fac: profs_().map(p => ({ n: p.name, i: p.inst, b: p.book, g: p.bgrp, en: p.en, ti: p.title, bio: p.bio, o: p.bord })) }, bookPages_());
+    concerts: (P.concerts || []).map(x => x.book), teachers: P.teachers || [], orch: P.orch || [], tchBook: bookTch_(), orchReh: P.orchReh || [], openReh: P.openReh || [], fareReh: P.fareReh || [], orchBook: P.orchBook || [], mc: (() => { try { const c = actCfg_(), A = mcApps_(), PR = profs_(); return { s: ((c.mcOrder || {}).s || []), pf: PR.filter(p => p.mc).map(p => ({ n: p.name, i: p.inst, en: p.en })), napp: Object.keys(A).reduce((o, k) => (o[k] = A[k].length, o), {}) }; } catch (x) { return { s: [], pf: [], napp: {} }; } })(), fac: profs_().map(p => ({ n: p.name, i: p.inst, b: p.book, g: p.bgrp, en: p.en, ti: p.title, bio: p.bio, o: p.bord })) }, bookPages_());
 }
 /* ---------------- 마스터클래스 순서 (11-05) ----------------
  * 교수별 세션(날짜 · 시작 · 장소 · 1인 시간) + 줄(신청자 · 곡 / 휴식 / 안내). 신청자 = 접수에서 그 교수 마스터클래스를 고른 사람(취소 빼고).
@@ -3465,6 +3473,28 @@ function bookImgPut(token, dataUrl, name) {
   const P = PropertiesService.getScriptProperties(), L = bookImgOk_(); L.push(f.id); P.setProperty('bookImgIds', JSON.stringify(L.slice(-800)));
   log_(a.name, '책자 그림 올림', nm);
   return { ok: true, id: f.id };   /* 12-03 다리 답은 JSON(id) — f.getId() 때문에 올린 뒤 오류가 났음 */
+}
+/* 12-03 사용자: 책자 쪽 「템플릿으로 저장」 · 「＋ 쪽 추가 › 템플릿에서」 — 캠프와 상관없는 공용 목록(시트 「책자템플릿」) · 모양과 글을 그대로 */
+const BTPL_SH = '책자템플릿', BTPL_HEAD = ['ID', '이름', '종류', '내용', '저장일', '저장자'];
+function btplSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(BTPL_SH); if (!sh) { sh = ss.insertSheet(BTPL_SH); sh.appendRow(BTPL_HEAD); sh.setFrozenRows(1); sh.getRange('A:F').setNumberFormat('@'); } else ensureHead_(BTPL_SH, BTPL_HEAD); return sh; }
+function btplList_() { btplSheet_(); return rows_(BTPL_SH).filter(r => String(r['ID'] || '')).map(r => ({ id: String(r['ID']), n: String(r['이름'] || ''), kind: String(r['종류'] || 'base'), h: String(r['내용'] || ''), at: r['저장일'] instanceof Date ? Utilities.formatDate(r['저장일'], TZ, 'yyyy-MM-dd') : String(r['저장일'] || '').slice(0, 10), by: String(r['저장자'] || '') })); }
+function bookTplList(token) { const a = adm_(token); bookPerm_(a, false); return { ok: true, list: btplList_() }; }
+function bookTplSave(token, t) {
+  const a = adm_(token); bookPerm_(a, true); t = t || {};
+  const n = String(t.n || '').trim().slice(0, 80), h = String(t.h || ''), kind = ['con', 'sch', 'base'].includes(t.kind) ? t.kind : 'base';
+  if (!n) throw new Error('템플릿 이름을 넣어 주세요.'); if (!h.trim()) throw new Error('내용이 없는 쪽이에요.'); if (h.length > 48000) throw new Error('쪽이 너무 길어요.');
+  const lock = lock_();
+  try { const sh = btplSheet_(), L = btplList_(), same = rows_(BTPL_SH).find(r => String(r['이름'] || '').trim() === n);
+    if (same) sh.getRange(same._row, 3, 1, 4).setValues([[kind, h, stamp_(), a.name]]);
+    else { if (L.length >= 60) throw new Error('템플릿은 60개까지예요. 안 쓰는 것을 지워 주세요.'); sh.appendRow(['T' + Date.now().toString(36), n, kind, h, stamp_(), a.name]); }
+    log_(a.name, '책자 템플릿 저장', n + (same ? ' (덮어씀)' : ''));
+  } finally { lock.releaseLock(); }
+  return { ok: true, list: btplList_() };
+}
+function bookTplDel(token, id) {
+  const a = adm_(token); bookPerm_(a, true); const lock = lock_();
+  try { const r = rows_(BTPL_SH).find(x => String(x['ID']) === String(id)); if (r) { btplSheet_().deleteRow(r._row); log_(a.name, '책자 템플릿 지움', String(r['이름'] || '')); } } finally { lock.releaseLock(); }
+  return { ok: true, list: btplList_() };
 }
 /** 책자 그림 받기: 이 캠프 책자 폴더 안 파일만 (다른 드라이브 파일은 막음) */
 function bookImgs(token, ids) {
@@ -3855,7 +3885,24 @@ function memberSync_(force) {
   P.setProperty('memberStamp', stamp); P.setProperty('memberSyncAt', stamp_());
   log_('회원관리 연동', '명단 맞춤', '교사 ' + T.length + ' · 학생 ' + S.length + ' · 회원관리 ' + stamp);
   let re = 0; try { re = duesChangedReprice_(was, T, S); } catch (e) { Logger.log('회비 바뀐 접수 다시 셈: ' + e.message); }
-  return { ok: true, at: stamp, t: T.length, s: S.length, re };
+  let mv = { n: 0, ask: [] }; try { mv = noacadMove_(); } catch (e) { Logger.log('소속 없음 접수 옮기기: ' + e.message); }
+  return { ok: true, at: stamp, t: T.length, s: S.length, re, mv: mv.n, ask: mv.ask };
+}
+/** 12-04 사용자: 「소속 없음」으로 낸 접수는 그 선생님이 회원관리에서 소속(학원 · 클래스)이 하나 생기면 그 학원으로 옮김 — 접수번호 · 입금 · 가족방은 그대로, 학원만.
+ *  같은 이름 선생님이 둘 이상이면 건너뜀, 소속이 둘 이상이면 옮기지 않고 ask 로 알림 */
+function noacadMove_() {
+  const ts = teachers_().filter(t => !/대기|탈퇴|반려/.test(t.state)), by = {}; ts.forEach(t => (by[t.name] = by[t.name] || []).push(t));
+  const lock = lock_(); let n = 0; const ask = [];
+  try {
+    const all = loadSubs_();
+    all.forEach(sb => { if (sb.acad !== NOACAD) return; const L = by[sb.owner] || []; if (L.length !== 1) return; const A = L[0].acads.filter(a => a !== NOACAD); if (!A.length) return;
+      if (A.length > 1) { if (!ask.includes(sb.owner)) ask.push(sb.owner); return; }
+      const to = A[0]; sb.acad = to; try { recalc_(sb); } catch (e) { } sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); n++;
+      log_('회원관리 연동', '소속 없음 접수 옮김', sb.no + ' · ' + sb.owner + ' · 소속 없음 → ' + to); });
+    if (n) writeTeams_(all);
+  } finally { lock.releaseLock(); }
+  if (ask.length) log_('회원관리 연동', '소속 없음 접수 — 학원 정해 주세요', ask.join(', ') + ' (소속이 둘 이상)');
+  return { n, ask };
 }
 /** 12-03 사용자: 회원관리에서 회비가 납부로 바뀌면(또는 풀리면) 그 사람이 든 접수만 바로 다시 셈 (하루 한 번 다시 셈을 기다리지 않게).
  *  was = 맞추기 전 명단의 납부 여부 { 't_교사ID' | '학생ID': true/false } · 처음 맞춤(was 비었음)은 건너뜀 */
@@ -3917,6 +3964,11 @@ function repSent_() {
 function duesViaCamp_() { const o = {}; try { Object.values(repSent_()).forEach(x => { if (x.kind !== '회비') return; try { const v = JSON.parse(x.val); if (!v.취소 && v.참가자ID) o[v.참가자ID] = 1; } catch (e) { } }); } catch (e) { } return o; }
 function repWant_() {
   const c = camp_(), ev = (c.base.name || CAMP_NAME) + ' (' + (c.base.id || CAMP_ID) + ')', yr = String(c.base.start || '').slice(0, 4), per = c.base.start + '~' + c.base.end, out = {};
+  /* 12-04 사용자: 소속 없는 선생님이 「이름 클래스」로 접수하면 회원관리 학원에 그 클래스를 바로 등록 (원장 = 그 선생님 · 확인 필요) */
+  const TS = teachers_().filter(t => !/대기|탈퇴|반려/.test(t.state)), tby = {}; TS.forEach(t => (tby[t.name] = tby[t.name] || []).push(t));
+  loadSubs_().forEach(sb => { if (sb.fake || !sb.owner || sb.acad !== sb.owner + ' 클래스' || !sb.ppl.some(p => p.status !== '취소')) return;
+    const L = tby[sb.owner] || []; if (L.length !== 1 || L[0].acads.includes(sb.acad)) return;
+    out['새클래스|' + L[0].id] = { kind: '새 클래스', t: '교사', id: L[0].id, name: sb.owner, v: { 학원명: sb.acad, 교사ID: L[0].id, 이름: sb.owner, 접수번호: sb.no } }; });
   loadSubs_().forEach(sb => { if (sb.fake || sb.acad === GUEST_ACAD) return; (sb.ppl || []).forEach(p => {
     const k0 = p.id.slice(sb.no.length + 1);
     /* 12-01 사용자: 캠프에서 「명단에 없는 학생」으로 넣은 학생 → 회원관리 학생 명단에 「확인 필요」로 자동 추가 (회원관리가 같은 학원 · 같은 이름이면 건너뜀) */
@@ -3936,7 +3988,7 @@ function memberReport_() {
     const want = repWant_(), sent = repSent_(), send = [];
     Object.keys(want).forEach(k => { const w = want[k], val = JSON.stringify(w.v); if (!sent[k] || sent[k].val !== val) send.push({ k, kind: w.kind, t: w.t, id: w.id, name: w.name, val }); });
     Object.keys(sent).forEach(k => { if (want[k]) return; const x = sent[k]; let v = {}; try { v = JSON.parse(x.val); } catch (e) { }
-      if (x.kind === '회비') { if (v.취소) return; v.취소 = true; } else if (x.kind === '새 학생') return; else { if (v.상태 === '빠짐') return; v.상태 = '빠짐'; }   /* 새 학생은 접수에서 빠져도 명단은 그대로 (다시 보내지 않음) */
+      if (x.kind === '회비') { if (v.취소) return; v.취소 = true; } else if (x.kind === '새 학생' || x.kind === '새 클래스') return; else { if (v.상태 === '빠짐') return; v.상태 = '빠짐'; }   /* 새 학생은 접수에서 빠져도 명단은 그대로 (다시 보내지 않음) */
       send.push({ k, kind: x.kind, t: x.t, id: x.id, name: x.name, val: JSON.stringify(v) }); });
     if (!send.length) return { n: 0 };
     const at = stamp_(), from = '캠프 ' + (camp_().base.id || CAMP_ID);
@@ -3950,7 +4002,7 @@ function memberReport_() {
     send.forEach(x => { const r = [x.k, x.kind, x.t, x.id, x.name, x.val, at]; if (sent[x.k]) sh.getRange(sent[x.k].row, 1, 1, REP_HEAD.length).setNumberFormat('@').setValues([r]); else add.push(r); });
     if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, REP_HEAD.length).setNumberFormat('@').setValues(add);
     const P = PropertiesService.getScriptProperties(); P.setProperty('memberRepAt', at); P.setProperty('memberRepN', String(Object.keys(want).length));
-    log_('회원관리 보고', '보냄', send.length + '줄 (참가 ' + send.filter(x => x.kind === '참가').length + ' · 회비 ' + send.filter(x => x.kind === '회비').length + ' · 새 학생 ' + send.filter(x => x.kind === '새 학생').length + ')');
+    log_('회원관리 보고', '보냄', send.length + '줄 (참가 ' + send.filter(x => x.kind === '참가').length + ' · 회비 ' + send.filter(x => x.kind === '회비').length + ' · 새 학생 ' + send.filter(x => x.kind === '새 학생').length + ' · 새 클래스 ' + send.filter(x => x.kind === '새 클래스').length + ')');
     return { n: send.length };
   } finally { lock.releaseLock(); }
 }

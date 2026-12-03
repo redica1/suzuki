@@ -529,10 +529,29 @@ function inboxNewStu_(v, from, X) {
   log_(from, '학생', id, '행사에서 새 학생', v.학원 + ' ' + nm);
   return ['완료', '새 학생 ' + id + ' ' + nm];
 }
+/* 12-04 사용자: 행사(캠프)에서 소속 없는 선생님이 「이름 클래스」로 접수 → 학원 탭에 그 클래스를 바로 등록(구분 클래스 · 운영 · 원장 = 그 선생님 · 확인 필요)
+   + 그 선생님 근무 줄. 이미 같은 이름 학원이 있으면 근무만 맞춤. 나중에 관리자가 고치면 됨 */
+function inboxNewClass_(v, from, X) {
+  const tid = String(v.교사ID || ''), cname = String(v.학원명 || '').trim().replace(/\s+/g, ' ');
+  if (!tid || !cname) return ['확인 필요', '교사 번호나 클래스 이름이 없어요'];
+  const ti = X.T.find('교사ID', tid); if (ti < 0) return ['확인 필요', '회원관리 명단에 없는 교사예요: ' + tid];
+  const tname = X.T.get(ti, '이름'), stamp = now_(), tag = from + ' ' + (v.접수번호 || '');
+  const A = tbl_('학원'), ac = col_(A); let ar = A.v.find(x => normA_(x[ac['학원명']]) === normA_(cname)), id, made = false;
+  if (ar) id = ar[ac['학원ID']];
+  else { id = nextId_(A, '학원ID', 'A'); made = true;
+    A.append({ '학원ID': id, '학원명': cname, '구분': '클래스', '상태': '운영', '원장교사ID': tid, '원장명': tname, '확인': '확인 필요', '확인메모': (tag + ' 접수에서 자동 등록').slice(0, 200), '원본': '캠프', '수정일': stamp, '수정자': from }); }
+  const has = worksOf_(tid).some(w => w['학원ID'] === id && !w['종료']);
+  if (!has) { const W = tbl_('근무'); W.append({ '근무ID': nextWid_(W), '교사ID': tid, '학원ID': id, '학원명': '', '시작': '', '종료': '', '주근무': worksOf_(tid).some(w => !w['종료'] && w['학원ID']) ? '' : '예', '출처': '캠프', '메모': tag + ' 접수에서 자동', '수정일': stamp, '수정자': from });
+    syncAcads_(tid); const T2 = tbl_('교사'), j = T2.find('교사ID', tid); if (j >= 0) X.T.v[ti] = T2.v[j].slice(); }   /* 같은 배치에서 X.T 가 예전 학원칸으로 덮어쓰지 않게 */
+  if (!made && has) return ['완료', '이미 있어요: ' + id + ' ' + cname];
+  log_(from, '학원', id, made ? '행사에서 새 클래스' : '행사에서 클래스 근무 추가', cname + ' · ' + tname);
+  return ['완료', (made ? '새 클래스 ' : '근무 추가 ') + id + ' ' + cname];
+}
 function inboxOne_(r, c, X) {
   const kind = r[c['종류']], t = r[c['대상']], id = String(r[c['ID']] || ''), from = String(r[c['보낸곳']] || '행사');
   let v; try { v = JSON.parse(r[c['값']] || '{}'); } catch (e) { return ['확인 필요', '값을 읽지 못했어요']; }
   if (kind === '새 학생') return inboxNewStu_(v, from, X);
+  if (kind === '새 클래스') return inboxNewClass_(v, from, X);
   const T = t === '학생' ? X.S : X.T; if (T.find(t === '학생' ? '학생ID' : '교사ID', id) < 0) return ['확인 필요', '회원관리 명단에 없는 번호예요: ' + id];
   if (kind === '참가') {
     const H = X.H, hc = col_(H), j = H.v.findIndex(x => x[hc['대상']] === t && String(x[hc['ID']]) === id && x[hc['행사']] === v.행사);

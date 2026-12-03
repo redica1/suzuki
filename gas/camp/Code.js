@@ -4261,7 +4261,10 @@ function adminBankSum(token) {
   B.v.forEach(r => { const inn = bankNum_(r[B.c('입금')]); if (!inn) return; const at = String(r[B.c('거래일시')] || ''), d = at.slice(0, 10), pj = cp >= 0 ? String(r[cp] || '') : '', k = String(r[B.c('구분')] || '');
     const mine = pid ? pj === pid || (!pj && /^스즈키캠프/.test(k) && d >= from && d <= to) : /^스즈키캠프/.test(k) && d >= from && d <= to; if (!mine) return;
     const id = r[B.c('거래ID')]; tx.push({ id, at: at.slice(0, 16), who: String(r[B.c('보낸분받는분')] || ''), amt: inn, k, used: Math.min(inn, used[id] || 0) }); });
-  return { ok: true, pid, pname, tx };
+  /* 12-03 사용자: 「통장 밖 확인」이 누구인지 — 통장상세에서 캠프 사람별로 이어진 줄 (사람ID → 이어진 금액 · 이 캠프 입금 줄인지) */
+  const tid = {}; tx.forEach(t => tid[t.id] = t); const lk = {};
+  if (D && D.c('대상') >= 0) D.v.forEach(r => { if (r[D.c('대상')] !== '캠프') return; const p = String(r[D.c('ID')] || ''), t = r[D.c('거래ID')]; if (!p) return; const o = lk[p] = lk[p] || { a: 0, mine: 0 }; o.a += bankNum_(r[D.c('금액')]); if (tid[t]) o.mine += bankNum_(r[D.c('금액')]); });
+  return { ok: true, pid, pname, tx, lk };
 }
 /** 입금 확인한 사람들을 그 통장 입금에 사람별 줄로 이음 (확인 취소면 그 사람 줄을 뺌) */
 function bankLinkCamp_(byTx, unlink, who) {

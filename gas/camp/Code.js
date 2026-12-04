@@ -4374,11 +4374,11 @@ function changeMail_(cur, sb, h) {
     `\n\n■ 바뀐 기록\n` + hist.map(x => '- ' + x).join('\n') +
     `\n\n입금 신고 · 고치기는 접수 화면 「내 접수」에서 해 주세요.\n${url}`;
   const H2 = t => `<div style="font-size:14px;font-weight:700;color:#1f5fd1;margin:22px 0 8px">${t}</div>`;
-  const rowP = p => { const t = tag(p), c = t === '추가' ? '#137a3a' : '#d62d2d', d = pDetail_(sb, p);
-    return `<tr style="background:${t ? (t === '추가' ? '#eef9f1' : '#fdf0f0') : '#fff'}"><td style="padding:8px 10px;border-bottom:1px solid #e3e6ea;vertical-align:top">` +
+  const rowP = p => { const t = tag(p), c = t === '추가' ? '#137a3a' : '#d62d2d', d = pDetail_(sb, p), bg = t ? (t === '추가' ? '#eef9f1' : '#fdf0f0') : '#fff';   /* 금액은 이름 줄에만 → 아래 내역은 너비를 다 씀 */
+    return `<tr style="background:${bg}"><td style="padding:8px 10px 0;vertical-align:top">` +
       `${t ? `<b style="color:${c}">●</b> ` : ''}<b>${E(p.name)}</b> <span style="color:#6b7280;font-size:13px">${E(kind(p))}</span>${t ? ` <span style="color:${c};font-size:12px;font-weight:700">${t}</span>` : ''}` +
-      `<div style="color:#444;font-size:13px;margin-top:4px;line-height:1.7">${d.concat(['비용: ' + pCost_(sb, p)]).map(x => '· ' + E(x)).join('<br>')}</div>` +
-      `</td><td style="padding:8px 10px;border-bottom:1px solid #e3e6ea;text-align:right;white-space:nowrap;vertical-align:top">${E(W_(amt_(p)))}</td></tr>`; };
+      `</td><td style="padding:8px 10px 0;text-align:right;white-space:nowrap;vertical-align:top;font-weight:700">${E(W_(amt_(p)))}</td></tr>` +
+      `<tr style="background:${bg}"><td colspan="2" style="padding:2px 10px 8px 22px;border-bottom:1px solid #e3e6ea;color:#444;font-size:13px;line-height:1.7">${d.concat(['비용: ' + pCost_(sb, p)]).map(x => '· ' + E(x)).join('<br>')}</td></tr>`; };
   const html = `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:600px;color:#1b1d21;font-size:15px;line-height:1.6">` +
     `<div style="font-size:18px;font-weight:700">${E(C)} 접수가 바뀌었어요</div><div style="color:#6b7280;font-size:13px">${E(sb.acad)} · ${E(h.by)} 선생님 · ${E(h.at.slice(0, 16))}</div>` +
     H2(`이번에 바뀐 것 (${h.lines.length}건)`) + h.lines.map(x => `<div style="padding:6px 10px;margin-bottom:4px;background:#fff7e6;border-radius:6px">${E(x)}</div>`).join('') +

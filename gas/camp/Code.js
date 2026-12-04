@@ -6540,12 +6540,13 @@ function campNotices(token) { who_(token); ntcSheet_(); const F = orfList_();
   return rows_('공지사항').filter(r => String(r['제목'] || r['내용'] || '').trim()).map(r => { const at = r['날짜'] instanceof Date ? Utilities.formatDate(r['날짜'], TZ, 'yyyy-MM-dd HH:mm') : String(r['날짜'] || ''); return { at, title: String(r['제목'] || ''), body: String(r['내용'] || ''), top: NTC_YES_(r['맨 위']), pop: NTC_YES_(r['팝업']), files: ntcFiles_(r['파일'], F), k: at + '|' + String(r['제목'] || '') }; }).reverse(); }
 /** 12-05 사용자: 접수 화면 「자료실」 — 로그인한 선생님은 Orch A~D 악보 · 음원 · 영상 모두 */
 function libFiles(token) { const u = who_(token); if (!u.tid && !u.admin) return [];
-  const F = orfList_(), G = {}; F.forEach(f => { (G[f.o] = G[f.o] || []).push({ name: f.name, part: f.part, size: f.size, at: f.at, kind: f.kind, au: !!f.au, url: f.url }); });
+  const F = orfList_().filter(f => f.o !== NTC_ATT_), G = {}; F.forEach(f => { (G[f.o] = G[f.o] || []).push({ name: f.name, part: f.part, size: f.size, at: f.at, kind: f.kind, au: !!f.au, url: f.url }); });
   return libFolders_(F).filter(o => G[o]).map(o => ({ o, files: G[o] })); }
 /** 12-05 자료실 폴더: 오케스트라 명단 이름 · 올린 파일 폴더 · 설정 「자료실 폴더」 · 「공통 안내」 */
+const NTC_ATT_ = '공지 첨부';   /* 12-05 사용자: 공지에 바로 올린 파일 — 자료실에는 안 보임 */
 function libFolders_(F) { let ros = []; try { ros = Object.keys(actCfg_().orRos || {}); } catch (e) {}
   const extra = String(setting_('자료실 폴더') || '').split(',').map(x => x.trim()).filter(Boolean), have = (F || orfList_()).map(f => f.o).filter(Boolean);
-  const all = [...new Set(ros.concat(have, extra))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+  const all = [...new Set(ros.concat(have, extra))].filter(x => x !== NTC_ATT_).sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
   return all.filter(x => x !== '공통 안내').concat('공통 안내'); }
 function libAdmin(token) { see_(adm_(token), ['act', 'book', 'con', 'tt', 'ntc']); const F = orfList_(); return { files: F.map(x => { const y = Object.assign({}, x); delete y._row; return y; }), folders: libFolders_(F) }; }
 /** 12-05 사용자: 자료실 파일 고치기 — 보일 이름 · 폴더 · 악기 (파일은 그대로 · 공지에 붙은 것도 그대로) */

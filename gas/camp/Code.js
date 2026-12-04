@@ -2175,8 +2175,9 @@ function orchFiles(token) { see_(adm_(token), ['act', 'book', 'con', 'tt', 'ntc'
 function orchUpload(token, o, part, name, mime, b64) {
   const a = adm_(token); need_(a, ['act', 'ntc']);   /* 12-05 「공지 · 자료실」에서도 */
   o = String(o || '').slice(0, 40); part = ['전체', '바이올린', '비올라', '첼로', '플루트'].includes(part) ? part : '전체'; name = String(name || '악보').slice(0, 120);
-  if (!mime && /\.(mp3|m4a|wav)$/i.test(name)) mime = /\.mp3$/i.test(name) ? 'audio/mpeg' : /\.m4a$/i.test(name) ? 'audio/mp4' : 'audio/wav';
-  if (!/^(application\/pdf|image\/(png|jpeg|gif|webp)|audio\/(mpeg|mp3|mp4|x-m4a|aac|wav|x-wav))$/.test(String(mime))) throw new Error('PDF · 그림 · mp3 파일만 올릴 수 있어요.');   /* 12-05 사용자: mp3 올려서 선생님이 바로 내려받게 */
+  { const EXT = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav' }, ex = (String(name).match(/\.([a-z0-9]+)$/i) || [])[1];   /* 12-05 사용자: 「mp3만 올릴 수 있어요」 — 브라우저가 주는 종류(audio/x-mpeg 등)가 제각각이라 파일 끝 이름으로 정함 */
+    if (ex && EXT[ex.toLowerCase()]) mime = EXT[ex.toLowerCase()];
+    if (!Object.values(EXT).includes(String(mime))) throw new Error('PDF · 그림(JPG · PNG) · mp3 파일만 올릴 수 있어요. (' + (ex ? '.' + ex : String(mime || '모르는 종류')) + ')'); }   /* 12-05 사용자: mp3 올려서 선생님이 바로 내려받게 */
   const file = drivePut_('악보', name, mime, b64, true);   /* 12-03 드라이브 다리 · 선생님 화면에서 보게 링크 보기 */
   const kb = (file.size || String(b64 || '').length * 0.75) / 1024, size = kb > 1024 ? (kb / 1024).toFixed(1) + 'MB' : Math.round(kb) + 'KB';
   orfSheet_().appendRow(['M' + Date.now().toString(36), o, part, name, file.id, size, stamp_(), a.name]);

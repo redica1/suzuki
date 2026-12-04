@@ -89,7 +89,7 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
       return h+'</div>'}).join('');
   }
   function load(){if(!K){out.innerHTML='<div class="msg err">심사 링크가 맞지 않아요. 협회에서 받은 링크로 다시 열어 주세요.</div>';return}
-    api('judgeList',[K]).then(function(r){D=r;render()}).catch(function(e){out.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';document.getElementById('sub').textContent='불러오지 못했어요'})}
+    api('judgeList',[K]).then(function(r){D=r;SG=T||(r.rows||[]).some(function(x){return 'stage' in x});render()})   /* 12-04 서버가 무대를 주면 새 버튼 */.catch(function(e){out.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';document.getElementById('sub').textContent='불러오지 못했어요'})}
   function find(id){var r=null;D.rows.forEach(function(x){if(x.id===id)r=x});return r}
   function save(id,s,memo,fb,sg){if(busy)return;busy=true;var x=find(id),a=[K,id,s,memo,fb===undefined?(x&&x.fb)||'':fb];if(sg)a.push(sg);api('judgeSet',a).then(function(r){D=r;busy=false;render();toast(s==='심사 전'?'심사 전으로 되돌렸어요':(sg||s)+' 저장했어요')}).catch(function(e){busy=false;toast('저장 못 했어요 · '+e.message)})}
   /* 12-01 사용자: 누르면 한 번 더 묻기 · 비승인은 선생님께 전할 사유 */

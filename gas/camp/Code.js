@@ -6548,6 +6548,14 @@ function libFolders_(F) { let ros = []; try { ros = Object.keys(actCfg_().orRos 
   const all = [...new Set(ros.concat(have, extra))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
   return all.filter(x => x !== '공통 안내').concat('공통 안내'); }
 function libAdmin(token) { see_(adm_(token), ['act', 'book', 'con', 'tt', 'ntc']); const F = orfList_(); return { files: F.map(x => { const y = Object.assign({}, x); delete y._row; return y; }), folders: libFolders_(F) }; }
+/** 12-05 사용자: 자료실 파일 고치기 — 보일 이름 · 폴더 · 악기 (파일은 그대로 · 공지에 붙은 것도 그대로) */
+function libEdit(token, id, d) { const a = adm_(token); need_(a, ['act', 'ntc']); d = d || {};
+  const r = orfList_().find(x => x.id === String(id)); if (!r) throw new Error('파일을 찾지 못했어요. 새로 고쳐 주세요.');
+  let name = String(d.name || '').trim().slice(0, 120) || r.name; const ex = (r.name.match(/\.[a-z0-9]{2,4}$/i) || [])[0]; if (r.kind !== 'yt' && ex && !/\.[a-z0-9]{2,4}$/i.test(name)) name += ex;   /* 끝 이름(.mp3 · .pdf)은 지키기 */
+  const o = String(d.o || r.o).trim().slice(0, 40) || r.o, part = ['전체', '바이올린', '비올라', '첼로', '플루트'].includes(d.part) ? d.part : '전체';
+  const sh = orfSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), set = (k, v) => { const c = h.indexOf(k); if (c >= 0) sh.getRange(r._row, c + 1).setNumberFormat('@').setValue(v); };
+  set('이름', name); set('오케', o); set('악기', /^orch/i.test(o) ? part : '전체');
+  log_('관리자 ' + a.name, '자료 고침', r.o + ' · ' + r.name + ' → ' + o + ' · ' + name); return orchFiles(token); }
 function libFolderAdd(token, name) { const a = adm_(token); need_(a, ['act', 'ntc']); name = String(name || '').replace(/,/g, ' ').trim().slice(0, 30); if (!name) throw new Error('폴더 이름을 넣어 주세요.');
   const cur = String(setting_('자료실 폴더') || '').split(',').map(x => x.trim()).filter(Boolean); if (!cur.includes(name)) cur.push(name);
   ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정'), row = rows_('설정').find(q => String(q['항목']) === '자료실 폴더');

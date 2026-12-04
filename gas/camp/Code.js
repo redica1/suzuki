@@ -4752,7 +4752,7 @@ function pAge_(sb, p) {
   if (!/^(19|20)\d\d$/.test(by)) return '';
   const age = +String(today_()).slice(0, 4) - +by; return age >= 1 && age < 100 ? age + '세' : '';   /* 0세(출생연도 = 올해, 대개 빈 값)는 안 보임 */
 }
-/* 화면 「한눈에」용 카드 (12-04 사용자: 2열 상자) — 메일은 표(pRow_) 그대로 */
+/* 화면 「한눈에」용 카드 (12-04 사용자: 상자 · PC · 휴대폰 모두 1열, 인쇄만 2열) — 메일은 표(pRow_) 그대로 */
 function pCard_(sb, p, t, ex) {
   const E = mE_, c = t === '추가' ? '#137a3a' : '#d62d2d', d = pDetail_(sb, p), bg = t ? (t === '추가' ? '#eef9f1' : '#fdf0f0') : '#fff', age = pAge_(sb, p);
   return `<div style="break-inside:avoid;page-break-inside:avoid;text-align:left;background:${bg};border:1px solid #dfe5ea;border-radius:12px;padding:10px 12px;word-break:keep-all">` +
@@ -4942,7 +4942,7 @@ function mineView_(u, L, all) {
   const ENS = ensInfo_(all || L, acads), money = `<div style="padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px"><div style="font-size:12px;font-weight:700;color:#1f5fd1">금액</div><table style="width:100%;border-collapse:collapse;font-size:15px">${box('청구 합계', W(bill))}${box('입금 확인', W(paid), '#137a3a')}${box('남은 금액', W(left), left > 0 ? '#d62d2d' : '#137a3a')}</table></div>`;
   const col = x => `<div style="display:inline-block;vertical-align:top;width:48%;min-width:280px;margin:0 1% 8px 0;box-sizing:border-box">${x}</div>`;   /* 두 칸 · 좁으면 아래로 */
   const mk = (card) => `<div style="margin-top:16px">` + (ENS.length ? col(money) + col(ensBox_(ENS)) : money) + `</div>` +
-    L.map(sb => mH2_(E(head(sb))) + (card ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px">${sb.ppl.filter(p => p.status === '정상').map(p => pCard_(sb, p, '', ['입금: ' + st(p)])).join('')}</div>` : `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>`) + HB(sb)).join('') +
+    L.map(sb => mH2_(E(head(sb))) + (card ? `<div style="display:grid;grid-template-columns:1fr;gap:8px">${sb.ppl.filter(p => p.status === '정상').map(p => pCard_(sb, p, '', ['입금: ' + st(p)])).join('')}</div>` : `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>`) + HB(sb)).join('') +
     (cx.length ? mH2_('취소 · 취소 요청') + `<div style="color:#6b7280;font-size:14px">${cx.map(x => `<s>${E(x.p.name)}</s> (${E(x.s)})`).join('<br>')}</div>` : '');
   const inner = mk(false); HB = () => ''; const screen = mk(true);
   /* 변경 기록 보기 (12-04 사용자: 화면 「한눈에」 안에서 「지금 결과」(기본) ↔ 「변경 기록」) — 최근 것이 위 */

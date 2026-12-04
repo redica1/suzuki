@@ -4348,30 +4348,39 @@ function subDiff_(cur, sb) {
   if (JSON.stringify(F0.ens || {}) !== JSON.stringify(F1.ens || {})) L.push('앙상블 신청을 고쳤어요');
   const out = L.slice(0, 40); out.mark = M; return out;
 }
-/* 12-04 사용자: 학생이 많아도 한눈에 — 바뀐 것만 짧게, 명단은 이름만(바뀐 사람에 빨간 점), 자세한 건 「내 접수」 링크 */
+/* 12-04 사용자: 메일 안에 전체 내역 — 바뀐 사람을 맨 위에 빨간 점으로, 나머지는 그 아래 모두 (펼치기는 메일 앱에서 안 돼서 다 펼쳐 둠) */
 function changeMail_(cur, sb, h) {
   const C = camp_().base.name, b0 = billOf_(cur), b1 = billOf_(sb), M = h.mark || {}, E = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const url = 'https:\/\/app.suzukimusickorea.org/camp/' + (String(setting_('테스트 로그인') || '').trim() ? '?test' : '');
   const live = sb.ppl.filter(p => p.status === '정상'), gone = sb.ppl.filter(p => M[p.id] === 'cx');
+  const top = live.filter(p => M[p.id]), rest = live.filter(p => !M[p.id]);
   const money = b0 !== b1 ? `${W_(b0)} → ${W_(b1)} (${b1 > b0 ? '+' : '−'}${W_(Math.abs(b1 - b0))})` : `${W_(b1)} (그대로)`;
   const old = (sb.hist || []).slice(0, -1).slice(-5), hist = [`${String(sb.createdAt || '').slice(5, 16)} 접수 완료`].concat(old.map(x => String(x.at).slice(5, 16) + ' ' + x.lines.length + '건 고침'), [h.at.slice(5, 16) + ' 이번 변경 ' + h.lines.length + '건']);
   const tag = p => M[p.id] === 'add' ? '추가' : M[p.id] === 'chg' ? '수정' : '';
+  const kind = p => [p.type || p.kind, p.inst].filter(Boolean).join(' · ');
+  const txtP = p => (tag(p) ? '● ' : '- ') + p.name + ' (' + kind(p) + ') ' + W_(amt_(p)) + (tag(p) ? ' [' + tag(p) + ']' : '') + (pDetail_(sb, p).length ? '\n    ' + pDetail_(sb, p).join(' · ') : '');
   const body = `${C} 접수가 바뀌었어요.\n${sb.acad} · ${h.by} 선생님 · ${h.at.slice(0, 16)}\n\n` +
     `■ 이번에 바뀐 것 (${h.lines.length}건)\n` + h.lines.map(x => '- ' + x).join('\n') +
     `\n\n■ 입금하실 금액\n${money}` +
-    `\n\n■ 명단 ${live.length}명 (● = 이번에 바뀐 사람)\n` + live.map(p => (tag(p) ? '●' : '') + p.name + (tag(p) ? '(' + tag(p) + ')' : '')).join(' · ') + (gone.length ? '\n취소: ' + gone.map(p => p.name).join(' · ') : '') +
+    `\n\n■ 전체 명단 ${live.length}명` + (top.length ? ' (● = 이번에 바뀐 사람, 맨 위)' : '') + '\n' + top.concat(rest).map(txtP).join('\n') +
+    (gone.length ? '\n\n■ 취소\n' + gone.map(p => '- ' + p.name + ' (' + kind(p) + ')').join('\n') : '') +
     `\n\n■ 바뀐 기록\n` + hist.map(x => '- ' + x).join('\n') +
-    `\n\n사람별 자세한 신청 내역(권수 · 레슨 · 음악회 · 가족방)은 「내 접수」에서 볼 수 있어요.\n${url}`;
-  const chip = p => { const t = tag(p), c = t === '추가' ? '#137a3a' : '#d62d2d'; return `<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 10px;border-radius:14px;background:${t ? (t === '추가' ? '#e7f6ec' : '#fdecec') : '#f1f3f5'};color:${t ? c : '#333'};font-size:14px">${t ? `<b style="color:${c}">●</b> ` : ''}${E(p.name)}${t ? ` <small>${t}</small>` : ''}</span>`; };
-  const H2 = t => `<div style="font-size:14px;font-weight:700;color:#1f5fd1;margin:20px 0 8px">${t}</div>`;
-  const html = `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:560px;color:#1b1d21;font-size:15px;line-height:1.6">` +
+    `\n\n입금 신고 · 고치기는 접수 화면 「내 접수」에서 해 주세요.\n${url}`;
+  const H2 = t => `<div style="font-size:14px;font-weight:700;color:#1f5fd1;margin:22px 0 8px">${t}</div>`;
+  const rowP = p => { const t = tag(p), c = t === '추가' ? '#137a3a' : '#d62d2d', d = pDetail_(sb, p);
+    return `<tr style="background:${t ? (t === '추가' ? '#eef9f1' : '#fdf0f0') : '#fff'}"><td style="padding:8px 10px;border-bottom:1px solid #e3e6ea;vertical-align:top">` +
+      `${t ? `<b style="color:${c}">●</b> ` : ''}<b>${E(p.name)}</b> <span style="color:#6b7280;font-size:13px">${E(kind(p))}</span>${t ? ` <span style="color:${c};font-size:12px;font-weight:700">${t}</span>` : ''}` +
+      (d.length ? `<div style="color:#444;font-size:13px;margin-top:2px">${d.map(E).join(' · ')}</div>` : '') +
+      `</td><td style="padding:8px 10px;border-bottom:1px solid #e3e6ea;text-align:right;white-space:nowrap;vertical-align:top">${E(W_(amt_(p)))}</td></tr>`; };
+  const html = `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:600px;color:#1b1d21;font-size:15px;line-height:1.6">` +
     `<div style="font-size:18px;font-weight:700">${E(C)} 접수가 바뀌었어요</div><div style="color:#6b7280;font-size:13px">${E(sb.acad)} · ${E(h.by)} 선생님 · ${E(h.at.slice(0, 16))}</div>` +
     H2(`이번에 바뀐 것 (${h.lines.length}건)`) + h.lines.map(x => `<div style="padding:6px 10px;margin-bottom:4px;background:#fff7e6;border-radius:6px">${E(x)}</div>`).join('') +
     H2('입금하실 금액') + `<div style="font-size:20px;font-weight:700">${E(money)}</div>` +
-    H2(`명단 ${live.length}명 <span style="font-weight:400;color:#6b7280;font-size:12px"><b style="color:#d62d2d">●</b> 이번에 바뀐 사람</span>`) + `<div>${live.map(chip).join('')}</div>` +
-    (gone.length ? `<div style="color:#6b7280;font-size:13px">취소: ${gone.map(p => `<s>${E(p.name)}</s>`).join(' · ')}</div>` : '') +
-    `<div style="margin:22px 0"><a href="${url}" style="display:inline-block;background:#1f5fd1;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:700">내 접수에서 자세히 보기</a></div>` +
-    `<div style="color:#6b7280;font-size:13px">바뀐 기록<br>${hist.map(E).join('<br>')}</div></div>`;
+    H2(`전체 명단 ${live.length}명` + (top.length ? ` <span style="font-weight:400;color:#6b7280;font-size:12px"><b style="color:#d62d2d">●</b> 이번에 바뀐 사람 (맨 위)</span>` : '')) +
+    `<table style="width:100%;border-collapse:collapse;font-size:14px">${top.concat(rest).map(rowP).join('')}</table>` +
+    (gone.length ? H2('취소') + `<div style="color:#6b7280;font-size:14px">${gone.map(p => `<s>${E(p.name)}</s> (${E(kind(p))})`).join('<br>')}</div>` : '') +
+    H2('바뀐 기록') + `<div style="color:#6b7280;font-size:13px">${hist.map(E).join('<br>')}</div>` +
+    `<div style="margin:22px 0 0;font-size:13px;color:#6b7280">입금 신고 · 고치기는 접수 화면 「내 접수」에서 해 주세요.<br><a href="${url}" style="color:#1f5fd1">${E(url)}</a></div></div>`;
   return { body, html };
 }
 function chgMail_(u) {

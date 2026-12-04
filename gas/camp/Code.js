@@ -1036,6 +1036,47 @@ function staffCancel(token, no) {
   return adminData(token);
 }
 /** 12-03 사용자: 관리자가 신청자 한 사람을 바로 취소. 입금 전 = 바로 「취소」 · 입금 후 = 「취소 · 환불」 요청을 대신 만들어 둠(환불액은 그 화면에서) */
+/* 12-04 사용자: 「선생님 명단 연결」 — 회원 명단에서 고르지 않고 직접 넣은 선생님(참가자 키 t_n… 등, 명단에 없는 번호)을 회원 교사 번호로 이음
+   (최현진 27W-046 「미가입」 사례). 접수 JSON · 참가자 · 취소 · 청구조정 · 레슨 · 음악회 · 음원 · 식사확인의 참가자ID 를 함께 바꿈 → 운영진 입금 확인 칸도 그대로 */
+function tchLnkList_() {
+  const T = teachers_(), ids = new Set(T.map(t => 't_' + t.id)), L = [], nm = x => String(x || '').replace(/\s/g, '');
+  loadSubs_().forEach(sb => sb.ppl.forEach(p => { if (p.status === '취소') return; const k = p.id.slice(sb.no.length + 1); if (!/^t_/.test(k) || ids.has(k)) return;
+    L.push({ pid: p.id, no: sb.no, acad: sb.acad, owner: sb.owner, name: p.name, type: p.type, inst: p.inst || '', cands: T.filter(t => nm(t.name) === nm(p.name)).map(t => ({ id: t.id, name: t.name, role: t.role, inst: t.inst, acads: t.acads })) }); }));
+  return L;
+}
+function adminTchCand(token) { const a = adm_(token); see_(a, ['subs']); return { ok: true, list: tchLnkList_() }; }
+function idCells_(name, col, from, to) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(name); if (!sh || sh.getLastRow() < 2) return 0;
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf(col); if (c < 0) return 0;
+  const V = sh.getRange(2, c + 1, sh.getLastRow() - 1, 1).getValues(); let n = 0;
+  V.forEach((r, i) => { const v = String(r[0] || ''); if (!v) return; const parts = v.split(','), hit = parts.map(x => x.trim()).indexOf(from); if (hit < 0) return;
+    parts[hit] = parts[hit].replace(from, to); sh.getRange(i + 2, c + 1).setValue(parts.join(',')); n++; });
+  return n;
+}
+function adminTchLink(token, pid, tid) {
+  const a = adm_(token); need_(a, ['subs']); pid = String(pid || ''); tid = String(tid || '').trim();
+  const t = teachers_().find(x => x.id === tid); if (!t) throw new Error('회원 명단에서 ' + tid + ' 선생님을 찾지 못했어요. 「회원관리에서 가져오기」 뒤에 다시 해 주세요.');
+  const lock = lock_(); let moved = 0, sbNo = '';
+  try {
+    const all = loadSubs_(), sb = all.find(x => x.ppl.some(p => p.id === pid)); if (!sb) throw new Error('그 사람을 찾지 못했어요. 화면을 새로 고쳐 주세요.');
+    const p = sb.ppl.find(x => x.id === pid), oldK = pid.slice(sb.no.length + 1), newK = 't_' + tid, newId = sb.no + '_' + newK;
+    if (!/^t_/.test(oldK)) throw new Error('선생님만 이을 수 있어요.');
+    if (oldK === newK) return Object.assign(adminData(token), { linked: 0 });
+    const dup = all.find(x => x.ppl.some(q => q.id.slice(x.no.length + 1) === newK && q.status !== '취소'));
+    if (dup) throw new Error(t.name + '(' + tid + ') 선생님은 이미 ' + dup.no + ' 접수에 들어 있어요. 한쪽을 취소한 뒤 이어 주세요.');
+    if (sb.ppl.some(q => q.id === newId)) {   /* 같은 접수에 예전에 취소한 같은 번호가 있으면 그 줄 번호를 비켜 둠 */
+      const q = sb.ppl.find(x => x.id === newId); q.id = newId + '_cx' + Date.now().toString(36); }
+    const js = JSON.stringify(sb).split('"' + pid + '"').join('"' + newId + '"').split('"' + oldK + '"').join('"' + newK + '"');
+    const nb = JSON.parse(js);
+    [SH.P, SH.CX, ADJ_SH, SH.LES, SH.CON, AUD, EAT_SH].forEach(n => { try { moved += idCells_(n, '참가자ID', pid, newId); } catch (e) {} });
+    RC_MEMO = { adj: adjMap_(), t: teachers_(), s: rows_(SH.S), via: duesViaCamp_(), am: adminMap_() };
+    try { recalc_(nb); } finally { RC_MEMO = null; }
+    nb.rev = (+sb.rev || 0) + 1; writeSub_(nb, false); writeTeams_(all.map(x => x.no === nb.no ? nb : x));
+    sbNo = sb.no; log_('관리자 ' + a.name, '선생님 명단 연결', sb.no + ' · ' + p.name + ' → ' + tid);
+  } finally { lock.releaseLock(); }
+  try { JOINED_MEMO = null; } catch (e) {}
+  return Object.assign(adminData(token), { linked: 1, no: sbNo, moved });
+}
 function adminCancelPpl(token, pid, why) {
   const a = adm_(token); need_(a, ['subs']); why = String(why || '').trim().slice(0, 60) || '운영진 취소';
   const ids = [].concat(pid).map(String).filter(Boolean).slice(0, 200); if (!ids.length) throw new Error('고른 사람이 없어요.');

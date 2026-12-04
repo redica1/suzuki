@@ -4318,6 +4318,12 @@ function pDetail_(sb, p) {
   if (head) { const hp = sb.ppl.find(q => q.id.slice(sb.no.length + 1) === head); L.push(head === k ? '가족방 대표' : '가족방 (' + (hp ? hp.name : '대표') + ' 방)'); }
   return L;
 }
+/* 사람별 비용 내역: 참가비 + 레슨 + 연회비 + 가족방 = 합계 */
+function pCost_(sb, p) {
+  const i = (((sb.form || {}).info || {})[p.id.slice(sb.no.length + 1)]) || {}, mc = Array.isArray(i.mc) && i.mc.length;
+  const P = [['참가비', p.fee], [mc ? '레슨 · 마스터클래스' : '추가 레슨', p.lesson], ['연회비', p.dues], ['가족방', p.room]].filter(x => +x[1] > 0).map(x => x[0] + ' ' + W_(x[1]));
+  return P.length > 1 ? P.join(' + ') + ' = ' + W_(amt_(p)) : P.length ? P[0] : W_(0);
+}
 function subDiff_(cur, sb) {
   const L = [], M = {}, who = p => p.name + ' (' + [p.type || p.kind, p.inst].filter(Boolean).join(' · ') + ')';
   if (cur.round !== sb.round && cur.round && sb.round) L.push('차수: ' + cur.round + ' → ' + sb.round);
@@ -4359,7 +4365,7 @@ function changeMail_(cur, sb, h) {
   const old = (sb.hist || []).slice(0, -1).slice(-5), hist = [`${String(sb.createdAt || '').slice(5, 16)} 접수 완료`].concat(old.map(x => String(x.at).slice(5, 16) + ' ' + x.lines.length + '건 고침'), [h.at.slice(5, 16) + ' 이번 변경 ' + h.lines.length + '건']);
   const tag = p => M[p.id] === 'add' ? '추가' : M[p.id] === 'chg' ? '수정' : '';
   const kind = p => [p.type || p.kind, p.inst].filter(Boolean).join(' · ');
-  const txtP = p => (tag(p) ? '● ' : '- ') + p.name + ' (' + kind(p) + ') ' + W_(amt_(p)) + (tag(p) ? ' [' + tag(p) + ']' : '') + (pDetail_(sb, p).length ? '\n    ' + pDetail_(sb, p).join(' · ') : '');
+  const txtP = p => (tag(p) ? '● ' : '- ') + p.name + ' (' + kind(p) + ') ' + W_(amt_(p)) + (tag(p) ? ' [' + tag(p) + ']' : '') + pDetail_(sb, p).concat(['비용: ' + pCost_(sb, p)]).map(x => '\n    · ' + x).join('') + '\n';
   const body = `${C} 접수가 바뀌었어요.\n${sb.acad} · ${h.by} 선생님 · ${h.at.slice(0, 16)}\n\n` +
     `■ 이번에 바뀐 것 (${h.lines.length}건)\n` + h.lines.map(x => '- ' + x).join('\n') +
     `\n\n■ 입금하실 금액\n${money}` +
@@ -4371,7 +4377,7 @@ function changeMail_(cur, sb, h) {
   const rowP = p => { const t = tag(p), c = t === '추가' ? '#137a3a' : '#d62d2d', d = pDetail_(sb, p);
     return `<tr style="background:${t ? (t === '추가' ? '#eef9f1' : '#fdf0f0') : '#fff'}"><td style="padding:8px 10px;border-bottom:1px solid #e3e6ea;vertical-align:top">` +
       `${t ? `<b style="color:${c}">●</b> ` : ''}<b>${E(p.name)}</b> <span style="color:#6b7280;font-size:13px">${E(kind(p))}</span>${t ? ` <span style="color:${c};font-size:12px;font-weight:700">${t}</span>` : ''}` +
-      (d.length ? `<div style="color:#444;font-size:13px;margin-top:2px">${d.map(E).join(' · ')}</div>` : '') +
+      `<div style="color:#444;font-size:13px;margin-top:4px;line-height:1.7">${d.concat(['비용: ' + pCost_(sb, p)]).map(x => '· ' + E(x)).join('<br>')}</div>` +
       `</td><td style="padding:8px 10px;border-bottom:1px solid #e3e6ea;text-align:right;white-space:nowrap;vertical-align:top">${E(W_(amt_(p)))}</td></tr>`; };
   const html = `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:600px;color:#1b1d21;font-size:15px;line-height:1.6">` +
     `<div style="font-size:18px;font-weight:700">${E(C)} 접수가 바뀌었어요</div><div style="color:#6b7280;font-size:13px">${E(sb.acad)} · ${E(h.by)} 선생님 · ${E(h.at.slice(0, 16))}</div>` +

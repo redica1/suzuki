@@ -1513,7 +1513,7 @@ function acadRounds_(acad, C, b) { C = C || camp_(); const bb = (b === undefined
 function acadRi_(L, date) { const v = String(date || today_()).slice(0, 10), j = L.findIndex(r => v <= String(r.to || '9999')); return j < 0 ? L.length - 1 : j; }
 function acadRoundSet(token, acad, arr) {
   const u = who_(token); acad = String(acad || '');
-  let head = false; try { head = teachers_().some(t => t.name === u.name && t.role === '원장' && (t.acads || []).includes(acad)); } catch (e) {}
+  let head = (u.heads || []).includes(acad); try { head = head || teachers_().some(t => t.name === u.name && t.role === '원장' && (t.acads || []).includes(acad)); } catch (e) {}   /* 12-04 관리자가 학원 화면(원장)으로 열어도 */
   if (!head) throw new Error('차수 마감은 그 학원 원장님만 정할 수 있어요.');
   const C = camp_(), A = C.rounds, v = A.map((r, i) => String((arr || [])[i] || '').trim().slice(0, 10));
   v.forEach((d, i) => { if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error(A[i].n + ' 날짜를 골라 주세요.'); if (d && d > String(A[i].to)) throw new Error(A[i].n + ' 마감은 협회 ' + A[i].n + ' 마감(' + A[i].to + ')보다 늦을 수 없어요.'); });
@@ -1538,7 +1538,7 @@ function parentBus_(d, B) { B = B || {}; const pr = v => v === 'bus' ? +B.r || 0
 /* 11-24 원장님: 우리 학원 단체 버스 금액 · 버스 없음 · 편도 없음 */
 function acadBusSet(token, acad, b) {
   const u = who_(token); acad = String(acad || '');
-  let head = false; try { head = teachers_().some(t => t.name === u.name && t.role === '원장' && (t.acads || []).includes(acad)); } catch (e) {}
+  let head = (u.heads || []).includes(acad); try { head = head || teachers_().some(t => t.name === u.name && t.role === '원장' && (t.acads || []).includes(acad)); } catch (e) {}   /* 12-04 관리자가 학원 화면(원장)으로 열어도 */
   if (!head) throw new Error('버스 금액은 그 학원 원장님만 정할 수 있어요.');
   b = b || {}; const n = v => Math.max(0, Math.min(1000000, +String(v == null ? '' : v).replace(/[^\d]/g, '') || 0));
   const oz = b.o ? ['r', 'g', 'b'].filter(k => b.o[k]).join(',') || '-' : '';   /* 11-25 받을 것 */ if (b.o) { b.off = oz === '-'; b.one = !!(b.o.g || b.o.b); }
@@ -1570,7 +1570,7 @@ function acadBusConfirm(token, acad, b) {
 /* 11-22 학원별 입금 마감일: 원장이 정함 (전체 마감 = 마지막 차수 끝날보다 늦을 수 없음 · 비우면 전체 마감) */
 function acadDueSet(token, acad, due) {
   const u = who_(token); acad = String(acad || ''); due = String(due || '').trim();
-  let head = false; try { head = teachers_().some(t => t.name === u.name && t.role === '원장' && (t.acads || []).includes(acad)); } catch (e) {}
+  let head = (u.heads || []).includes(acad); try { head = head || teachers_().some(t => t.name === u.name && t.role === '원장' && (t.acads || []).includes(acad)); } catch (e) {}   /* 12-04 관리자가 학원 화면(원장)으로 열어도 */
   if (!head) throw new Error('입금 마감일은 그 학원 원장님만 정할 수 있어요.');
   if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error('날짜를 골라 주세요.');
   if (due) { const R = (camp_().rounds || []).map(r => String(r.to || '')).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort(), last = R[R.length - 1]; if (last && due > last) throw new Error('전체 입금 마감(' + last + ')보다 늦게 잡을 수 없어요.'); if (due < today_()) throw new Error('지난 날짜는 고를 수 없어요.'); }
@@ -1587,7 +1587,7 @@ function acadDueSet(token, acad, due) {
 }
 function acadBankSet(token, acad, b) {
   const u = who_(token); acad = String(acad || '');
-  let head = false; try { head = teachers_().some(t => t.name === u.name && t.role === '원장' && (t.acads || []).includes(acad)); } catch (e) {}
+  let head = (u.heads || []).includes(acad); try { head = head || teachers_().some(t => t.name === u.name && t.role === '원장' && (t.acads || []).includes(acad)); } catch (e) {}   /* 12-04 관리자가 학원 화면(원장)으로 열어도 */
   if (!head) throw new Error('학원 통장은 그 학원 원장님만 넣을 수 있어요.');
   const t = (v, n) => String(v == null ? '' : v).replace(/[|\r\n]/g, ' ').trim().slice(0, n);
   b = b || {}; const bank = t(b.bank, 20), acct = t(b.acct, 30).replace(/[^\d-]/g, ''), holder = t(b.holder, 20);

@@ -26,7 +26,7 @@ function doPost(e) {
   if (!to.length || to.length > 5) return out_({ ok: false, msg: 'to' });
   if (MailApp.getRemainingDailyQuota() < to.length) return out_({ ok: false, msg: 'quota', left: MailApp.getRemainingDailyQuota(), from });
   try {
-    MailApp.sendEmail(Object.assign({ to: to.join(','), subject: String(m.subject || '').slice(0, 250), body: String(m.body || ''), name: String(m.name || '한국스즈키음악협회') }, m.htmlBody ? { htmlBody: String(m.htmlBody) } : {}));   // 12-04: 꾸민 메일도
+    MailApp.sendEmail({ to: to.join(','), subject: String(m.subject || '').slice(0, 250), body: String(m.body || ''), name: String(m.name || '한국스즈키음악협회') });
   } catch (x) { return out_({ ok: false, msg: x.message, from }); }
   return out_({ ok: true, left: MailApp.getRemainingDailyQuota(), from });
 }

@@ -2141,7 +2141,7 @@ function adminAdjust(token, pid, fee, room, memo, les, mc, dues) {
  * 시트 「악보」 · 파일은 드라이브 「캠프 악보 (캠프코드)」 폴더 · 링크가 있는 사람 보기(로그인한 선생님 화면에만 링크를 보여 줌) */
 const ORF_SH = '악보', ORF_HEAD = ['ID', '오케', '악기', '이름', '파일ID', '크기', '올린 때', '올린 사람', '주소'];   /* 12-01 주소 = 유튜브 링크 (파일ID 비어 있음) */
 function orfSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(ORF_SH); if (!sh) { sh = ss.insertSheet(ORF_SH); sh.appendRow(ORF_HEAD); sh.setFrozenRows(1); } else ensureHead_(ORF_SH, ORF_HEAD); return sh; }
-function orfList_() { orfSheet_(); return rows_(ORF_SH).filter(r => r['ID']).map(r => ({ id: String(r['ID']), o: String(r['오케']), part: String(r['악기'] || '전체'), name: String(r['이름']), fid: String(r['파일ID']), size: String(r['크기'] || ''), at: String(r['올린 때'] || '').slice(0, 16), by: String(r['올린 사람'] || ''), kind: String(r['주소'] || '').trim() ? 'yt' : 'file', url: String(r['주소'] || '').trim() || 'https://drive.google.com/file/d/' + String(r['파일ID']) + '/view', _row: r._row })); }
+function orfList_() { orfSheet_(); return rows_(ORF_SH).filter(r => r['ID']).map(r => ({ id: String(r['ID']), o: String(r['오케']), part: String(r['악기'] || '전체'), name: String(r['이름']), fid: String(r['파일ID']), size: String(r['크기'] || ''), at: String(r['올린 때'] || '').slice(0, 16), by: String(r['올린 사람'] || ''), kind: String(r['주소'] || '').trim() ? 'yt' : 'file', url: String(r['주소'] || '').trim() || (/\.(mp3|m4a|wav)$/i.test(String(r['이름'] || '')) ? 'https://drive.google.com/uc?export=download&id=' + String(r['파일ID']) : 'https://drive.google.com/file/d/' + String(r['파일ID']) + '/view'), au: /\.(mp3|m4a|wav)$/i.test(String(r['이름'] || '')), _row: r._row })); }
 function orfFolder_() { const P = PropertiesService.getScriptProperties(); let id = P.getProperty('orchFolder');
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
   const f = DriveApp.createFolder('캠프 악보 ' + ((camp_().base || {}).id || '')); P.setProperty('orchFolder', f.getId()); return f; }
@@ -2171,11 +2171,12 @@ function adminDriveSave(token, folder) {
   CacheService.getScriptCache().remove('setMemoJ'); SET_MEMO = null; log_('관리자 ' + a.name, '파일 저장 폴더', folder);
   return { folder, name: r ? r.name : '', url: r ? r.url : '' };
 }
-function orchFiles(token) { see_(adm_(token), ['act', 'book', 'con', 'tt']); return orfList_().map(x => { delete x._row; return x; }); }
+function orchFiles(token) { see_(adm_(token), ['act', 'book', 'con', 'tt', 'ntc']); return orfList_().map(x => { delete x._row; return x; }); }
 function orchUpload(token, o, part, name, mime, b64) {
-  const a = adm_(token); need_(a, 'act');
+  const a = adm_(token); need_(a, ['act', 'ntc']);   /* 12-05 「공지 · 자료실」에서도 */
   o = String(o || '').slice(0, 40); part = ['전체', '바이올린', '비올라', '첼로', '플루트'].includes(part) ? part : '전체'; name = String(name || '악보').slice(0, 120);
-  if (!/^(application\/pdf|image\/(png|jpeg|gif|webp))$/.test(String(mime))) throw new Error('PDF나 그림 파일만 올릴 수 있어요.');
+  if (!mime && /\.(mp3|m4a|wav)$/i.test(name)) mime = /\.mp3$/i.test(name) ? 'audio/mpeg' : /\.m4a$/i.test(name) ? 'audio/mp4' : 'audio/wav';
+  if (!/^(application\/pdf|image\/(png|jpeg|gif|webp)|audio\/(mpeg|mp3|mp4|x-m4a|aac|wav|x-wav))$/.test(String(mime))) throw new Error('PDF · 그림 · mp3 파일만 올릴 수 있어요.');   /* 12-05 사용자: mp3 올려서 선생님이 바로 내려받게 */
   const file = drivePut_('악보', name, mime, b64, true);   /* 12-03 드라이브 다리 · 선생님 화면에서 보게 링크 보기 */
   const kb = (file.size || String(b64 || '').length * 0.75) / 1024, size = kb > 1024 ? (kb / 1024).toFixed(1) + 'MB' : Math.round(kb) + 'KB';
   orfSheet_().appendRow(['M' + Date.now().toString(36), o, part, name, file.id, size, stamp_(), a.name]);
@@ -2184,7 +2185,7 @@ function orchUpload(token, o, part, name, mime, b64) {
 }
 /** 12-01 사용자: 오케 악보 칸에 유튜브 주소도 하나씩 */
 function orchLink(token, o, part, name, url) {
-  const a = adm_(token); need_(a, 'act');
+  const a = adm_(token); need_(a, ['act', 'ntc']);
   o = String(o || '').slice(0, 40); part = ['전체', '바이올린', '비올라', '첼로', '플루트'].includes(part) ? part : '전체'; url = String(url || '').trim();
   if (!/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/\S+$/i.test(url)) throw new Error('유튜브 주소를 확인해 주세요 (https://youtu.be/… 또는 https://www.youtube.com/…).');
   name = String(name || '').trim().slice(0, 120) || '유튜브 영상';
@@ -2193,7 +2194,8 @@ function orchLink(token, o, part, name, url) {
   log_('관리자 ' + a.name, '오케 영상 넣음', o + ' · ' + part + ' · ' + name);
   return orchFiles(token);
 }
-function orchFileDel(token, id) { const a = adm_(token); need_(a, 'act'); const r = orfList_().find(x => x.id === id); if (r) { if (r.fid) try { driveRelay_('del', { id: r.fid }); } catch (e) {} orfSheet_().deleteRow(r._row); log_('관리자 ' + a.name, '악보 뺌', r.o + ' · ' + r.name); } return orchFiles(token); }
+function orchFileDel(token, id) { const a = adm_(token); need_(a, ['act', 'ntc']); const r = orfList_().find(x => x.id === id); if (r) { if (r.fid) try { driveRelay_('del', { id: r.fid }); } catch (e) {} orfSheet_().deleteRow(r._row);
+    try { const sh = ntcSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf('파일'); if (c >= 0 && sh.getLastRow() > 1) { const rg = sh.getRange(2, c + 1, sh.getLastRow() - 1, 1), v = rg.getValues(); let ch = false; v.forEach(x => { const L = String(x[0] || '').split(',').filter(y => y && y !== id); const nv = L.join(','); if (nv !== String(x[0] || '')) { x[0] = nv; ch = true; } }); if (ch) rg.setNumberFormat('@').setValues(v); } } catch (e) {}   /* 12-05 공지에 붙은 것도 뺌 */ log_('관리자 ' + a.name, '악보 뺌', r.o + ' · ' + r.name); } return orchFiles(token); }
 /** 새 접수 화면: 내가 들어간 오케스트라(교사 일정 「Orch …」) · 역할 · 수업 · 악보 (전체 + 내 악기) */
 function orchMine(token) { const u = who_(token); if (!u.tid) return [];
   /* 12-01 사용자: 명단(Orch ABCD)에 넣기만 해도 보임 · 같은 오케 선생님 명단 전체 · 리허설 시간은 프로그램표 칸이 생기면 */
@@ -3834,7 +3836,7 @@ function exportProgram(token) {
  * 담당자 = 교사 회원 중에서 골라 메뉴마다 편집 / 보기 / 없음 → 관리자 화면에 이름 + 휴대전화로 로그인 */
 const STAFF = '담당자';
 const STAFF_HEAD = ['교사ID', '이름', '학원', '권한', '사용', '메모', '바꾼 날'];
-const ADMIN_TABS = [['home', '한눈에'], ['subs', '접수 확인'], ['rp', '입금'], ['fam', '가족방'], ['cx', '취소 · 환불'], ['ens', '앙상블'], ['aud', '음원 심사'], ['prof', '교수진'], ['act', '교사 일정'], ['tt', '개인레슨'], ['room', '방 배정'], ['con', '오후음악회'], ['mcs', '마스터클래스'], ['meal', '식권'], ['book', '행사 책자'], ['stat', '통계'], ['q', '게시판'], ['ntc', '공지사항'], ['schol', '장학금'], ['mem', '회원 명단'], ['bplan', '예산 계획'], ['bset', '결산'], ['camp', '캠프 설정'], ['pmod', '모듈별 인쇄']];
+const ADMIN_TABS = [['home', '한눈에'], ['subs', '접수 확인'], ['rp', '입금'], ['fam', '가족방'], ['cx', '취소 · 환불'], ['ens', '앙상블'], ['aud', '음원 심사'], ['prof', '교수진'], ['act', '교사 일정'], ['tt', '개인레슨'], ['room', '방 배정'], ['con', '오후음악회'], ['mcs', '마스터클래스'], ['meal', '식권'], ['book', '행사 책자'], ['stat', '통계'], ['q', '게시판'], ['ntc', '공지 · 자료실'], ['schol', '장학금'], ['mem', '회원 명단'], ['bplan', '예산 계획'], ['bset', '결산'], ['camp', '캠프 설정'], ['pmod', '모듈별 인쇄']];
 function staff_() {
   return rows_(STAFF).filter(r => r['교사ID']).map(r => { let p = {}; try { p = JSON.parse(String(r['권한'] || '{}')); } catch (x) {}
     return { tid: String(r['교사ID']), name: String(r['이름']), acad: String(r['학원'] || ''), perms: p, on: String(r['사용'] || '예') !== '아니오', memo: String(r['메모'] || '') }; });
@@ -5329,7 +5331,7 @@ function campHome(tok) {
   const order = c.conorder || {};
   /* 공지사항: 시트 「공지사항」(날짜 · 제목 · 내용 · 맨 위) — 운영진이 줄을 더하면 바로 보임, 최근 것 먼저 */
   let notices = []; try { ntcSheet_();
-    notices = rows_('공지사항').filter(r => String(r['제목'] || r['내용'] || '').trim()).map(r => ({ at: r['날짜'] instanceof Date ? Utilities.formatDate(r['날짜'], TZ, 'M/d HH:mm') : String(r['날짜'] || ''), title: String(r['제목'] || ''), body: String(r['내용'] || ''), top: /^(예|y|o|1|true)$/i.test(String(r['맨 위'] || '').trim()) })).reverse(); } catch (x) {}
+    notices = rows_('공지사항').filter(r => String(r['제목'] || r['내용'] || '').trim()).map(r => ({ at: r['날짜'] instanceof Date ? Utilities.formatDate(r['날짜'], TZ, 'M/d HH:mm') : String(r['날짜'] || ''), title: String(r['제목'] || ''), body: String(r['내용'] || ''), top: /^(예|y|o|1|true)$/i.test(String(r['맨 위'] || '').trim()), files: (() => { try { return ntcFiles_(r['파일']); } catch (e) { return []; } })() })).reverse(); } catch (x) {}
   const share = setting_('공유주소') || 'https:\/\/app.suzukimusickorea.org/camp/';
   return Object.assign(G0, { ok: true, days, notices, notice: setting_('공지'), teacherUrl: share + (setting_('테스트 로그인') ? (share.indexOf('?') < 0 ? '?test' : '&test') : ''), meals: (c.meals || []).map(m => ({ d: m.d, day: String(days[m.d] || ''), s: m.s, e: m.e, t: m.t, k: m.k })), menu: (() => { try { return menuRows_(); } catch (x) { return []; } })(),
     places: Object.keys(places).map(n => ({ name: n, loc: places[n] })), info,
@@ -6503,9 +6505,12 @@ function lost_(me, req) {
 
 /* ================= 공지사항 (11-03): 캠프 페이지 「공지사항」 · 관리자 「공지사항」 탭 =================
  * 시트 「공지사항」: 날짜 · 제목 · 내용 · 맨 위(예) · 쓴 사람. 맨 위 띠 한 줄은 설정 「공지」 */
-function ntcSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName('공지사항'); if (!sh) { sh = ss.insertSheet('공지사항'); sh.appendRow(['날짜', '제목', '내용', '맨 위', '쓴 사람']); } return sh; }
+function ntcSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName('공지사항'); if (!sh) { sh = ss.insertSheet('공지사항'); sh.appendRow(['날짜', '제목', '내용', '맨 위', '쓴 사람', '팝업', '파일']); } else ensureHead_('공지사항', ['날짜', '제목', '내용', '맨 위', '쓴 사람', '팝업', '파일']); return sh; }
+/* 12-05 공지에 붙인 자료실 파일 (자료실 ID 쉼표) → 이름 · 주소 */
+function ntcFiles_(v, F) { const ids = String(v || '').split(',').map(x => x.trim()).filter(Boolean); if (!ids.length) return []; F = F || orfList_(); return ids.map(id => F.find(f => f.id === id)).filter(Boolean).map(f => ({ id: f.id, name: f.name, url: f.url, kind: f.kind, au: !!f.au, size: f.size, o: f.o })); }   /* 12-05 팝업 칸 */
+const NTC_YES_ = v => /^(예|y|o|1|true)$/i.test(String(v || '').trim());
 function adminNotices(token) { const a = adm_(token); if (!a.sup && !['ntc', 'tt'].some(t => a.perms[t] === '편집' || a.perms[t] === '보기')) throw new Error('공지사항 권한이 있어야 볼 수 있어요.'); ntcSheet_();
-  const L = rows_('공지사항').filter(r => String(r['제목'] || r['내용'] || '').trim()).map(r => ({ row: r._row, at: r['날짜'] instanceof Date ? Utilities.formatDate(r['날짜'], TZ, 'yyyy-MM-dd HH:mm') : String(r['날짜'] || ''), title: String(r['제목'] || ''), body: String(r['내용'] || ''), top: /^(예|y|o|1|true)$/i.test(String(r['맨 위'] || '').trim()), by: String(r['쓴 사람'] || '') })).reverse();
+  const L = rows_('공지사항').filter(r => String(r['제목'] || r['내용'] || '').trim()).map(r => ({ row: r._row, at: r['날짜'] instanceof Date ? Utilities.formatDate(r['날짜'], TZ, 'yyyy-MM-dd HH:mm') : String(r['날짜'] || ''), title: String(r['제목'] || ''), body: String(r['내용'] || ''), top: /^(예|y|o|1|true)$/i.test(String(r['맨 위'] || '').trim()), pop: NTC_YES_(r['팝업']), files: String(r['파일'] || '').split(',').map(x => x.trim()).filter(Boolean), by: String(r['쓴 사람'] || '') })).reverse();
   return Object.assign({ ok: true, list: L, banner: setting_('공지') }, menuCtx_()); }
 /* 식단표 (11-03): 시트 「식단표」 날짜번호 · 식사 · 메뉴(한 줄에 하나) · 메모(원산지 등) — 관리자 「공지사항」 탭에서 넣고, 캠프 페이지 「식사 · 장소」에 날짜별로 보임 */
 const MENU_SH = '식단표';
@@ -6524,10 +6529,29 @@ function adminNoticeSave(token, d) { const a = adm_(token); need_(a, ['ntc', 'tt
   const lock = lock_(); try { const sh = ntcSheet_();
     if (d.del && d.row) { sh.deleteRow(+d.row); log_('관리자 ' + a.name, '공지 지움', String(d.title || '')); }
     else { const title = String(d.title || '').trim().slice(0, 80), body = String(d.body || '').trim().slice(0, 2000); if (!title && !body) throw new Error('제목이나 내용을 넣어 주세요.');
-      if (d.row) sh.getRange(+d.row, 2, 1, 4).setValues([[title, body, d.top ? '예' : '', a.name]]); else sh.appendRow([stamp_(), title, body, d.top ? '예' : '', a.name]);
+      const fl = [].concat(d.files || []).map(String).filter(x => /^[A-Za-z0-9]+$/.test(x)).slice(0, 20).join(',');
+      if (d.row) sh.getRange(+d.row, 2, 1, 6).setValues([[title, body, d.top ? '예' : '', a.name, d.pop ? '예' : '', fl]]); else sh.appendRow([stamp_(), title, body, d.top ? '예' : '', a.name, d.pop ? '예' : '', fl]);   /* 12-05 팝업 · 붙인 파일 */
       log_('관리자 ' + a.name, d.row ? '공지 고침' : '공지 올림', title); }
   } finally { lock.releaseLock(); }
   return adminNotices(token); }
+/** 12-05 사용자: 접수 화면 「공지사항」 · 팝업 (로그인한 사람 · 최근 것 먼저 · 맨 위 먼저) */
+function campNotices(token) { who_(token); ntcSheet_(); const F = orfList_();
+  return rows_('공지사항').filter(r => String(r['제목'] || r['내용'] || '').trim()).map(r => { const at = r['날짜'] instanceof Date ? Utilities.formatDate(r['날짜'], TZ, 'yyyy-MM-dd HH:mm') : String(r['날짜'] || ''); return { at, title: String(r['제목'] || ''), body: String(r['내용'] || ''), top: NTC_YES_(r['맨 위']), pop: NTC_YES_(r['팝업']), files: ntcFiles_(r['파일'], F), k: at + '|' + String(r['제목'] || '') }; }).reverse(); }
+/** 12-05 사용자: 접수 화면 「자료실」 — 로그인한 선생님은 Orch A~D 악보 · 음원 · 영상 모두 */
+function libFiles(token) { const u = who_(token); if (!u.tid && !u.admin) return [];
+  const F = orfList_(), G = {}; F.forEach(f => { (G[f.o] = G[f.o] || []).push({ name: f.name, part: f.part, size: f.size, at: f.at, kind: f.kind, au: !!f.au, url: f.url }); });
+  return libFolders_(F).filter(o => G[o]).map(o => ({ o, files: G[o] })); }
+/** 12-05 자료실 폴더: 오케스트라 명단 이름 · 올린 파일 폴더 · 설정 「자료실 폴더」 · 「공통 안내」 */
+function libFolders_(F) { let ros = []; try { ros = Object.keys(actCfg_().orRos || {}); } catch (e) {}
+  const extra = String(setting_('자료실 폴더') || '').split(',').map(x => x.trim()).filter(Boolean), have = (F || orfList_()).map(f => f.o).filter(Boolean);
+  const all = [...new Set(ros.concat(have, extra))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+  return all.filter(x => x !== '공통 안내').concat('공통 안내'); }
+function libAdmin(token) { see_(adm_(token), ['act', 'book', 'con', 'tt', 'ntc']); const F = orfList_(); return { files: F.map(x => { const y = Object.assign({}, x); delete y._row; return y; }), folders: libFolders_(F) }; }
+function libFolderAdd(token, name) { const a = adm_(token); need_(a, ['act', 'ntc']); name = String(name || '').replace(/,/g, ' ').trim().slice(0, 30); if (!name) throw new Error('폴더 이름을 넣어 주세요.');
+  const cur = String(setting_('자료실 폴더') || '').split(',').map(x => x.trim()).filter(Boolean); if (!cur.includes(name)) cur.push(name);
+  ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정'), row = rows_('설정').find(q => String(q['항목']) === '자료실 폴더');
+  if (row) sh.getRange(row._row, 2).setNumberFormat('@').setValue(cur.join(',')); else sh.appendRow(['자료실 폴더', cur.join(','), '']);
+  try { CacheService.getScriptCache().remove('setMemoJ'); } catch (e) {} SET_MEMO = null; log_('관리자 ' + a.name, '자료실 폴더', name); return libAdmin(token); }
 
 
 /* ================= 식권 QR (11-04): 2026 여름에 따로 쓰던 「식권 QR」 앱스크립트를 캠프에 합침 =================

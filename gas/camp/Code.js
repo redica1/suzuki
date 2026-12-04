@@ -4354,11 +4354,28 @@ function subDiff_(cur, sb) {
 /* 메일 공통 (12-04): 사람 한 명 — 글자판 · 꾸민판. t = '' | '추가' | '수정' */
 const mE_ = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const pKind_ = p => [p.type || p.kind, p.inst].filter(Boolean).join(' · ');
-function pTxt_(sb, p, t) { return (t ? '● ' : '- ') + p.name + ' (' + pKind_(p) + ') ' + W_(amt_(p)) + (t ? ' [' + t + ']' : '') + pDetail_(sb, p).concat(['비용: ' + pCost_(sb, p)]).map(x => '\n    · ' + x).join('') + '\n'; }
+function pTxt_(sb, p, t) { return (t ? '● ' : '- ') + p.name + (pAge_(sb, p) ? ' ' + pAge_(sb, p) : '') + ' (' + pKind_(p) + ') ' + W_(amt_(p)) + (t ? ' [' + t + ']' : '') + pDetail_(sb, p).concat(['비용: ' + pCost_(sb, p)]).map(x => '\n    · ' + x).join('') + '\n'; }
+/* 메일 칩 (12-04 사용자): 참가 구분만 색 칩 — 접수 화면 .kind 와 같은 색 (연주하는 사람 청록 · 보호자 · 동반가족 등 주황). 악기는 글자 그대로 */
+const NOPLAY_ = ['보호자', '첫번째 보호자', '동반가족', '15개월 미만'];
+function pChips_(p) {
+  const ty = String(p.type || p.kind || ''), np = NOPLAY_.includes(ty) || NOPLAY_.includes(String(p.kind || ''));
+  return `<span style="display:inline-block;padding:1px 9px;margin-left:4px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:${np ? '#B26A00' : '#0B6F6C'};background:${np ? '#FFF4E0' : '#E3F3F2'}">${mE_(ty)}</span>` +
+    (p.inst ? ` <span style="color:#6b7280;font-size:13px">${mE_(p.inst)}</span>` : '');
+}
+/* 학생 나이 (12-04 사용자: 이름 옆에 꼭) — 출생연도로 셈(올해 − 출생연도). 신청서 값 → 직접 추가한 학생 → 학생 명단 순서로 찾음 */
+let AGE_ROS_ = null;
+function pAge_(sb, p) {
+  if (!/학생|자녀/.test(String(p.type || p.kind || ''))) return '';
+  const f = sb.form || {}, k = p.id.slice(sb.no.length + 1), i = (f.info || {})[k] || {};
+  let by = String(i.by || ((f.extra || []).find(x => x.id === k) || {}).birth || '').replace(/\D/g, '');
+  if (!by) { try { if (!AGE_ROS_) { AGE_ROS_ = {}; rows_(SH.S).forEach(r => AGE_ROS_[String(r['ID'])] = String(r['출생연도'] || '')); } by = String(AGE_ROS_[k] || '').replace(/\D/g, ''); } catch (e) {} }
+  if (!/^(19|20)\d\d$/.test(by)) return '';
+  const age = +String(today_()).slice(0, 4) - +by; return age >= 0 && age < 100 ? age + '세' : '';
+}
 function pRow_(sb, p, t) {
   const E = mE_, c = t === '추가' ? '#137a3a' : '#d62d2d', d = pDetail_(sb, p), bg = t ? (t === '추가' ? '#eef9f1' : '#fdf0f0') : '#fff';   /* 금액은 이름 줄에만 → 아래 내역은 너비를 다 씀 */
   return `<tr style="background:${bg}"><td style="padding:8px 10px 0;vertical-align:top">` +
-    `${t ? `<b style="color:${c}">●</b> ` : ''}<b>${E(p.name)}</b> <span style="color:#6b7280;font-size:13px">${E(pKind_(p))}</span>${t ? ` <span style="color:${c};font-size:12px;font-weight:700">${t}</span>` : ''}` +
+    `${t ? `<b style="color:${c}">●</b> ` : ''}<b>${E(p.name)}</b>${pAge_(sb, p) ? ` <span style="font-size:13px">${E(pAge_(sb, p))}</span>` : ''}${pChips_(p)}${t ? ` <span style="color:${c};font-size:12px;font-weight:700">${t}</span>` : ''}` +
     `</td><td style="padding:8px 10px 0;text-align:right;white-space:nowrap;vertical-align:top;font-weight:700">${E(W_(amt_(p)))}</td></tr>` +
     `<tr style="background:${bg}"><td colspan="2" style="padding:2px 10px 8px 22px;border-bottom:1px solid #e3e6ea;color:#444;font-size:13px;line-height:1.7">${d.concat(['비용: ' + pCost_(sb, p)]).map(x => '· ' + E(x)).join('<br>')}</td></tr>`;
 }

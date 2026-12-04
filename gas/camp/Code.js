@@ -4515,19 +4515,26 @@ function mineView_(u, L) {
     L.map(sb => `\n■ ${head(sb)}\n` + sb.ppl.filter(p => p.status === '정상').map(p => pTxt_(sb, p, '', ['입금: ' + st(p)])).join('\n') + '\n바뀐 기록\n' + hist(sb).map(x => '- ' + x).join('\n')).join('\n') +
     (cx.length ? '\n\n■ 취소 · 취소 요청\n' + cx.map(x => '- ' + x.p.name + ' (' + x.s + ')').join('\n') : '') +
     `\n\n고치거나 입금 신고는 접수 화면 「내 접수」에서 해 주세요.\n${url}`;
+  let HB = sb => `<div style="margin:10px 0 0;padding:8px 12px;background:#f7f8fa;border-radius:8px;font-size:13px;color:#555;line-height:1.7;word-break:keep-all"><b style="color:#333">바뀐 기록</b>${hist(sb).map(x => `<div style="padding-left:11px;text-indent:-11px">· ${E(x)}</div>`).join('')}</div>`;   /* 메일에만 (화면은 「변경 기록」 보기로 따로) */
   const box = (k, v, c) => `<tr><td style="padding:3px 0;color:#444">${k}</td><td style="padding:3px 0;text-align:right;font-weight:700;color:${c || '#1b1d21'}">${E(v)}</td></tr>`;
-  const inner = mH2_('금액') + `<div style="padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px"><table style="width:100%;border-collapse:collapse;font-size:15px">${box('청구 합계', W(bill))}${box('입금 확인', W(paid), '#137a3a')}${box('남은 금액', W(left), left > 0 ? '#d62d2d' : '#137a3a')}</table></div>` +
-    L.map(sb => mH2_(E(head(sb))) + `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>` +
-      `<div style="margin:10px 0 0;padding:8px 12px;background:#f7f8fa;border-radius:8px;font-size:13px;color:#555;line-height:1.7;word-break:keep-all"><b style="color:#333">바뀐 기록</b>${hist(sb).map(x => `<div style="padding-left:11px;text-indent:-11px">· ${E(x)}</div>`).join('')}</div>`).join('') +
+  const mk = () => mH2_('금액') + `<div style="padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px"><table style="width:100%;border-collapse:collapse;font-size:15px">${box('청구 합계', W(bill))}${box('입금 확인', W(paid), '#137a3a')}${box('남은 금액', W(left), left > 0 ? '#d62d2d' : '#137a3a')}</table></div>` +
+    L.map(sb => mH2_(E(head(sb))) + `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>` + HB(sb)).join('') +
     (cx.length ? mH2_('취소 · 취소 요청') + `<div style="color:#6b7280;font-size:14px">${cx.map(x => `<s>${E(x.p.name)}</s> (${E(x.s)})`).join('<br>')}</div>` : '');
+  const inner = mk(); HB = () => ''; const screen = mk();
+  /* 변경 기록 보기 (12-04 사용자: 화면 「한눈에」 안에서 「지금 결과」(기본) ↔ 「변경 기록」) — 최근 것이 위 */
+  const histView = L.map(sb => mH2_(E(head(sb))) + `<div style="border-left:3px solid #E3F3F2;margin-left:6px;padding-left:14px">` +
+    [{ at: String(sb.createdAt || sb.date || ''), by: sb.owner, lines: ['접수 완료'] }].concat(Array.isArray(sb.hist) ? sb.hist : []).slice().reverse().map(h =>
+      `<div style="margin:0 0 14px"><div style="font-size:13px;color:#6b7280"><b style="color:#0B6F6C">${E(String(h.at).slice(0, 16))}</b> · ${E(h.by)} 선생님</div>` +
+      `<div style="font-size:14px;line-height:1.7;word-break:keep-all">${h.lines.map(x => `<div style="padding-left:11px;text-indent:-11px">· ${E(x)}</div>`).join('')}</div></div>`).join('') + `</div>`).join('');
   const html = mWrap_(to, `${cam} 접수 내역`, `${at} 기준 · ${n}명`, inner + `<div style="margin:22px 0 0;font-size:13px;color:#6b7280">고치거나 입금 신고는 접수 화면 「내 접수」에서 해 주세요.<br><a href="${url}" style="color:#1f5fd1">${E(url)}</a></div>`, 'req');
-  return { cam, n, body, html, view: `<div style="font-family:inherit;color:#1b1d21;font-size:15px;line-height:1.6;max-width:720px">${inner}</div>` };
+  const wrapV = x => `<div style="font-family:inherit;color:#1b1d21;font-size:15px;line-height:1.6;max-width:720px">${x}</div>`;
+  return { cam, n, body, html, view: wrapV(screen), hist: wrapV(histView) };
 }
 /** 선생님 화면 「내 접수 › 한눈에」: 메일과 같은 내용 (보기만) */
 function mineView(token) {
   const u = who_(token), L = loadSubs_().filter(sb => sb.owner === u.name && !sb.fake && (!u.acads || !u.acads.length || u.acads.includes(sb.acad)));
-  if (!L.length) return { ok: true, html: '' };
-  return { ok: true, html: mineView_(u, L).view };
+  if (!L.length) return { ok: true, html: '', hist: '' };
+  const v = mineView_(u, L); return { ok: true, html: v.view, hist: v.hist };
 }
 /** 내 접수 내역 메일로 받기 (11-16 사용자): 내가 낸 접수 전체를 한 통으로. 하루 5번까지 */
 function mineMail(token, email) {

@@ -604,7 +604,7 @@ function redoL(){const M=(S.aud&&S.aud.list)||{},out=[];(P.picked||[]).forEach(x
 /* 12-04 사용자 「방설화는 자신을 신청하지 않았었네요」: 학생을 신청할 때 선생님 본인이 아직 어디에도 신청 안 돼 있으면 한 번 물어봄 (안 가는 선생님은 그대로 신청) */
 function selfDone(){const M=S.me||{};if(!M.name||M.admin||M.staff||M.selfIn!==false)return true;return P.picked.some(y=>y.n===M.name&&!STU3(y.k)&&!NOPLAY(y.k))}
 function selfAsk(ix,go){if(S.selfNo||selfDone())return false;S.selfCb=go||null;const M=S.me,d=document.createElement('div');d.id='selfPop';d.className='redoDim';
- d.innerHTML=`<div class="redoBox" role="dialog" aria-modal="true" aria-labelledby="selfT"><div class="ic2" aria-hidden="true">!</div><h3 id="selfT">${esc(M.name)} 선생님은 아직 신청 안 하셨어요</h3><p style="text-align:center">학생만 신청하고 있어요. 선생님도 캠프에 가시면 함께 신청해 주세요.</p><div class="r2"><button type="button" data-selfno="${ix}">저는 안 가요 · 학생만 신청</button><button type="button" class="go" data-selfgo>저도 신청할게요</button></div></div>`;
+ d.innerHTML=`<div class="redoBox" role="dialog" aria-modal="true" aria-labelledby="selfT"><div class="ic2" aria-hidden="true">!</div><h3 id="selfT">${esc(M.name)} 선생님은 아직 신청 안 하셨어요</h3><p style="text-align:center">학생만 신청하고 있어요. 선생님도 캠프에 가시면 함께 신청해 주세요.</p><div class="r2"><button type="button" data-selfno="${ix}">학생만 신청</button><button type="button" class="go" data-selfgo>저도 신청할게요</button></div></div>`;
  document.body.appendChild(d);return true}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-selfno],[data-selfgo]');if(!t)return;const p=document.getElementById('selfPop');if(p)p.remove();
  if(t.dataset.selfno!==undefined){S.selfNo=true;if(S.selfCb){const f=S.selfCb;S.selfCb=null;f();return}const b=document.querySelector('button[data-fsave="'+t.dataset.selfno+'"]');if(b)b.click();return}

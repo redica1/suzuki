@@ -4999,8 +4999,12 @@ function mineView_(u, L, all) {
   return { cam, n, body, html, view: wrapV(screen), hist: wrapV(histView) };
 }
 /** 선생님 화면 「내 접수 › 한눈에」: 메일과 같은 내용 (보기만) */
+/* 12-05 사용자 「관리자로 학원 화면 열면 낸 접수가 없어요」: 내 접수 = 내가 낸 것 + 원장 · 관리자로 연 학원의 접수 */
+function mineHas_(u, sb) { if (!sb || sb.fake) return false; const ac = u.acads || [];
+  if (sb.owner === u.name) return !ac.length || ac.includes(sb.acad);
+  return ((u.heads || []).includes(sb.acad) || (!!u.admin && ac.includes(sb.acad))) && sb.acad !== GUEST_ACAD && sb.acad !== STAFF_ACAD && sb.acad !== NOACAD; }
 function mineView(token) {
-  const u = who_(token), ALL = loadSubs_(), L = ALL.filter(sb => sb.owner === u.name && !sb.fake && (!u.acads || !u.acads.length || u.acads.includes(sb.acad)));
+  const u = who_(token), ALL = loadSubs_(), L = ALL.filter(sb => mineHas_(u, sb));
   if (!L.length) return { ok: true, html: '', hist: '' };
   const v = mineView_(u, L, ALL); return { ok: true, html: v.view, hist: v.hist };
 }
@@ -5010,7 +5014,7 @@ function mineMail(token, email) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('받을 이메일을 확인해 주세요.');
   const C = CacheService.getScriptCache(), ck = 'mm_' + (u.tid || u.name), k = +(C.get(ck) || 0);
   if (k >= 5) throw new Error('오늘은 5번까지 보낼 수 있어요. 내일 다시 눌러 주세요.');
-  const ALL = loadSubs_(), L = ALL.filter(sb => sb.owner === u.name && !sb.fake && (!u.acads || !u.acads.length || u.acads.includes(sb.acad)));
+  const ALL = loadSubs_(), L = ALL.filter(sb => mineHas_(u, sb));
   if (!L.length) throw new Error('아직 낸 접수가 없어요.');
   const v = mineView_(u, L, ALL), cam = v.cam, n = v.n, body = v.body, html = v.html;
   const r = sendMail_({ kind: '내 접수 내역', to: email, subject: '[' + cam + '] (요청) ' + u.name + ' 선생님 접수 내역 (' + n + '명)', body, html, name: '한국스즈키음악협회' });

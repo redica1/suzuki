@@ -2158,6 +2158,8 @@ function driveRelay_(act, x) {
 }
 function driveFolder_() { const f = setting_('파일 저장 폴더'); if (!f) throw new Error('「설정 › 캠프 설정 › 파일 저장」에서 저장 폴더를 먼저 넣어 주세요.'); return f; }
 /** b64 를 서버에서 풀지 않고 그대로 다리로 (Edge CPU 아낌) · kind = 폴더 안 종류 폴더 */
+/* 12-05 사용자 「그림이 올리고 있어요에서 안 올라가요」: 다리 POST 는 같은 내용이어야 다시 실행 때 답을 씀 — 파일 이름에 초(HHmmss)를 넣으면 다시 실행마다 이름이 바뀌어 끝없이 다시 보냄(28번 · 너무 여러 번). 이름은 날짜 + 내용 해시로 */
+const fnv_ = s => { s = String(s || ''); let h = 2166136261; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); };
 function drivePut_(kind, name, mime, b64, share) {
   b64 = String(b64 || ''); if (b64.length * 0.75 > 15 * 1024 * 1024) throw new Error('15MB까지 올릴 수 있어요.');
   return driveRelay_('put', { folder: driveFolder_(), kind, name, mime, b64, share: !!share });
@@ -3534,7 +3536,7 @@ function bookImgPut(token, dataUrl, name) {
   const m = String(dataUrl || '').match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+\/=]+)$/);
   if (!m) throw new Error('그림 파일만 올릴 수 있어요.');
   if (m[2].length > 9000000) throw new Error('그림이 너무 커요(6MB까지).');
-  const nm = Utilities.formatDate(new Date(), TZ, 'MMdd-HHmmss') + '-' + String(name || '그림').replace(/[^\w가-힣.\- ]/g, '').slice(0, 40);
+  const nm = today_().slice(5).replace('-', '') + '-' + fnv_(m[2]) + '-' + String(name || '그림').replace(/[^\w가-힣.\- ]/g, '').slice(0, 40);
   const f = drivePut_('책자 그림', nm, m[1], m[2], false);
   const P = PropertiesService.getScriptProperties(), L = bookImgOk_(); L.push(f.id); P.setProperty('bookImgIds', JSON.stringify(L.slice(-800)));
   log_(a.name, '책자 그림 올림', nm);
@@ -4921,7 +4923,7 @@ function submitIssue(token, d) {
   if (d.file && d.file.data) {
     if (String(d.file.data).length > 7000000) throw new Error('사진은 5MB까지 올릴 수 있어요.');
     if (!/^image\//.test(d.file.type || '')) throw new Error('사진(이미지) 파일만 올릴 수 있어요.');
-    pic = drivePut_('문의 사진', Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss') + '-' + name + '-' + String(d.file.name || 'pic').slice(-40), d.file.type, d.file.data, false).url;   /* 12-03 다리 */
+    pic = drivePut_('문의 사진', today_().replace(/-/g, '') + '-' + fnv_(d.file.data) + '-' + name + '-' + String(d.file.name || 'pic').slice(-40), d.file.type, d.file.data, false).url;   /* 12-03 다리 */
   }
   const lock = lock_();
   let no;
@@ -6491,7 +6493,7 @@ function lost_(me, req) {
       if (th.length > 45000) return { ok: false, msg: '작은 사진이 너무 커요. 다시 골라 주세요.' };
       if (a.img && String(a.img).length > 1500000) return { ok: false, msg: '사진이 너무 커요. 다시 골라 주세요.' };
       let pid = ''; if (a.img) { const m = String(a.img).match(/^data:(image\/\w+);base64,(.+)$/); if (!m) return { ok: false, msg: '사진 파일만 올릴 수 있어요.' };
-        pid = drivePut_('분실물 사진', Utilities.formatDate(new Date(), TZ, 'MMdd-HHmmss') + '.jpg', m[1], m[2], false).id; }   /* 12-03 다리 */
+        pid = drivePut_('분실물 사진', today_().slice(5).replace('-', '') + '-' + fnv_(m[2]) + '.jpg', m[1], m[2], false).id; }   /* 12-03 다리 */
       const n = rows().reduce((m, r) => Math.max(m, +String(r['번호']).replace(/\D/g, '') || 0), 0) + 1;
       sh.appendRow(['L' + String(n).padStart(3, '0'), stamp_(), me.name, me.kind, where, desc, pid, th, '보관 중', '', '', '', me.key, '', String(a.keep || '').trim().slice(0, 40)]);
       C.put(rk, '1', 20); log_(me.name, '분실물 올림', where + ' ' + desc.slice(0, 30));

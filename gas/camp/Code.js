@@ -4357,7 +4357,7 @@ const mE_ = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const INST_AB_ = { '바이올린': 'Vn', '비올라': 'Va', '첼로': 'Vc', '플루트': 'Fl', '기타': 'Gt', '피아노': 'Pf' };   /* 접수 화면 IAB 와 같게 */
 const instAb_ = x => INST_AB_[String(x || '').trim()] || String(x || '');
 const pKind_ = p => [p.type || p.kind, instAb_(p.inst)].filter(Boolean).join(' · ');
-function pTxt_(sb, p, t, ex) { return (t ? '● ' : '- ') + (p.inst ? instAb_(p.inst) + ' ' : '') + p.name + (pAge_(sb, p) ? ' ' + pAge_(sb, p) : '') + ' (' + (p.type || p.kind) + ') ' + W_(amt_(p)) + (t ? ' [' + t + ']' : '') + pDetail_(sb, p).concat(['비용: ' + pCost_(sb, p)], ex || []).map(x => '\n    · ' + x).join('') + '\n'; }
+function pTxt_(sb, p, t, ex) { return (t ? '● ' : '- ') + (p.inst ? instAb_(p.inst) + ' ' : '') + p.name + (pAge_(sb, p) ? ' ' + pAge_(sb, p) : '') + ' (' + (p.type || p.kind) + ') ' + W_(amt_(p)) + (p.rndN ? ' · ' + p.rndN : '') + (t ? ' [' + t + ']' : '') + pDetail_(sb, p).concat(['비용: ' + pCost_(sb, p)], ex || []).map(x => '\n    · ' + x).join('') + '\n'; }
 /* 메일 칩 (12-04 사용자): 참가 구분만 색 칩 — 접수 화면 .kind 와 같은 색 (연주하는 사람 청록 · 보호자 · 동반가족 등 주황). 악기는 글자 그대로 */
 const NOPLAY_ = ['보호자', '첫번째 보호자', '동반가족', '15개월 미만'];
 function pChips_(p) {
@@ -4374,11 +4374,14 @@ function pAge_(sb, p) {
   if (!/^(19|20)\d\d$/.test(by)) return '';
   const age = +String(today_()).slice(0, 4) - +by; return age >= 0 && age < 100 ? age + '세' : '';
 }
+/* 차수 칩 (12-04 사용자: 금액 밑 오른쪽에 1차 · 2차 …) */
+const RND_COL_ = [['#1f5fd1', '#e8f0fe'], ['#b26a00', '#fff1d6'], ['#7a3fd1', '#f1eafd'], ['#444', '#eceff3']];
+function rndChip_(n) { const k = Math.max(0, (parseInt(String(n), 10) || 1) - 1), c = RND_COL_[Math.min(k, RND_COL_.length - 1)]; return `<span style="display:inline-block;margin-top:2px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:700;color:${c[0]};background:${c[1]};white-space:nowrap">${mE_(n)}</span>`; }
 function pRow_(sb, p, t, ex) {
   const E = mE_, c = t === '추가' ? '#137a3a' : '#d62d2d', d = pDetail_(sb, p), bg = t ? (t === '추가' ? '#eef9f1' : '#fdf0f0') : '#fff';   /* 금액은 이름 줄에만 → 아래 내역은 너비를 다 씀 */
   return `<tbody style="break-inside:avoid;page-break-inside:avoid"><tr style="background:${bg}"><td style="padding:8px 10px 0;vertical-align:top;word-break:keep-all">` +
     `${t ? `<b style="color:${c}">●</b> ` : ''}${p.inst ? `<span style="color:#6b7280;font-size:13px;font-weight:700;margin-right:5px">${E(instAb_(p.inst))}</span>` : ''}<b>${E(p.name)}</b>${pAge_(sb, p) ? ` <span style="font-size:13px">${E(pAge_(sb, p))}</span>` : ''}${pChips_(p)}${t ? ` <span style="color:${c};font-size:12px;font-weight:700">${t}</span>` : ''}` +
-    `</td><td style="padding:8px 10px 0;text-align:right;white-space:nowrap;vertical-align:top;font-weight:700">${E(W_(amt_(p)))}</td></tr>` +
+    `</td><td style="padding:8px 10px 0;text-align:right;white-space:nowrap;vertical-align:top;font-weight:700">${E(W_(amt_(p)))}${p.rndN ? `<div style="line-height:1">${rndChip_(p.rndN)}</div>` : ''}</td></tr>` +
     `<tr style="background:${bg}"><td colspan="2" style="padding:2px 10px 8px 22px;border-bottom:1px solid #e3e6ea;color:#444;font-size:13px;line-height:1.7;word-break:keep-all">${d.concat(['비용: ' + pCost_(sb, p)], ex || []).map(x => `<div style="padding-left:11px;text-indent:-11px">· ${E(x)}</div>`).join('')}</td></tr></tbody>`;   /* 인쇄 때 한 사람이 두 쪽으로 안 나뉘게 · 12-04: 낱말 중간에서 안 끊기게 · 넘친 줄은 점 뒤에 맞춤 */
 }
 const mH2_ = t => `<div style="font-size:14px;font-weight:700;color:#1f5fd1;margin:22px 0 8px">${t}</div>`;

@@ -4939,7 +4939,7 @@ function submitIssue(token, d) {
   log_(name, '문의', no);
   return { ok: true, no, mine: u ? myIssues_(u) : [] };
 }
-function myIssues_(u) { return issues_().filter(x => x.tid && u.tid ? x.tid === u.tid : x.name === u.name)   /* 교사ID 있으면 교사ID로, 예전 글 · 비회원은 이름으로 */.reverse().map(x => ({ no: x.no, at: x.at, where: x.where, text: x.text, pic: !!x.pic, state: x.state, reply: x.reply, done: x.done, cat: x.cat, rps: x.rps, unread: x.rps.filter(p => p.k === 'a' && !p.old && String(p.at) > String(x.seen || '')).length })); }
+function myIssues_(u) { return issues_().filter(x => (x.tid && u.tid ? x.tid === u.tid : x.name === u.name) || (!!u.admin && (u.acads || []).some(a => a && String(x.acad || '').split(',').map(y => y.trim()).includes(a))))   /* 12-05 관리자로 학원 화면을 열면 그 학원 선생님들 문의도 */   /* 교사ID 있으면 교사ID로, 예전 글 · 비회원은 이름으로 */.reverse().map(x => ({ no: x.no, at: x.at, where: x.where, text: x.text, pic: !!x.pic, state: x.state, reply: x.reply, done: x.done, cat: x.cat, rps: x.rps, unread: x.rps.filter(p => p.k === 'a' && !p.old && String(p.at) > String(x.seen || '')).length })); }
 /** 12-01 사용자: 선생님이 내 글에 답글 더 달기 · 답글 읽음 표시 */
 function issueReply(token, no, text) { const u = who_(token); text = String(text || '').trim(); if (text.length < 1) throw new Error('답글을 적어 주세요.'); if (text.length > 2000) throw new Error('2000자까지 적을 수 있어요.');
   const lock = lock_(); try { const sh = issSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), r = rows_(ISS).find(x => String(x['번호']) === String(no));

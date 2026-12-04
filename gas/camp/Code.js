@@ -4400,7 +4400,7 @@ function changeMail_(cur, sb, h) {
     `\n\n입금 신고 · 고치기는 접수 화면 「내 접수」에서 해 주세요.\n${url}`;
   const html = mWrap_(to, `${C} 접수가 바뀌었어요`, `고친 사람: ${h.by} 선생님 · ${h.at.slice(0, 16)}`,
     mH2_(`이번에 바뀐 것 (${h.lines.length}건)`) + h.lines.map(x => `<div style="padding:6px 10px;margin-bottom:4px;background:#fff7e6;border-radius:6px">${E(x)}</div>`).join('') +
-    mH2_('입금하실 금액') + `<div style="font-size:20px;font-weight:700">${E(money)}</div>` +
+    mH2_('입금하실 금액') + `<div style="font-size:20px;font-weight:700;padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px">${E(money)}</div>` +
     mH2_(`전체 명단 ${live.length}명` + (top.length ? ` <span style="font-weight:400;color:#6b7280;font-size:12px"><b style="color:#d62d2d">●</b> 이번에 바뀐 사람 (맨 위)</span>` : '')) +
     `<table style="width:100%;border-collapse:collapse;font-size:14px">${top.concat(rest).map(p => pRow_(sb, p, tag(p))).join('')}</table>` +
     (gone.length ? mH2_('취소') + `<div style="color:#6b7280;font-size:14px">${gone.map(p => `<s>${E(p.name)}</s> (${E(pKind_(p))})`).join('<br>')}</div>` : '') +
@@ -4417,7 +4417,7 @@ function firstMail_(sb, u) {
     `\n\n입금한 뒤 접수 화면의 「내 접수」에서 사람별로 입금 신고를 해 주세요.\n${url}`;
   const html = mWrap_(to, `${C} 접수가 완료되었어요`, `접수한 때: ${at}`,
     `<div style="margin-top:12px;font-size:14px;color:#444">접수번호 ${E(sb.no)} · ${E(sb.round || '')} · ${live.length}명</div>` +
-    mH2_('입금하실 금액') + `<div style="font-size:20px;font-weight:700">${E(W_(bill))}</div>` +
+    mH2_('입금하실 금액') + `<div style="font-size:20px;font-weight:700;padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px">${E(W_(bill))}</div>` +
     mH2_(`전체 명단 ${live.length}명`) + `<table style="width:100%;border-collapse:collapse;font-size:14px">${live.map(p => pRow_(sb, p, '')).join('')}</table>` +
     `<div style="margin:22px 0 0;font-size:13px;color:#6b7280">입금한 뒤 접수 화면의 「내 접수」에서 사람별로 입금 신고를 해 주세요.<br><a href="${url}" style="color:#1f5fd1">${E(url)}</a></div>`);
   return { body, html };

@@ -4321,7 +4321,7 @@ function pCost_(sb, p) {
   return P.length > 1 ? P.join(' + ') + ' = ' + W_(amt_(p)) : P.length ? P[0] : W_(0);
 }
 function subDiff_(cur, sb) {
-  const L = [], M = {}, who = p => p.name + ' (' + [p.type || p.kind, p.inst].filter(Boolean).join(' · ') + ')';
+  const L = [], M = {}, who = p => p.name + ' (' + pKind_(p) + ')';
   if (cur.round !== sb.round && cur.round && sb.round) L.push('차수: ' + cur.round + ' → ' + sb.round);
   const AM = [['fee', '참가비'], ['lesson', '레슨'], ['dues', '연회비'], ['room', '가족방']];
   sb.ppl.forEach(p => {
@@ -4335,7 +4335,7 @@ function subDiff_(cur, sb) {
     if (p.status !== '정상') return;
     const ch = [];
     if (c.name !== p.name) ch.push('이름 ' + c.name + ' → ' + p.name);
-    if ((c.inst || '') !== (p.inst || '')) ch.push('악기 ' + (c.inst || '-') + ' → ' + (p.inst || '-'));
+    if ((c.inst || '') !== (p.inst || '')) ch.push('악기 ' + (instAb_(c.inst) || '-') + ' → ' + (instAb_(p.inst) || '-'));
     if ((c.type || '') !== (p.type || '')) ch.push('구분 ' + (c.type || '-') + ' → ' + (p.type || '-'));
     { const d0 = pDetail_(cur, c), d1 = pDetail_(sb, p), gone = d0.filter(x => !d1.includes(x)), came = d1.filter(x => !d0.includes(x));
       if (gone.length || came.length) ch.push(gone.length && came.length ? gone.join(' · ') + ' → ' + came.join(' · ') : came.length ? came.join(' · ') + ' 추가' : gone.join(' · ') + ' 뺌'); }
@@ -4353,14 +4353,17 @@ function subDiff_(cur, sb) {
 }
 /* 메일 공통 (12-04): 사람 한 명 — 글자판 · 꾸민판. t = '' | '추가' | '수정' */
 const mE_ = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const pKind_ = p => [p.type || p.kind, p.inst].filter(Boolean).join(' · ');
+/* 악기 줄임 (12-04 사용자: 메일에서는 무조건 VN · VC …) */
+const INST_AB_ = { '바이올린': 'VN', '비올라': 'VA', '첼로': 'VC', '플루트': 'FL', '피아노': 'PF', '지휘': 'CON' };
+const instAb_ = x => INST_AB_[String(x || '').trim()] || String(x || '');
+const pKind_ = p => [p.type || p.kind, instAb_(p.inst)].filter(Boolean).join(' · ');
 function pTxt_(sb, p, t) { return (t ? '● ' : '- ') + p.name + (pAge_(sb, p) ? ' ' + pAge_(sb, p) : '') + ' (' + pKind_(p) + ') ' + W_(amt_(p)) + (t ? ' [' + t + ']' : '') + pDetail_(sb, p).concat(['비용: ' + pCost_(sb, p)]).map(x => '\n    · ' + x).join('') + '\n'; }
 /* 메일 칩 (12-04 사용자): 참가 구분만 색 칩 — 접수 화면 .kind 와 같은 색 (연주하는 사람 청록 · 보호자 · 동반가족 등 주황). 악기는 글자 그대로 */
 const NOPLAY_ = ['보호자', '첫번째 보호자', '동반가족', '15개월 미만'];
 function pChips_(p) {
   const ty = String(p.type || p.kind || ''), np = NOPLAY_.includes(ty) || NOPLAY_.includes(String(p.kind || ''));
   return `<span style="display:inline-block;padding:1px 9px;margin-left:4px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:${np ? '#B26A00' : '#0B6F6C'};background:${np ? '#FFF4E0' : '#E3F3F2'}">${mE_(ty)}</span>` +
-    (p.inst ? ` <span style="color:#6b7280;font-size:13px">${mE_(p.inst)}</span>` : '');
+    (p.inst ? ` <span style="color:#6b7280;font-size:13px;font-weight:700">${mE_(instAb_(p.inst))}</span>` : '');
 }
 /* 학생 나이 (12-04 사용자: 이름 옆에 꼭) — 출생연도로 셈(올해 − 출생연도). 신청서 값 → 직접 추가한 학생 → 학생 명단 순서로 찾음 */
 let AGE_ROS_ = null;

@@ -4306,13 +4306,14 @@ function mail_(sb, u) {
    관리자 화면에서 고친 것은 보내지 않음. 바뀐 것이 없으면 안 보냄. 기록은 sb.hist (30번까지, 서버 값만 씀) */
 const W_ = n => (+n || 0).toLocaleString('ko-KR') + '원';
 const billOf_ = sb => sb.ppl.filter(p => p.status === '정상').reduce((t, p) => t + amt_(p), 0) + sb.ppl.reduce((t, p) => t + (p.status === '취소' && !(+p.paidAmt > 0) ? +p.cxFee || 0 : 0), 0);
-/* 사람별 신청 내역 한 줄: 권수 · 추가 레슨 · 마스터클래스 · 음악회 · 가족방 */
+/* 사람별 신청 내역 한 줄: 권수 · 진도곡 · 추가 레슨 · 마스터클래스 · 음악회(오후 · 이브닝)와 곡 · 가족방 */
 function pDetail_(sb, p) {
   const f = sb.form || {}, k = p.id.slice(sb.no.length + 1), i = (f.info || {})[k] || {}, L = [];
-  if (String(i.prog || '').trim()) L.push(String(i.prog).trim());
-  if (+i.lessons > 0) L.push('추가 레슨 ' + (+i.lessons) + '회');
-  if (Array.isArray(i.mc) && i.mc.length) L.push('마스터클래스 ' + i.mc.join(', '));
-  if (i.concert && i.concert !== '없음') { const sg = i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '').replace(/^[A-Z]\d+-\d+\s*/, ''); L.push(i.concert + (sg ? ': ' + sg : '')); }
+  const pg = String(i.prog || '').trim(), stu = !!pg;   /* 학생(권수 있음)은 신청 안 한 것도 「안 함」으로 보여 줌 (12-04 사용자) */
+  if (stu) { const m = pg.match(/^(\S+)\s*(.*)$/), kw = m ? m[1] : pg, sg = m ? m[2].replace(/^~\s*|\s*~$/g, '').trim() : ''; L.push('권수 ' + kw); if (sg) L.push('진도곡 ' + sg); }
+  if (+i.lessons > 0 || stu) L.push('추가 레슨 ' + (+i.lessons || 0) + '회');
+  if (Array.isArray(i.mc) && i.mc.length) L.push('마스터클래스 ' + i.mc.join(', ')); else if (stu) L.push('마스터클래스 안 함');
+  if (i.concert && i.concert !== '없음') { const sg = i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '').replace(/^[A-Z]\d+-\d+\s*/, ''); L.push(i.concert + (sg ? ' 「' + sg + '」' : '')); } else if (stu) L.push('음악회 안 함');
   const R = f.room || {}, J = f.join || {}, head = R[k] ? k : (J[k] && R[J[k]]) ? J[k] : (() => { const x = (f.fam || []).find(y => y.id === k); if (!x) return ''; return R[x.link] ? x.link : (J[x.link] && R[J[x.link]]) ? J[x.link] : ''; })();
   if (head) { const hp = sb.ppl.find(q => q.id.slice(sb.no.length + 1) === head); L.push(head === k ? '가족방 대표' : '가족방 (' + (hp ? hp.name : '대표') + ' 방)'); }
   return L;

@@ -1044,7 +1044,7 @@ function tchLnkList_() {
     L.push({ pid: p.id, no: sb.no, acad: sb.acad, owner: sb.owner, name: p.name, type: p.type, inst: p.inst || '', cands: T.filter(t => nm(t.name) === nm(p.name)).map(t => ({ id: t.id, name: t.name, role: t.role, inst: t.inst, acads: t.acads })) }); }));
   return L;
 }
-function adminTchCand(token) { const a = adm_(token); see_(a, ['subs']); return { ok: true, list: tchLnkList_() }; }
+function adminTchCand(token) { const a = adm_(token); see_(a, ['subs']); return { ok: true, teachers: teachers_().map(t => ({ id: t.id, name: t.name, role: t.role, inst: t.inst, acads: t.acads })) }; }   /* 12-04 가볍게: 명단만 보냄, 명단 밖 찾기는 화면이 접수 자료로 */
 function idCells_(name, col, from, to) {
   const sh = SpreadsheetApp.getActive().getSheetByName(name); if (!sh || sh.getLastRow() < 2) return 0;
   const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf(col); if (c < 0) return 0;

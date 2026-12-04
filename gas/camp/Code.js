@@ -4354,16 +4354,15 @@ function subDiff_(cur, sb) {
 /* 메일 공통 (12-04): 사람 한 명 — 글자판 · 꾸민판. t = '' | '추가' | '수정' */
 const mE_ = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /* 악기 줄임 (12-04 사용자: 메일에서는 무조건 VN · VC …) */
-const INST_AB_ = { '바이올린': 'VN', '비올라': 'VA', '첼로': 'VC', '플루트': 'FL', '피아노': 'PF', '지휘': 'CON' };
+const INST_AB_ = { '바이올린': 'Vn', '비올라': 'Va', '첼로': 'Vc', '플루트': 'Fl', '피아노': 'Pf', '지휘': 'Cond' };
 const instAb_ = x => INST_AB_[String(x || '').trim()] || String(x || '');
 const pKind_ = p => [p.type || p.kind, instAb_(p.inst)].filter(Boolean).join(' · ');
-function pTxt_(sb, p, t) { return (t ? '● ' : '- ') + p.name + (pAge_(sb, p) ? ' ' + pAge_(sb, p) : '') + ' (' + pKind_(p) + ') ' + W_(amt_(p)) + (t ? ' [' + t + ']' : '') + pDetail_(sb, p).concat(['비용: ' + pCost_(sb, p)]).map(x => '\n    · ' + x).join('') + '\n'; }
+function pTxt_(sb, p, t) { return (t ? '● ' : '- ') + (p.inst ? instAb_(p.inst) + ' ' : '') + p.name + (pAge_(sb, p) ? ' ' + pAge_(sb, p) : '') + ' (' + (p.type || p.kind) + ') ' + W_(amt_(p)) + (t ? ' [' + t + ']' : '') + pDetail_(sb, p).concat(['비용: ' + pCost_(sb, p)]).map(x => '\n    · ' + x).join('') + '\n'; }
 /* 메일 칩 (12-04 사용자): 참가 구분만 색 칩 — 접수 화면 .kind 와 같은 색 (연주하는 사람 청록 · 보호자 · 동반가족 등 주황). 악기는 글자 그대로 */
 const NOPLAY_ = ['보호자', '첫번째 보호자', '동반가족', '15개월 미만'];
 function pChips_(p) {
   const ty = String(p.type || p.kind || ''), np = NOPLAY_.includes(ty) || NOPLAY_.includes(String(p.kind || ''));
-  return `<span style="display:inline-block;padding:1px 9px;margin-left:4px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:${np ? '#B26A00' : '#0B6F6C'};background:${np ? '#FFF4E0' : '#E3F3F2'}">${mE_(ty)}</span>` +
-    (p.inst ? ` <span style="color:#6b7280;font-size:13px;font-weight:700">${mE_(instAb_(p.inst))}</span>` : '');
+  return `<span style="display:inline-block;padding:1px 9px;margin-left:4px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:${np ? '#B26A00' : '#0B6F6C'};background:${np ? '#FFF4E0' : '#E3F3F2'}">${mE_(ty)}</span>` ;
 }
 /* 학생 나이 (12-04 사용자: 이름 옆에 꼭) — 출생연도로 셈(올해 − 출생연도). 신청서 값 → 직접 추가한 학생 → 학생 명단 순서로 찾음 */
 let AGE_ROS_ = null;
@@ -4377,10 +4376,10 @@ function pAge_(sb, p) {
 }
 function pRow_(sb, p, t) {
   const E = mE_, c = t === '추가' ? '#137a3a' : '#d62d2d', d = pDetail_(sb, p), bg = t ? (t === '추가' ? '#eef9f1' : '#fdf0f0') : '#fff';   /* 금액은 이름 줄에만 → 아래 내역은 너비를 다 씀 */
-  return `<tr style="background:${bg}"><td style="padding:8px 10px 0;vertical-align:top">` +
-    `${t ? `<b style="color:${c}">●</b> ` : ''}<b>${E(p.name)}</b>${pAge_(sb, p) ? ` <span style="font-size:13px">${E(pAge_(sb, p))}</span>` : ''}${pChips_(p)}${t ? ` <span style="color:${c};font-size:12px;font-weight:700">${t}</span>` : ''}` +
+  return `<tr style="background:${bg}"><td style="padding:8px 10px 0;vertical-align:top;word-break:keep-all">` +
+    `${t ? `<b style="color:${c}">●</b> ` : ''}${p.inst ? `<span style="color:#6b7280;font-size:13px;font-weight:700;margin-right:5px">${E(instAb_(p.inst))}</span>` : ''}<b>${E(p.name)}</b>${pAge_(sb, p) ? ` <span style="font-size:13px">${E(pAge_(sb, p))}</span>` : ''}${pChips_(p)}${t ? ` <span style="color:${c};font-size:12px;font-weight:700">${t}</span>` : ''}` +
     `</td><td style="padding:8px 10px 0;text-align:right;white-space:nowrap;vertical-align:top;font-weight:700">${E(W_(amt_(p)))}</td></tr>` +
-    `<tr style="background:${bg}"><td colspan="2" style="padding:2px 10px 8px 22px;border-bottom:1px solid #e3e6ea;color:#444;font-size:13px;line-height:1.7">${d.concat(['비용: ' + pCost_(sb, p)]).map(x => '· ' + E(x)).join('<br>')}</td></tr>`;
+    `<tr style="background:${bg}"><td colspan="2" style="padding:2px 10px 8px 22px;border-bottom:1px solid #e3e6ea;color:#444;font-size:13px;line-height:1.7;word-break:keep-all">${d.concat(['비용: ' + pCost_(sb, p)]).map(x => `<div style="padding-left:11px;text-indent:-11px">· ${E(x)}</div>`).join('')}</td></tr>`;   /* 12-04: 낱말 중간에서 안 끊기게 · 넘친 줄은 점 뒤에 맞춤 */
 }
 const mH2_ = t => `<div style="font-size:14px;font-weight:700;color:#1f5fd1;margin:22px 0 8px">${t}</div>`;
 const mWrap_ = (to, title, sub, inner) => `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:600px;color:#1b1d21;font-size:15px;line-height:1.6"><div style="margin:0 0 18px;text-align:center"><img src="https:\/\/app.suzukimusickorea.org/camp/mail-logo.jpg" alt="SUZUKI MUSIC KOREA" width="236" height="52" style="display:block;margin:0 auto;border:0"></div><div style="font-size:15px;margin-bottom:10px">${mE_(to)}께</div><div style="font-size:18px;font-weight:700">${mE_(title)}</div><div style="color:#6b7280;font-size:13px">${mE_(sub)}</div>${inner}</div>`;

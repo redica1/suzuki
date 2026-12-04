@@ -4354,7 +4354,7 @@ function subDiff_(cur, sb) {
 /* 메일 공통 (12-04): 사람 한 명 — 글자판 · 꾸민판. t = '' | '추가' | '수정' */
 const mE_ = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /* 악기 줄임 (12-04 사용자: 메일에서는 무조건 VN · VC …) */
-const INST_AB_ = { '바이올린': 'Vn', '비올라': 'Va', '첼로': 'Vc', '플루트': 'Fl', '피아노': 'Pf', '지휘': 'Cond' };
+const INST_AB_ = { '바이올린': 'Vn', '비올라': 'Va', '첼로': 'Vc', '플루트': 'Fl', '기타': 'Gt', '피아노': 'Pf' };   /* 접수 화면 IAB 와 같게 */
 const instAb_ = x => INST_AB_[String(x || '').trim()] || String(x || '');
 const pKind_ = p => [p.type || p.kind, instAb_(p.inst)].filter(Boolean).join(' · ');
 function pTxt_(sb, p, t, ex) { return (t ? '● ' : '- ') + (p.inst ? instAb_(p.inst) + ' ' : '') + p.name + (pAge_(sb, p) ? ' ' + pAge_(sb, p) : '') + ' (' + (p.type || p.kind) + ') ' + W_(amt_(p)) + (t ? ' [' + t + ']' : '') + pDetail_(sb, p).concat(['비용: ' + pCost_(sb, p)], ex || []).map(x => '\n    · ' + x).join('') + '\n'; }
@@ -4502,6 +4502,33 @@ function submitIssue(token, d) {
   return { ok: true, no, mine: u ? myIssues_(u) : [] };
 }
 function myIssues_(u) { return issues_().filter(x => x.tid && u.tid ? x.tid === u.tid : x.name === u.name)   /* 교사ID 있으면 교사ID로, 예전 글 · 비회원은 이름으로 */.reverse().map(x => ({ no: x.no, at: x.at, where: x.where, text: x.text, pic: !!x.pic, state: x.state, reply: x.reply, done: x.done, cat: x.cat })); }
+/* 내 접수 한눈에 (12-04 사용자): 화면 「한눈에」 탭과 「내 접수 내역」 메일이 똑같은 내용 — 금액 · 사람마다 내역 · 비용 · 입금 상태 · 바뀐 기록 */
+function mineView_(u, L) {
+  const cam = camp_().base.name, E = mE_, url = campUrl_(), W = W_;
+  let bill = 0, paid = 0, n = 0; const cx = [];
+  const st = p => { const a = amt_(p), pd = +p.paidAmt || 0; return pd >= a && a > 0 ? '입금 확인' : pd > 0 ? '입금 ' + W(pd) + ' (남은 ' + W(a - pd) + ')' : p.pay === '신고' ? '입금 신고 · 확인 중' : '입금 필요'; };
+  L.forEach(sb => { sb.ppl.filter(p => p.status !== '정상').forEach(p => cx.push({ p, s: p.status })); sb.ppl.filter(p => p.status === '정상').forEach(p => { bill += amt_(p); paid += +p.paidAmt || 0; n++; }); });
+  const acads = [...new Set(L.map(sb => sb.acad))], to = (acads.length === 1 ? acads[0] + ' ' : '') + u.name + ' 선생님', at = stamp_().slice(0, 16), left = Math.max(0, bill - paid);
+  const head = sb => `${sb.acad} · ${String(sb.createdAt || sb.date || '').slice(0, 16)} 접수 · ${sb.ppl.filter(p => p.status === '정상').length}명`;
+  const hist = sb => [String(sb.createdAt || sb.date || '').slice(5, 16) + ' 접수 완료'].concat((Array.isArray(sb.hist) ? sb.hist : []).map(h => String(h.at).slice(5, 16) + ' ' + h.by + ' 선생님 · ' + h.lines.join(' / ')));
+  const body = `${to}께\n\n[요청하신 메일] 「내 접수 내역 메일로 받기」를 눌러 요청하신 메일이에요.\n\n${cam} 접수 내역이에요. (${at} 기준)\n\n■ 금액\n청구 합계: ${W(bill)}\n입금 확인: ${W(paid)}\n남은 금액: ${W(left)}\n` +
+    L.map(sb => `\n■ ${head(sb)}\n` + sb.ppl.filter(p => p.status === '정상').map(p => pTxt_(sb, p, '', ['입금: ' + st(p)])).join('\n') + '\n바뀐 기록\n' + hist(sb).map(x => '- ' + x).join('\n')).join('\n') +
+    (cx.length ? '\n\n■ 취소 · 취소 요청\n' + cx.map(x => '- ' + x.p.name + ' (' + x.s + ')').join('\n') : '') +
+    `\n\n고치거나 입금 신고는 접수 화면 「내 접수」에서 해 주세요.\n${url}`;
+  const box = (k, v, c) => `<tr><td style="padding:3px 0;color:#444">${k}</td><td style="padding:3px 0;text-align:right;font-weight:700;color:${c || '#1b1d21'}">${E(v)}</td></tr>`;
+  const inner = mH2_('금액') + `<div style="padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px"><table style="width:100%;border-collapse:collapse;font-size:15px">${box('청구 합계', W(bill))}${box('입금 확인', W(paid), '#137a3a')}${box('남은 금액', W(left), left > 0 ? '#d62d2d' : '#137a3a')}</table></div>` +
+    L.map(sb => mH2_(E(head(sb))) + `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>` +
+      `<div style="margin:10px 0 0;padding:8px 12px;background:#f7f8fa;border-radius:8px;font-size:13px;color:#555;line-height:1.7;word-break:keep-all"><b style="color:#333">바뀐 기록</b>${hist(sb).map(x => `<div style="padding-left:11px;text-indent:-11px">· ${E(x)}</div>`).join('')}</div>`).join('') +
+    (cx.length ? mH2_('취소 · 취소 요청') + `<div style="color:#6b7280;font-size:14px">${cx.map(x => `<s>${E(x.p.name)}</s> (${E(x.s)})`).join('<br>')}</div>` : '');
+  const html = mWrap_(to, `${cam} 접수 내역`, `${at} 기준 · ${n}명`, inner + `<div style="margin:22px 0 0;font-size:13px;color:#6b7280">고치거나 입금 신고는 접수 화면 「내 접수」에서 해 주세요.<br><a href="${url}" style="color:#1f5fd1">${E(url)}</a></div>`, 'req');
+  return { cam, n, body, html, view: `<div style="font-family:inherit;color:#1b1d21;font-size:15px;line-height:1.6;max-width:720px">${inner}</div>` };
+}
+/** 선생님 화면 「내 접수 › 한눈에」: 메일과 같은 내용 (보기만) */
+function mineView(token) {
+  const u = who_(token), L = loadSubs_().filter(sb => sb.owner === u.name && !sb.fake && (!u.acads || !u.acads.length || u.acads.includes(sb.acad)));
+  if (!L.length) return { ok: true, html: '' };
+  return { ok: true, html: mineView_(u, L).view };
+}
 /** 내 접수 내역 메일로 받기 (11-16 사용자): 내가 낸 접수 전체를 한 통으로. 하루 5번까지 */
 function mineMail(token, email) {
   const u = who_(token); email = String(email || '').trim().toLowerCase().slice(0, 80);
@@ -4510,22 +4537,7 @@ function mineMail(token, email) {
   if (k >= 5) throw new Error('오늘은 5번까지 보낼 수 있어요. 내일 다시 눌러 주세요.');
   const L = loadSubs_().filter(sb => sb.owner === u.name && !sb.fake && (!u.acads || !u.acads.length || u.acads.includes(sb.acad)));
   if (!L.length) throw new Error('아직 낸 접수가 없어요.');
-  const cam = camp_().base.name, E = mE_, url = campUrl_(), W = W_;   /* 12-04 사용자: 접수 완료 · 변경 메일과 같은 모양 (사람마다 내역 · 비용 · 입금 상태) */
-  let bill = 0, paid = 0, n = 0; const cx = [];
-  const st = p => { const a = amt_(p), pd = +p.paidAmt || 0; return pd >= a && a > 0 ? '입금 확인' : pd > 0 ? '입금 ' + W(pd) + ' (남은 ' + W(a - pd) + ')' : p.pay === '신고' ? '입금 신고 · 확인 중' : '입금 필요'; };
-  L.forEach(sb => { sb.ppl.filter(p => p.status !== '정상').forEach(p => cx.push({ p, s: p.status })); sb.ppl.filter(p => p.status === '정상').forEach(p => { bill += amt_(p); paid += +p.paidAmt || 0; n++; }); });
-  const acads = [...new Set(L.map(sb => sb.acad))], to = (acads.length === 1 ? acads[0] + ' ' : '') + u.name + ' 선생님', at = stamp_().slice(0, 16), left = Math.max(0, bill - paid);
-  const head = sb => `${sb.acad} · ${String(sb.createdAt || sb.date || '').slice(0, 16)} 접수 · ${sb.ppl.filter(p => p.status === '정상').length}명`;
-  const body = `${to}께\n\n[요청하신 메일] 「내 접수 내역 메일로 받기」를 눌러 요청하신 메일이에요.\n\n${cam} 접수 내역이에요. (${at} 기준)\n\n■ 금액\n청구 합계: ${W(bill)}\n입금 확인: ${W(paid)}\n남은 금액: ${W(left)}\n` +
-    L.map(sb => `\n■ ${head(sb)}\n` + sb.ppl.filter(p => p.status === '정상').map(p => pTxt_(sb, p, '', ['입금: ' + st(p)])).join('\n')).join('\n') +
-    (cx.length ? '\n\n■ 취소 · 취소 요청\n' + cx.map(x => '- ' + x.p.name + ' (' + x.s + ')').join('\n') : '') +
-    `\n\n고치거나 입금 신고는 접수 화면 「내 접수」에서 해 주세요.\n${url}`;
-  const box = (k, v, c) => `<tr><td style="padding:3px 0;color:#444">${k}</td><td style="padding:3px 0;text-align:right;font-weight:700;color:${c || '#1b1d21'}">${E(v)}</td></tr>`;
-  const html = mWrap_(to, `${cam} 접수 내역`, `${at} 기준 · ${n}명`,
-    mH2_('금액') + `<div style="padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px"><table style="width:100%;border-collapse:collapse;font-size:15px">${box('청구 합계', W(bill))}${box('입금 확인', W(paid), '#137a3a')}${box('남은 금액', W(left), left > 0 ? '#d62d2d' : '#137a3a')}</table></div>` +
-    L.map(sb => mH2_(E(head(sb))) + `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>`).join('') +
-    (cx.length ? mH2_('취소 · 취소 요청') + `<div style="color:#6b7280;font-size:14px">${cx.map(x => `<s>${E(x.p.name)}</s> (${E(x.s)})`).join('<br>')}</div>` : '') +
-    `<div style="margin:22px 0 0;font-size:13px;color:#6b7280">고치거나 입금 신고는 접수 화면 「내 접수」에서 해 주세요.<br><a href="${url}" style="color:#1f5fd1">${E(url)}</a></div>`, 'req');
+  const v = mineView_(u, L), cam = v.cam, n = v.n, body = v.body, html = v.html;
   const r = sendMail_({ kind: '내 접수 내역', to: email, subject: '[' + cam + '] (요청) ' + u.name + ' 선생님 접수 내역 (' + n + '명)', body, html, name: '한국스즈키음악협회' });
   C.put(ck, String(k + 1), 21600); log_(u.name, '내 접수 메일', n + '명');
   return { ok: true, n, sent: !!r };

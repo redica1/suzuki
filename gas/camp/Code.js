@@ -4312,7 +4312,7 @@ function pDetail_(sb, p) {
   const pg = String(i.prog || '').trim(), stu = !!pg;   /* 학생(권수 있음)은 신청 안 한 것도 「안 함」으로 보여 줌 (12-04 사용자) */
   if (stu) { const m = pg.match(/^(\S+)\s*(.*)$/), kw = m ? m[1] : pg, sg = m ? m[2].replace(/^~\s*|\s*~$/g, '').trim() : ''; L.push('권수 ' + kw); if (sg) L.push('진도곡 ' + sg); }
   if (+i.lessons > 0 || stu) L.push('추가 레슨 ' + (+i.lessons || 0) + '회');
-  if (Array.isArray(i.mc) && i.mc.length) L.push('마스터클래스 ' + i.mc.join(', ')); else if (stu) L.push('마스터클래스 안 함');
+  if (Array.isArray(i.mc) && i.mc.length) L.push('마스터클래스 ' + i.mc.join(', '));   /* 신청했을 때만 (12-04 사용자) */
   if (i.concert && i.concert !== '없음') { const sg = i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '').replace(/^[A-Z]\d+-\d+\s*/, ''); L.push(i.concert + (sg ? ' 「' + sg + '」' : '')); } else if (stu) L.push('음악회 안 함');
   const R = f.room || {}, J = f.join || {}, head = R[k] ? k : (J[k] && R[J[k]]) ? J[k] : (() => { const x = (f.fam || []).find(y => y.id === k); if (!x) return ''; return R[x.link] ? x.link : (J[x.link] && R[J[x.link]]) ? J[x.link] : ''; })();
   if (head) { const hp = sb.ppl.find(q => q.id.slice(sb.no.length + 1) === head); L.push(head === k ? '가족방 대표' : '가족방 (' + (hp ? hp.name : '대표') + ' 방)'); }

@@ -1297,7 +1297,7 @@ function bundle_(acads, owner) {
   const rosters = {};
   acads.forEach(a => {
     if (a === STAFF_ACAD) { rosters[a] = { teachers: [], students: [] }; return; }   /* 관계자: 본인은 화면이 넣음 */
-    if (a === NOACAD) { rosters[a] = { teachers: ts.filter(t => !t.acads.length && t.name === owner).map(t => ({ id: t.id, name: t.name, role: t.role, inst: t.inst, paidDate: t.paidDate, dueAmt: t.dueAmt, extra: [] })), students: [] }; return; }   /* 소속 없음: 본인만 */
+    if (a === NOACAD) { rosters[a] = { teachers: ts.filter(t => !t.acads.length && t.name === owner).map(t => ({ id: t.id, name: t.name, role: t.role, inst: t.inst, paidDate: t.paidDate, dueAmt: t.dueAmt, extra: [], joined: JN ? JN.has(t.id) : true, tr: t.kind === '초급 연수' })), students: [] }; return; }   /* 소속 없음: 본인만 · 12-04 사용자: 초급 연수 본인도 초급연수생(교사 회비 없음) */
     rosters[a] = {
       teachers: ts.filter(t => t.acads.includes(a)).map(t => ({ id: t.id, name: t.name, role: t.role, inst: t.inst, paidDate: t.paidDate, dueAmt: t.dueAmt, extra: t.acads.filter(x => x !== a), joined: JN ? JN.has(t.id) : true, tr: t.kind === '초급 연수' })),   /* 12-01 회원구분 「초급 연수」 = 초급연수생으로만 */
       students: st.filter(r => String(r['학원']) === a && r['ID']).map(r => ({
@@ -2043,7 +2043,7 @@ function recalc_(sb) {
   const guest = sb.acad === GUEST_ACAD;   // 비회원: 연회비 없음 · 비회원 참가비
   const staff = sb.acad === STAFF_ACAD;
   const intl = !!sb.intl;   // 해외 단체: 연회비 없음 · 해외 참가비   // 관계자: 연회비 없음 · 본인은 역할 참가비 · 가족은 회원 가족 참가비
-  const tPaid = {}; (M.t || teachers_()).forEach(t => tPaid['t_' + t.id] = !!t.paidDate);
+  const tPaid = {}, tTr = {}; (M.t || teachers_()).forEach(t => { tPaid['t_' + t.id] = !!t.paidDate; if (t.kind === '초급 연수') tTr['t_' + t.id] = 1; });   /* 12-04 사용자: 회원구분 「초급 연수」 = 초급연수생만 */
   const sPaid = {}, sAcad = {}; (M.s || rows_(SH.S)).forEach(r => { sPaid[String(r['ID'])] = !!dstr_(r['회비 납부일']); sAcad[String(r['ID'])] = String(r['학원'] || ''); });
   const viaCamp = M.via || duesViaCamp_();   /* 이 캠프에서 받은 연회비는 회원관리에 납부로 남아도 그대로 청구 (10-31) */
   const key = p => p.id.slice(sb.no.length + 1);
@@ -2084,7 +2084,7 @@ function recalc_(sb) {
     if (p.status !== '취소' && ['학생', '회원의 악기하는 자녀', '비회원 학생'].includes(i.type) && !String(i.prog || '').trim()) throw new Error(p.name + '의 권수(현재 진도)를 골라 주세요.');
     if (i.video) i.video = audFix_(i.video);   /* 12-02 https 없이 넣은 유튜브 · 드라이브 주소 */
     if (p.status !== '취소' && plays && String(i.video || '').trim() && !/^https?:\S{6,}$/i.test(String(i.video || '').trim())) throw new Error(p.name + ': 음원 주소는 https 로 시작하게 넣어 주세요. (나중에 「내 접수」에서 넣어도 돼요)');
-    const isT = /^t_|^me_/.test(k), isFam = (f.fam || []).some(x => x.id === k);
+    const isT = /^t_|^me_/.test(k), isFam = (f.fam || []).some(x => x.id === k); if (isT && tTr[k] && i && i.type === '교사') i.type = '연수생';   /* 12-04 교사로 잘못 들어간 초급 연수 선생님 → 초급연수생 (교사 회비 없음) */
     const rk = lnk_(sb, k), paid = viaCamp[p.id] ? false : guest || staff || intl ? true : isFam ? true : isT ? (k.indexOf('me_') === 0 ? true : !!tPaid[k]) : !!sPaid[rk];
     if (i && !isT && !isFam) { const fa = sAcad[rk]; if (fa && fa !== sb.acad) i.from = fa; else delete i.from; }   /* 12-02 다른 학원 학생 대신 접수: 원래 학원 (캠프 학원은 접수한 학원) */
     const pr = intl ? 0 : p.status === '취소' ? (p.rnd != null ? +p.rnd : ri) : rOf(p); p.rnd = pr; p.rndN = intl ? '' : RD[pr].n;   /* 11-28 사용자: 해외는 차수 없음 · 늘 1차 금액 */

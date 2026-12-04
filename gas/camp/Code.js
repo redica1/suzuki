@@ -4363,7 +4363,7 @@ function pRow_(sb, p, t) {
     `<tr style="background:${bg}"><td colspan="2" style="padding:2px 10px 8px 22px;border-bottom:1px solid #e3e6ea;color:#444;font-size:13px;line-height:1.7">${d.concat(['비용: ' + pCost_(sb, p)]).map(x => '· ' + E(x)).join('<br>')}</td></tr>`;
 }
 const mH2_ = t => `<div style="font-size:14px;font-weight:700;color:#1f5fd1;margin:22px 0 8px">${t}</div>`;
-const mWrap_ = (title, sub, inner) => `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:600px;color:#1b1d21;font-size:15px;line-height:1.6"><div style="font-size:18px;font-weight:700">${mE_(title)}</div><div style="color:#6b7280;font-size:13px">${mE_(sub)}</div>${inner}</div>`;
+const mWrap_ = (to, title, sub, inner) => `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:600px;color:#1b1d21;font-size:15px;line-height:1.6"><div style="font-size:15px;margin-bottom:10px">${mE_(to)}께</div><div style="font-size:18px;font-weight:700">${mE_(title)}</div><div style="color:#6b7280;font-size:13px">${mE_(sub)}</div>${inner}</div>`;
 const campUrl_ = () => 'https:\/\/app.suzukimusickorea.org/camp/' + (String(setting_('테스트 로그인') || '').trim() ? '?test' : '');
 /* 12-04 사용자: 메일 안에 전체 내역 — 바뀐 사람을 맨 위에 빨간 점으로, 나머지는 그 아래 모두 (펼치기는 메일 앱에서 안 돼서 다 펼쳐 둠) */
 function changeMail_(cur, sb, h) {
@@ -4373,14 +4373,15 @@ function changeMail_(cur, sb, h) {
   const money = b0 !== b1 ? `${W_(b0)} → ${W_(b1)} (${b1 > b0 ? '+' : '−'}${W_(Math.abs(b1 - b0))})` : `${W_(b1)} (그대로)`;
   const old = (sb.hist || []).slice(0, -1).slice(-5), hist = [`${String(sb.createdAt || '').slice(5, 16)} 접수 완료`].concat(old.map(x => String(x.at).slice(5, 16) + ' ' + x.lines.length + '건 고침'), [h.at.slice(5, 16) + ' 이번 변경 ' + h.lines.length + '건']);
   const tag = p => M[p.id] === 'add' ? '추가' : M[p.id] === 'chg' ? '수정' : '';
-  const body = `${C} 접수가 바뀌었어요.\n${sb.acad} · ${h.by} 선생님 · ${h.at.slice(0, 16)}\n\n` +
+  const to = `${sb.acad} ${sb.owner} 선생님`;   /* 받는 사람 = 접수한 선생님 (12-04 사용자) */
+  const body = `${to}께\n\n${C} 접수가 바뀌었어요.\n고친 사람: ${h.by} 선생님 · ${h.at.slice(0, 16)}\n\n` +
     `■ 이번에 바뀐 것 (${h.lines.length}건)\n` + h.lines.map(x => '- ' + x).join('\n') +
     `\n\n■ 입금하실 금액\n${money}` +
     `\n\n■ 전체 명단 ${live.length}명` + (top.length ? ' (● = 이번에 바뀐 사람, 맨 위)' : '') + '\n' + top.concat(rest).map(p => pTxt_(sb, p, tag(p))).join('\n') +
     (gone.length ? '\n\n■ 취소\n' + gone.map(p => '- ' + p.name + ' (' + pKind_(p) + ')').join('\n') : '') +
     `\n\n■ 바뀐 기록\n` + hist.map(x => '- ' + x).join('\n') +
     `\n\n입금 신고 · 고치기는 접수 화면 「내 접수」에서 해 주세요.\n${url}`;
-  const html = mWrap_(`${C} 접수가 바뀌었어요`, `${sb.acad} · ${h.by} 선생님 · ${h.at.slice(0, 16)}`,
+  const html = mWrap_(to, `${C} 접수가 바뀌었어요`, `고친 사람: ${h.by} 선생님 · ${h.at.slice(0, 16)}`,
     mH2_(`이번에 바뀐 것 (${h.lines.length}건)`) + h.lines.map(x => `<div style="padding:6px 10px;margin-bottom:4px;background:#fff7e6;border-radius:6px">${E(x)}</div>`).join('') +
     mH2_('입금하실 금액') + `<div style="font-size:20px;font-weight:700">${E(money)}</div>` +
     mH2_(`전체 명단 ${live.length}명` + (top.length ? ` <span style="font-weight:400;color:#6b7280;font-size:12px"><b style="color:#d62d2d">●</b> 이번에 바뀐 사람 (맨 위)</span>` : '')) +
@@ -4393,10 +4394,11 @@ function changeMail_(cur, sb, h) {
 /* 처음 접수 메일 (12-04 사용자: 변경 메일과 같은 모양 — 사람마다 내역 · 비용) */
 function firstMail_(sb, u) {
   const C = camp_().base.name, E = mE_, url = campUrl_(), live = sb.ppl.filter(p => p.status === '정상'), bill = billOf_(sb), at = String(sb.createdAt || stamp_()).slice(0, 16);
-  const body = `${C} 접수가 완료되었어요.\n${sb.acad} · ${u.name} 선생님 · ${at}\n\n접수번호: ${sb.no}\n차수: ${sb.round}\n인원: ${live.length}명\n\n■ 입금하실 금액\n${W_(bill)}` +
+  const to = `${sb.acad} ${u.name} 선생님`;
+  const body = `${to}께\n\n${C} 접수가 완료되었어요.\n접수한 때: ${at}\n\n접수번호: ${sb.no}\n차수: ${sb.round}\n인원: ${live.length}명\n\n■ 입금하실 금액\n${W_(bill)}` +
     `\n\n■ 전체 명단 ${live.length}명\n` + live.map(p => pTxt_(sb, p, '')).join('\n') +
     `\n\n입금한 뒤 접수 화면의 「내 접수」에서 사람별로 입금 신고를 해 주세요.\n${url}`;
-  const html = mWrap_(`${C} 접수가 완료되었어요`, `${sb.acad} · ${u.name} 선생님 · ${at}`,
+  const html = mWrap_(to, `${C} 접수가 완료되었어요`, `접수한 때: ${at}`,
     `<div style="margin-top:12px;font-size:14px;color:#444">접수번호 ${E(sb.no)} · ${E(sb.round || '')} · ${live.length}명</div>` +
     mH2_('입금하실 금액') + `<div style="font-size:20px;font-weight:700">${E(W_(bill))}</div>` +
     mH2_(`전체 명단 ${live.length}명`) + `<table style="width:100%;border-collapse:collapse;font-size:14px">${live.map(p => pRow_(sb, p, '')).join('')}</table>` +

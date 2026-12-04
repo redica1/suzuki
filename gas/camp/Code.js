@@ -4302,13 +4302,11 @@ function mail_(sb, u) {
    관리자 화면에서 고친 것은 보내지 않음. 바뀐 것이 없으면 안 보냄. 기록은 sb.hist (30번까지, 서버 값만 씀) */
 const W_ = n => (+n || 0).toLocaleString('ko-KR') + '원';
 const billOf_ = sb => sb.ppl.filter(p => p.status === '정상').reduce((t, p) => t + amt_(p), 0) + sb.ppl.reduce((t, p) => t + (p.status === '취소' && !(+p.paidAmt > 0) ? +p.cxFee || 0 : 0), 0);
-let TCH_ROS_ = null;
 /* 사람별 신청 내역 한 줄: 권수 · 진도곡 · 추가 레슨 · 마스터클래스 · 음악회(오후 · 이브닝)와 곡 · 가족방 */
 function pDetail_(sb, p) {
   const f = sb.form || {}, k = p.id.slice(sb.no.length + 1), i = (f.info || {})[k] || {}, L = [];
   const pg = String(i.prog || '').trim(), stu = !!pg;   /* 학생(권수 있음)은 신청 안 한 것도 「안 함」으로 보여 줌 (12-04 사용자) */
   if (stu) { const m = pg.match(/^(\S+)\s*(.*)$/), kw = m ? m[1] : pg, sg = m ? m[2].replace(/^~\s*|\s*~$/g, '').trim() : ''; L.push('권수 ' + kw); if (sg) L.push('진도곡 ' + sg); }
-  { let tc = String(i.teacher || '').trim(); if (!tc && stu) { try { if (!TCH_ROS_) { TCH_ROS_ = {}; rows_(SH.S).forEach(r => TCH_ROS_[String(r['ID'])] = String(r['담당 교사'] || '')); } tc = String(TCH_ROS_[k] || '').trim(); } catch (e) {} } if (tc) L.push('담당 교사 ' + tc); }   /* 12-04 사용자: 학생 담당 교사 */
   if (+i.lessons > 0 || stu) L.push('추가 레슨 ' + (+i.lessons || 0) + '회');
   if (Array.isArray(i.mc) && i.mc.length) L.push('마스터클래스 ' + i.mc.join(', '));   /* 신청했을 때만 (12-04 사용자) */
   if (i.concert && i.concert !== '없음') { const sg = i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '').replace(/^[A-Z]\d+-\d+\s*/, ''); L.push(i.concert + (sg ? ' 「' + sg + '」' : '')); } else if (stu) L.push('음악회 안 함');
@@ -4504,22 +4502,40 @@ function submitIssue(token, d) {
   return { ok: true, no, mine: u ? myIssues_(u) : [] };
 }
 function myIssues_(u) { return issues_().filter(x => x.tid && u.tid ? x.tid === u.tid : x.name === u.name)   /* 교사ID 있으면 교사ID로, 예전 글 · 비회원은 이름으로 */.reverse().map(x => ({ no: x.no, at: x.at, where: x.where, text: x.text, pic: !!x.pic, state: x.state, reply: x.reply, done: x.done, cat: x.cat })); }
+/* 앙상블 팀 상자 (12-04 사용자): 학원 단위 — 어느 팀 · 만든 학원 · 함께하는 학원 · 곡(최대 2곡) */
+function ensInfo_(all, acads) {
+  try { return teams_(all).filter(t => acads.some(a => t.rep === a || t.acads.includes(a))).map(t => { const e = ((all.find(sb => sb.no === t.no) || {}).form || {}).ens || {};
+    const songs = [1, 2].map(i => ({ k: String(e['k' + i] || '').trim(), c: String(e['c' + i] || '').trim(), acc: !!e['acc' + i], v: !!e['video' + i] })).filter(x => x.c || x.k);
+    return { name: t.name, rep: t.rep, mates: t.acads.filter(a => a !== t.rep), songs, time: (e.tm || e.ts) ? (+e.tm || 0) + '분 ' + (+e.ts || 0) + '초' : '' }; }); } catch (e) { return []; }
+}
+function ensTxt_(T) { return T.map(t => `■ 앙상블 팀: ${t.name}\n만든 학원: ${t.rep}\n함께하는 학원: ${t.mates.join(', ') || '없음'}\n` + (t.songs.length ? t.songs.map((x, i) => `곡${i + 1}: ${[x.k, x.c].filter(Boolean).join(' · ')}${x.acc ? ' (반주 있음)' : ''}${x.v ? ' · 영상 냄' : ''}`).join('\n') : '곡: 아직 안 넣음') + (t.time ? `\n연주 시간: ${t.time}` : '')).join('\n\n'); }
+function ensBox_(T) {
+  const E = mE_;
+  return T.map(t => `<div style="padding:12px 16px;border:1px solid #d8b4fe;background:#faf5ff;border-radius:12px;font-size:14px;line-height:1.65;word-break:keep-all">` +
+    `<div style="font-size:12px;font-weight:700;color:#6b21a8">앙상블 팀</div><div style="font-size:17px;font-weight:700;margin:0 0 4px">${E(t.name)}</div>` +
+    `<div><span style="color:#6b7280">만든 학원</span> ${E(t.rep)}</div><div><span style="color:#6b7280">함께하는 학원</span> ${E(t.mates.join(', ') || '없음')}</div>` +
+    (t.songs.length ? t.songs.map((x, i) => `<div style="padding-left:11px;text-indent:-11px">· <span style="color:#6b7280">곡${i + 1}</span> ${E([x.k, x.c].filter(Boolean).join(' · '))}${x.acc ? ' <small style="color:#6b7280">반주 있음</small>' : ''}${x.v ? ' <small style="color:#137a3a">영상 냄</small>' : ''}</div>`).join('') : '<div style="color:#b26a00">곡을 아직 넣지 않았어요</div>') +
+    (t.time ? `<div><span style="color:#6b7280">연주 시간</span> ${E(t.time)}</div>` : '') + `</div>`).join('<div style="height:8px"></div>');
+}
 /* 내 접수 한눈에 (12-04 사용자): 화면 「한눈에」 탭과 「내 접수 내역」 메일이 똑같은 내용 — 금액 · 사람마다 내역 · 비용 · 입금 상태 · 바뀐 기록 */
-function mineView_(u, L) {
+function mineView_(u, L, all) {
   const cam = camp_().base.name, E = mE_, url = campUrl_(), W = W_;
   let bill = 0, paid = 0, n = 0; const cx = [];
   const st = p => { const a = amt_(p), pd = +p.paidAmt || 0; return pd >= a && a > 0 ? '입금 확인' : pd > 0 ? '입금 ' + W(pd) + ' (남은 ' + W(a - pd) + ')' : p.pay === '신고' ? '입금 신고 · 확인 중' : '입금 필요'; };
   L.forEach(sb => { sb.ppl.filter(p => p.status !== '정상').forEach(p => cx.push({ p, s: p.status })); sb.ppl.filter(p => p.status === '정상').forEach(p => { bill += amt_(p); paid += +p.paidAmt || 0; n++; }); });
   const acads = [...new Set(L.map(sb => sb.acad))], to = (acads.length === 1 ? acads[0] + ' ' : '') + u.name + ' 선생님', at = stamp_().slice(0, 16), left = Math.max(0, bill - paid);
+  const ENS_T = ensTxt_(ensInfo_(all || L, acads));
   const head = sb => `${sb.acad} · ${String(sb.createdAt || sb.date || '').slice(0, 16)} 접수 · ${sb.ppl.filter(p => p.status === '정상').length}명`;
   const hist = sb => [String(sb.createdAt || sb.date || '').slice(5, 16) + ' 접수 완료'].concat((Array.isArray(sb.hist) ? sb.hist : []).map(h => String(h.at).slice(5, 16) + ' ' + h.by + ' 선생님 · ' + h.lines.join(' / ')));
-  const body = `${to}께\n\n[요청하신 메일] 「내 접수 내역 메일로 받기」를 눌러 요청하신 메일이에요.\n\n${cam} 접수 내역이에요. (${at} 기준)\n\n■ 금액\n청구 합계: ${W(bill)}\n입금 확인: ${W(paid)}\n남은 금액: ${W(left)}\n` +
+  const body = `${to}께\n\n[요청하신 메일] 「내 접수 내역 메일로 받기」를 눌러 요청하신 메일이에요.\n\n${cam} 접수 내역이에요. (${at} 기준)\n\n■ 금액\n청구 합계: ${W(bill)}\n입금 확인: ${W(paid)}\n남은 금액: ${W(left)}\n` + (ENS_T ? '\n' + ENS_T + '\n' : '') +
     L.map(sb => `\n■ ${head(sb)}\n` + sb.ppl.filter(p => p.status === '정상').map(p => pTxt_(sb, p, '', ['입금: ' + st(p)])).join('\n') + '\n바뀐 기록\n' + hist(sb).map(x => '- ' + x).join('\n')).join('\n') +
     (cx.length ? '\n\n■ 취소 · 취소 요청\n' + cx.map(x => '- ' + x.p.name + ' (' + x.s + ')').join('\n') : '') +
     `\n\n고치거나 입금 신고는 접수 화면 「내 접수」에서 해 주세요.\n${url}`;
   let HB = sb => `<div style="margin:10px 0 0;padding:8px 12px;background:#f7f8fa;border-radius:8px;font-size:13px;color:#555;line-height:1.7;word-break:keep-all"><b style="color:#333">바뀐 기록</b>${hist(sb).map(x => `<div style="padding-left:11px;text-indent:-11px">· ${E(x)}</div>`).join('')}</div>`;   /* 메일에만 (화면은 「변경 기록」 보기로 따로) */
   const box = (k, v, c) => `<tr><td style="padding:3px 0;color:#444">${k}</td><td style="padding:3px 0;text-align:right;font-weight:700;color:${c || '#1b1d21'}">${E(v)}</td></tr>`;
-  const mk = () => mH2_('금액') + `<div style="padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px"><table style="width:100%;border-collapse:collapse;font-size:15px">${box('청구 합계', W(bill))}${box('입금 확인', W(paid), '#137a3a')}${box('남은 금액', W(left), left > 0 ? '#d62d2d' : '#137a3a')}</table></div>` +
+  const ENS = ensInfo_(all || L, acads), money = `<div style="padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px"><div style="font-size:12px;font-weight:700;color:#1f5fd1">금액</div><table style="width:100%;border-collapse:collapse;font-size:15px">${box('청구 합계', W(bill))}${box('입금 확인', W(paid), '#137a3a')}${box('남은 금액', W(left), left > 0 ? '#d62d2d' : '#137a3a')}</table></div>`;
+  const col = x => `<div style="display:inline-block;vertical-align:top;width:48%;min-width:280px;margin:0 1% 8px 0;box-sizing:border-box">${x}</div>`;   /* 두 칸 · 좁으면 아래로 */
+  const mk = () => `<div style="margin-top:16px">` + (ENS.length ? col(money) + col(ensBox_(ENS)) : money) + `</div>` +
     L.map(sb => mH2_(E(head(sb))) + `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>` + HB(sb)).join('') +
     (cx.length ? mH2_('취소 · 취소 요청') + `<div style="color:#6b7280;font-size:14px">${cx.map(x => `<s>${E(x.p.name)}</s> (${E(x.s)})`).join('<br>')}</div>` : '');
   const inner = mk(); HB = () => ''; const screen = mk();
@@ -4534,9 +4550,9 @@ function mineView_(u, L) {
 }
 /** 선생님 화면 「내 접수 › 한눈에」: 메일과 같은 내용 (보기만) */
 function mineView(token) {
-  const u = who_(token), L = loadSubs_().filter(sb => sb.owner === u.name && !sb.fake && (!u.acads || !u.acads.length || u.acads.includes(sb.acad)));
+  const u = who_(token), ALL = loadSubs_(), L = ALL.filter(sb => sb.owner === u.name && !sb.fake && (!u.acads || !u.acads.length || u.acads.includes(sb.acad)));
   if (!L.length) return { ok: true, html: '', hist: '' };
-  const v = mineView_(u, L); return { ok: true, html: v.view, hist: v.hist };
+  const v = mineView_(u, L, ALL); return { ok: true, html: v.view, hist: v.hist };
 }
 /** 내 접수 내역 메일로 받기 (11-16 사용자): 내가 낸 접수 전체를 한 통으로. 하루 5번까지 */
 function mineMail(token, email) {
@@ -4544,9 +4560,9 @@ function mineMail(token, email) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('받을 이메일을 확인해 주세요.');
   const C = CacheService.getScriptCache(), ck = 'mm_' + (u.tid || u.name), k = +(C.get(ck) || 0);
   if (k >= 5) throw new Error('오늘은 5번까지 보낼 수 있어요. 내일 다시 눌러 주세요.');
-  const L = loadSubs_().filter(sb => sb.owner === u.name && !sb.fake && (!u.acads || !u.acads.length || u.acads.includes(sb.acad)));
+  const ALL = loadSubs_(), L = ALL.filter(sb => sb.owner === u.name && !sb.fake && (!u.acads || !u.acads.length || u.acads.includes(sb.acad)));
   if (!L.length) throw new Error('아직 낸 접수가 없어요.');
-  const v = mineView_(u, L), cam = v.cam, n = v.n, body = v.body, html = v.html;
+  const v = mineView_(u, L, ALL), cam = v.cam, n = v.n, body = v.body, html = v.html;
   const r = sendMail_({ kind: '내 접수 내역', to: email, subject: '[' + cam + '] (요청) ' + u.name + ' 선생님 접수 내역 (' + n + '명)', body, html, name: '한국스즈키음악협회' });
   C.put(ck, String(k + 1), 21600); log_(u.name, '내 접수 메일', n + '명');
   return { ok: true, n, sent: !!r };

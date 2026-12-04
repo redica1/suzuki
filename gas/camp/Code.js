@@ -2179,8 +2179,9 @@ function famGate_(cur, sb) {
 function saveSubs(token, subs) {
   pressAt_(Array.isArray(subs) && subs[0] && subs[0].pressAt); try { return saveSubs0_(token, subs); } finally { NOW_AT = null; }
 }
+let CHG_MAIL = [];
 function saveSubs0_(token, subs) {
-  const u = who_(token); PQ_NOW = [];
+  const u = who_(token); PQ_NOW = []; CHG_MAIL = [];
   const lock = lock_();
   try {
     const all = loadSubs_();
@@ -2256,6 +2257,9 @@ function saveSubs0_(token, subs) {
           SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), sb.no, sb.acad, u.name, p.name, String(p.cxWhy || '').slice(0, 40), 0, '', '', '', '', '바로 취소', today_(), '입금 전이라 선생님이 바로 취소', p.id, amt_(p), 0, p.cxFee ? '입금 전 취소 · 수수료 ' + p.cxFee + '원 청구 (' + (p.cxRule || '') + ')' : '입금 전 취소 (환불 없음)']);
         }
       });
+      { const lines = subDiff_(cur, sb); sb.hist = (Array.isArray(cur.hist) ? cur.hist : []).slice(-29);   /* 12-04 변경 기록 · 메일 (서버 값만) */
+        if (lines.length) { const h = { at: stamp_(), by: u.name, lines }; sb.hist.push(h); CHG_MAIL.push({ cur, sb, h }); }
+        if (!sb.hist.length) delete sb.hist; }
       writeSub_(sb, false);
       const i = all.indexOf(cur); all[i] = sb;
       log_(u.name, '접수 저장', sb.no);
@@ -2264,6 +2268,7 @@ function saveSubs0_(token, subs) {
   } finally { lock.releaseLock(); }
   let famNote = [];
   try { const L = PQ_NOW.filter(x => (u.acads || []).includes(x.acad)).map(x => x.id); PQ_NOW = []; if (L.length) { parentMarkMany_(L, u); try { famNote = famAutoFromParent_(u, L); } catch (e) { famNote = ['가족방 자동 묶기를 못 했어요 · 「가족방 신청」에서 묶어 주세요']; } } } catch (e) { try { log_('시스템', '학부모 신청 담음 표시 실패', String(e)); } catch (x) {} }
+  try { chgMail_(u); } catch (e) { try { log_('시스템', '변경 메일 실패', String(e)); } catch (x) {} }
   try { parentNotifySubs_((subs || []).filter(x => x.form && Array.isArray(x.form.preq) && x.form.preq.length).map(x => x.no)); } catch (e) {}
   return Object.assign({ ok: true, famNote }, bundle_(u.acads, u.name));
 }
@@ -4295,6 +4300,58 @@ function mail_(sb, u) {
     if (sb.email) sendMail_({ kind: '접수 완료', to: sb.email, subject: `[${camp_().base.name}] 접수 완료 ${sb.no}`, body, name: '한국스즈키음악협회' });
     if (ADMIN_EMAIL) sendMail_({ kind: '관리자 알림', to: ADMIN_EMAIL, subject: `[캠프 접수] ${sb.acad} ${sb.no} · ${live.length}명`, body, name: '한국스즈키음악협회' });
   } catch (e) { log_('시스템', '메일 실패', String(e)); }
+}
+/* 접수 변경 메일 (12-04 사용자): 선생님이 직접 고쳐 저장할 때마다 → 접수한 선생님에게만. 이번에 바뀐 것 · 금액 · 지금까지 바뀐 기록.
+   관리자 화면에서 고친 것은 보내지 않음. 바뀐 것이 없으면 안 보냄. 기록은 sb.hist (30번까지, 서버 값만 씀) */
+const W_ = n => (+n || 0).toLocaleString('ko-KR') + '원';
+const billOf_ = sb => sb.ppl.filter(p => p.status === '정상').reduce((t, p) => t + amt_(p), 0) + sb.ppl.reduce((t, p) => t + (p.status === '취소' && !(+p.paidAmt > 0) ? +p.cxFee || 0 : 0), 0);
+function subDiff_(cur, sb) {
+  const L = [], who = p => p.name + ' (' + [p.type || p.kind, p.inst].filter(Boolean).join(' · ') + ')';
+  if (cur.round !== sb.round && cur.round && sb.round) L.push('차수: ' + cur.round + ' → ' + sb.round);
+  const AM = [['fee', '참가비'], ['lesson', '레슨'], ['dues', '연회비'], ['room', '가족방']];
+  sb.ppl.forEach(p => {
+    const c = cur.ppl.find(x => x.id === p.id);
+    if (!c) { if (p.status === '정상') L.push('추가: ' + who(p) + ' ' + W_(amt_(p))); return; }
+    if (c.status !== p.status) {
+      if (p.status === '취소') { L.push('취소: ' + c.name + (+p.cxFee > 0 ? ' (취소 수수료 ' + W_(p.cxFee) + ')' : '')); return; }
+      if (p.status === '취소요청') { L.push('취소 요청: ' + c.name); return; }
+      if (p.status === '정상') { L.push('다시 참가: ' + who(p) + ' ' + W_(amt_(p))); return; }
+    }
+    if (p.status !== '정상') return;
+    const ch = [];
+    if (c.name !== p.name) ch.push('이름 ' + c.name + ' → ' + p.name);
+    if ((c.inst || '') !== (p.inst || '')) ch.push('악기 ' + (c.inst || '-') + ' → ' + (p.inst || '-'));
+    if ((c.type || '') !== (p.type || '')) ch.push('구분 ' + (c.type || '-') + ' → ' + (p.type || '-'));
+    AM.forEach(([k, n]) => { if ((+c[k] || 0) !== (+p[k] || 0)) ch.push(n + ' ' + W_(c[k]) + ' → ' + W_(p[k])); });
+    if (ch.length) L.push(p.name + ': ' + ch.join(', '));
+    if (p.pay === '신고' && !(c.pay === '신고' && c.rep && p.rep && c.rep.id === p.rep.id)) { const r = p.rep && p.rep.rows && p.rep.rows[p.id] || {}; L.push('입금 신고: ' + p.name + (+r.a > 0 ? ' ' + W_(r.a) : '')); }
+  });
+  cur.ppl.forEach(c => { if (!sb.ppl.some(p => p.id === c.id) && c.status === '정상') L.push('빠짐: ' + c.name); });
+  const F0 = cur.form || {}, F1 = sb.form || {};
+  if ((F0.rnote || '') !== (F1.rnote || '')) L.push('방 요청: ' + (F1.rnote ? F1.rnote.slice(0, 60) : '지움'));
+  if (JSON.stringify(F0.rreq || {}) !== JSON.stringify(F1.rreq || {})) L.push('가족방 요청을 고쳤어요');
+  if ((F0.note || '') !== (F1.note || '')) L.push('메모: ' + (F1.note ? F1.note.slice(0, 60) : '지움'));
+  if (JSON.stringify(F0.ens || {}) !== JSON.stringify(F1.ens || {})) L.push('앙상블 신청을 고쳤어요');
+  return L.slice(0, 40);
+}
+function changeMailBody_(cur, sb, h) {
+  const C = camp_().base.name, b0 = billOf_(cur), b1 = billOf_(sb), live = sb.ppl.filter(p => p.status === '정상');
+  const old = (sb.hist || []).slice(0, -1);
+  return `${C} 접수가 바뀌었어요.\n\n접수번호: ${sb.no}\n학원: ${sb.acad}\n고친 사람: ${h.by}\n고친 때: ${h.at}\n\n` +
+    `■ 이번에 바뀐 것\n` + h.lines.map(x => '- ' + x).join('\n') +
+    `\n\n■ 입금하실 금액\n` + (b0 !== b1 ? `${W_(b0)} → ${W_(b1)} (${b1 > b0 ? '+' : '−'}${W_(Math.abs(b1 - b0))})` : `${W_(b1)} (바뀌지 않았어요)`) +
+    `\n\n■ 지금 접수 (${live.length}명)\n` + live.map(p => '- ' + p.name + ' (' + [p.type || p.kind, p.inst].filter(Boolean).join(' · ') + ') ' + W_(amt_(p))).join('\n') +
+    `\n\n■ 지금까지 바뀐 기록\n- ${String(sb.createdAt || '').slice(0, 16)} 접수 완료\n` +
+    old.map(x => '- ' + String(x.at).slice(0, 16) + ' ' + x.lines.slice(0, 3).join(', ') + (x.lines.length > 3 ? ' 외 ' + (x.lines.length - 3) + '건' : '')).concat(['- ' + h.at.slice(0, 16) + ' 이번 변경']).join('\n') +
+    `\n\n입금이나 금액은 접수 화면의 「내 접수」에서 확인해 주세요.`;
+}
+function chgMail_(u) {
+  const J = CHG_MAIL; CHG_MAIL = [];
+  J.forEach(({ cur, sb, h }) => {
+    const to = (u.name === sb.owner && u.tid ? acctEmail_(u.tid) : '') || String(cur.email || sb.email || '').trim();   /* 접수한 선생님에게만 */
+    if (!to) return;
+    sendMail_({ kind: '접수 변경', to, subject: `[${camp_().base.name}] 접수 변경 ${sb.no} (${(sb.hist || []).length}번째)`, body: changeMailBody_(cur, sb, h), name: '한국스즈키음악협회' });
+  });
 }
 /* ---------------- 게시판 게시판 (「문의」 시트) ----------------
    글은 시트 한 줄(칸 13개)이라 용량 걱정 없음. 사진은 드라이브 「캠프 문의 사진」 폴더에(5MB까지). */

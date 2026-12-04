@@ -4302,11 +4302,13 @@ function mail_(sb, u) {
    관리자 화면에서 고친 것은 보내지 않음. 바뀐 것이 없으면 안 보냄. 기록은 sb.hist (30번까지, 서버 값만 씀) */
 const W_ = n => (+n || 0).toLocaleString('ko-KR') + '원';
 const billOf_ = sb => sb.ppl.filter(p => p.status === '정상').reduce((t, p) => t + amt_(p), 0) + sb.ppl.reduce((t, p) => t + (p.status === '취소' && !(+p.paidAmt > 0) ? +p.cxFee || 0 : 0), 0);
+let TCH_ROS_ = null;
 /* 사람별 신청 내역 한 줄: 권수 · 진도곡 · 추가 레슨 · 마스터클래스 · 음악회(오후 · 이브닝)와 곡 · 가족방 */
 function pDetail_(sb, p) {
   const f = sb.form || {}, k = p.id.slice(sb.no.length + 1), i = (f.info || {})[k] || {}, L = [];
   const pg = String(i.prog || '').trim(), stu = !!pg;   /* 학생(권수 있음)은 신청 안 한 것도 「안 함」으로 보여 줌 (12-04 사용자) */
   if (stu) { const m = pg.match(/^(\S+)\s*(.*)$/), kw = m ? m[1] : pg, sg = m ? m[2].replace(/^~\s*|\s*~$/g, '').trim() : ''; L.push('권수 ' + kw); if (sg) L.push('진도곡 ' + sg); }
+  { let tc = String(i.teacher || '').trim(); if (!tc && stu) { try { if (!TCH_ROS_) { TCH_ROS_ = {}; rows_(SH.S).forEach(r => TCH_ROS_[String(r['ID'])] = String(r['담당 교사'] || '')); } tc = String(TCH_ROS_[k] || '').trim(); } catch (e) {} } if (tc) L.push('담당 교사 ' + tc); }   /* 12-04 사용자: 학생 담당 교사 */
   if (+i.lessons > 0 || stu) L.push('추가 레슨 ' + (+i.lessons || 0) + '회');
   if (Array.isArray(i.mc) && i.mc.length) L.push('마스터클래스 ' + i.mc.join(', '));   /* 신청했을 때만 (12-04 사용자) */
   if (i.concert && i.concert !== '없음') { const sg = i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '').replace(/^[A-Z]\d+-\d+\s*/, ''); L.push(i.concert + (sg ? ' 「' + sg + '」' : '')); } else if (stu) L.push('음악회 안 함');

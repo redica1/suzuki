@@ -4739,7 +4739,7 @@ function pTxt_(sb, p, t, ex) { return (t ? '● ' : '- ') + (p.inst ? instAb_(p.
 /* 메일 칩 (12-04 사용자): 참가 구분만 색 칩 — 접수 화면 .kind 와 같은 색 (연주하는 사람 청록 · 보호자 · 동반가족 등 주황). 악기는 글자 그대로 */
 const NOPLAY_ = ['보호자', '첫번째 보호자', '동반가족', '15개월 미만'];
 function pChips_(p) {
-  const ty = String(p.type || p.kind || ''), np = NOPLAY_.includes(ty) || NOPLAY_.includes(String(p.kind || ''));
+  const ty = String(p.type || p.kind || ''), np = String(p.kind || '') === '가족' || NOPLAY_.includes(ty) || /보호자|동반가족|15개월|아기/.test(ty);   /* 12-04: 「회원의 첫번째 보호자」 같은 긴 이름도 주황 */
   return `<span style="display:inline-block;padding:1px 9px;margin-left:4px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:${np ? '#B26A00' : '#0B6F6C'};background:${np ? '#FFF4E0' : '#E3F3F2'}">${mE_(ty)}</span>` ;
 }
 /* 학생 나이 (12-04 사용자: 이름 옆에 꼭) — 출생연도로 셈(올해 − 출생연도). 신청서 값 → 직접 추가한 학생 → 학생 명단 순서로 찾음 */
@@ -4750,7 +4750,15 @@ function pAge_(sb, p) {
   let by = String(i.by || ((f.extra || []).find(x => x.id === k) || {}).birth || '').replace(/\D/g, '');
   if (!by) { try { if (!AGE_ROS_) { AGE_ROS_ = {}; rows_(SH.S).forEach(r => AGE_ROS_[String(r['ID'])] = String(r['출생연도'] || '')); } by = String(AGE_ROS_[k] || '').replace(/\D/g, ''); } catch (e) {} }
   if (!/^(19|20)\d\d$/.test(by)) return '';
-  const age = +String(today_()).slice(0, 4) - +by; return age >= 0 && age < 100 ? age + '세' : '';
+  const age = +String(today_()).slice(0, 4) - +by; return age >= 1 && age < 100 ? age + '세' : '';   /* 0세(출생연도 = 올해, 대개 빈 값)는 안 보임 */
+}
+/* 화면 「한눈에」용 카드 (12-04 사용자: 상자 · PC · 휴대폰 모두 1열, 인쇄만 2열) — 메일은 표(pRow_) 그대로 */
+function pCard_(sb, p, t, ex) {
+  const E = mE_, c = t === '추가' ? '#137a3a' : '#d62d2d', d = pDetail_(sb, p), bg = t ? (t === '추가' ? '#eef9f1' : '#fdf0f0') : '#fff', age = pAge_(sb, p);
+  return `<div style="break-inside:avoid;page-break-inside:avoid;text-align:left;background:${bg};border:1px solid #dfe5ea;border-radius:12px;padding:10px 12px;word-break:keep-all">` +
+    `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="min-width:0">${t ? `<b style="color:${c}">●</b> ` : ''}${p.inst ? `<span style="color:#6b7280;font-size:13px;font-weight:700;margin-right:5px">${E(instAb_(p.inst))}</span>` : ''}<b>${E(p.name)}</b>${age ? ` <span style="font-size:13px">${E(age)}</span>` : ''}${pChips_(p)}</div>` +
+    `<div style="text-align:right;white-space:nowrap;font-weight:700">${E(W_(amt_(p)))}${p.rndN ? `<div style="line-height:1">${rndChip_(p.rndN)}</div>` : ''}</div></div>` +
+    `<div style="color:#444;font-size:13px;line-height:1.65;margin-top:4px">${d.concat(['비용: ' + pCost_(sb, p)], ex || []).map(x => `<div style="padding-left:11px;text-indent:-11px">· ${E(x)}</div>`).join('')}</div></div>`;
 }
 /* 차수 칩 (12-04 사용자: 금액 밑 오른쪽에 1차 · 2차 …) */
 const RND_COL_ = [['#1f5fd1', '#e8f0fe'], ['#b26a00', '#fff1d6'], ['#7a3fd1', '#f1eafd'], ['#444', '#eceff3']];
@@ -4933,10 +4941,10 @@ function mineView_(u, L, all) {
   const box = (k, v, c) => `<tr><td style="padding:3px 0;color:#444">${k}</td><td style="padding:3px 0;text-align:right;font-weight:700;color:${c || '#1b1d21'}">${E(v)}</td></tr>`;
   const ENS = ensInfo_(all || L, acads), money = `<div style="padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px"><div style="font-size:12px;font-weight:700;color:#1f5fd1">금액</div><table style="width:100%;border-collapse:collapse;font-size:15px">${box('청구 합계', W(bill))}${box('입금 확인', W(paid), '#137a3a')}${box('남은 금액', W(left), left > 0 ? '#d62d2d' : '#137a3a')}</table></div>`;
   const col = x => `<div style="display:inline-block;vertical-align:top;width:48%;min-width:280px;margin:0 1% 8px 0;box-sizing:border-box">${x}</div>`;   /* 두 칸 · 좁으면 아래로 */
-  const mk = () => `<div style="margin-top:16px">` + (ENS.length ? col(money) + col(ensBox_(ENS)) : money) + `</div>` +
-    L.map(sb => mH2_(E(head(sb))) + `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>` + HB(sb)).join('') +
+  const mk = (card) => `<div style="margin-top:16px">` + (ENS.length ? col(money) + col(ensBox_(ENS)) : money) + `</div>` +
+    L.map(sb => mH2_(E(head(sb))) + (card ? `<div style="display:grid;grid-template-columns:1fr;gap:8px">${sb.ppl.filter(p => p.status === '정상').map(p => pCard_(sb, p, '', ['입금: ' + st(p)])).join('')}</div>` : `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>`) + HB(sb)).join('') +
     (cx.length ? mH2_('취소 · 취소 요청') + `<div style="color:#6b7280;font-size:14px">${cx.map(x => `<s>${E(x.p.name)}</s> (${E(x.s)})`).join('<br>')}</div>` : '');
-  const inner = mk(); HB = () => ''; const screen = mk();
+  const inner = mk(false); HB = () => ''; const screen = mk(true);
   /* 변경 기록 보기 (12-04 사용자: 화면 「한눈에」 안에서 「지금 결과」(기본) ↔ 「변경 기록」) — 최근 것이 위 */
   const histView = L.map(sb => mH2_(E(head(sb))) + `<div style="border-left:3px solid #E3F3F2;margin-left:6px;padding-left:14px">` +
     [{ at: String(sb.createdAt || sb.date || ''), by: sb.owner, lines: ['접수 완료'] }].concat(Array.isArray(sb.hist) ? sb.hist : []).slice().reverse().map(h =>

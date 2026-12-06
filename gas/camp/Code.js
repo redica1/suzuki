@@ -5198,6 +5198,10 @@ function schedSave(token, b) {
       if (r) sh.cfg.getRange(r._row, 2).setValues([[s]]); else sh.cfg.appendRow([k, s]);
     });
     try { consSync_(val.kinds); } catch (e) {}
+    /* 12-06 사용자: 홀 설정에서 장소 이름을 바꾸면 연주 순서(리허설 · 본 공연 장소) · 마스터클래스 순서 장소도 같이 */
+    try { const R = b.ren && typeof b.ren === 'object' ? b.ren : {}, ks = Object.keys(R).filter(k => k && R[k] && k !== R[k]); if (ks.length) { const c2 = actCfg_(), cur2 = rows_(SH.ACTCFG), put2 = (k, v) => { const r = cur2.find(x => String(x['항목']) === k); if (r) sh.cfg.getRange(r._row, 2).setValues([[JSON.stringify(v)]]); };
+      if (Array.isArray(c2.concerts)) { let n = 0; c2.concerts.forEach(x => ['room', 'hall'].forEach(f => { if (R[x[f]]) { x[f] = t(R[x[f]], 40); n++; } })); if (n) put2('concerts', c2.concerts); }
+      if (c2.mcOrder && Array.isArray(c2.mcOrder.s)) { let n = 0; c2.mcOrder.s.forEach(x => { if (x && R[x.room]) { x.room = t(R[x.room], 40); n++; } }); if (n) put2('mcOrder', c2.mcOrder); } } } catch (e) {}
     (b.log || []).slice(0, 50).forEach(x => sh.log.appendRow([stamp_(), a.name, t(x, 300)]));
     return { ok: true, rev: val.rev };
   } finally { try { lock.releaseLock(); } catch (x) {} }

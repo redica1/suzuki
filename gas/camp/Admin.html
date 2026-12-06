@@ -5050,7 +5050,7 @@ function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach
   const gone=new Set(ebSet().gone||[]),pick=ebSet().pick===true;S.ebGoneL=pick?[]:auto.filter(x=>gone.has(x.k)).map(x=>({k:x.k,t:x.t}));
   S.ebSrc=auto.map(x=>({k:x.k,t:x.t,d:x.d,kind:kindOf(x.k),in:!gone.has(x.k)&&(!pick||!!P[x.k])}));
   auto.forEach(x=>{if(gone.has(x.k)||(pick&&!P[x.k]))return;const p=P[x.k],ord=ordOf(x);
-    const ah=x.a(),hash=ebHash(ah);L.push({k:x.k,kind:kindOf(x.k),t:(ebSet().nm||{})[x.k]||x.t,t0:x.t,d:x.d,ord,on:p?p.on:true,h:p&&p.h||'',src:p&&p.src||'',auto:ah,hash,saved:!!p,at:p&&p.at,by:p&&p.by})});
+    const ah=x.a(),hash=ebHash(ah);L.push({k:x.k,kind:kindOf(x.k),t:(ebSet().nm||{})[x.k]||x.t,t0:x.t,d:x.d,ord,on:p?p.on:true,h:x.k==='fac'?'':(p&&p.h||''),src:x.k==='fac'?'':(p&&p.src||''),live:x.k==='fac',auto:ah,hash,saved:!!p,at:p&&p.at,by:p&&p.by})});
   (E.pages||[]).forEach(p=>{if(L.some(x=>x.k===p.k)||gone.has(p.k))return;const kd=kindOf(p.k);if(kd!=='text'&&!p.h)return;L.push({k:p.k,kind:kd,t:p.t||(kd==='text'?'글 쪽':p.k),ord:p.ord,on:p.on,h:p.h,src:p.src,auto:'',hash:'',saved:true,orphan:kd!=='text',at:p.at,by:p.by})});
   return L.sort((x,y)=>x.ord-y.ord||x.k.localeCompare(y.k))}
 const ebIsImg=x=>x.kind==='text'&&/class="bls imgp/.test(x.h||'');
@@ -5406,7 +5406,7 @@ function ebApply(only){if(S.ebEd){toast('고쳐 쓰는 쪽을 먼저 저장하�
       const h=ebIsData(tb)?ebFromData(tb,k||''):ebFromSheet(tb,k||'');if(h.length>47000){skip.push(tb.title);return}   /* 우리가 만든 HTML(글자는 esc) — 다듬기를 거치면 색이 rgb()로 길어져서 그대로 저장 */
       if(!k){k='text:s'+tb.gid;map[k]=tb.gid;const t=String(tb.title).replace(/^\d+\s+/,'').slice(0,80)||'시트 쪽',nx={k,kind:'text',t,ord:0,on:true,h:'',hash:''};
         const at=prevK?L.findIndex(y=>y.k===prevK)+1:L.length;L.splice(at,0,nx);nNew++}
-      const x=L.find(y=>y.k===k);prevK=k;if(x.h!==h)chg[k]={h,src:x.kind==='text'?'':x.hash}});
+      const x=L.find(y=>y.k===k);prevK=k;if(x.live){skip.push(tb.title+'(교수진은 프로필에서)');return}if(x.h!==h)chg[k]={h,src:x.kind==='text'?'':x.hash}});
     const rows=L.map((x,i)=>Object.assign(ebRow(x,{ord:(i+1)*10}),chg[x.k]||{}));const n=Object.keys(chg).length;
     if(!n&&!nNew){toast('시트와 책자가 같아요 · 바뀐 쪽이 없어요');return}
     ebSend(rows,[],Object.assign({},E.set||{},{tabs:map}),()=>{setTimeout(ebCheck,150);toast(`시트에서 ${n}쪽을 적용했어요 · 바로 검사해요${nNew?` (새 탭 ${nNew}개 → 새 글 쪽)`:''}${skip.length?' · 너무 길어 건너뜀: '+skip.join(', '):''}`)},'시트 내용을 적용하고 있어요…')},'시트를 읽고 있어요…')}
@@ -5652,7 +5652,7 @@ function ebPick(k){const src=(S.ebSrc||[]).find(x=>x.k===k);if(!src)return;const
   ebSend(rows,[],set,()=>{S.ebSel=k;S.pmK=k;S.ebPickM=0;toast(`「${src.t}」을 불러왔어요`);setTimeout(()=>{const el=document.getElementById('eb_'+k.replace(':','_'));if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},80)},'불러오고 있어요…')}
 /* ---- 화면 ---- */
 function ebBtns(x,ed){return `${S.tab==='pmod'&&ed&&!ebIsImg(x)&&ebTplK(x)==='sch'?`<button class="btn small${S.cpOn===x.k?' primary':''}" type="button" data-cpopen="1" title="칸을 눌러 그 칸에 인쇄할 항목을 고르고 · 칸 글자 모양도 여기서">칸 항목 고르기</button>`:''}${S.tab==='pmod'&&ed&&!ebIsImg(x)&&!(ebTplK(x)==='con'&&ebCtOf(x.k))?`<button class="btn small${S.cspOpen===x.k?' primary':''}" type="button" data-cspopen="1" title="고치기와 따로 여백만 바꿔요">여백 조절</button>`:''}
-        ${ed&&!ebIsImg(x)?`<button class="btn small" type="button" data-ebedit="${esc(x.k)}">${x.h||x.kind==='text'?'고치기':'고쳐 쓰기'}</button>`:''}
+        ${ed&&x.live?ebSrcBtn('fac'):ed&&!ebIsImg(x)?`<button class="btn small" type="button" data-ebedit="${esc(x.k)}">${x.h||x.kind==='text'?'고치기':'고쳐 쓰기'}</button>`:''}
         ${ed&&ebIsImg(x)?`<button class="btn small" type="button" data-ebimgre="${esc(x.k)}">그림 바꾸기</button><button class="btn small" type="button" data-ebimgfull="${esc(x.k)}">${/imgp full/.test(x.h)?'여백 안에 넣기':'여백 없이 가득'}</button>`:''}
         
         ${ed&&ebIsSpr(x)?`<button class="btn small ${ebSet().sprFill===false?'':'primary'}" type="button" data-ebfill="1" title="펼침 음악회의 곡 사이를 늘려 아래 여백 없이 채워요 (모든 펼침 음악회에 같이)">${ebSet().sprFill===false?'아래까지 채우기':'아래까지 채움 ✓'}</button>`:''}${ed&&ebIsSpr(x)?`<button class="btn small" type="button" data-ebblank="${esc(x.k)}" style="display:none" title="펼침은 왼쪽이 짝수 쪽이어야 해요 · 앞에 빈 쪽(MEMO)을 넣어 맞춰요">앞에 빈 쪽 넣기</button>`:''}${ed&&ebTplK(x)==='con'&&x.kind==='text'&&/class="it\b|class="it /.test(x.h||'')&&/class="eh"/.test(x.h||'')?`<button class="btn small ${ebIsSpr(x)?'primary':''}" type="button" data-ebsprsplit="${esc(x.k)}" title="머리 + 앞 곡은 왼쪽(짝수 쪽), 나머지 곡은 오른쪽(홀수 쪽) · 오른쪽 위는 머리 높이만큼 비워 곡 줄 높이를 맞춰요">${ebIsSpr(x)?'펼침 풀기':'펼침으로 나누기'}</button>`:''}${ed&&ebTplK(x)==='con'&&x.kind==='text'&&/class="it\b|class="it /.test(x.h||'')&&!/class="[^"]*\beh\b/.test(String(x.h||'').replace(/class="eh csp"/g,''))?`<button class="btn small ${/\bcsp\b/.test(x.h||'')?'primary':''}" type="button" data-ebsprfix="${esc(x.k)}" title="앞 쪽 음악회 머리 높이만큼 위를 비워 펼쳤을 때 곡 줄 높이를 맞춰요">${/\bcsp\b/.test(x.h||'')?'펼침 맞춤 ✕':'펼침 맞추기'}</button>`:''}${ed&&!ebIsImg(x)&&!ebIsSpr(x)?`<button class="btn small ${ebFitOn(x.k)?'primary':''}" type="button" data-ebfit="${esc(x.k)}" title="A5 한 장을 넘으면 여백 → 행간 → 글자 크기(80%까지) 순서로 줄여 한 쪽에 넣어요">${ebFitOn(x.k)?esc(ebFitLab(x.k))+' ✕':'한 쪽 맞춤'}</button>`:''}
@@ -5949,7 +5949,8 @@ document.addEventListener('change',e=>{if(!EBT())return;const t=e.target;if(!t.d
   ebStyle({ff:'font-family',fs:'font-size',ls:'letter-spacing',lh:'line-height',co:'color'}[f],f==='fs'?v+'pt':v)});
 /* 고쳐 쓰기 */
 function ebEditEl(){return S.ebEd?document.querySelector(`.ebc[data-ebk="${CSS.escape(S.ebEd)}"]`):null}
-function ebStartEdit(k){if(S.ebEd&&S.ebEd!==k){if(!confirm('고쳐 쓰는 쪽이 있어요. 저장하지 않고 이 쪽으로 옮길까요?'))return}
+/* 12-06 사용자: 교수진 쪽은 늘 「설정 › 교수진」 프로필에서 만들어요 — 고쳐 쓰기 · 시트 적용 없음 (여백 · 줄 간격은 그대로 됨) */
+function ebStartEdit(k){if(k==='fac'){toast('교수진 쪽은 「설정 › 교수진」 프로필에서 고쳐요 · 여기서는 여백만 조절해요');return}if(S.ebEd&&S.ebEd!==k){if(!confirm('고쳐 쓰는 쪽이 있어요. 저장하지 않고 이 쪽으로 옮길까요?'))return}
   S.ebEd=k;S.ebBuf=null;S.ebPeek=null;S.ebBase=null;S.ebLiveR=null;render();const el=ebEditEl();if(el){if(S.tab==='pmod'){el.focus({preventScroll:true});const z=document.querySelector('.pmzoom'),hh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdrH'))||0;if(z)window.scrollTo({top:Math.max(0,window.scrollY+z.getBoundingClientRect().bottom-hh-4),behavior:'smooth'})}else{el.focus();el.scrollIntoView({block:'start',behavior:'smooth'})}}setTimeout(ebLive,50)}   /* 11-22 모듈별 인쇄: 도구 막대 밑에 종이 맨 위가 보이게 */
 function ebSplit(){const el=ebEditEl(),sel=window.getSelection();if(!el||!sel.rangeCount)return;const rg=sel.getRangeAt(0);let sec=rg.startContainer;while(sec&&!(sec.nodeType===1&&sec.tagName==='SECTION'))sec=sec.parentNode;
   if(!sec||!el.contains(sec)){toast('나눌 자리에 글자 칸을 먼저 눌러 주세요');return}

@@ -3381,26 +3381,30 @@ function progConcerts_(c, C, evs, nameOf, dayDate) {
     const ev = evs.find(e => 'c' + e.id === x.id), dt = dayDate(x.d);
     const room = ((c.rooms || {})[x.d] || []).find(r => r[0] === x.room);
     const mc = ev ? [...new Set(ev.ppl.filter(p => /사회|진행/.test(p.r)).map(p => nameOf(p.n)))] : [];
-    const live = (order[x.id] || []).filter(pid => info[pid] && info[pid].p.status !== '취소');
+    const live = (order[x.id] || []).filter(pid => /^m:/.test(pid) || (info[pid] && info[pid].p.status !== '취소'));   /* 12-06 m:… = 직접 넣은 줄 (conmeta[공연].x) */
+    const MX = (((c.conmeta || {})[x.id]) || {}).x || {};
     /* 11-28 사용자: 프로그램북 번호 = 「함께 연주」로 묶은 무대 하나 (따로 연주하면 같은 곡이어도 번호가 따로) */
-    const items = conStages_(live, (c.conmeta || {})[x.id]).map(st => { const s = info[st.ids[0]], ko = songKo_(s.i) || '(곡 미정)';
+    const items = conStages_(live, (c.conmeta || {})[x.id]).map(st => { if (/^m:/.test(st.ids[0])) { const m = MX[st.ids[0]] || {}; return { man: 1, h: m.h ? 1 : 0, ko: String(m.ko || ''), en: String(m.en || ''), pp: String(m.pp || ''), kp: ['', ''], P: [] }; }
+      const s = info[st.ids[0]], ko = songKo_(s.i) || '(곡 미정)';
       return { ko, en: EN[ko] || (!s.i.other && (songMeta_()[String(s.i.song || '').trim()] || {}).en) || '', kp: songKoParts_(s.i), P: st.ids.map(pid => { const q = info[pid]; return { n: q.p.name, a: q.sb.acad, ins: q.p.inst || q.i.inst || '', g: String(q.p.age || '') }; }) }; });
     const rows = [{ k: 'f', v: ['', C.base.name] }, { k: 't', v: ['', x.name] }];
     rows.push({ k: 'm', v: ['', '일시: ' + (dt ? `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일(${WD[dt.getDay()]}) ` : (c.days || [])[x.d] + ' ') + ampm(x.cs)] });
     rows.push({ k: 'm', v: ['', '장소: ' + (x.room || '') + (room && room[1] ? ' (' + room[1] + ')' : '')] });
     if (mc.length) rows.push({ k: 'm', v: ['', '사회 및 진행: ' + mc.join(', ') + ' 선생님'] });
     rows.push({ k: 'b', v: [''] });
-    const linesOf = it => { const G = []; it.P.forEach(p => { let g = G[G.length - 1]; if (!g || g.a !== p.a || g.ins !== p.ins) G.push(g = { a: p.a, ins: p.ins, N: [] }); g.N.push(p.n); });
+    const linesOf = it => { if (it.man) return it.pp ? [it.pp] : []; const G = []; it.P.forEach(p => { let g = G[G.length - 1]; if (!g || g.a !== p.a || g.ins !== p.ins) G.push(g = { a: p.a, ins: p.ins, N: [] }); g.N.push(p.n); });
       return G.map((g, k) => (k === 0 || g.ins !== G[k - 1].ins ? (INST_PF[g.ins] || '') : '') + g.N.join(',') + (g.a ? '(' + g.a + ')' : '')); };
+    let no = 0; items.forEach(it => { it.no = it.h ? '' : ++no; });
     items.forEach((it, n) => {
+      if (it.h) { rows.push({ k: 'j', v: ['', it.ko, ''] }); rows.push({ k: 'b', v: [''] }); return; }
       const lines = linesOf(it);
       const left = [it.ko, it.en];
-      for (let k = 0; k < Math.max(2, lines.length); k++) rows.push({ k: k === 0 ? 'i' : 'j', v: [k === 0 ? (n + 1) + '.' : '', left[k] || '', lines[k] || ''] });
+      for (let k = 0; k < Math.max(2, lines.length); k++) rows.push({ k: k === 0 ? 'i' : 'j', v: [k === 0 ? it.no + '.' : '', left[k] || '', lines[k] || ''] });
       rows.push({ k: 'b', v: [''] });
     });
     if (!items.length) rows.push({ k: 'j', v: ['', '(연주 순서가 아직 없어요 · 오후음악회 탭에서 순서를 정하면 나와요)', ''] });
     /* 프로그램북(B5) 화면용 (11-04): 같은 내용을 줄 대신 묶음으로 */
-    const book = { id: x.id, camp: C.base.name, name: x.name, when: rows.filter(r => r.k === 'm').map(r => r.v[1]), items: items.map((it, n) => ({ no: n + 1, ko: it.ko, en: it.en, kc: it.kp[0], kt: it.kp[1], lines: linesOf(it), P: it.P.map(q => [q.n, q.a, INST_PF[q.ins] || '', q.g]) })),   // 12-06 겨울 이브닝 「Vn. 이름(나이)」 · 앙상블 팀(학원)
+    const book = { id: x.id, camp: C.base.name, name: x.name, when: rows.filter(r => r.k === 'm').map(r => r.v[1]), items: items.map(it => ({ no: it.no, h: it.h || 0, ko: it.ko, en: it.en, kc: it.kp[0], kt: it.kp[1], lines: linesOf(it), P: it.P.map(q => [q.n, q.a, INST_PF[q.ins] || '', q.g]) })),   // 12-06 겨울 이브닝 「Vn. 이름(나이)」 · 앙상블 팀(학원)
       meta: { date: dt ? Utilities.formatDate(dt, TZ, 'yyyy-MM-dd') : '', t: x.cs || '', room: x.room || '', loc: room && room[1] || '', en: room && room[3] || '', mc } };   // 여름 모양(11-05): 한글 · 영어 일시 · 장소 줄
     return { id: x.id, name: x.name, rows, songs: items.map(it => it.ko), book };
   });
@@ -6228,7 +6232,8 @@ function conSave(token, b) {
       Object.keys(g).forEach(p => { if (order[x.id].filter(q => g[q] === g[p]).length < 2) delete g[p]; });
       const keys = new Set(conStages_(order[x.id], { g }).map(st => st.key));
       Object.keys(M.m || {}).forEach(k => { const v = M.m[k]; if (keys.has(k) && v !== '' && v != null && isFinite(+v)) m[k] = Math.max(0, Math.min(60, Math.round(+v * 2) / 2)); });
-      if (Object.keys(g).length || Object.keys(m).length) meta[x.id] = { g, m }; });
+      const X = {}; order[x.id].filter(p => /^m:/.test(p)).forEach(p => { const v = (M.x || {})[p] || {}; X[p] = { h: v.h ? 1 : 0, ko: t(v.ko, 300), en: t(v.en, 300), pp: t(v.pp, 200), min: v.min === '' || v.min == null || !isFinite(+v.min) ? '' : Math.max(0, Math.min(60, Math.round(+v.min * 2) / 2)) }; });   /* 12-06 직접 넣은 줄 */
+      if (Object.keys(g).length || Object.keys(m).length || Object.keys(X).length) meta[x.id] = { g, m, x: X }; });
     const put = (k, v) => { const s = JSON.stringify(v); if (s.length > 45000) throw new Error('내용이 너무 길어요.'); const r = rows_(SH.ACTCFG).find(x => String(x['항목']) === k); if (r) sh.cfg.getRange(r._row, 2).setValues([[s]]); else sh.cfg.appendRow([k, s]); };
     put('concerts', concerts); put('conorder', order); put('conmeta', meta); put('conrev', (+c.conrev || 0) + 1);
     // 보기용 시트
@@ -6240,7 +6245,7 @@ function conSave(token, b) {
     const fs = n => fmt(Math.floor(n / 60)) + (n % 60 ? ':' + String(n % 60).padStart(2, '0') : '');
     concerts.forEach(x => { const live = order[x.id].filter(pid => info[pid] && info[pid].p.status !== '취소'), ST = conStages_(live, meta[x.id]), at = {}; let cur = x.cs ? hm(x.cs) * 60 : null;
       ST.forEach((st, i) => { const mn = conStageMin_(st, meta[x.id], info[st.ids[0]]); st.ids.forEach(pid => at[pid] = { no: i + 1, mn, t: cur == null ? '' : "'" + fs(cur), r: x.rs ? "'" + fmt(hm(x.rs) + i * x.min) : '' }); if (cur != null) cur += Math.round(mn * 60) + (i < ST.length - 1 ? x.gap : 0); });
-      order[x.id].forEach((pid, idx) => { const s = info[pid]; const gone = !s || s.p.status === '취소', A = at[pid] || {};
+      order[x.id].forEach((pid, idx) => { if (/^m:/.test(pid)) return; const s = info[pid]; const gone = !s || s.p.status === '취소', A = at[pid] || {};
       rows.push([x.name, days[x.d] || '', "'" + (x.cs || ''), idx + 1, gone ? '(취소)' : A.r || '', x.room, pid, s ? s.p.name : '', s ? s.sb.acad : '', s ? (s.p.inst || s.i.inst || '') : '', s ? s.i.prog || '' : '', s ? (s.i.other ? [s.i.oc, s.i.ot].filter(Boolean).join(' · ') : s.i.song || '') : '', gone ? '' : A.no || '', gone ? '' : A.mn || '', gone ? '' : A.t || '']); }); });
     const last = cs.getLastRow(); if (last > 1) cs.getRange(2, 1, last - 1, CON_HEAD.length).clearContent();
     if (rows.length) cs.getRange(2, 1, rows.length, CON_HEAD.length).setValues(rows);

@@ -3271,6 +3271,10 @@ function progBuild_(opt) {
   const c = actCfg_(), C = camp_(); const evs = actEvents_().map(e => Object.assign(e, { cat: ACT_CATS.includes(e.type) ? e.type : ({ 오케스트라: '공연', 오후음악회: '공연', 음악회: '공연', 리허설: '공연', 대기: '업무' })[e.type] || '레슨' }));
   const ppl = actPeople_(c.people); const nm = {}; ppl.forEach(p => nm[p.id] = p.n); const nameOf = id => nm[id] || String(id).replace(/^[CP]:/, '');
   const days = c.days || [], out = [];
+  /* 12-06 사용자: 음악회 연주 순서의 리허설 순서(팀별 시각)를 교사 일정의 그 공연 리허설 칸에 붙임 — 같은 날 · 같은 종류(또는 본공연에 이어 둔) 단계 「리허설」 일정 */
+  try { conList_(c, evs).filter(x => !x.orph && !x.norh && (x.rl || []).length).forEach(x => { const m = evs.find(e => e.id === x.ev); if (!m) return;
+    const R = evs.filter(e => e.stage === '리허설' && e.d === x.d && (e.title === m.title || e.main === m.id)).sort((a, b) => a.s.localeCompare(b.s))[0]; if (!R) return;
+    R.desc = (R.desc || []).concat(x.rl.map(r => r[0] + '~' + r[1])); }); } catch (x) { }
   const start = String(C.base.start || ''), dt0 = /^\d{4}-\d{2}-\d{2}$/.test(start) ? new Date(start + 'T00:00:00+09:00') : null;
   const tabName = s => String(s).replace(/[\/\\?*:\[\]]/g, '.').slice(0, 90);
   const dayDate = d => dt0 ? new Date(dt0.getTime() + d * 864e5) : null;
@@ -6257,7 +6261,7 @@ function conSave(token, b) {
     if ((+c.conrev || 0) !== (+b.rev || 0)) { lock.releaseLock(); return Object.assign({ conflict: true, msg: '다른 관리자 화면에서 먼저 고쳤어요. 최신 내용으로 다시 불러왔어요.' }, conGet(token)); }
     const t = (s, n) => String(s == null ? '' : s).trim().slice(0, n || 80);
     const okT = s => !s || /^\d{2}:\d{2}$/.test(String(s));
-    const concerts = (b.concerts || []).slice(0, 40).map(x => ({ id: t(x.id, 30), name: t(x.name, 60), d: +x.d || 0, cs: t(x.cs, 5), rs: t(x.rs, 5), room: t(x.room, 40), hall: t(x.hall, 40), re: t(x.re, 5), rgap: x.rgap === '' || x.rgap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.rgap) || 0)), min: Math.max(1, Math.min(60, +x.min || 5)), gap: x.gap === '' || x.gap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.gap) || 0)), ce: t(x.ce, 5), norh: x.norh ? 1 : 0, grp: t(x.grp, 60), ev: t(x.ev, 40) }));   /* 12-06 ev = 교사 일정 공연 ID */
+    const concerts = (b.concerts || []).slice(0, 40).map(x => ({ id: t(x.id, 30), name: t(x.name, 60), d: +x.d || 0, cs: t(x.cs, 5), rs: t(x.rs, 5), room: t(x.room, 40), hall: t(x.hall, 40), re: t(x.re, 5), rgap: x.rgap === '' || x.rgap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.rgap) || 0)), min: Math.max(1, Math.min(60, +x.min || 5)), gap: x.gap === '' || x.gap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.gap) || 0)), ce: t(x.ce, 5), norh: x.norh ? 1 : 0, grp: t(x.grp, 60), ev: t(x.ev, 40), rl: (Array.isArray(x.rl) ? x.rl : []).slice(0, 80).map(r => [t((r || [])[0], 8), t((r || [])[1], 80)]).filter(r => r[0] && r[1]) }));   /* 12-06 rl = 리허설 순서 [시각, 팀 · 이름] → 전체 스케줄 리허설 칸 */   /* 12-06 ev = 교사 일정 공연 ID */
     { const M = conList_(Object.assign({}, c, { concerts, conorder: b.order || {} })); concerts.forEach(x => { const m = M.find(y => y.id === x.id); if (m && !m.orph) Object.assign(x, { ev: m.ev, d: m.d, cs: m.cs, ce: m.ce, hall: m.hall, grp: m.grp }); }); }   /* 12-06 grp = 오후음악회 여러 날 묶음 */   /* 12-06 리허설 없음 */   /* 11-28 gap = 무대 사이(초) · ce = 공연 끝 */
     concerts.forEach(x => { if (!okT(x.cs) || !okT(x.rs) || !okT(x.ce) || !okT(x.re)) throw new Error(x.name + ': 시간은 09:00 처럼 넣어 주세요.'); });
     const order = {}; concerts.forEach(x => order[x.id] = ((b.order || {})[x.id] || []).map(p => t(p, 60)).filter(Boolean));

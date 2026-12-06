@@ -3031,6 +3031,10 @@ function rbOf(){const RB={};conRows().forEach(x=>RB[x.id]=x);return RB}
 /* 12-02 사용자: 맨 위 공연 탭 → 그 공연 날짜 → ① 리허설 → ② 본 공연 → 학생 추가 → 순서표 (기본 시간 · 곡 사이 초 · 30분마다 색)
    이브닝 음원 「비승인」은 오후음악회로 자동으로 넘어옴 (C.eveOut) */
 const coKeep=f=>{const q=c=>document.querySelector(c),l=q('.copkL'),r=q('.copkR'),a=l?l.scrollTop:0,b=r?r.scrollTop:0;f();const l2=q('.copkL'),r2=q('.copkR');if(l2)l2.scrollTop=a;if(r2)r2.scrollTop=b};   /* 12-03 체크해도 목록 자리 그대로 */
+const CO_PRE=[['개회 음악회','개회',''],['오후음악회','오후','13:20'],['이브닝 음악회','이브닝','19:30'],['트와일라잇 음악회','트와일라잇',''],['앙상블 음악회','앙상블','19:30'],['폐회 음악회','폐회','10:00']];
+const CO_MULTI=['오후음악회','이브닝 음악회'];
+function coPreName(base){const has=C.concerts.map(y=>y.name);if(!CO_MULTI.includes(base))return base;for(let i=0;i<26;i++){const n=base+' '+String.fromCharCode(65+i);if(!has.includes(n))return n}return base}
+function coPreUsed(base){const k=base.replace(/\s+/g,'');return !CO_MULTI.includes(base)&&C.concerts.some(y=>String(y.name).replace(/\s+/g,'').indexOf(k)===0)}
 const isAft=x=>/^오후/.test(x.con)||(C&&(C.eveOut||[]).includes(x.id));
 function view(){
   if(!C){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="co_retry">다시</button>`:'연주 순서를 불러오고 있어요…'}</div>`}
@@ -3040,7 +3044,8 @@ function view(){
   const days=C.days||[];if(!C.concerts.some(y=>y.id===A.ci))A.ci=(C.concerts[0]||{}).id;
   const ci=C.concerts.findIndex(y=>y.id===A.ci),x=C.concerts[ci];A.pk=A.pk||{};
   const tabs=`<div class="panel"><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><div class="cctabs" role="tablist" style="margin:0">${C.concerts.map(y=>`<button type="button" data-coci="${esc(y.id)}" aria-pressed="${y.id===A.ci}">${esc(y.name)} <small>${esc(days[y.d]||'')} · ${(C.order[y.id]||[]).length}명</small></button>`).join('')}</div><button class="btn small" type="button" id="co_add">＋ 공연 추가</button><span style="flex:1"></span><button class="btn small" type="button" id="co_copy">순서·리허설 표 복사</button><span class="pill ok" id="co_stat">시트와 같음</span></div></div>`;
-  if(!x)return tabs+'<div class="panel hint">공연이 없어요 · 「＋ 공연 추가」를 눌러 주세요.</div>';
+  const addRow=A.addOpen?`<div class="panel"><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><b>어떤 음악회를 더할까요?</b>${CO_PRE.map(([n])=>{const u=coPreUsed(n);return `<button class="btn small${u?' ghost':''}" type="button" data-copre="${esc(n)}" ${u?'disabled title="이미 있어요"':''}>${esc(coPreName(n))}</button>`}).join('')}<button class="btn small ghost" type="button" data-copre="" title="목록에 없는 새 음악회 (템플릿은 기본)">목록에 없는 음악회…</button><button class="btn small ghost" type="button" id="co_add">닫기</button></div></div>`:'';
+  if(!x)return tabs+addRow+'<div class="panel hint">공연이 없어요 · 「＋ 공연 추가」를 눌러 주세요.</div>';
   const RM=((C.rooms||{})[x.d]||(C.rooms||{})[String(x.d)]||[]).map(r=>Array.isArray(r)?r[0]:String(r)).filter(Boolean);
   const rsel=(k,v,first)=>{const o=['',...RM];if(v&&!o.includes(v))o.push(v);return `<select data-co="${ci}|${k}" style="width:200px">${o.map(r=>`<option value="${esc(r)}" ${r===(v||'')?'selected':''}>${esc(r||(RM.length?first:'홀 설정에 그날 장소가 없어요'))}${r&&!RM.includes(r)?' (그날 홀 설정에 없음)':''}</option>`).join('')}</select>`};
   const T=stagesOf(x,RB),sel=A.sel[x.id]||[],ce=x.ce?hm(x.ce)*60:null,over=ce!=null&&T.end!=null&&T.end>ce,t0=x.cs?hm(x.cs)*60:null;
@@ -3084,7 +3089,7 @@ function view(){
       ${rows||'<tr><td colspan="11" class="hint">아직 아무도 없어요 · 위 「학생 추가」에서 넣어 주세요.</td></tr>'}</tbody>
       ${T.live.length?`<tfoot><tr class="cofoot${over||(re!=null&&T.rend>re)?' over':''}"><td colspan="11">${rsum}${sum}${T.noMin?` · <span class="cobad">시간 없는 무대 ${T.noMin}개 (0분으로 셈)</span>`:''}</td></tr></tfoot>`:''}</table></div></div>`;
   setTimeout(()=>stat());
-  return tabs+set+ord+addH}   /* 12-03 사용자: 순서표(넣은 학생) 위 · 학생 추가 아래 */
+  return tabs+addRow+set+ord+addH}   /* 12-03 사용자: 순서표(넣은 학생) 위 · 학생 추가 아래 */
 function tsv(){const RB=rbOf();const days=C.days||[];const H=['공연','날짜','공연 장소','공연 시작','번호','연주 시작','시간(분)','리허설','리허설 장소','이름(학원)','만 나이','악기','진도','곡'];const out=[H];
   C.concerts.forEach(x=>{const T=stagesOf(x,RB);T.live.forEach(s=>s.R.forEach(r=>out.push([x.name,days[x.d]||'',x.hall||x.room||'',x.cs,s.no,s.t!=null?fsT(s.t):'',s.min||'',s.rt||'',x.room,r.key,r.age,ia(r.inst),r.prog,songK(r)])))});
   return out.map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}
@@ -3095,7 +3100,10 @@ document.addEventListener('click',ev=>{if(S.tab!=='con'||(S.consv||'list')!=='or
   if(b.id==='co_retry'){ERR='';load();render();return}
   if(!C)return;
   if(d.coren!=null){const y=C.concerts[+d.coren];if(y)ask('공연 이름 바꾸기','',v=>{if(!v)return;y.name=v;save();render()},'바꾸기',y.name);return}
-  if(b.id==='co_add'){const dn='오후음악회 '+String.fromCharCode(65+C.concerts.length);ask('공연 추가','',v=>{const cur=C.concerts.find(y=>y.id===A.ci),nid='c'+Date.now().toString(36);C.concerts.push({id:nid,name:v||dn,d:cur?+cur.d||0:0,cs:'13:20',rs:'',room:'',hall:'',min:5,gap:30,ce:''});C.order[nid]=[];A.ci=nid;save();render()},'추가',dn);return}
+  if(b.id==='co_add'){A.addOpen=!A.addOpen;render();return}   /* 12-06 사용자: 공연 추가 = 정해진 음악회 중에서 고르기 · 목록 밖은 「다른 음악회」 (템플릿은 기본) */
+  if(d.copre!==undefined){const addC=nm=>{const cur=C.concerts.find(y=>y.id===A.ci),nid='c'+Date.now().toString(36),P=CO_PRE.find(z=>z[0]===d.copre);C.concerts.push({id:nid,name:nm,d:cur?+cur.d||0:0,cs:P?P[2]:'13:20',rs:'',room:'',hall:'',min:5,gap:30,ce:''});C.order[nid]=[];A.ci=nid;A.addOpen=false;save();render()};
+    if(d.copre==='')ask('목록에 없는 음악회','이름을 넣어 주세요. 책자 모양은 기본(오후음악회 모양)으로 시작하고, 행사 책자의 「작년 모양」 칸에서 바꿀 수 있어요.',v=>{if(v)addC(v)},'추가','');else addC(coPreName(d.copre));return}
+
   if(d.coci){A.ci=d.coci;A.pk={};render();return}
   if(d.coby){A.cby=d.coby;A.ckey='';render();return}
   if(d.cokey!==undefined){A.ckey=d.cokey;render();return}

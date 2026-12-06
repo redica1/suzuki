@@ -2889,7 +2889,18 @@ const pfInsts=L=>{const o=[];[...PF_INST.filter(x=>x!=='기타'),...(S.pfInstAdd
 const pfCopy=()=>JSON.parse(JSON.stringify((S.D.profs||[]).map(p=>({name:p.name,inst:p.inst,lesson:!!p.lesson,mc:!!p.mc,min:p.min||'',fee:p.fee||'',org:p.org||'',on:p.on!==false,memo:p.memo||'',room:p.room||'',book:p.book||'',bgrp:p.bgrp||'',en:p.en||'',title:p.title||'',bio:p.bio||'',bord:p.bord||'',usd:p.usd||'',alias:(p.alias||[]).join(', '),was:p.name,cap:p.cap||''}))));
 const PF_GRP={바이올린:'바이올린 Violin',비올라:'비올라 Viola',첼로:'첼로 Cello',플루트:'플루트 Flute',피아노:'피아노 Piano',지휘:'지휘 Conductor',기타:''};
 const pfRate=()=>+((S.D.camp&&S.D.camp.opt&&S.D.camp.opt.usdRate)||1450);
-const pfDirty=()=>S.pf&&JSON.stringify(S.pf)!==JSON.stringify(pfCopy());
+const pfDirty=()=>S.pf&&(JSON.stringify(S.pf)!==JSON.stringify(pfCopy())||Object.keys(S.pfLes||{}).length>0);
+/* 12-06 사용자: 교수별 레슨비(1회)를 교수 「설정」 창에서도 — 값은 정산 › 결산 › 활동비와 같은 곳(예산결산 plan.pay.per[id].les) */
+function pfLesId(nm,pay){const PN=new Set(((pay||{}).profs||[]).map(p=>p.n));const x=((pay||{}).ppl||[]).find(p=>p.n===nm&&(p.kind==='교수'||PN.has(p.n)));return x?x.id:'P:'+nm}
+function pfBudLoad(){if(S.pfBudD)return;S.pfBudD={wait:1};google.script.run.withSuccessHandler(r=>{S.pfBudD=r||{err:'빈 응답'};render()}).withFailureHandler(e=>{S.pfBudD={err:(e&&e.message)||String(e)};render()}).budData(S.tok)}
+function pfLesBox(i,p){if(!p.lesson)return '';const B=S.pfBudD;if(!B||B.wait){pfBudLoad();return `<label>레슨비 (1회) <small class="faint">불러오는 중…</small><input type="text" disabled></label>`}
+  if(B.err)return `<label>레슨비 (1회) <small class="faint">정산 권한이 없어 여기서는 못 바꿔요</small><input type="text" disabled></label>`;
+  const pay=(B.plan||{}).pay||{},per=(pay.per||{})[pfLesId(p.name,B.pay)]||{},def=+pay.lesRate||0,pend=(S.pfLes||{})[i];
+  const v=pend!=null?pend:(per.les===''||per.les==null?'':per.les);
+  return `<label>레슨비 (1회, 원) <small class="faint">비우면 기본 ${def?def.toLocaleString('ko-KR')+'원':'(활동비에서 정함)'}</small><input type="text" inputmode="numeric" class="num" data-pfles="${i}" value="${v===''?'':(+v).toLocaleString('ko-KR')}" placeholder="${def?def.toLocaleString('ko-KR'):''}" maxlength="11"></label>`}
+function pfLesSave(done){const P=S.pfLes||{},names=Object.keys(P).map(i=>[(S.pf[+i]||{}).name,P[i]]).filter(x=>x[0]);if(!names.length){done&&done();return}
+  call('budData',[],r=>{const plan=r.plan||{};plan.pay=plan.pay||{};plan.pay.per=plan.pay.per||{};names.forEach(([nm,v])=>{const id=pfLesId(nm,r.pay),q=plan.pay.per[id]=plan.pay.per[id]||{};if(v==='')delete q.les;else q.les=+v});
+    call('budSave',[plan,r.rev],()=>{S.pfLes={};S.pfBudD=null;try{BUD.enter()}catch(x){}toast('레슨비도 활동비에 저장했어요');done&&done()},'레슨비를 저장하고 있어요…')},'레슨비를 저장하고 있어요…')}
 function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
   const on=L.filter(p=>p.on),n=k=>on.filter(p=>p.inst===k).length;
   const AI=pfInsts(L),ins=AI.filter(i=>L.some(p=>p.inst===i));
@@ -2921,6 +2932,7 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
       <label>해외 금액 (USD) <small class="faint">비우면 원화 ÷ 환율${+p.fee?' ≈ '+Math.round(+p.fee/pfRate()):''}</small><input type="text" inputmode="decimal" class="num" data-pf="${i}|usd" value="${esc(String(p.usd||''))}" maxlength="8"></label>
       <label>정원 <small class="faint">비우면 무제한</small><input type="text" inputmode="numeric" class="num" data-pf="${i}|cap" value="${esc(String(p.cap||''))}" placeholder="무제한" maxlength="3"></label>
       <div style="grid-column:1/-1;font-weight:700;margin-top:6px">책자 프로필</div>`:`<div style="grid-column:1/-1" class="hint">마스터클래스를 켜면 여기서 시간 · 금액 · 정원을 정해요.</div>`}
+      ${p.lesson?`<div style="grid-column:1/-1;font-weight:700">개인레슨</div>${pfLesBox(i,p)}<div class="hint" style="grid-column:2/-1;align-self:end">정산 › 결산 › 활동비의 교수별 레슨비와 같은 값이에요. 저장하면 양쪽에 같이 바뀌어요.</div>`:''}
       <label>책자 묶음<input type="text" data-pf="${i}|bgrp" value="${esc(p.bgrp)}" placeholder="${PF_GRP[p.inst]?esc('비우면 「'+PF_GRP[p.inst]+'」'):''}" maxlength="40"></label>
       <label>영문 이름<input type="text" data-pf="${i}|en" value="${esc(p.en)}" maxlength="80"></label>
       <label>직함 <small class="faint">「회장」이면 교수진 쪽 머리에</small><input type="text" data-pf="${i}|title" value="${esc(p.title)}" maxlength="60"></label>
@@ -3007,6 +3019,7 @@ document.addEventListener('change',e=>{const t=e.target,I=S.pfI;if(!I||!t.datase
   if(t.dataset.pfito!==undefined){const r=I.rows[+t.dataset.pfito];if(r){r.to=+t.value;r.ck=null;render()}return}
   if(t.dataset.pfick!==undefined){const r=I.rows[+t.dataset.pfick];if(r){r.ck=t.checked;render()}return}
   if(t.dataset.pfickall){I.rows.forEach(r=>r.ck=t.checked);render();return}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.pfles!==undefined){S.pfLes=S.pfLes||{};S.pfLes[t.dataset.pfles]=t.value.replace(/[^\d]/g,'');return}});
 document.addEventListener('input',e=>{const t=e.target,I=S.pfI;if(!I)return;if(t.id==='pfiTxt')I.txt=t.value;else if(t.id==='pfiUrl')I.url=t.value});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pfI&&document.querySelector('.panel.pfimp')){S.pfI=null;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pfOpen!=null&&document.querySelector('.panel.pfpro')){S.pfOpen=null;render()}});
@@ -3971,10 +3984,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.pff){S.pff=d.pff;S.pfOrd=false;render();return}
   if(d.pfadd){S.pf.push({name:'',inst:S.pff&&S.pff!=='all'?S.pff:'',lesson:true,mc:false,min:'',fee:'',org:'교수진',on:true,memo:'',room:''});render();const ins=document.querySelectorAll('[data-pf$="|name"]');if(ins.length)ins[ins.length-1].focus();return}
   if(d.pfdel!==undefined){const i=+d.pfdel,p=S.pf[i];const go=()=>{S.pf.splice(i,1);render()};if(p&&p.name)ask('「'+esc(p.name)+'」을(를) 목록에서 뺄까요?','저장을 눌러야 시트에 반영돼요. 이미 신청이 있으면 빼지 말고 「사용」을 꺼 주세요.',go,'빼기');else go();return}
-  if(d.pfreset){S.pf=null;render();return}
+  if(d.pfreset){S.pf=null;S.pfLes={};render();return}
   if(d.pfsave){const L=S.pf.filter(p=>String(p.name).trim());const bad=L.find(p=>!p.inst)||L.find(p=>!p.lesson&&!p.mc&&!p.book)||L.find(p=>p.mc&&!+p.fee);
     if(bad){toast(bad.name+': '+(!bad.inst?'악기를 골라 주세요':!bad.lesson&&!bad.mc?'레슨 · 마스터클래스 · 책자(협회/초청) 중 하나는 골라 주세요':'마스터클래스 금액을 넣어 주세요'));return}
-    call('adminSaveProfs',[L],r=>{S.pf=null;setData(r);toast('교수진 '+L.filter(p=>p.on).length+'명을 저장했어요 · 접수 화면에 바로 반영돼요')},'저장하고 있어요…');return}
+    const fin=()=>call('adminSaveProfs',[L],r=>{S.pf=null;setData(r);toast('교수진 '+L.filter(p=>p.on).length+'명을 저장했어요 · 접수 화면에 바로 반영돼요')},'저장하고 있어요…');if(Object.keys(S.pfLes||{}).length)pfLesSave(fin);else fin();return}
   if(d.consv){S.consv=d.consv;render();return}
   if(d.conf){S.conf=d.conf;render();return}
   if(d.coni!==undefined){S.coni=d.coni;render();return}

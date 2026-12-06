@@ -5040,9 +5040,9 @@ function ebConT(b,m){const T=ebSet(),O=ebCtOpt(m.tp),M=b.meta||{},dt=ebDt(M.date
 /* 쪽 꽉: 곡 사이를 늘려 쪽 아래(아래 여백 빼고)까지 */
 function ebCtFill(root){ebCsFill(root);(root||document).querySelectorAll('section.ctp[data-ctfill]').forEach(sec=>{try{const its=[...sec.querySelectorAll('.cti')];if(its.length<2)return;its.forEach(x=>x.style.marginBottom='');const z=ebEffZ(sec)||1,r=sec.getBoundingClientRect(),cs=getComputedStyle(sec),top=r.top+(parseFloat(cs.paddingTop)||0)*z,avail=(185-(+sec.dataset.ctfill||0))*96/25.4*z,used=its[its.length-1].getBoundingClientRect().bottom-top,extra=avail-used;if(extra<=0)return;const add=extra/(its.length-1)/z;its.slice(0,-1).forEach(x=>x.style.marginBottom=(parseFloat(getComputedStyle(x).marginBottom)/z+add).toFixed(2)+'px')}catch(e){}})}
 /* ===== 12-06 사용자: 음악회마다 작년(2026 겨울 책자) 모양 — set.cwm['con:id']={tp,ko,en,orch,cond,foot} · tp 없으면 이름으로 (이브닝 · 앙상블 · 폐회) ===== */
-const EB_CW={base:'기본 (오후음악회 모양)',eve:'이브닝',ens:'앙상블',fare:'폐회'};
+const EB_CW={base:'기본 (오후음악회 모양)',eve:'이브닝',ens:'앙상블',fare:'폐회',open:'개회 (폐회와 같은 모양)'};
 function ebCwOf(b){return (ebSet().cwm||{})['con:'+b.id]||{}}
-function ebCwAuto(b){const n=String(b&&b.name||'');return /이브닝|evening|트와일라잇|twilight/i.test(n)?'eve':/앙상블|ensemble/i.test(n)?'ens':/폐회|farewell/i.test(n)?'fare':'base'}
+function ebCwAuto(b){const n=String(b&&b.name||'');return /이브닝|evening|트와일라잇|twilight/i.test(n)?'eve':/앙상블|ensemble/i.test(n)?'ens':/폐회|farewell/i.test(n)?'fare':/개회|오프닝|opening/i.test(n)?'open':'base'}
 function ebCwK(b){const m=ebCwOf(b);return m.tp&&EB_CW[m.tp]?m.tp:ebCwAuto(b)}
 function ebCwName(b){return String(b.name||'').replace(/\s*\d{1,2}일\s*$/,'').trim()}
 function ebCwEn(b){const n=ebCwName(b),x=n.match(/\s([A-Z가-힣0-9])$/),suf=x&&/^[A-Z0-9]$/.test(x[1])?' '+x[1]:'';const M=[[/이브닝/,'Evening Concert'],[/트와일라잇/,'Twilight Concert'],[/앙상블/,'Ensemble Concert'],[/폐회/,'Farewell Concert'],[/개회|오프닝/,'Opening Concert'],[/환영|웰컴/,'Welcome Concert'],[/오후/,'Afternoon Concert']].find(([r])=>r.test(n));return M?M[1]+suf:n}
@@ -5054,7 +5054,7 @@ function ebConW(b,tp){const T=ebSet(),m=ebCwOf(b),it=b.items||[],ko=m.ko||((b.ca
   if(!it.length)h+='<p style="text-align:center;color:#888;margin-top:20mm">(연주 순서가 아직 없어요)</p>';
   else if(tp==='ens')h+=it.map(x=>{const A=[...new Set((x.P||[]).map(p=>p[1]).filter(Boolean))],team=A.length?A.join(', '):(x.lines||[]).join(', ');
     return `<div class="it"><span class="no">${x.no}.</span><span class="ko" style="grid-column:2 / 5">${esc(nm(x))}${x.en?' / '+esc(x.en):''}</span><span></span><span></span><span></span><span class="pp2">${esc(team)}</span></div>`}).join('');
-  else h+=it.map(x=>`<div class="it"><span class="no">${tp==='fare'?'':x.no+'.'}</span><span class="ko">${esc(nm(x))}</span><span class="ld"></span><span class="pp">${ebCwPeople(x,tp==='eve')}</span><span class="en">${esc(x.en||'')}</span><span class="pp2"></span></div>`).join('');
+  else h+=it.map(x=>`<div class="it"><span class="no">${tp==='fare'||tp==='open'?'':x.no+'.'}</span><span class="ko">${esc(nm(x))}</span><span class="ld"></span><span class="pp">${ebCwPeople(x,tp==='eve')}</span><span class="en">${esc(x.en||'')}</span><span class="pp2"></span></div>`).join('');
   if(m.foot)h+=`<p style="text-align:center;margin-top:6mm;line-height:1">${esc(m.foot).replace(/\n/g,'<br>').replace(/^([^<]*)/,'<b>$1</b>')}</p>`;
   return h+'</section>'}
 function ebCon(b){const m0=ebCtOf('con:'+b.id);if(m0)return ebConT(b,m0);const T=ebSet(),it=b.items||[];if(T.conSt==='여름'&&b.meta)return ebConS(b);if(T.conSt!=='여름'){const w=ebCwK(b);if(w!=='base')return ebConW(b,w)}

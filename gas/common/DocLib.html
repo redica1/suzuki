@@ -104,7 +104,13 @@
 })();
 /* 7) 공문 미리보기 쪽 나눔 UI.docPages (11-11) — 행사책자처럼 쪽마다 따로 보이게. 인쇄처럼 줄(또는 표)이 쪽 끝을 넘으면 그 줄부터 다음 쪽으로 밀고,
  * 그 자리에 「아래 여백 + 회색 쪽 사이 + 위 여백」 칸(.pgsp)을 넣음. 미리보기에만 넣고 인쇄 · 저장에는 없음. 돌려주는 값 = 쪽 수 */
-function docPages(dp,mt,mb){if(!dp)return 0;dp.querySelectorAll('.pgsp,.pgcut,.pgprobe').forEach(function(x){x.remove()});var f=dp.querySelector('.fitc')||dp,K=parseFloat(f.style.zoom)||1,GAP=9,per=297-mt-mb;
+/* 7-1) 끝 서명 쪽 아래 고정 UI.docFoot (12-06, 대외 공문) — [data-fix] 칸(끝 협회 이름 · 직인)을 그 칸이 있는 쪽의 아래 여백 바로 위로 내림.
+ * o0 = .dp 위에서 첫 쪽 글 시작까지 mm, pitch = 쪽과 쪽 사이 mm, per = 한 쪽 글 높이 mm, K = 그 칸에 걸린 zoom */
+function docFoot(dp,o0,pitch,per,K){var e=dp&&dp.querySelector('[data-fix]');if(!e)return;e.style.marginTop='';K=K||1;
+  var pr=document.createElement('div');pr.style.cssText='position:absolute;left:0;top:0;width:1px;height:100mm;visibility:hidden';dp.appendChild(pr);var px=pr.getBoundingClientRect().height/100;pr.remove();if(!px)return;
+  var t0=dp.getBoundingClientRect().top,r=e.getBoundingClientRect(),top=(r.top-t0)/px,bot=(r.bottom-t0)/px,p=Math.max(1,Math.floor((top-o0)/pitch)+1),x=o0+(p-1)*pitch+per-bot-15;
+  if(x>0)e.style.marginTop=(parseFloat(getComputedStyle(e).marginTop)*25.4/96+x/K)+'mm'}
+function docPages(dp,mt,mb){if(!dp)return 0;dp.querySelectorAll('.pgsp,.pgcut,.pgprobe').forEach(function(x){x.remove()});var fx0=dp.querySelector('[data-fix]');if(fx0)fx0.style.marginTop='';var f=dp.querySelector('.fitc')||dp,K=parseFloat(f.style.zoom)||1,GAP=9,per=297-mt-mb;
   var pr=document.createElement('div');pr.className='pgprobe';pr.style.cssText='position:absolute;left:0;top:0;width:1px;height:100mm;visibility:hidden';dp.appendChild(pr);var px=pr.getBoundingClientRect().height/100;pr.remove();if(!px)return 1;
   var Q='.lg,.meta,h1,h2,h3,.ln,.sh,.rh,table,.ft-end,.gbx,li,p,.wtop,.gim';var all=[].slice.call(f.querySelectorAll(Q)),L=all.filter(function(e){return e.tagName==='TABLE'?!e.parentNode.closest('table'):(!e.closest('table')&&!all.some(function(o){return o!==e&&e.contains(o)&&o.tagName!=='TABLE'||o!==e&&o.tagName==='TABLE'&&e.contains(o)}))});var page=1,guard=0;
   while(guard++<12){var top0=dp.getBoundingClientRect().top,lim=(page-1)*(297+GAP)+mt+per,el=null;
@@ -115,8 +121,9 @@ function docPages(dp,mt,mb){if(!dp)return 0;dp.querySelectorAll('.pgsp,.pgcut,.p
     sp.style.cssText='position:relative;height:'+(h/K)+'mm;margin-left:-'+(40/K)+'mm;margin-right:-'+(40/K)+'mm;background:linear-gradient(to bottom,transparent 0,transparent '+a+'%,#e6eaec '+a+'%,#e6eaec '+b+'%,transparent '+b+'%);pointer-events:none';
     sp.innerHTML='<span style="position:absolute;left:50%;top:'+a+'%;height:'+(b-a)+'%;transform:translateX(-50%);display:flex;align-items:center;font:700 '+(9/K)+'pt sans-serif;color:#7c3aed;white-space:nowrap">'+page+'쪽 끝 · '+(page+1)+'쪽 ▶</span>';
     el.parentNode.insertBefore(sp,el);page++}
+  docFoot(dp,mt,297+GAP,per,K);
   dp.style.minHeight=(page*297+(page-1)*GAP)+'mm';dp.style.overflow='hidden';return page}
-UI.docPages=docPages;
+UI.docPages=docPages;UI.docFoot=docFoot;
 /* 8) 공문 JPG 받기 UI.docJpg (11-13) — A4 한 쪽 = 그림 한 장(쪽마다 따로 받기), 인쇄와 같은 여백, 쪽은 줄 사이에서 자름. html2canvas(cdnjs)로 그림.
  * docJpg(공문 .dp 가 든 html, {t,b,l,r 여백 mm, name 파일 이름}) → 받은 장 수. 파일 이름 = name_YYYYMMDD_HHMM(_n쪽).jpg
  * 새 창 · 캠프 공문 미리보기 안에서도 쓰도록 이 함수 하나로 끝남 (String(UI.docJpg)로 넣음) */
@@ -126,7 +133,7 @@ function docJpg(html,o){o=o||{};var t=+o.t||0,b=+o.b||0,l=+o.l||0,r=+o.r||0,R=20
   var dp=host.querySelector('.dp');if(!dp){host.remove();return Promise.reject(new Error('공문을 찾지 못했어요'))}
   [].forEach.call(host.querySelectorAll('.pgsp,.pgcut,.pgprobe'),function(x){x.remove()});[].forEach.call(host.querySelectorAll('[contenteditable]'),function(x){x.removeAttribute('contenteditable')});
   var f=dp.querySelector('.fitc'),K=f&&parseFloat(f.style.zoom)||1;if(f)f.style.zoom='';
-  dp.style.cssText+=';zoom:1;padding:0;margin:0;width:'+((210-l-r)/K)+'mm;min-height:0;box-shadow:none;overflow:visible';void dp.offsetHeight;
+  dp.style.cssText+=';zoom:1;padding:0;margin:0;width:'+((210-l-r)/K)+'mm;min-height:0;box-shadow:none;overflow:visible';void dp.offsetHeight;var DF=window.docFoot||window.UI&&UI.docFoot;if(DF)DF(dp,0,(297-t-b)/K,(297-t-b)/K,1);
   var fr=document.fonts&&document.fonts.ready||Promise.resolve();
   return lib().then(function(){return fr}).then(function(){
     var pr=document.createElement('div');pr.style.cssText='position:absolute;width:1px;height:100mm';dp.appendChild(pr);var px=pr.getBoundingClientRect().height/100;pr.remove();

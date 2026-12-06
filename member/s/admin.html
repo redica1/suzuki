@@ -516,7 +516,13 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
 })();
 /* 7) 공문 미리보기 쪽 나눔 UI.docPages (11-11) — 행사책자처럼 쪽마다 따로 보이게. 인쇄처럼 줄(또는 표)이 쪽 끝을 넘으면 그 줄부터 다음 쪽으로 밀고,
  * 그 자리에 「아래 여백 + 회색 쪽 사이 + 위 여백」 칸(.pgsp)을 넣음. 미리보기에만 넣고 인쇄 · 저장에는 없음. 돌려주는 값 = 쪽 수 */
-function docPages(dp,mt,mb){if(!dp)return 0;dp.querySelectorAll('.pgsp,.pgcut,.pgprobe').forEach(function(x){x.remove()});var f=dp.querySelector('.fitc')||dp,K=parseFloat(f.style.zoom)||1,GAP=9,per=297-mt-mb;
+/* 7-1) 끝 서명 쪽 아래 고정 UI.docFoot (12-06, 대외 공문) — [data-fix] 칸(끝 협회 이름 · 직인)을 그 칸이 있는 쪽의 아래 여백 바로 위로 내림.
+ * o0 = .dp 위에서 첫 쪽 글 시작까지 mm, pitch = 쪽과 쪽 사이 mm, per = 한 쪽 글 높이 mm, K = 그 칸에 걸린 zoom */
+function docFoot(dp,o0,pitch,per,K){var e=dp&&dp.querySelector('[data-fix]');if(!e)return;e.style.marginTop='';K=K||1;
+  var pr=document.createElement('div');pr.style.cssText='position:absolute;left:0;top:0;width:1px;height:100mm;visibility:hidden';dp.appendChild(pr);var px=pr.getBoundingClientRect().height/100;pr.remove();if(!px)return;
+  var t0=dp.getBoundingClientRect().top,r=e.getBoundingClientRect(),top=(r.top-t0)/px,bot=(r.bottom-t0)/px,p=Math.max(1,Math.floor((top-o0)/pitch)+1),x=o0+(p-1)*pitch+per-bot-15;
+  if(x>0)e.style.marginTop=(parseFloat(getComputedStyle(e).marginTop)*25.4/96+x/K)+'mm'}
+function docPages(dp,mt,mb){if(!dp)return 0;dp.querySelectorAll('.pgsp,.pgcut,.pgprobe').forEach(function(x){x.remove()});var fx0=dp.querySelector('[data-fix]');if(fx0)fx0.style.marginTop='';var f=dp.querySelector('.fitc')||dp,K=parseFloat(f.style.zoom)||1,GAP=9,per=297-mt-mb;
   var pr=document.createElement('div');pr.className='pgprobe';pr.style.cssText='position:absolute;left:0;top:0;width:1px;height:100mm;visibility:hidden';dp.appendChild(pr);var px=pr.getBoundingClientRect().height/100;pr.remove();if(!px)return 1;
   var Q='.lg,.meta,h1,h2,h3,.ln,.sh,.rh,table,.ft-end,.gbx,li,p,.wtop,.gim';var all=[].slice.call(f.querySelectorAll(Q)),L=all.filter(function(e){return e.tagName==='TABLE'?!e.parentNode.closest('table'):(!e.closest('table')&&!all.some(function(o){return o!==e&&e.contains(o)&&o.tagName!=='TABLE'||o!==e&&o.tagName==='TABLE'&&e.contains(o)}))});var page=1,guard=0;
   while(guard++<12){var top0=dp.getBoundingClientRect().top,lim=(page-1)*(297+GAP)+mt+per,el=null;
@@ -527,8 +533,9 @@ function docPages(dp,mt,mb){if(!dp)return 0;dp.querySelectorAll('.pgsp,.pgcut,.p
     sp.style.cssText='position:relative;height:'+(h/K)+'mm;margin-left:-'+(40/K)+'mm;margin-right:-'+(40/K)+'mm;background:linear-gradient(to bottom,transparent 0,transparent '+a+'%,#e6eaec '+a+'%,#e6eaec '+b+'%,transparent '+b+'%);pointer-events:none';
     sp.innerHTML='<span style="position:absolute;left:50%;top:'+a+'%;height:'+(b-a)+'%;transform:translateX(-50%);display:flex;align-items:center;font:700 '+(9/K)+'pt sans-serif;color:#7c3aed;white-space:nowrap">'+page+'쪽 끝 · '+(page+1)+'쪽 ▶</span>';
     el.parentNode.insertBefore(sp,el);page++}
+  docFoot(dp,mt,297+GAP,per,K);
   dp.style.minHeight=(page*297+(page-1)*GAP)+'mm';dp.style.overflow='hidden';return page}
-UI.docPages=docPages;
+UI.docPages=docPages;UI.docFoot=docFoot;
 /* 8) 공문 JPG 받기 UI.docJpg (11-13) — A4 한 쪽 = 그림 한 장(쪽마다 따로 받기), 인쇄와 같은 여백, 쪽은 줄 사이에서 자름. html2canvas(cdnjs)로 그림.
  * docJpg(공문 .dp 가 든 html, {t,b,l,r 여백 mm, name 파일 이름}) → 받은 장 수. 파일 이름 = name_YYYYMMDD_HHMM(_n쪽).jpg
  * 새 창 · 캠프 공문 미리보기 안에서도 쓰도록 이 함수 하나로 끝남 (String(UI.docJpg)로 넣음) */
@@ -538,7 +545,7 @@ function docJpg(html,o){o=o||{};var t=+o.t||0,b=+o.b||0,l=+o.l||0,r=+o.r||0,R=20
   var dp=host.querySelector('.dp');if(!dp){host.remove();return Promise.reject(new Error('공문을 찾지 못했어요'))}
   [].forEach.call(host.querySelectorAll('.pgsp,.pgcut,.pgprobe'),function(x){x.remove()});[].forEach.call(host.querySelectorAll('[contenteditable]'),function(x){x.removeAttribute('contenteditable')});
   var f=dp.querySelector('.fitc'),K=f&&parseFloat(f.style.zoom)||1;if(f)f.style.zoom='';
-  dp.style.cssText+=';zoom:1;padding:0;margin:0;width:'+((210-l-r)/K)+'mm;min-height:0;box-shadow:none;overflow:visible';void dp.offsetHeight;
+  dp.style.cssText+=';zoom:1;padding:0;margin:0;width:'+((210-l-r)/K)+'mm;min-height:0;box-shadow:none;overflow:visible';void dp.offsetHeight;var DF=window.docFoot||window.UI&&UI.docFoot;if(DF)DF(dp,0,(297-t-b)/K,(297-t-b)/K,1);
   var fr=document.fonts&&document.fonts.ready||Promise.resolve();
   return lib().then(function(){return fr}).then(function(){
     var pr=document.createElement('div');pr.style.cssText='position:absolute;width:1px;height:100mm';dp.appendChild(pr);var px=pr.getBoundingClientRect().height/100;pr.remove();
@@ -1102,7 +1109,7 @@ function gmHtml0(d){var c=d['내용']||{},n=0,M=gmMg(d);GM_CC=gmCampOf(d);GM_V=G
   var LH=+c.lh,SG=+c.sg;return '<div class="dp" style="padding:'+M.t+'mm '+M.r+'mm '+M.b+'mm '+M.l+'mm'+(c.lh!==''&&c.lh!=null&&isFinite(LH)&&LH>=1&&LH<=2.5?';--lh:'+LH:'')+(c.sg!==''&&c.sg!=null&&isFinite(SG)&&SG>=0&&SG<=15?';--sg:'+SG+'mm':'')+(gmHs(c)!==12.5?';--hs:'+gmHs(c)+'pt':'')+(gmBs(c)!==12.5?';--bs:'+gmBs(c)+'pt':'')+'"><div class="fitc"'+(+c.fit&&+c.fitK>0&&+c.fitK<1?' style="zoom:'+(+c.fitK)+'"':'')+'>'+UI.docLogoHtml(c,gmLw(c))+(c.hd?gmHd(c):'')+
     (c.wtop===true?'<div class="wtop">www.suzukimusickorea.org</div>':'')+(meta.length?'<div class="meta'+(c.row1===true?' one':'')+'">'+(c.row1===true?[meta.filter(function(x){return x[0]!=='참조'&&x[0]!=='제목'}),meta.filter(function(x){return x[0]==='참조'}),meta.filter(function(x){return x[0]==='제목'})]:meta.map(function(x){return [x]})).filter(function(r){return r.length}).map(function(r){return '<div class="mr">'+r.map(function(x){return '<div><b>'+x[0]+'</b><span>'+esc(x[1])+'</span></div>'}).join('')+'</div>'}).join('')+'</div>':'')+
     '<div class="dbody" style="position:relative">'+(c.ed?UI.docTokFill(c.ed,function(k){return GM_V[k]!=null?esc(GM_V[k]).replace(/\n/g,'<br>'):null}):(c.tline?'':'<h1'+(function(){var t=+c.ts;return isFinite(t)&&t>=10&&t<=40&&t!==22?' style="font-size:'+t+'pt"':''})()+'>'+esc(gmTitle(d))+'</h1>')+(c.intro?'<div class="intro">'+gmFmt(c.intro)+'</div>':'')+secs)+'</div>'+
-    (c.sign!==false?'<div class="ft-end">'+(c.sdom!==false&&c.wtop!==true&&!c.hd?'<div class="www">www.suzukimusickorea.org</div>':'')+'<div class="ko" style="position:relative">(사)한국스즈키음악협회'+UI.docSealImg(c)+'</div><div class="en">KOREA SUZUKI ASSOCIATION</div></div>':UI.docSealAlone(c))+'</div></div>'}
+    (c.sign!==false?'<div class="ft-end"'+(c.hd?' data-fix="1"':'')+'>'+(c.sdom!==false&&c.wtop!==true&&!c.hd?'<div class="www">www.suzukimusickorea.org</div>':'')+'<div class="ko" style="position:relative">(사)한국스즈키음악협회'+UI.docSealImg(c)+'</div><div class="en">KOREA SUZUKI ASSOCIATION</div></div>':UI.docSealAlone(c))+'</div></div>'}
 /* 제목 ({캠프이름} 같은 값 채움) · 대외 공문 맨 위 협회 정보 (12-06) */
 function gmTitle(d){return String(d['제목']||'(제목)').replace(/\{[^{}\s]{1,8}\}/g,function(m){return GM_V[m]!=null?GM_V[m]:m})}
 var GM_HD={hda:'서울특별시 마포구 대흥로 20길 16 6층',hdt:'(02)584-5029',hdp:'황경익',hde:'suzukimusickorea1995@gmail.com',hdw:'www.suzukimusickorea.org'};
@@ -1147,7 +1154,7 @@ function gmCampFitK(cd,N){var key=N+'|'+cd.html;if(S.gmCFk&&S.gmCFk.key===key)re
 function gmFileT(t){return String(t||'공문').replace(/[\\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim()||'공문'}
 function gmNameJs(t){return '<scr'+'ipt>(function(){var T='+JSON.stringify(gmFileT(t))+';function S(){var d=new Date(),z=function(n){return ("0"+n).slice(-2)};document.title=T+"_"+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes())}S();window.addEventListener("beforeprint",S)})()</scr'+'ipt>'}
 /* JPG 받기 (11-13): A4 쪽마다 그림 한 장 (DocLib UI.docJpg) · 새 창 · 캠프 공문 미리보기 안에서도 쓰게 함수를 넣음 */
-function gmJpgJs(M,ti){return '<scr'+'ipt>var docJpg='+String(UI.docJpg)+';function J(b){var t=b.textContent;b.disabled=true;b.textContent="그림 만드는 중…";docJpg(document.querySelector(".dp").outerHTML,'+JSON.stringify({t:+M.t,b:+M.b,l:+M.l,r:+M.r,name:gmFileT(ti)})+').catch(function(e){alert(e.message)}).then(function(){b.disabled=false;b.textContent=t})}</scr'+'ipt>'}
+function gmJpgJs(M,ti){return '<scr'+'ipt>var docFoot='+String(UI.docFoot)+';var docJpg='+String(UI.docJpg)+';function J(b){var t=b.textContent;b.disabled=true;b.textContent="그림 만드는 중…";docJpg(document.querySelector(".dp").outerHTML,'+JSON.stringify({t:+M.t,b:+M.b,l:+M.l,r:+M.r,name:gmFileT(ti)})+').catch(function(e){alert(e.message)}).then(function(){b.disabled=false;b.textContent=t})}</scr'+'ipt>'}
 function gmCampMg(cd){var m=cd.mg||{},o={},D={t:13,b:15,l:16,r:16};Object.keys(D).forEach(function(k){o[k]=m[k]!==''&&m[k]!=null&&isFinite(+m[k])?+m[k]:D[k]});return o}
 function gmJpg(b){var d=S.gm;if(!d||!UI.docJpg)return;var t0=b&&b.textContent,run;
   if(d['구분']==='캠프'&&(d['내용']||{}).camp){var f=document.getElementById('gmCampFrame'),cd=gmCampDoc(d),w=f&&f.contentWindow;if(!cd||!w||!w.docJpg){toast('미리보기가 아직 없어요');return}var M=gmCampMg(cd);run=w.docJpg(f.contentDocument.querySelector('.dp').outerHTML,{t:M.t,b:M.b,l:M.l,r:M.r,name:gmFileT(d['제목'])})}
@@ -1211,7 +1218,7 @@ function vGmEdit(){var d=S.gm,c=d['내용'],lock=d['상태']==='발행',dis=lock
 function gmWin(){var d=S.gm;if(!d)return;if(d['구분']==='캠프'&&(d['내용']||{}).camp){var cd=gmCampDoc(d);if(!cd){toast('미리보기가 아직 없어요');return}var u=URL.createObjectURL(new Blob([gmCampSrc(cd,1,true,d['제목'])],{type:'text/html;charset=utf-8'})),a0=document.createElement('a');a0.href=u;a0.target='suzukiGm';document.body.appendChild(a0);a0.click();setTimeout(function(){a0.remove();URL.revokeObjectURL(u)},120000);return}var css=[].map.call(document.querySelectorAll('style'),function(x){return x.textContent}).filter(function(t){return t.indexOf('.dp{')>=0}).join('\n'),M=gmMg(d);
   var ti=String(d['제목']||'공문').replace(/[<>&"]/g,' ');var font='https:'+'\/\/fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap';
   var ex='@page{size:A4;margin:'+M.t+'mm 0 '+M.b+'mm}html,body{margin:0}@media screen{body{background:#dfe4e6}.page{width:210mm;margin:14px auto 40px;box-shadow:0 2px 16px rgba(0,0,0,.22)}.tb{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:#1a73e8;color:#fff;font:15px "Pretendard Variable",sans-serif}.tb button{font:inherit;font-weight:700;padding:6px 16px;border:0;border-radius:8px;background:#fff;color:#1a73e8;cursor:pointer}}@media print{.tb{display:none}.page{box-shadow:none}.dp{min-height:0;padding-top:0!important;padding-bottom:0!important}}';
-  var html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>'+ti+'</title><link rel="stylesheet" href="'+font+'"><style>'+css+'\n'+ex+'</style></head><body>'+gmNameJs(d['제목'])+gmJpgJs(M,d['제목'])+'<div class="tb"><b>'+ti+'</b><button type="button" onclick="print()">PDF 받기 (인쇄)</button><button type="button" onclick="J(this)">JPG 받기</button></div><div class="page">'+gmHtml(d)+'</div></body></html>';
+  var html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>'+ti+'</title><link rel="stylesheet" href="'+font+'"><style>'+css+'\n'+ex+'</style></head><body>'+gmNameJs(d['제목'])+gmJpgJs(M,d['제목'])+'<div class="tb"><b>'+ti+'</b><button type="button" onclick="print()">PDF 받기 (인쇄)</button><button type="button" onclick="J(this)">JPG 받기</button></div><div class="page">'+gmHtml(d)+'</div><scr'+'ipt>(function(){var P='+(297-M.t-M.b)+',T='+M.t+';function f(o){var dp=document.querySelector(".dp"),z=dp&&dp.querySelector(".fitc"),K=z&&parseFloat(z.style.zoom)||1;docFoot(dp,o,P,P,K)}var go=function(){f(T)};(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);addEventListener("beforeprint",function(){f(0)});addEventListener("afterprint",go)})()</scr'+'ipt></body></html>';
   var url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.href=url;a.target='suzukiGm';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(url)},120000)}
 function gmPayload(){var d=S.gm;return {'공문ID':d['공문ID']||'','구분':d['구분'],'행사':d['행사'],'제목':d['제목'],'시행일':d['시행일'],'수신':d['수신'],'참조':d['참조'],'내용':d['내용'],_at:d['수정일']||''}}
 function gmSet(r){S.gmCampX=r.camp||null;S.gm=r.doc;S.gm['내용']=S.gm['내용']||{};S.gm['내용'].sec=S.gm['내용'].sec||[];S.gmL=r.list;S.gmDirty=false;render()}

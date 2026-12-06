@@ -3348,7 +3348,7 @@ function pfiApply(){const I=S.pfI;let n=0,a=0;
   I.rows.forEach(r=>{if(r.to===-2)return;const ch=pfiChg(r),ck=ch.length&&(r.ck==null?true:r.ck);if(!ck)return;
     if(r.to===-1){const q=r.q;S.pf.push({name:q.name,inst:q.inst||(PF_INST.find(x=>String(q.bgrp||'').indexOf(x)===0))||'기타',lesson:false,mc:false,min:'',fee:'',org:q.org||'교수진',on:false,memo:'약력 가져오기로 추가',room:'',book:q.book||'초청',bgrp:q.bgrp||'',en:q.en||'',title:q.title||'',bio:q.bio||'',bord:q.bord||'',usd:'',alias:'',cap:''});a++;return}
     const p=S.pf[r.to];ch.forEach(([k,,,nv])=>{p[k]=nv});n++});
-  S.pfI=null;render();toast(`${n}명을 고쳤어요${a?' · 새로 '+a+'명':''} · 확인 후 「저장」을 눌러 주세요`)}
+  if(a){S.pfOnF='all';S.pfBkF='all';S.pfOrd=false}S.pfI=null;render();toast(`${n}명을 고쳤어요${a?' · 새로 '+a+'명(사용 OFF로 들어가요 · 책자에 넣으려면 ON)':''} · 확인 후 「저장」을 눌러 주세요`)}
 function pfiClick(d){const I=S.pfI;
   if(d.pfimp){S.pfI={step:'src',mode:'blank',txt:'',url:''};render();return true}
   if(!I)return false;
@@ -4330,7 +4330,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.pfordv){S.pfOrd=!S.pfOrd;render();return}
   if(d.pford){const [g,n,v]=d.pford.split('|').map(Number);pfOrdMove(g,n,v);return}
   if(d.pff){S.pff=d.pff;S.pfOrd=false;render();return}
-  if(d.pfadd){S.pf.push({name:'',inst:S.pff&&S.pff!=='all'?S.pff:'',lesson:true,mc:false,min:'',fee:'',org:'교수진',on:true,memo:'',room:''});render();const ins=document.querySelectorAll('[data-pf$="|name"]');if(ins.length)ins[ins.length-1].focus();return}
+  if(d.pfadd){/* 12-06: 필터(OFF · 책자 안 넣음 등)나 책자 순서 보기에 가려 새 줄이 안 보이던 문제 — 지금 보기에 맞춰 넣고 가리는 것은 풂 */
+    const bk=['협회','초청'].includes(S.pfBkF)?S.pfBkF:'';if(S.pfOnF==='off')S.pfOnF='all';if(S.pfBkF==='none'&&bk==='')S.pfBkF='all';S.pfOrd=false;S.pfs=null;
+    S.pf.push({name:'',inst:S.pff&&S.pff!=='all'?S.pff:'',lesson:true,mc:false,min:'',fee:'',org:'교수진',on:true,memo:'',room:'',book:bk,bgrp:'',en:'',title:'',bio:'',bord:'',usd:'',alias:'',cap:''});
+    const ni=S.pf.length-1;render();const el=document.querySelector(`[data-pf="${ni}|name"]`);if(el){el.scrollIntoView({block:'center'});el.focus();el.closest('tr').style.background='#fff8d6'}else toast('교수 줄을 더했어요 · 위 보기 단추를 「전체」로 바꿔 보세요');return}
   if(d.pfdel!==undefined){const i=+d.pfdel,p=S.pf[i];const go=()=>{S.pf.splice(i,1);render();toast(p&&p.name?p.name+' 님을 목록에서 지웠어요 · 「저장」 전이면 「되돌리기」로 살릴 수 있어요':'지웠어요')};if(!p||!p.name){go();return}
     /* 12-06 사용자가 책자에서 빼려다 교수진에서 지움 → 확인 창에 「교수진에서 삭제」를 분명히, 신청 · 약력 · 마스터클래스가 있으면 이름을 직접 쳐야 지움 */
     let u=0;(S.D.subs||[]).forEach(sb=>sb.ppl.filter(q=>q.status!=='취소').forEach(q=>{const f=(sb.form&&sb.form.info&&sb.form.info[q.id.slice(sb.no.length+1)])||{};if([f.p1,f.p2].some(x=>pfNm(x)===p.name)||(f.mc||[]).includes(p.name))u++}));

@@ -1200,7 +1200,7 @@ function cspLive(){const D0=S.cspDraft;if(!D0)return;const box=document.querySel
   box.querySelectorAll(':scope section.bls').forEach(sec=>{if(side&&/^[LR]$/.test(side)&&!sec.classList.contains(side==='L'?'spl':'spr'))return;   /* 12-06 사용자: 여백 조절이 음악회만 됨 — 장(1/2 · 2/2)으로 나눈 시간표 · 기본 쪽은 side 가 숫자라 모든 장이 건너뛰어졌음 */['--chg','--cig','--ctg','--cim','--cil','--cpt','--cpb','--cpx','--cpg','--clh','--ctp','--fsS','--fsP','--fsE','--cld'].forEach(v=>sec.style.removeProperty(v));sec.removeAttribute('data-csfill');sec.setAttribute('data-csp','1');if(V){V.v.split(';').forEach(kv=>{const i=kv.indexOf(':');if(i>0)sec.style.setProperty(kv.slice(0,i),kv.slice(i+1))});const f=V.fa.match(/"([^"]*)"/);if(f)sec.setAttribute('data-csfill',f[1])}sec.querySelectorAll('.it').forEach(it=>it.style.marginBottom='')});
   try{ebCsFill(box)}catch(e){}try{pmMeasure()}catch(e){}
   const pill=document.querySelector('.csppan .row');if(pill&&!pill.querySelector('.pill.due')){const sp=document.createElement('span');sp.className='pill due';sp.textContent='저장 전';pill.insertBefore(sp,pill.querySelector('.hint'))}}
-document.addEventListener('input',e=>{if(S.tab!=='pmod')return;const t=e.target;if(t.dataset&&t.dataset.cfs){S.cfsDraft=Object.assign({},ebSet().cfs||{},S.cfsDraft||{},{[t.dataset.cfs]:+t.value});const b=document.querySelector(`[data-cfsv="${t.dataset.cfs}"]`);if(b)b.textContent=t.value+'%';ebFsApply();cspDraft().d=1;try{ebCsFill(document.querySelector('.pmsheet'));pmMeasure()}catch(x){}return}if(!t.dataset||!t.dataset.csr)return;const D0=cspDraft();D0.o[t.dataset.csr]=+t.value;D0.d=1;const b=document.querySelector(`[data-cspv="${t.dataset.csr}"]`);if(b)b.textContent=t.value+(b.dataset.u||'mm');cspLive()});
+document.addEventListener('input',e=>{if(S.tab!=='pmod')return;const t=e.target;if(t.dataset&&t.dataset.cfs){S.cfsDraft=Object.assign({},ebSet().cfs||{},S.cfsDraft||{},{[t.dataset.cfs]:+t.value});const b=document.querySelector(`[data-cfsv="${t.dataset.cfs}"]`);if(b)b.textContent=t.value+'%';ebFsApply();cspDraft().d=1;try{ebCsFill(document.querySelector('.pmsheet'));pmMeasure()}catch(x){}return}if(!t.dataset||!t.dataset.csr)return;const D0=cspDraft();D0.o[t.dataset.csr]=+t.value;D0.d=1;const b=document.querySelector(`[data-cspv="${t.dataset.csr}"]`);if(b)b.textContent=t.value+(b.dataset.u!=null?b.dataset.u:'mm');cspLive()});
 /* 11-22 앙상블 팀 → 음악회 쪽: 접수의 앙상블 팀(대표 학원 · 함께하는 학원 · 곡)을 불러오고, 이 쪽에 빠진 팀을 알려 줌 */
 const ensNm=t=>String(t||'').replace(/<[^>]*>/g,' ').replace(/&[a-z]+;/g,' ').replace(/\s+/g,'').toLowerCase();
 function ensIsPg(x){return !!x&&ebTplK(x)==='con'&&/앙상블|ensemble/i.test((x.t||'')+' '+String(x.h||x.auto||'').slice(0,600))}
@@ -1264,14 +1264,14 @@ document.addEventListener('click',e=>{if(S.tab!=='pmod')return;const b=e.target.
   if(d.cspclr){const D0=cspDraft();D0.o={};D0.d=1;S.cfsDraft={};ebFsApply();render();return}
   if(d.cspall){const D0=cspDraft(),o=JSON.parse(JSON.stringify(D0.o||{})),L=ebItems().filter(x=>ebTplK(x)!=='con'&&ebTplK(x)!=='sch'&&!/^sched:/.test(x.k)&&!ebIsImg(x));if(!L.length)return;if(!confirm('이 여백을 음악회 · 시간표 · 이미지를 뺀 '+L.length+'쪽에 똑같이 넣을까요?\n('+L.slice(0,8).map(x=>x.t).join(', ')+(L.length>8?' …':'')+')'))return;   /* 12-05 사용자: 여백을 교수소개 · 주의사항 등 공통으로 */
     ctSave(n=>{n.csp=JSON.parse(JSON.stringify(n.csp||{}));L.forEach(x=>{if(Object.keys(o).length)n.csp[x.k]=o;else delete n.csp[x.k]})},L.length+'쪽에 같은 여백을 넣었어요');S.cspDraft=null;S.cfsDraft=null;return}
-  if(d.cspsave){const D0=cspDraft(),o=D0.o,fs=S.cfsDraft,ck=cspKey();ctSave(n=>{n.csp=JSON.parse(JSON.stringify(n.csp||{}));if(Object.keys(o).length)n.csp[ck]=o;else delete n.csp[ck];if(fs)n.cfs=Object.assign({},fs)},fs?'여백 · 글씨 크기를 저장했어요':'여백을 저장했어요');S.cspDraft=null;S.cfsDraft=null;return}});
+  if(d.cspsave){const D0=cspDraft(),o=D0.o,fs=S.cfsDraft,ck=cspKey();ctSave(n=>{n.csp=JSON.parse(JSON.stringify(n.csp||{}));if(Object.keys(o).length)n.csp[ck]=o;else delete n.csp[ck];if(fs)n.cfs=Object.assign({},fs)},fs?'여백 · 글씨 크기를 저장했어요':'여백을 저장했어요',()=>{const got=JSON.stringify((ebSet().csp||{})[ck]||{});if(Object.keys(o).length&&got!==JSON.stringify(o))ask('여백이 저장되지 않았어요','보낸 값과 서버에 남은 값이 달라요. 화면을 찍어 보내 주세요.<br><small>'+esc(ck)+' · 보냄 '+esc(JSON.stringify(o))+' · 남음 '+esc(got)+'</small>',()=>{},'확인')});S.cspDraft=null;S.cfsDraft=null;return}});
 function ctPanel(x){const m=ebCtOf(x.k),tp=m?m.tp:'',O=tp?ebCtOpt(tp):{};
   const seg=(k,V)=>`<span class="seg2">${V.map(([v,t])=>`<button type="button" data-cto="${k}|${v}" aria-pressed="${String(O[k]??'on')===String(v)}">${t}</button>`).join('')}</span>`;
   return `<div class="panel ctpan"><div class="spread"><b>음악회 템플릿</b><select data-ctp="${esc(x.k)}"><option value="">기본 (지금 책자 모양)</option>${Object.entries(EB_CTPL).map(([k,v])=>`<option value="${k}" ${tp===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
   ${tp?`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px">한글 제목 <input type="text" data-ctt="ko" value="${esc(m.ko||'')}" placeholder="${esc((S.EB.camp||{}).name||'')} …" style="width:16em"></label><label class="row" style="gap:4px">영어 제목 <input type="text" data-ctt="en" value="${esc(m.en||'')}" placeholder="${esc(x.t)}" style="width:12em"></label></div>
   ${EB_COPT.map(([g,L])=>`<div class="ctg">${g}</div>`+L.map(([k,l,V])=>`<div class="cto"><span>${l}</span>${V==='mm'?`<span><input type="number" min="0" max="80" step="1" data-ctn="${k}" value="${+O[k]||0}" style="width:5em"> mm</span>`:seg(k,V==='show'?EB_SHOW:V)}</div>`).join('')).join('')}
   <p class="hint" style="margin:6px 0 0">「${EB_CTPL[tp][0]}」 템플릿 옵션은 이 템플릿을 쓰는 음악회 쪽 모두에 같이 적용돼요 · 자리만 = 인쇄 안 함(자리는 남김)</p>`:'<p class="hint" style="margin:6px 0 0">음악회 종류에 맞는 템플릿을 고르면 머리 · 정보 · 곡 줄 · 간격을 정할 수 있어요.</p>'}</div>`}
-function ctSave(fn,msg){const T=ebSet(),n=Object.assign({},T,{ctm:Object.assign({},T.ctm||{}),cto:JSON.parse(JSON.stringify(T.cto||{}))});fn(n);ebSend([],[],n,()=>toast(msg||'음악회 템플릿을 저장했어요'))}
+function ctSave(fn,msg,after){const T=ebSet(),n=Object.assign({},T,{ctm:Object.assign({},T.ctm||{}),cto:JSON.parse(JSON.stringify(T.cto||{}))});fn(n);ebSend([],[],n,()=>{toast(msg||'음악회 템플릿을 저장했어요');after&&after()})}
 document.addEventListener('change',e=>{if(S.tab!=='pmod')return;const t=e.target,d=t.dataset||{};const k=S.pmK;
   if(d.ctp!=null){ctSave(n=>{if(t.value)n.ctm[d.ctp]=Object.assign({},n.ctm[d.ctp]||{},{tp:t.value});else delete n.ctm[d.ctp]});return}
   if(d.ctt){ctSave(n=>{n.ctm[k]=Object.assign({},n.ctm[k]||{},{[d.ctt]:t.value.trim()})});return}
@@ -5303,7 +5303,7 @@ main.wrap:has(.ebw),main.wrap:has(.dg){max-width:1600px}
  * 글 쪽: 손으로 쓰는 쪽(주의사항 등). 한글 · 워드에서 붙여 넣으면 굵게 · 표 정도만 남김. */
 const EB_DEF={en:'',sub:'',org:'(사)한국스즈키음악협회',per:5,fs:6.6,num:true};
 const EB_KIND={open:'리허설',mcp:'마스터클래스',oasst:'명단',oreh:'리허설',fac:'교수진',cover:'표지',sched:'시간표',con:'음악회',orch:'명단',tch:'명단',text:'글'};
-function ebSet(){return Object.assign({},EB_DEF,(S.EB&&S.EB.set)||{})}
+function ebSet(){const T=Object.assign({},EB_DEF,(S.EB&&S.EB.set)||{});if(T.csp&&Object.values(T.csp).some(v=>typeof v==='string'))T.csp=ebCspFlat(T.csp);return T}
 function ebLoad(){ebFonts();S.EBL=1;if(document.fonts&&document.fonts.ready&&!S.ebFR){S.ebFR=1;document.fonts.ready.then(()=>{S.ebEqC=null;if(S.tab==='book'&&S.EB&&!S.ebEd)render()})}call('bookData',[],r=>{S.EB=r;S.EBL=0;
   /* 새 캠프(책자에 저장된 쪽이 없음) = 「데이터에서 불러오기」 방식으로 시작 */
   if(r.edit&&!RO()&&r.set&&r.set.pick==null&&!(r.pages||[]).length){r.set=Object.assign({},r.set,{pick:true});ebSend([],[],ebSet(),()=>{S.ebPickM=1},'새 책자를 준비하고 있어요…');return}
@@ -5681,7 +5681,11 @@ function ebSaveHtml(el){let h=ebClean(el.innerHTML,true);const t=document.create
   if(loose.length){const s=document.createElement('section');s.className='bls txt';loose.forEach(n=>s.appendChild(n));t.content.appendChild(s)}
   return t.innerHTML}
 /* ---- 저장 ---- */
-function ebSend(rows,del,set,ok,msg){const E=S.EB;call('bookSave',[E.rev||0,rows||[],del||[],set||null],r=>{E.rev=r.rev;E.pages=r.pages;E.set=r.set;ok&&ok();render()},msg||'저장하고 있어요…')}
+/* 12-06 사용자: 교수진 여백(줄 간격)을 저장해도 다시 보면 풀림 — 설정이 9000자를 넘으면 서버가 거절(토스트만 잠깐) → 같은 여백은 「@첫 쪽」으로 줄여 보내고, 넘거나 실패하면 창으로 분명히 */
+function ebCspPack(set){if(!set||!set.csp||typeof set.csp!=='object')return set;const C=ebCspFlat(set.csp),seen={},out={};Object.keys(C).forEach(k=>{const j=JSON.stringify(C[k]);if(seen[j]&&j.length>8)out[k]='@'+seen[j];else{seen[j]=k;out[k]=C[k]}});return Object.assign({},set,{csp:out})}
+function ebCspFlat(c){const o={};Object.keys(c||{}).forEach(k=>{let v=c[k],n=0;while(typeof v==='string'&&v[0]==='@'&&n++<5)v=c[v.slice(1)];if(v&&typeof v==='object')o[k]=v});return o}
+function ebSend(rows,del,set,ok,msg){const E=S.EB;if(set){set=ebCspPack(set);const n=JSON.stringify(set).length;if(n>9000){ask('책자 설정이 너무 길어 저장하지 못했어요','설정 '+n.toLocaleString()+'자 (한도 9,000자). 「모든 글 쪽에 같이」로 넣은 여백이나 쪽 이름 바꾸기가 많으면 길어져요. 화면을 찍어 보내 주세요.',()=>{},'확인');return}}
+  call('bookSave',[E.rev||0,rows||[],del||[],set||null],r=>{E.rev=r.rev;E.pages=r.pages;E.set=r.set;ok&&ok();render()},msg||'저장하고 있어요…')}
 function ebRow(x,extra){return Object.assign({k:x.k,ord:x.ord,on:x.on,t:x.t},extra||{})}
 function ebReorder(L){return L.map((x,i)=>ebRow(x,{ord:(i+1)*10}))}
 /* ---- 책자 ↔ 구글 시트 (11-05) ----

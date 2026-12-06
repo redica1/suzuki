@@ -1265,14 +1265,19 @@ document.addEventListener('click',e=>{if(S.tab!=='pmod')return;const b=e.target.
   if(d.cspall){const D0=cspDraft(),o=JSON.parse(JSON.stringify(D0.o||{})),L=ebItems().filter(x=>ebTplK(x)!=='con'&&ebTplK(x)!=='sch'&&!/^sched:/.test(x.k)&&!ebIsImg(x));if(!L.length)return;if(!confirm('이 여백을 음악회 · 시간표 · 이미지를 뺀 '+L.length+'쪽에 똑같이 넣을까요?\n('+L.slice(0,8).map(x=>x.t).join(', ')+(L.length>8?' …':'')+')'))return;   /* 12-05 사용자: 여백을 교수소개 · 주의사항 등 공통으로 */
     ctSave(n=>{n.csp=JSON.parse(JSON.stringify(n.csp||{}));L.forEach(x=>{Object.keys(n.csp).forEach(k=>{if(k.indexOf(x.k+'#')===0&&/#\d+$/.test(k))delete n.csp[k]});if(Object.keys(o).length)n.csp[x.k]=o;else delete n.csp[x.k]})},L.length+'쪽에 같은 여백을 넣었어요');S.cspDraft=null;S.cfsDraft=null;return}
   if(d.cspsave){const D0=cspDraft(),o=D0.o,fs=S.cfsDraft,ck=cspKey();ctSave(n=>{n.csp=JSON.parse(JSON.stringify(n.csp||{}));if(Object.keys(o).length)n.csp[ck]=o;else delete n.csp[ck];if(fs)n.cfs=Object.assign({},fs)},fs?'여백 · 글씨 크기를 저장했어요':'여백을 저장했어요',()=>{const got=JSON.stringify((ebSet().csp||{})[ck]||{});if(Object.keys(o).length&&got!==JSON.stringify(o))ask('여백이 저장되지 않았어요','보낸 값과 서버에 남은 값이 달라요. 화면을 찍어 보내 주세요.<br><small>'+esc(ck)+' · 보냄 '+esc(JSON.stringify(o))+' · 남음 '+esc(got)+'</small>',()=>{},'확인')});S.cspDraft=null;S.cfsDraft=null;return}});
-function ctPanel(x){const m=ebCtOf(x.k),tp=m?m.tp:'',O=tp?ebCtOpt(tp):{};
+function ctPanel(x){const m=ebCtOf(x.k),tp=m?m.tp:'',O=tp?ebCtOpt(tp):{};const cwb=((S.EB&&S.EB.concerts)||[]).find(c=>'con:'+c.id===x.k);let cw='';
+  if(cwb&&!tp&&ebSet().conSt!=='여름'){const cm=ebCwOf(cwb),ck=ebCwK(cwb),inp=(f,l,ph,w)=>`<label class="row" style="gap:4px">${l} <input type="text" data-cwt="${f}" value="${esc(cm[f]||'')}" placeholder="${esc(ph)}" style="width:${w}em"></label>`;
+    cw=`<div class="panel ctpan"><div class="spread"><b>작년 모양 <small class="hint" style="font-weight:600">2026 겨울 책자 · 이 음악회만</small></b><select data-cwp="${esc(x.k)}"><option value="">자동 (${EB_CW[ebCwAuto(cwb)]})</option>${Object.entries(EB_CW).map(([k,v])=>`<option value="${k}" ${cm.tp===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    ${ck!=='base'?`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${inp('ko','한글 제목',((cwb.camp||'')+' '+ebCwName(cwb)).trim(),16)}${inp('en','영어 제목',ebCwEn(cwb),12)}${ck==='eve'?inp('orch','오케스트라','Teachers\' Orchestra',12)+inp('cond','지휘','',8):''}${inp('foot','끝 안내 (줄바꿈 \\n)','',22)}</div>`:''}</div>`}
   const seg=(k,V)=>`<span class="seg2">${V.map(([v,t])=>`<button type="button" data-cto="${k}|${v}" aria-pressed="${String(O[k]??'on')===String(v)}">${t}</button>`).join('')}</span>`;
-  return `<div class="panel ctpan"><div class="spread"><b>음악회 템플릿</b><select data-ctp="${esc(x.k)}"><option value="">기본 (지금 책자 모양)</option>${Object.entries(EB_CTPL).map(([k,v])=>`<option value="${k}" ${tp===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+  return cw+`<div class="panel ctpan"><div class="spread"><b>음악회 템플릿</b><select data-ctp="${esc(x.k)}"><option value="">기본 (지금 책자 모양)</option>${Object.entries(EB_CTPL).map(([k,v])=>`<option value="${k}" ${tp===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
   ${tp?`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px">한글 제목 <input type="text" data-ctt="ko" value="${esc(m.ko||'')}" placeholder="${esc((S.EB.camp||{}).name||'')} …" style="width:16em"></label><label class="row" style="gap:4px">영어 제목 <input type="text" data-ctt="en" value="${esc(m.en||'')}" placeholder="${esc(x.t)}" style="width:12em"></label></div>
   ${EB_COPT.map(([g,L])=>`<div class="ctg">${g}</div>`+L.map(([k,l,V])=>`<div class="cto"><span>${l}</span>${V==='mm'?`<span><input type="number" min="0" max="80" step="1" data-ctn="${k}" value="${+O[k]||0}" style="width:5em"> mm</span>`:seg(k,V==='show'?EB_SHOW:V)}</div>`).join('')).join('')}
   <p class="hint" style="margin:6px 0 0">「${EB_CTPL[tp][0]}」 템플릿 옵션은 이 템플릿을 쓰는 음악회 쪽 모두에 같이 적용돼요 · 자리만 = 인쇄 안 함(자리는 남김)</p>`:'<p class="hint" style="margin:6px 0 0">음악회 종류에 맞는 템플릿을 고르면 머리 · 정보 · 곡 줄 · 간격을 정할 수 있어요.</p>'}</div>`}
 function ctSave(fn,msg,after){const T=ebSet(),n=Object.assign({},T,{ctm:Object.assign({},T.ctm||{}),cto:JSON.parse(JSON.stringify(T.cto||{}))});fn(n);ebSend([],[],n,()=>{toast(msg||'음악회 템플릿을 저장했어요');after&&after()})}
 document.addEventListener('change',e=>{if(S.tab!=='pmod')return;const t=e.target,d=t.dataset||{};const k=S.pmK;
+  if(d.cwp!=null){ctSave(n=>{n.cwm=Object.assign({},n.cwm||{});const o=Object.assign({},n.cwm[d.cwp]||{});if(t.value)o.tp=t.value;else delete o.tp;n.cwm[d.cwp]=o},'작년 모양을 저장했어요');return}
+  if(d.cwt){ctSave(n=>{n.cwm=Object.assign({},n.cwm||{});const o=Object.assign({},n.cwm[k]||{}),v=t.value.trim();if(v)o[d.cwt]=v;else delete o[d.cwt];n.cwm[k]=o},'작년 모양을 저장했어요');return}
   if(d.ctp!=null){ctSave(n=>{if(t.value)n.ctm[d.ctp]=Object.assign({},n.ctm[d.ctp]||{},{tp:t.value});else delete n.ctm[d.ctp]});return}
   if(d.ctt){ctSave(n=>{n.ctm[k]=Object.assign({},n.ctm[k]||{},{[d.ctt]:t.value.trim()})});return}
   if(d.ctn){const m=ebCtOf(k);if(!m)return;ctSave(n=>{n.cto[m.tp]=Object.assign({},n.cto[m.tp]||{},{[d.ctn]:Math.max(0,Math.min(80,+t.value||0))})});return}});
@@ -5376,7 +5381,25 @@ function ebConT(b,m){const T=ebSet(),O=ebCtOpt(m.tp),M=b.meta||{},dt=ebDt(M.date
   return `<section class="bls con ctp"${O.gap==='fill'?` data-ctfill="${+O.botGap||0}"`:''}>${h}</section>`}
 /* 쪽 꽉: 곡 사이를 늘려 쪽 아래(아래 여백 빼고)까지 */
 function ebCtFill(root){ebCsFill(root);(root||document).querySelectorAll('section.ctp[data-ctfill]').forEach(sec=>{try{const its=[...sec.querySelectorAll('.cti')];if(its.length<2)return;its.forEach(x=>x.style.marginBottom='');const z=ebEffZ(sec)||1,r=sec.getBoundingClientRect(),cs=getComputedStyle(sec),top=r.top+(parseFloat(cs.paddingTop)||0)*z,avail=(185-(+sec.dataset.ctfill||0))*96/25.4*z,used=its[its.length-1].getBoundingClientRect().bottom-top,extra=avail-used;if(extra<=0)return;const add=extra/(its.length-1)/z;its.slice(0,-1).forEach(x=>x.style.marginBottom=(parseFloat(getComputedStyle(x).marginBottom)/z+add).toFixed(2)+'px')}catch(e){}})}
-function ebCon(b){const m0=ebCtOf('con:'+b.id);if(m0)return ebConT(b,m0);const T=ebSet(),it=b.items||[];if(T.conSt==='여름'&&b.meta)return ebConS(b);
+/* ===== 12-06 사용자: 음악회마다 작년(2026 겨울 책자) 모양 — set.cwm['con:id']={tp,ko,en,orch,cond,foot} · tp 없으면 이름으로 (이브닝 · 앙상블 · 폐회) ===== */
+const EB_CW={base:'기본 (오후음악회 모양)',eve:'이브닝',ens:'앙상블',fare:'폐회'};
+function ebCwOf(b){return (ebSet().cwm||{})['con:'+b.id]||{}}
+function ebCwAuto(b){const n=String(b&&b.name||'');return /이브닝|evening|트와일라잇|twilight/i.test(n)?'eve':/앙상블|ensemble/i.test(n)?'ens':/폐회|farewell/i.test(n)?'fare':'base'}
+function ebCwK(b){const m=ebCwOf(b);return m.tp&&EB_CW[m.tp]?m.tp:ebCwAuto(b)}
+function ebCwName(b){return String(b.name||'').replace(/\s*\d{1,2}일\s*$/,'').trim()}
+function ebCwEn(b){const n=ebCwName(b),x=n.match(/\s([A-Z가-힣0-9])$/),suf=x&&/^[A-Z0-9]$/.test(x[1])?' '+x[1]:'';const M=[[/이브닝/,'Evening Concert'],[/트와일라잇/,'Twilight Concert'],[/앙상블/,'Ensemble Concert'],[/폐회/,'Farewell Concert'],[/개회|오프닝/,'Opening Concert'],[/환영|웰컴/,'Welcome Concert'],[/오후/,'Afternoon Concert']].find(([r])=>r.test(n));return M?M[1]+suf:n}
+function ebCwPeople(x,withAge){const P=x.P||[];if(!P.length)return esc((x.lines||[]).join(' '));const G=[];P.forEach(([n,a,i,g])=>{i=String(i||'').trim();let k=G[G.length-1];if(!k||k.i!==i)G.push(k={i,N:[]});k.N.push(esc(n)+(withAge&&g?'('+esc(String(g).replace(/\D/g,''))+')':''))});return G.map(k=>(k.i?k.i+'. ':'')+k.N.join(' ')).join(' · ')}
+function ebConW(b,tp){const T=ebSet(),m=ebCwOf(b),it=b.items||[],ko=m.ko||((b.camp||'')+' '+ebCwName(b)).trim(),en=m.en||ebCwEn(b);
+  let h=`<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(ko)}<br>${esc(en)}</div>${(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>`;
+  if(m.orch||m.cond)h+=`<p style="text-align:center">${m.orch?`<b>${esc(m.orch)}</b>`:''}${m.orch&&m.cond?' · ':''}${m.cond?'Cond. '+esc(m.cond):''}</p>`;
+  const nm=x=>x.kc&&x.kt&&!/곡 미정/.test(x.ko)?x.kc+' - '+x.kt:x.ko;
+  if(!it.length)h+='<p style="text-align:center;color:#888;margin-top:20mm">(연주 순서가 아직 없어요)</p>';
+  else if(tp==='ens')h+=it.map(x=>{const A=[...new Set((x.P||[]).map(p=>p[1]).filter(Boolean))],team=A.length?A.join(', '):(x.lines||[]).join(', ');
+    return `<div class="it"><span class="no">${x.no}.</span><span class="ko" style="grid-column:2 / 5">${esc(nm(x))}${x.en?' / '+esc(x.en):''}</span><span></span><span></span><span></span><span class="pp2">${esc(team)}</span></div>`}).join('');
+  else h+=it.map(x=>`<div class="it"><span class="no">${tp==='fare'?'':x.no+'.'}</span><span class="ko">${esc(nm(x))}</span><span class="ld"></span><span class="pp">${ebCwPeople(x,tp==='eve')}</span><span class="en">${esc(x.en||'')}</span><span class="pp2"></span></div>`).join('');
+  if(m.foot)h+=`<p style="text-align:center;margin-top:6mm;line-height:1">${esc(m.foot).replace(/\n/g,'<br>').replace(/^([^<]*)/,'<b>$1</b>')}</p>`;
+  return h+'</section>'}
+function ebCon(b){const m0=ebCtOf('con:'+b.id);if(m0)return ebConT(b,m0);const T=ebSet(),it=b.items||[];if(T.conSt==='여름'&&b.meta)return ebConS(b);if(T.conSt!=='여름'){const w=ebCwK(b);if(w!=='base')return ebConW(b,w)}
   return `<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(b.name)}</div>${(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>
     ${it.length?it.map(x=>{const L=x.lines.length?x.lines:[''];
       return `<div class="it"><span class="no">${x.no}.</span><span class="ko">${esc(x.ko)}</span><span class="ld"></span><span class="pp">${esc(L[0])}</span><span class="en">${esc(x.en||'')}</span><span class="pp2">${esc(L[1]||'')}</span>${L.slice(2).map(l=>`<span></span><span></span><span></span><span class="pp2">${esc(l)}</span>`).join('')}</div>`}).join(''):'<p style="text-align:center;color:#888;margin-top:20mm">(연주 순서가 아직 없어요)</p>'}</section>`}
@@ -5554,7 +5577,7 @@ function ebFitHtml(html,k){html=String(html||'');S.ebFitC=S.ebFitC||new Map();co
   if(S.ebFitC.size>40)S.ebFitC.clear();S.ebFitC.set(ck,{h:out,r});S.ebFitR=S.ebFitR||{};S.ebFitR[k]=r;return out}
 function ebFitLab(k){const r=(S.ebFitR||{})[k];if(!r)return '맞춤';return r.fail?'맞춤 안 됨 · 너무 길어요':r.lv===0?'맞춤 (이미 한 쪽)':r.lv===1?'맞춤 · 여백':r.lv===2?'맞춤 · 여백 · 행간':`맞춤 ${Math.round(r.z*100)}%`}
 /* ---- 오후 음악회 = 펼침 2쪽 (11-06): 왼쪽(짝수 쪽) 머리 + 앞 곡 · 오른쪽(홀수 쪽) 위는 머리 높이만큼 빈 칸(.csp = 보이지 않는 머리) · 왼쪽부터 채우고 곡 단위로 넘김 · 안 들어가면 두 쪽 같이 줄임 ---- */
-function ebIsSprB(b){return /afternoon|오후/i.test(String(b&&b.name||''))}
+function ebIsSprB(b){return /afternoon|오후/i.test(String(b&&b.name||''))||(ebSet().conSt!=='여름'&&ebCwK(b)==='ens')}   /* 12-06 앙상블도 작년처럼 펼침 2쪽 */
 function ebSprMark(h,b){if(!ebIsSprB(b)||(ebSet().tplm||{})['con:'+b.id]==='base')return h;const t=ebTpl(h),sec=t.querySelector('section.bls');if(!sec)return h;const eh=sec.querySelector(':scope>.eh');if(!eh)return h;
   sec.classList.add('spl');const r=document.createElement('section');r.className=String(sec.className).replace(/\bspl\b/,'spr');const c=eh.cloneNode(true);c.classList.add('csp');r.appendChild(c);sec.after(r);
   const w=document.createElement('div');w.appendChild(t);return w.innerHTML}

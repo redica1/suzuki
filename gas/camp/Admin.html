@@ -2076,7 +2076,8 @@ const sh0=a=>String(a||'').replace(/스즈키$/,'');
 const at=(d,t,pr)=>L.rows.find(x=>x.d===d&&x.t===t&&x.pr===pr);
 const lessonsOf=id=>L.rows.filter(x=>x.pid===id);
 const pname=id=>((L.people||[]).find(p=>p.id===id)||{n:String(id).replace(/^[CP]:/,'')}).n;
-function grpAt(d,t,pr){const s=mins(t),e=s+30;return (L.acts||[]).find(x=>x.d===d&&mins(x.s)<e&&s<mins(x.e)&&(x.ppl||[]).some(p=>pname(p.n)===pr))}
+function grpAt(d,t,pr){const s=mins(t),e=s+30;if(((L.off||{})[String(pr).replace(/\s+/g,'').toLowerCase()]||[]).includes(d))return {off:1,title:'못 오는 날',room:'교사 일정에서 체크'};   /* 12-06 사용자: 교사별 횟수 「못 오는 날」 → 그날 칸 모두 막음 */
+  return (L.acts||[]).find(x=>x.d===d&&mins(x.s)<e&&s<mins(x.e)&&(x.ppl||[]).some(p=>pname(p.n)===pr))}
 function cell(d,t,pr){if(LUNCH.has(t))return '<td class="lunch">점심</td>';
   const x=at(d,t,pr),s=x&&stuOf(x.pid),ga=grpAt(d,t,pr);const dup=x&&L.rows.some(y=>y!==x&&y.d===d&&y.t===t&&y.pid===x.pid);
   const sel=A.sel&&A.sel.d===d&&A.sel.t===t&&A.sel.pr===pr;
@@ -2095,7 +2096,7 @@ function picker(){
   const G=(h,L)=>L.length?`<li class="lgh">${h} ${L.length}명</li>${L.map(row).join('')}`:'';
   const list=G(esc(pr)+' 1순위',g1)+G(esc(pr)+' 2순위',g2)+(all?G('그 밖의 학생',g3):g3.length?`<li class="lgh lgm">그 밖의 학생 ${g3.length}명은 「모든 학생」에서</li>`:'');
   return `<div class="lmo-bg" id="l_close2"></div><div class="lmo" role="dialog" aria-modal="true" aria-label="개인레슨 배정"><div class="lmo-h"><b>${esc(L.days[d]||'')} ${t} · ${esc(pr)}</b><span class="cap" style="margin:0">${esc(prof.room||'레슨실 미정')} · ${esc(prof.inst)}</span><span style="flex:1"></span><button class="lmo-x" type="button" id="l_close" aria-label="닫기">✕</button></div>
-    ${ga?`<div class="note bad" style="margin:8px 14px 0">이 시간에 ${esc(pr)} 교수님은 <b>${esc(ga.title)} · ${esc(ga.room)}</b> 일정이 있어서 레슨을 넣을 수 없어요 (교사 일정).</div>`:''}
+    ${ga?`<div class="note bad" style="margin:8px 14px 0">${ga.off?`${esc(pr)} 교수님은 이날 <b>못 오는 날</b>이라 레슨을 넣을 수 없어요 (교사 일정 › 교사별 횟수).`:`이 시간에 ${esc(pr)} 교수님은 <b>${esc(ga.title)} · ${esc(ga.room)}</b> 일정이 있어서 레슨을 넣을 수 없어요 (교사 일정).`}</div>`:''}
     ${cur?`<div class="lmo-now">이 칸 <b>${esc(stuOf(cur.pid)?lesName(stuOf(cur.pid).name):((GONE[cur.pid]||{name:''}).name+' (취소)'))}</b><button class="btn small" type="button" id="l_clear">빼기</button></div>`:''}
     <div class="lmo-t"><input type="search" id="l_cq" value="${esc(A.cq)}" placeholder="학생 이름 · 학원 · 영문 이름으로 찾기"><div class="seg" role="group"><button type="button" data-lview="me" aria-pressed="${!all}">${esc(pr)} 선호 학생</button><button type="button" data-lview="all" aria-pressed="${all}">모든 학생</button></div></div>
     <ul class="lmo-l">${list||'<li class="cap" style="padding:12px 14px">해당하는 학생이 없어요.</li>'}</ul></div>`}
@@ -2110,7 +2111,7 @@ function view(){
   const done=L.rows.filter(x=>SB[x.pid]).length,short=reqS.filter(s=>lessonsOf(s.id).length<s.req).length;
   const clash=L.rows.filter(x=>grpAt(x.d,x.t,x.pr)).length,gone=L.rows.filter(x=>!SB[x.pid]).length;
   if(NRG.take('lesson')){A.mode='nrg';A.sel=null}
-  const head=NRG.top('lesson')+`<div class="panel"><div class="spread"><div class="row" style="gap:6px">${[['day','날짜별'],['all','전체 보기'],['prof','교수별'],['stu','학생 찾기'],['need','신청 현황'],['nrg','접수 처리 현황']].map(([k,l])=>`<button class="btn small ${A.mode===k?'primary':''}" type="button" data-lmode="${k}">${l}${k==='nrg'&&NRG.count('lesson')?` <span class="pill bad">${NRG.count('lesson')}</span>`:''}</button>`).join('')}<span style="width:6px"></span><span class="pill info">개인레슨 ${reqS.length}명 · ${reqN}회</span><span class="pill ${done>=reqN?'ok':'mute'}">배정 ${done}칸</span>${short?`<span class="pill due">덜 배정 ${short}명</span>`:''}${clash?`<span class="pill bad">교사 일정과 겹침 ${clash}칸</span>`:''}${gone?`<span class="pill bad">취소한 학생 칸 ${gone} · 흐린 칸</span>`:''}</div><div class="row" style="gap:6px">${txBtns('개인레슨_'+({day:'날짜별',all:'전체',prof:'교수별',stu:'학생',need:'신청현황',nrg:'접수처리'}[A.mode]||''))}</div>
+  const head=NRG.top('lesson')+`<div class="panel"><div class="spread"><div class="row" style="gap:6px">${[['day','날짜별'],['all','전체 보기'],['prof','교수별'],['stu','학생 찾기'],['need','신청 현황'],['nrg','접수 처리 현황']].map(([k,l])=>`<button class="btn small ${A.mode===k?'primary':''}" type="button" data-lmode="${k}">${l}${k==='nrg'&&NRG.count('lesson')?` <span class="pill bad">${NRG.count('lesson')}</span>`:''}</button>`).join('')}<span style="width:6px"></span><span class="pill info">개인레슨 ${reqS.length}명 · ${reqN}회</span><span class="pill ${done>=reqN?'ok':'mute'}">배정 ${done}칸</span>${short?`<span class="pill due">덜 배정 ${short}명</span>`:''}${clash?`<span class="pill bad">교사 일정 · 못 오는 날과 겹침 ${clash}칸</span>`:''}${gone?`<span class="pill bad">취소한 학생 칸 ${gone} · 흐린 칸</span>`:''}</div><div class="row" style="gap:6px">${txBtns('개인레슨_'+({day:'날짜별',all:'전체',prof:'교수별',stu:'학생',need:'신청현황',nrg:'접수처리'}[A.mode]||''))}</div>
       <div class="row" style="gap:6px"><button class="onoff ${L.open?'on':''}" type="button" id="l_open" role="switch" aria-checked="${L.open?'true':'false'}" title="선생님 화면 「내 시간표」에 교사 일정·개인레슨을 보여 줄지 · 누르면 바뀌어요"><span>선생님께 시간표 공개</span><i><b></b></i><em>${L.open?'ON':'OFF'}</em></button><button class="btn small" type="button" id="l_reload">새로 불러오기</button></div></div>`;
   if(A.mode==='nrg')return `<div class="act">${head}${NRG.table('lesson')}</div>`;
   if(A.mode==='day'){if(A.day>=days.length)A.day=0;const INS2=i=>({'바이올린':'Vn','비올라':'Va','첼로':'Vc','플루트':'Fl','피아노':'Pf','기타':'Gt'})[i]||i;const PD=A.linst?P.filter(p=>p.inst===A.linst):P;   /* 12-03 날짜 + 악기 */
@@ -2151,7 +2152,7 @@ document.addEventListener('click',ev=>{if(S.tab!=='tt')return;const b=ev.target.
   if(d.lstu){const s=SB[d.lstu];A.stu=s?s.name:'';A.stuId=d.lstu;render();return}
   if(b.id==='l_stuAll'){A.stu='';A.stuId='';render();return}
   if(d.lcell){const [dd,t,pr]=d.lcell.split('|');A.sel={d:+dd,t,pr};A.cq='';A.lview='me';render();return}
-  if(d.lassign){if(A.sel&&grpAt(A.sel.d,A.sel.t,A.sel.pr)){toast('교사 일정과 겹쳐서 넣을 수 없어요');return}const s=SB[d.lassign];setCell(d.lassign);toast(`${A.sel?'':''}${s?s.name:''} 배정했어요`);return}
+  if(d.lassign){{const g=A.sel&&grpAt(A.sel.d,A.sel.t,A.sel.pr);if(g){toast(g.off?'못 오는 날이라 넣을 수 없어요':'교사 일정과 겹쳐서 넣을 수 없어요');return}}const s=SB[d.lassign];setCell(d.lassign);toast(`${A.sel?'':''}${s?s.name:''} 배정했어요`);return}
   if(b.id==='l_clear'){setCell('');toast('칸을 비웠어요');return}
   if(b.id==='l_close'){A.sel=null;render();return}
   if(d.lview){A.lview=d.lview;render();return}
@@ -2948,7 +2949,7 @@ function mcEnd(x){let c=mcMm(x.s);(x.rows||[]).forEach(r=>{if(r.t!=='n')c+=r.min
 function mcLoad(){S.MCL=1;call('mcData',[],r=>{S.MC=r;S.mcx=JSON.parse(JSON.stringify(r.order||{s:[]}));S.MCL=0;render()},'마스터클래스를 불러오고 있어요…')}
 const mcDirty=()=>S.MC&&JSON.stringify(S.mcx)!==JSON.stringify(S.MC.order||{s:[]});
 function vMcs(){if(!S.MC){if(!S.MCL)setTimeout(mcLoad,0);return '<div class="panel hint">불러오고 있어요…</div>'}
-  const M=S.MC,X=S.mcx,ed=M.edit&&!RO(),dayOpt=d=>(M.days||[]).map((l,i)=>`<option value="${i}" ${+d===i?'selected':''}>${esc(l)}</option>`).join('');
+  const M=S.MC,X=S.mcx,ed=M.edit&&!RO(),mcOff=(n,d)=>((M.off||{})[String(n).replace(/\s+/g,'').toLowerCase()]||[]).includes(+d),dayOpt=(d,n)=>(M.days||[]).map((l,i)=>`<option value="${i}" ${+d===i?'selected':''}>${esc(l)}${n&&mcOff(n,i)?' (못 오는 날)':''}</option>`).join('');   /* 12-06 교사 일정 「못 오는 날」 */
   const used=new Set();X.s.forEach(x=>x.rows.forEach(r=>{if(r.pid)used.add(x.prof+'|'+r.pid)}));
   const orph=(M.orph||[]).length?`<div class="panel" style="border:2px solid var(--bad)"><b style="color:var(--bad)">교수진에 없는(또는 꺼진) 교수 이름으로 된 마스터클래스 신청 ${M.orph.reduce((t,o)=>t+o.ppl.length,0)}명</b> <span class="hint">아래 교수 카드에 안 나와요 · 마스터클래스 금액도 청구에 안 들어가요</span>
     ${M.orph.map(o=>`<p style="margin:6px 0 0"><b>${esc(o.n)}</b> — ${o.ppl.map(a=>esc(a.n+'('+a.a+')')).join(', ')}</p>`).join('')}
@@ -2961,17 +2962,18 @@ function vMcs(){if(!S.MC){if(!S.MCL)setTimeout(mcLoad,0);return '<div class="pan
   const DS=X.s.filter(x=>+x.d===day&&PV.some(p=>p.n===x.prof));let t0=9*60,t1=18*60;DS.forEach(x=>{t0=Math.min(t0,Math.floor(mcMm(x.s)/30)*30);t1=Math.max(t1,Math.ceil(xEnd(x)/30)*30)});
   const RW=((X.rows||{})[day]||[]).slice(),TSs=new Set();for(let m=t0;m<t1;m+=30)TSs.add(m);RW.forEach(t=>TSs.add(mcMm(t)));DS.forEach(x=>TSs.add(mcMm(x.s)));   /* 12-02 사용자: 시간 줄 추가 (교사 일정처럼) */
   const TS=[...TSs].sort((a,b)=>a-b),nxt=k=>k+1<TS.length?TS[k+1]:TS[k]+30;const skip={};
-  const grid=PV.length?`<div class="panel mcgw"><table class="mcg"><thead><tr><th class="t">시간</th>${PV.map(p=>{const ap=(M.apps[p.n]||[]),lf=ap.filter(a=>!used.has(p.n+'|'+a.pid)).length;return `<th>${esc(p.n)}<small>${INS.length>1?`<span class="mci ${MCI[p.i]||''}">${esc(p.i)}</span> `:''}1인 ${p.min||30}분 · 신청 ${ap.length}명${lf?` · <b style="color:var(--bad)">남은 ${lf}명</b>`:''}</small></th>`}).join('')}</tr></thead><tbody>
+  const grid=PV.length?`<div class="panel mcgw"><table class="mcg"><thead><tr><th class="t">시간</th>${PV.map(p=>{const ap=(M.apps[p.n]||[]),lf=ap.filter(a=>!used.has(p.n+'|'+a.pid)).length;return `<th>${esc(p.n)}${mcOff(p.n,day)?' <span class="pill bad">못 오는 날</span>':''}<small>${INS.length>1?`<span class="mci ${MCI[p.i]||''}">${esc(p.i)}</span> `:''}1인 ${p.min||30}분 · 신청 ${ap.length}명${lf?` · <b style="color:var(--bad)">남은 ${lf}명</b>`:''}</small></th>`}).join('')}</tr></thead><tbody>
     ${TS.map((m,k)=>`<tr><th class="t">${mcHm(m)}${ed&&RW.includes(mcHm(m))?`<br><button class="btn small ghost" type="button" data-mcrowdel="${mcHm(m)}" style="font-size:11px;padding:0 4px">줄 빼기</button>`:''}</th>${PV.map(p=>{if(skip[p.n+'|'+m])return '';const i=X.s.findIndex(x=>+x.d===day&&x.prof===p.n&&mcMm(x.s)>=m&&mcMm(x.s)<nxt(k));
+      if(i<0&&mcOff(p.n,day))return `<td style="background:#eceff1" title="${esc(p.n)} 교수님 못 오는 날 (교사 일정 › 교사별 횟수)"></td>`;
       if(i<0)return ed?`<td class="add" data-mcnew="${esc(p.n)}" data-mcat="${day}|${mcHm(m)}" title="${esc(p.n)} ${mcHm(m)} 세션 만들기">+</td>`:'<td></td>';
       const x=X.s[i],cov=TS.filter(v=>v>m&&v<xEnd(x)),sp=1+cov.length;cov.forEach(v=>skip[p.n+'|'+v]=1);const T=mcTimes(x),ap=(M.apps[p.n]||[]);
       const nm=r=>r.pid?((ap.find(a=>a.pid===r.pid)||{}).n||r.n||''):(r.n||'');
-      return `<td rowspan="${sp}"><div class="mcb ${MCI[p.i]||''} ${+S.mcSel===i&&S.mcSel!==''?'sel':''}" data-mcsel="${i}"><div class="spread"><span class="hall">${esc(x.room||'홀 고르기')}</span><span class="row" style="gap:4px;flex-wrap:nowrap"><small>${x.s}~${mcEnd(x)} · ${x.rows.filter(r=>!r.t||r.t==='p').length}명</small>${ed?`<button type="button" class="mcx" data-mcx="${i}" title="이 세션 지우기" aria-label="이 세션 지우기">✕</button>`:''}</span></div>${clash(x)?'<small class="bad">같은 홀에 시간이 겹쳐요</small>':''}
+      return `<td rowspan="${sp}"><div class="mcb ${MCI[p.i]||''} ${+S.mcSel===i&&S.mcSel!==''?'sel':''}" data-mcsel="${i}"><div class="spread"><span class="hall">${esc(x.room||'홀 고르기')}</span><span class="row" style="gap:4px;flex-wrap:nowrap"><small>${x.s}~${mcEnd(x)} · ${x.rows.filter(r=>!r.t||r.t==='p').length}명</small>${ed?`<button type="button" class="mcx" data-mcx="${i}" title="이 세션 지우기" aria-label="이 세션 지우기">✕</button>`:''}</span></div>${clash(x)?'<small class="bad">같은 홀에 시간이 겹쳐요</small>':''}${mcOff(p.n,x.d)?'<small class="bad">못 오는 날이에요</small>':''}
         ${x.rows.map((r,j)=>r.t==='n'?'':`<div class="mcl ${r.t==='b'?'br':''}"><span>${T[j]}</span><b>${esc(r.t==='b'?(r.text||'휴식'):nm(r)||'(이름 없음)')}</b>${r.t!=='b'&&enName(nm(r))?`<small class="mcen">(${esc(enName(nm(r)))})</small>`:''}${r.t!=='b'&&r.song?`<small>${esc(r.song)}</small>`:''}</div>`).join('')}${ed?`<button type="button" class="btn small mcpk" data-mcpick="${i}">＋ 신청자</button>`:''}</div></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'';
   const si=S.mcSel===''||S.mcSel==null?-1:+S.mcSel,sx=X.s[si],sp=sx&&M.profs.find(q=>q.n===sx.prof);
   const edit=sx&&sp?(()=>{const p=sp,x=sx,i=si,ap=(M.apps[p.n]||[]),left=ap.filter(a=>!used.has(p.n+'|'+a.pid)),T=mcTimes(x);
     return `<div class="panel mcp"><div class="spread"><div><b>${esc(p.n)}</b> <span class="hint">${esc(p.i)} · 1인 ${p.min||30}분 · 신청 ${ap.length}명 · 순서에 ${ap.length-left.length}명</span></div><button class="btn small ghost" type="button" data-mcsel="">닫기</button></div><div class="mcs"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
-        <label>날짜<select data-mc="${i}|d" ${ed?'':'disabled'}>${dayOpt(x.d)}</select></label><label>시작<select data-mc="${i}|s" ${ed?'':'disabled'}>${mcTimeOpts(x.s)}</select></label>
+        <label>날짜<select data-mc="${i}|d" ${ed?'':'disabled'}>${dayOpt(x.d,p.n)}</select></label>${mcOff(p.n,x.d)?'<span class="pill bad">못 오는 날</span>':''}<label>시작<select data-mc="${i}|s" ${ed?'':'disabled'}>${mcTimeOpts(x.s)}</select></label>
         <label>홀<select data-mc="${i}|room" ${ed?'':'disabled'}>${mcRoomOpts(M,x)}</select></label><label>1인(분)<input type="text" inputmode="numeric" data-mc="${i}|min" value="${x.min}" style="width:52px" ${ed?'':'disabled'}></label>
         <label>책자 제목 <small class="faint">비우면 「${esc((p.en||p.n)+' '+(MC_INS[p.i]||p.i)+' Master Class')}」</small><input type="text" data-mc="${i}|title" value="${esc(x.title||'')}" style="width:260px" ${ed?'':'disabled'}></label>
         <span class="hint">끝 ${mcEnd(x)}</span></div>

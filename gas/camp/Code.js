@@ -3508,7 +3508,7 @@ function mcData(token) {
   const a = adm_(token); if (!a.sup && !['mcs', 'book'].some(k => ['보기', '편집'].includes(a.perms[k]))) throw new Error('마스터클래스 권한이 있어야 볼 수 있어요.');
   const c = actCfg_(), C = camp_();
   return { ok: true, edit: a.sup || a.perms.mcs === '편집', profs: profs_().filter(p => p.mc).map(p => ({ n: p.name, i: p.inst, min: p.min || 0, room: p.room || '', en: p.en || '', on: p.on })),
-    apps: mcApps_(), order: c.mcOrder || { s: [] }, days: c.days || [], rooms: c.rooms || {}, start: C.base.start || '',
+    apps: mcApps_(), order: c.mcOrder || { s: [] }, off: offByName_(c), days: c.days || [], rooms: c.rooms || {}, start: C.base.start || '',
     orph: (() => { const A = mcApps_(), on = {}; profs_().filter(p => p.mc && p.on).forEach(p => on[p.name] = 1); return Object.keys(A).filter(n => !on[n]).map(n => ({ n, ppl: A[n] })); })() };   /* 교수진에 없는(또는 꺼진) 교수 이름으로 된 신청 (11-28) */
 }
 function mcSave(token, order) {
@@ -5231,6 +5231,9 @@ function schedSave(token, b) {
 const LES_HEAD = ['날짜', '시간', '교수', '참가자ID', '학생', '학원', '접수번호', '악기', '배정 일시', '관리자'];
 function lesSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(SH.LES); if (!sh) { sh = ss.insertSheet(SH.LES); sh.appendRow(LES_HEAD); } return sh; }
 function lessons_() { lesSheet_(); return rows_(SH.LES).filter(r => String(r['교수'] || '') && String(r['참가자ID'] || '')).map(r => ({ d: +r['날짜'] || 0, t: hm_(r['시간']), pr: String(r['교수']), pid: String(r['참가자ID']), _row: r._row })); }
+/** 12-06 사용자: 교사 일정 「못 오는 날」(unav, 사람 id → 날짜 번호) 을 이름(띄어쓰기 빼고 소문자) 기준으로 — 개인레슨 · 마스터클래스가 씀 */
+function offByName_(c) { const o = {}; try { c = c || actCfg_(); const U = c.unav || {}, nm = {}; actPeople_(c.people).forEach(p => nm[p.id] = p.n);
+  Object.keys(U).forEach(id => { const L = (Array.isArray(U[id]) ? U[id] : []).map(Number); if (!L.length) return; const n = String(nm[id] || String(id).replace(/^[CP]:/, '')).replace(/\s+/g, '').toLowerCase(); o[n] = [...new Set((o[n] || []).concat(L))]; }); } catch (x) {} return o; }
 function lessonData(token) {
   see_(adm_(token), ['tt', 'mcs', 'act', 'book']);
   let days = []; try { days = actCfg_().days || []; } catch (x) {}
@@ -5238,7 +5241,7 @@ function lessonData(token) {
   let people = []; try { people = actPeople_(actCfg_().people).map(p => ({ id: p.id, n: p.n })); } catch (x) {}
   let open = false; try { open = setting_('시간표 공개') === '예'; } catch (x) {}
   let nr = null; try { nr = nrgState_(); } catch (x) {}
-  return { nr, days, rows: lessons_().map(x => ({ d: x.d, t: x.t, pr: x.pr, pid: x.pid })), acts, people, open };
+  return { nr, days, rows: lessons_().map(x => ({ d: x.d, t: x.t, pr: x.pr, pid: x.pid })), acts, people, open, off: offByName_() };
 }
 /** 칸 하나 배정/비우기: op = {d, t, pr, pid(빈 값이면 비우기)} */
 function lessonSet(token, op) {
@@ -5252,6 +5255,7 @@ function lessonSet(token, op) {
     if (op.pid) {
       const other = L.find(x => x.d === d && x.t === t && x.pid === op.pid && x.pr !== pr);
       if (other) throw new Error('이 학생은 같은 시간에 ' + other.pr + ' 교수 레슨이 있어요.');
+      if ((offByName_()[pr.replace(/\s+/g, '').toLowerCase()] || []).includes(d)) throw new Error(pr + ' 교수님은 이날 「못 오는 날」이라 레슨을 넣을 수 없어요 (교사 일정 › 교사별 횟수).');
       { const c = actCfg_(), ppl = actPeople_(c.people), nm = {}; ppl.forEach(p => nm[p.id] = p.n); const mm = v => { const q = String(v).split(':'); return +q[0] * 60 + +q[1]; };
         const ev = actEvents_().find(e => e.d === d && e.ppl.some(p => (nm[p.n] || String(p.n).replace(/^[CP]:/, '')) === pr) && mm(e.s) < mm(t) + 30 && mm(t) < mm(e.e));
         if (ev) throw new Error(pr + ' 교수님은 이 시간에 교사 일정 「' + ev.title + (ev.stage && ev.stage !== '본공연' ? ' ' + ev.stage : '') + '」 ' + ev.s + '~' + ev.e + ' ' + ev.room + '이(가) 있어서 레슨을 넣을 수 없어요.'); }

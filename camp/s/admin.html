@@ -3223,6 +3223,8 @@ document.addEventListener('click',e=>{if(S.tab!=='mcs'||!S.mcx)return;const b=e.
   if(d.mcreset){S.mcx=JSON.parse(JSON.stringify(S.MC.order||{s:[]}));render();return}
   if(d.mcsave){call('mcSave',[X],r=>{S.MC=r;S.mcx=JSON.parse(JSON.stringify(r.order||{s:[]}));if(S.EB)S.EB=null;render();toast('마스터클래스 순서를 저장했어요 · 행사 책자에도 바로 반영돼요')},'저장하고 있어요…');return}});
 /* ---------- 교수진 (캠프 교수 · 외부 초청 교수 포함) ---------- */
+/* 12-06 사용자: 책자 이름 앞 역할 표시 — 마스터클래스 켬이면 「Masterclass/」 자동 · 「지휘 겸함」 체크 = 직함 칸에 「Vn/ Cond.」 */
+const pfAbbr=i=>({바이올린:'Vn',첼로:'Vc',비올라:'Va',플루트:'Fl',피아노:'Pf'})[i]||String(i||'').slice(0,3);
 const pfNm=x=>String(x||'').split(' · ')[0];   /* 12-01 사용자: 선호 교수는 이름만 */
 document.addEventListener('click',e=>{if(S.tab!=='prof')return;const th=e.target.closest&&e.target.closest('th[data-pfs]');if(!th)return;const k=th.dataset.pfs,c=S.pfs;S.pfs=!c||c.k!==k?{k,d:'asc'}:c.d==='asc'?{k,d:'desc'}:null;render()});
 const PF_INST=['바이올린','첼로','플루트','비올라','피아노','지휘','기타'];
@@ -3277,7 +3279,8 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
       ${p.lesson?`<div style="grid-column:1/-1;font-weight:700">개인레슨</div>${pfLesBox(i,p)}<div class="hint" style="grid-column:2/-1;align-self:end">정산 › 결산 › 활동비의 교수별 레슨비와 같은 값이에요. 저장하면 양쪽에 같이 바뀌어요.</div>`:''}
       <label>책자 묶음<input type="text" data-pf="${i}|bgrp" value="${esc(p.bgrp)}" placeholder="${PF_GRP[p.inst]?esc('비우면 「'+PF_GRP[p.inst]+'」'):''}" maxlength="40"></label>
       <label>영문 이름<input type="text" data-pf="${i}|en" value="${esc(p.en)}" maxlength="80"></label>
-      <label>직함 <small class="faint">「회장」이면 교수진 쪽 머리에</small><input type="text" data-pf="${i}|title" value="${esc(p.title)}" maxlength="60"></label>
+      <label>이름 앞 표시 · 직함 <small class="faint">책자 이름 앞에 작게 (예: Vn/ Cond.) · 「회장」이면 교수진 쪽 머리에</small><input type="text" data-pf="${i}|title" value="${esc(p.title)}" maxlength="60"></label>
+      <label style="justify-content:flex-end"><span class="row" style="gap:6px"><input type="checkbox" data-pfcond="${i}" ${/Cond\./.test(p.title||'')?'checked':''}> 지휘 겸함 <small class="faint">(${esc(pfAbbr(p.inst))}/ Cond.)</small></span>${p.mc?'<small class="faint">마스터클래스가 켜져 있어 「Masterclass/」는 자동으로 붙어요</small>':''}</label>
       <label>책자 순서 <small class="faint">같은 묶음 안, 작을수록 앞</small><input type="text" inputmode="numeric" data-pf="${i}|bord" value="${esc(String(p.bord||''))}" maxlength="3" style="width:70px"></label>
       <label class="wide">약력 <small class="faint">줄마다 한 항목 · 책자에는 「, 」로 이어서 한 칸에</small><textarea data-pf="${i}|bio" rows="4" maxlength="2000">${esc(p.bio)}</textarea></label></div></div>`:''})()}
   ${S.pfI?`<div class="pfbg" data-pficlose="1" aria-hidden="true"></div><div class="panel pfpro pfimp" role="dialog" aria-modal="true" aria-label="약력 가져오기" style="width:min(1100px,96vw)">${pfiView()}</div>`:''}
@@ -3361,6 +3364,7 @@ document.addEventListener('change',e=>{const t=e.target,I=S.pfI;if(!I||!t.datase
   if(t.dataset.pfito!==undefined){const r=I.rows[+t.dataset.pfito];if(r){r.to=+t.value;r.ck=null;render()}return}
   if(t.dataset.pfick!==undefined){const r=I.rows[+t.dataset.pfick];if(r){r.ck=t.checked;render()}return}
   if(t.dataset.pfickall){I.rows.forEach(r=>r.ck=t.checked);render();return}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.pfcond===undefined||!S.pf)return;const p=S.pf[+t.dataset.pfcond];if(!p)return;const tag=pfAbbr(p.inst)+'/ Cond.';let v=String(p.title||'').replace(/\s*[^\s/]*\/\s*Cond\.\s*/g,' ').trim();if(t.checked)v=(v?v+' ':'')+tag;p.title=v.trim();render()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.pfles!==undefined){S.pfLes=S.pfLes||{};S.pfLes[t.dataset.pfles]=t.value.replace(/[^\d]/g,'');return}});
 document.addEventListener('input',e=>{const t=e.target,I=S.pfI;if(!I)return;if(t.id==='pfiTxt')I.txt=t.value;else if(t.id==='pfiUrl')I.url=t.value});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pfI&&document.querySelector('.panel.pfimp')){S.pfI=null;render()}});
@@ -5406,11 +5410,12 @@ const EB_FGO=['바이올린','비올라','첼로','지휘','플루트','피아�
 function ebFacGrp(f){return f.g||({바이올린:'바이올린 Violin',비올라:'비올라 Viola',첼로:'첼로 Cello',플루트:'플루트 Flute',피아노:'피아노 Piano'})[f.i]||'기타'}
 /* 12-06 사용자: 책자 교수진은 「사용」 ON 인 교수만 (책자 칸 협회 · 초청 + ON) — ON 여부는 관리자 데이터 S.D.profs 에서 이름 · 악기로 */
 function ebFacL(E){const P=(S.D&&S.D.profs)||null,on=P?new Set(P.filter(p=>p.on!==false).map(p=>p.name+'|'+p.inst)):null;return ((E&&E.fac)||[]).filter(f=>(f.b==='협회'||f.b==='초청')&&(!on||on.has(f.n+'|'+f.i)))}
+function ebFacPre(f){const P=(S.D&&S.D.profs)||[],q=P.find(p=>p.name===f.n&&p.inst===f.i),t=/회장/.test(f.ti||'')?'':String(f.ti||'').trim(),pre=[q&&q.mc?'Masterclass/':'',t].filter(Boolean).join(' ');return pre?`<small class="fpre" style="display:block;font-weight:400;font-size:.78em;line-height:1.15">${esc(pre)}</small>`:''}
 function ebFac(){const E=S.EB,T=ebSet(),C=E.camp||{},F=ebFacL(E);
   const head=F.find(f=>f.b==='협회'&&/회장/.test(f.ti||'')),bio=s=>String(s||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).join(', ');
   const part=L=>{const G={};L.filter(f=>f!==head).forEach(f=>{const g=ebFacGrp(f);(G[g]=G[g]||[]).push(f)});
     const gk=Object.keys(G).sort((a,b)=>{const ia=EB_FGO.findIndex(x=>a.indexOf(x)===0),ib=EB_FGO.findIndex(x=>b.indexOf(x)===0);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'ko')});
-    return gk.map(g=>`<div class="oh">${esc(g)}</div><table class="ot"><tbody>${G[g].sort((a,b)=>(a.o||999)-(b.o||999)).map(f=>`<tr><th>${esc(f.n)}</th><td>${esc(bio(f.bio))||'<span style="color:#b4423a">(약력 없음)</span>'}</td></tr>`).join('')}</tbody></table>`).join('')};
+    return gk.map(g=>`<div class="oh">${esc(g)}</div><table class="ot"><tbody>${G[g].sort((a,b)=>(a.o||999)-(b.o||999)).map(f=>`<tr><th>${ebFacPre(f)}${esc(f.n)}</th><td>${esc(bio(f.bio))||'<span style="color:#b4423a">(약력 없음)</span>'}</td></tr>`).join('')}</tbody></table>`).join('')};
   const A=F.filter(f=>f.b==='협회'),B=F.filter(f=>f.b==='초청');
   return `<section class="bls txt fac"><div class="eh"><div class="c1">${esc(T.en||'')}</div><div class="c2">${esc(C.name||'')} 참가 교수진</div><div class="c3">- 한국스즈키음악협회 교수진 - KSA Faculty Members -</div>${head?`<div class="c3">${esc(head.ti)} ${esc(head.n)}${head.en?` (${esc(head.en)})`:''}</div>`:''}</div>${part(A)||'<p style="color:#888">(협회 교수진이 없어요 · 설정 › 교수진에서 「책자」를 「협회」로)</p>'}</section>`+
     (B.length?`<section class="bls txt fac"><h2>- 초청 교수진 - <small style="font-size:.7em;font-weight:600">Guest Faculty</small></h2>${part(B)}</section>`:'')}

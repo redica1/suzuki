@@ -3370,15 +3370,13 @@ function conStages_(ids, meta) { const g = (meta && meta.g) || {}, S = []; (ids 
 function conStageMin_(st, meta, first) { const m = ((meta && meta.m) || {})[st.key]; if (m !== undefined && m !== '' && m !== null) return +m || 0; if (!first) return 0; const i = first.i || {};
   if (!i.other) { const x = songMeta_()[String(i.song || '').trim()]; if (x && +x.mn > 0) return +x.mn; } const d = parseFloat(String(i.dur || '').replace(/[^\d.]/g, '')); return d > 0 ? d : 0; }
 function progConcerts_(c, C, evs, nameOf, dayDate) {
-  const linked = (Array.isArray(c.kinds) ? c.kinds : ACT_KINDS).filter(k => k.link).map(k => k.n);
-  const concerts = Array.isArray(c.concerts) ? c.concerts : evs.filter(e => e.type === '오후음악회' || (linked.includes(e.title) && (!e.stage || e.stage === '본공연'))).sort((a, b) => a.d - b.d || a.s.localeCompare(b.s) || a.room.localeCompare(b.room))
-    .map(e => ({ id: 'c' + e.id, name: evName_(e) + ' ' + String((c.days || [])[e.d] || '').replace(/\(.\)/, ''), d: e.d, cs: e.s, room: e.room }));
+  const concerts = conList_(c, evs).filter(x => !x.orph);
   const order = c.conorder || {}, EN = c.songEn || {}, info = {};
   loadSubs_().forEach(sb => sb.ppl.forEach(p => { const k = p.id.slice(sb.no.length + 1); info[p.id] = { p, sb, i: (sb.form && sb.form.info && sb.form.info[k]) || {} }; }));
   const WD = ['Sun.', 'Mon.', 'Tue.', 'Wed.', 'Thu.', 'Fri.', 'Sat.'];
   const ampm = t => { const m = String(t || '').match(/^(\d+):(\d+)/); if (!m) return ''; const h = +m[1]; return ((h + 11) % 12 + 1) + ':' + m[2] + (h < 12 ? ' AM' : ' PM'); };
   return concerts.map(x => {
-    const ev = evs.find(e => 'c' + e.id === x.id), dt = dayDate(x.d);
+    const ev = evs.find(e => e.id === x.ev || 'c' + e.id === x.id), dt = dayDate(x.d);
     const room = ((c.rooms || {})[x.d] || []).find(r => r[0] === x.room);
     const mc = ev ? [...new Set(ev.ppl.filter(p => /사회|진행/.test(p.r)).map(p => nameOf(p.n)))] : [];
     const live = (order[x.id] || []).filter(pid => /^m:/.test(pid) || (info[pid] && info[pid].p.status !== '취소'));   /* 12-06 m:… = 직접 넣은 줄 (conmeta[공연].x) */
@@ -5336,7 +5334,7 @@ function campHome(tok) {
   const places = {}; Object.keys(c.rooms || {}).forEach(d => (c.rooms[d] || []).forEach(r => { if (r[0] && !places[r[0]]) places[r[0]] = r[1] || ''; }));
   const info = ['운영실', '운영실 연락처', '의무실', '의무실 연락처', '식당', '주차', '와이파이'].map(k => ({ k, v: setting_(k) })).filter(x => x.v);
   const evs = actEvents_(), linked = (Array.isArray(c.kinds) ? c.kinds : ACT_KINDS).filter(k => k.link).map(k => k.n);
-  const concerts = Array.isArray(c.concerts) ? c.concerts : evs.filter(e => e.type === '오후음악회' || (linked.includes(e.title) && (!e.stage || e.stage === '본공연'))).map(e => ({ id: 'c' + e.id, name: evName_(e), d: e.d, cs: e.s, room: e.room }));
+  const concerts = conList_(c, evs).filter(x => !x.orph);
   const order0 = c.conorder || {}, needInf = concerts.some(x => (order0[x.id] || []).length);
   const inf = {}; if (needInf) loadSubs_().forEach(sb => sb.ppl.forEach(p => { const k = p.id.slice(sb.no.length + 1), i = (sb.form && sb.form.info && sb.form.info[k]) || {}; inf[p.id] = { name: p.name, acad: sb.acad, inst: p.inst || i.inst || '', song: i.other ? String((i.oc || '') + ' ' + (i.ot || '')).trim() : String(i.song || ''), x: p.status === '취소' }; }));
   const order = c.conorder || {};
@@ -5436,7 +5434,7 @@ function myTimetable(token) {
   /* 12-06 사용자: 음악회 연주 순서 「교사 추가」로 넣은 교사 → 내 시간표에 그 공연(리허설 · 본 공연) · pi = T:회원번호 · P:교수 이름 · N:이름 */
   try { const keyOk = k => { k = String(k || ''); if (T && k === 'T:' + T.id) return true; if (/^[PN]:/.test(k)) return nm(k.slice(2)) === nm(u.name); return false; };
     const bare = n => String(n || '').replace(/^(1st|2nd|3rd|지휘|Pf\.)\s+/, '');
-    (Array.isArray(c.concerts) ? c.concerts : []).forEach(x => { const X = ((c.conmeta || {})[x.id] || {}).x || {}; const songs = [];
+    conList_(c).filter(x => !x.orph).forEach(x => { const X = ((c.conmeta || {})[x.id] || {}).x || {}; const songs = [];
       ((c.conorder || {})[x.id] || []).forEach(k => { const v = X[k]; if (!/^m:/.test(k) || !v || v.h) return; const pl = Array.isArray(v.pl) ? v.pl : [], pi = Array.isArray(v.pi) ? v.pi : [];
         const i = pl.findIndex((n, j) => keyOk(pi[j]) || (!pi[j] && nm(bare(n)) === nm(u.name))); if (i >= 0) songs.push({ ko: v.ko || '', me: pl[i], w: pl.filter((_, j) => j !== i).join(' ') }); });
       if (!songs.length) return; const what = songs.map(z => z.ko || '연주').join(' · '), withs = songs.map(z => z.w).filter(Boolean).join(' / ');
@@ -6212,13 +6210,34 @@ function audPub(token, con, on) {
   setMemoClear_(); log_('관리자 ' + (a.name || ''), '음원 결과 공개', con + ' = ' + (on ? '공개' : '숨김'));
   return audList(token);
 }
+/* 12-06 사용자: 음악회 날짜 · 시간 · 장소는 교사 일정(전체 스케줄)에서만 — 연주 순서는 정해진 공연을 받아 순서만 넣음.
+ * 교사 일정의 공연(종류 공연 · 단계 본공연, Orch 빼고) = 공연 하나(이름 + 날짜 + 세부, 개회 · 폐회 · 앙상블은 날마다 하나).
+ * 저장된 연주 순서 공연과 짝: ev(일정 ID) → 'c'+일정ID → 같은 종류 · 같은 날. 짝 없는 저장 공연은 orph=1 로 남김(순서 잃지 않게). */
+const CON_KO_ = [[/evening|이브닝/i, '이브닝 음악회', 'eve'], [/twilight|트와일라잇/i, '트와일라잇 음악회', 'twi'], [/ensemble|앙상블/i, '앙상블 음악회', 'ens'], [/farewell|폐회/i, '폐회 음악회', 'fare'], [/opening|개회|오프닝/i, '개회 음악회', 'open'], [/welcome|환영|웰컴/i, '개회 음악회', 'open'], [/afternoon|오후/i, '오후음악회', 'aft']];
+function conKind_(t) { t = String(t || ''); const m = CON_KO_.find(([r]) => r.test(t)); return m ? m[2] : t.replace(/\s+/g, '').toLowerCase(); }
+function conList_(c, evs) {
+  evs = evs || actEvents_(); const saved = Array.isArray(c.concerts) ? c.concerts : [], days = c.days || [];
+  const linked = (Array.isArray(c.kinds) ? c.kinds : ACT_KINDS).filter(k => k.link).map(k => k.n);
+  const isCon = e => (!e.stage || e.stage === '본공연') && !/^orch|오케스트라/i.test(e.title || '') && (e.type === '공연' || e.type === '오후음악회' || e.type === '음악회' || linked.includes(e.title));
+  const one = k => ['fare', 'open', 'ens'].includes(k), G = {};
+  evs.filter(isCon).forEach(e => { const k = conKind_(e.title), gk = k + '|' + e.d + '|' + (one(k) ? '' : String(e.sub || '').trim()); (G[gk] = G[gk] || []).push(e); });
+  const D = Object.keys(G).map(gk => { const L = G[gk].slice().sort((a, b) => a.s.localeCompare(b.s)), e = L[0], k = gk.split('|')[0], ko = (CON_KO_.find(([r]) => r.test(e.title)) || [])[1] || e.title, sub = gk.split('|')[2];
+    return { ev: e.id, evs: L.map(x => x.id), kind: k, d: e.d, cs: e.s || '', ce: L.map(x => x.e || '').sort().slice(-1)[0] || '', hall: e.room || '', base: (ko + (sub ? ' ' + sub : '')).trim() }; })
+    .sort((a, b) => a.d - b.d || a.cs.localeCompare(b.cs) || a.hall.localeCompare(b.hall));
+  const multi = {}; D.forEach(x => multi[x.base] = (multi[x.base] || 0) + 1);
+  const used = new Set(), out = [];
+  D.forEach(x => { let s = saved.find(y => !used.has(y.id) && y.ev && x.evs.includes(y.ev)) || saved.find(y => !used.has(y.id) && x.evs.some(id => 'c' + id === y.id))
+      || saved.find(y => !used.has(y.id) && !y.ev && +y.d === x.d && conKind_(y.name) === x.kind);
+    if (s) used.add(s.id);
+    const nm = multi[x.base] > 1 ? x.base + ' ' + String(days[x.d] || '').replace(/\s*\(.\)\s*$/, '').replace(/^.*?(\d+일)$/, '$1') : x.base;
+    out.push(Object.assign({ rs: '', room: '', min: 5, gap: 30, rgap: 30, re: '', norh: 0 }, s || {}, { id: s ? s.id : 'c' + x.ev, ev: x.ev, name: (s && s.name) || nm, d: x.d, cs: x.cs, ce: x.ce, hall: x.hall, grp: multi[x.base] > 1 ? x.base : '', orph: 0 })); });
+  saved.filter(y => !used.has(y.id) && ((c.conorder || {})[y.id] || []).length).forEach(y => out.push(Object.assign({}, y, { orph: 1 })));
+  return out;
+}
 function conGet(token) {
   see_(adm_(token), ['con', 'book', 'aud']);
   const c = actCfg_();
-  let concerts = Array.isArray(c.concerts) ? c.concerts : null;
-  const linked = (Array.isArray(c.kinds) ? c.kinds : ACT_KINDS).filter(k => k.link).map(k => k.n);
-  if (!concerts) concerts = actEvents_().filter(e => e.type === '오후음악회' || (linked.includes(e.title) && (!e.stage || e.stage === '본공연'))).sort((a, b) => a.d - b.d || a.s.localeCompare(b.s) || a.room.localeCompare(b.room))
-    .map(e => ({ id: 'c' + e.id, name: evName_(e) + ' ' + String((c.days || [])[e.d] || '').replace(/\(.\)/, ''), d: e.d, cs: e.s, rs: '', room: e.room, min: 5 }));
+  const concerts = conList_(c);
   /* 12-02 사용자: 이브닝 음원 「비승인」(마지막 심사 기준)은 오후음악회로 자동으로 넘어옴 · 장소는 홀 설정의 그날 장소에서 고름 */
   let eveOut = []; try { const M = {}; audAll_(loadSubs_(), []).forEach(x => { if (x.none || x.con !== '이브닝') return; const o = M[x.pid]; if (!o || String(x.at || '') >= String(o.at || '')) M[x.pid] = x; }); eveOut = Object.keys(M).filter(k => M[k].st === '비승인'); } catch (e) {}
   /* 12-06 사용자: 앙상블 신청 팀 · 곡 (연주 순서 「앙상블 팀 불러오기」) — k 작곡가 · c 곡명 · o 원어 · d 분 */
@@ -6238,7 +6257,8 @@ function conSave(token, b) {
     if ((+c.conrev || 0) !== (+b.rev || 0)) { lock.releaseLock(); return Object.assign({ conflict: true, msg: '다른 관리자 화면에서 먼저 고쳤어요. 최신 내용으로 다시 불러왔어요.' }, conGet(token)); }
     const t = (s, n) => String(s == null ? '' : s).trim().slice(0, n || 80);
     const okT = s => !s || /^\d{2}:\d{2}$/.test(String(s));
-    const concerts = (b.concerts || []).slice(0, 40).map(x => ({ id: t(x.id, 30), name: t(x.name, 60), d: +x.d || 0, cs: t(x.cs, 5), rs: t(x.rs, 5), room: t(x.room, 40), hall: t(x.hall, 40), re: t(x.re, 5), rgap: x.rgap === '' || x.rgap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.rgap) || 0)), min: Math.max(1, Math.min(60, +x.min || 5)), gap: x.gap === '' || x.gap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.gap) || 0)), ce: t(x.ce, 5), norh: x.norh ? 1 : 0, grp: t(x.grp, 60) }));   /* 12-06 grp = 오후음악회 여러 날 묶음 */   /* 12-06 리허설 없음 */   /* 11-28 gap = 무대 사이(초) · ce = 공연 끝 */
+    const concerts = (b.concerts || []).slice(0, 40).map(x => ({ id: t(x.id, 30), name: t(x.name, 60), d: +x.d || 0, cs: t(x.cs, 5), rs: t(x.rs, 5), room: t(x.room, 40), hall: t(x.hall, 40), re: t(x.re, 5), rgap: x.rgap === '' || x.rgap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.rgap) || 0)), min: Math.max(1, Math.min(60, +x.min || 5)), gap: x.gap === '' || x.gap == null ? 30 : Math.max(0, Math.min(600, Math.round(+x.gap) || 0)), ce: t(x.ce, 5), norh: x.norh ? 1 : 0, grp: t(x.grp, 60), ev: t(x.ev, 40) }));   /* 12-06 ev = 교사 일정 공연 ID */
+    { const M = conList_(Object.assign({}, c, { concerts, conorder: b.order || {} })); concerts.forEach(x => { const m = M.find(y => y.id === x.id); if (m && !m.orph) Object.assign(x, { ev: m.ev, d: m.d, cs: m.cs, ce: m.ce, hall: m.hall, grp: m.grp }); }); }   /* 12-06 grp = 오후음악회 여러 날 묶음 */   /* 12-06 리허설 없음 */   /* 11-28 gap = 무대 사이(초) · ce = 공연 끝 */
     concerts.forEach(x => { if (!okT(x.cs) || !okT(x.rs) || !okT(x.ce) || !okT(x.re)) throw new Error(x.name + ': 시간은 09:00 처럼 넣어 주세요.'); });
     const order = {}; concerts.forEach(x => order[x.id] = ((b.order || {})[x.id] || []).map(p => t(p, 60)).filter(Boolean));
     const seen = {}; Object.keys(order).forEach(k => order[k] = order[k].filter(p => seen[p] ? false : (seen[p] = 1)));

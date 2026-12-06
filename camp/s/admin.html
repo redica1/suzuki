@@ -3242,8 +3242,8 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
   const base=(a,b)=>(PK.lesson(a)-PK.lesson(b))||(io(a.inst)-io(b.inst))||ko(a.name,b.name),sk=S.pfs&&PK[S.pfs.k]?S.pfs:null;
   const idx=L.map((p,i)=>i).filter(i=>f==='all'||L[i].inst===f).sort((x,y)=>{const a=L[x],b=L[y];if(!sk)return base(a,b);const va=PK[sk.k](a),vb=PK[sk.k](b),r=typeof va==='number'&&typeof vb==='number'?va-vb:ko(va,vb);return (sk.d==='desc'?-r:r)||base(a,b)});
   const TH=(k,l,cls,tt)=>`<th class="${cls||''}" data-pfs="${k}" style="cursor:pointer" title="${tt?tt+' · ':''}눌러서 오름 · 내림 정렬"><input type="hidden">${l}${sk&&sk.k===k?(sk.d==='desc'?' ▼':' ▲'):''}</th>`;
-  return `<div class="panel pfwrap"><div class="row pfbar"><span class="tfindslot"></span>${[['all','전체 '+L.length],...ins.map(i=>[i,i+' '+n(i)])].map(([k,l])=>`<button class="btn small ${f===k?'primary':''}" type="button" data-pff="${esc(k)}">${esc(l)}</button>`).join('')}<span style="flex:1"></span>${pfDirty()?'<span class="pill due">저장 안 한 변경 있음</span><button class="btn small ghost" type="button" data-pfreset="1">되돌리기</button>':''}<button class="btn small" type="button" data-pfimp="1" title="지난 캠프 DB 시트의 교수진에서 책자 · 영문 이름 · 직함 · 약력을 이름으로 맞춰 가져와요">지난 캠프에서 약력 가져오기</button><button class="btn small" type="button" data-pfadd="1">＋ 교수 추가</button><button class="btn small primary" type="button" data-pfsave="1">저장</button></div>
-  <div class="mtblw"><table class="pft pfx mtbl"><thead><tr>${TH('name','이름','l')}${TH('inst','악기')}${TH('lesson','레슨')}${TH('mc','마스터<br>클래스')}${TH('min','시간<br>(분)')}${TH('fee','마스터클래스<br>금액')}${TH('usd','해외 금액<br>(USD)','','외국인 접수 화면에 보이는 금액 · 비우면 원화 ÷ 환율')}${TH('cap','마클<br>정원','','교수 한 명에 받는 마스터클래스 인원 · 비우면 무제한')}${TH('org','소속')}${TH('room','레슨실')}${TH('on','사용')}${TH('memo','메모','l')}${TH('book','책자')}${TH('bio','프로필')}${TH('use','신청')}<th></th></tr></thead><tbody>
+  return `<div class="panel pfwrap"><div class="row pfbar"><span class="tfindslot"></span>${[['all','전체 '+L.length],...ins.map(i=>[i,i+' '+n(i)])].map(([k,l])=>`<button class="btn small ${f===k?'primary':''}" type="button" data-pff="${esc(k)}">${esc(l)}</button>`).join('')}<button class="btn small ${S.pfOrd?'primary':''}" type="button" data-pfordv="1" title="책자 교수진 쪽에 나오는 순서를 보고 ↑ ↓ 로 바꿔요">책자 순서</button><span style="flex:1"></span>${pfDirty()?'<span class="pill due">저장 안 한 변경 있음</span><button class="btn small ghost" type="button" data-pfreset="1">되돌리기</button>':''}<button class="btn small" type="button" data-pfimp="1" title="다른 캠프 시트나 붙여넣은 표에서 책자 · 영문 이름 · 직함 · 약력을 가져와요 · 먼저 비교표를 보여 줘요">약력 가져오기</button><button class="btn small" type="button" data-pfadd="1">＋ 교수 추가</button><button class="btn small primary" type="button" data-pfsave="1">저장</button></div>
+  ${S.pfOrd?pfOrdView()+'<div hidden>':''}<div class="mtblw"><table class="pft pfx mtbl"><thead><tr>${TH('name','이름','l')}${TH('inst','악기')}${TH('lesson','레슨')}${TH('mc','마스터<br>클래스')}${TH('min','시간<br>(분)')}${TH('fee','마스터클래스<br>금액')}${TH('usd','해외 금액<br>(USD)','','외국인 접수 화면에 보이는 금액 · 비우면 원화 ÷ 환율')}${TH('cap','마클<br>정원','','교수 한 명에 받는 마스터클래스 인원 · 비우면 무제한')}${TH('org','소속')}${TH('room','레슨실')}${TH('on','사용')}${TH('memo','메모','l')}${TH('book','책자')}${TH('bio','프로필')}${TH('use','신청')}<th></th></tr></thead><tbody>
   ${idx.map(i=>{const p=L[i],u=used[p.name];return `<tr class="${p.on?'':'off'}"><td class="l"><input type="text" data-pf="${i}|name" value="${esc(p.name)}" placeholder="이름" maxlength="40">${p.alias?`<br><small class="faint" title="다른 이름(예전 이름) · 접수에 이 이름으로 된 마스터클래스 · 선호 교수도 이 교수로 셈 · 고치려면 시트 「교수진」 다른 이름 칸">= ${esc(p.alias)}</small>`:''}</td>
     <td><select data-pf="${i}|inst">${['',...AI].map(x=>`<option value="${esc(x)}" ${p.inst===x?'selected':''}>${esc(x||'악기')}</option>`).join('')}<option value="__add">＋ 새 악기…</option></select></td>
     <td class="c"><input type="checkbox" data-pf="${i}|lesson" ${p.lesson?'checked':''} aria-label="레슨"></td><td class="c"><input type="checkbox" data-pf="${i}|mc" ${p.mc?'checked':''} aria-label="마스터클래스"></td>
@@ -3258,14 +3258,96 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
     <td><select data-pf="${i}|book">${[['','안 넣음'],['협회','협회'],['초청','초청']].map(([v,l])=>`<option value="${v}" ${p.book===v?'selected':''}>${l}</option>`).join('')}</select></td><td><button class="btn small ${S.pfOpen===i?'primary':''}" type="button" data-pfprof="${i}" title="책자에 나갈 영문 이름 · 직함 · 약력">프로필${p.bio?' ✓':''}</button></td>
     <td><small class="faint">${u?[u.p?'선호 '+u.p:'',u.m?'마클 '+u.m:''].filter(Boolean).join(' · '):''}</small></td>
     <td><button class="btn small ghost" type="button" data-pfdel="${i}" title="목록에서 빼기">빼기</button></td></tr>`}).join('')||'<tr><td colspan="15" class="hint">교수가 없어요. 「＋ 교수 추가」를 눌러 주세요.</td></tr>'}
-  </tbody></table></div></div>
+  </tbody></table></div>${S.pfOrd?'</div>':''}</div>
   ${(()=>{const i=S.pfOpen,p=i!=null&&L[i];return p?`<div class="pfbg" data-pfprof="${i}" aria-hidden="true"></div><div class="panel pfpro" role="dialog" aria-modal="true" aria-label="프로필 · ${esc(p.name||'')}"><div class="spread"><b>프로필 · ${esc(p.name||'(이름 없음)')}</b><button class="btn small" type="button" data-pfprof="${i}">닫기</button></div><div class="pfg">
       <label>책자 묶음<input type="text" data-pf="${i}|bgrp" value="${esc(p.bgrp)}" placeholder="${PF_GRP[p.inst]?esc('비우면 「'+PF_GRP[p.inst]+'」'):''}" maxlength="40"></label>
       <label>영문 이름<input type="text" data-pf="${i}|en" value="${esc(p.en)}" maxlength="80"></label>
       <label>직함 <small class="faint">「회장」이면 교수진 쪽 머리에</small><input type="text" data-pf="${i}|title" value="${esc(p.title)}" maxlength="60"></label>
       <label>책자 순서 <small class="faint">같은 묶음 안, 작을수록 앞</small><input type="text" inputmode="numeric" data-pf="${i}|bord" value="${esc(String(p.bord||''))}" maxlength="3" style="width:70px"></label>
       <label class="wide">약력 <small class="faint">줄마다 한 항목 · 책자에는 「, 」로 이어서 한 칸에</small><textarea data-pf="${i}|bio" rows="4" maxlength="2000">${esc(p.bio)}</textarea></label></div></div>`:''})()}
+  ${S.pfI?`<div class="pfbg" data-pficlose="1" aria-hidden="true"></div><div class="panel pfpro pfimp" role="dialog" aria-modal="true" aria-label="약력 가져오기" style="width:min(1100px,96vw)">${pfiView()}</div>`:''}
   <div class="panel hint">· 「사용」을 끄면 접수 화면 목록에서만 빠지고, 이미 그 교수를 고른 접수는 그대로예요. 이미 신청이 있는 교수는 지우기보다 「사용」을 꺼 주세요.<br>· 같은 분이 두 악기를 맡으면 줄을 두 개로 넣어요. 마스터클래스 금액은 1회 기준이에요.<br>· 「해외 금액(USD)」은 외국인 접수 화면에 보이는 마스터클래스 금액이에요. 비워 두면 원화 금액 ÷ 환율(흐린 숫자)로 계산해요.</div>`}
+/* 12-06 사용자: 약력 가져오기 = 먼저 비교표 → 체크한 줄만 · 빈칸만 채우기 / 덮어쓰기 · 이름이 안 맞으면 직접 잇기
+   가져올 곳: ① 다른 캠프 DB 시트 주소(이 서버에 있는 시트만 열림) ② 붙여넣기 — 구글 시트 「교수진」 탭(머리줄 포함) 또는 지난 책자 「이름 | 약력」 표 */
+/* 12-06 사용자: 책자 순서 보기 — 책자에 나오는 그대로(협회 · 초청 → 묶음 → 순서) 줄 세우고 ↑ ↓ 로 바꿈 · 묶음 안 순서를 10, 20, 30 … 으로 다시 매김 */
+function pfOrdGroups(){const L=S.pf,out=[];['협회','초청'].forEach(b=>{const G={};L.forEach((p,i)=>{if(p.book!==b||!String(p.name).trim())return;const g=ebFacGrp({g:p.bgrp,i:p.inst});(G[g]=G[g]||[]).push(i)});
+  Object.keys(G).sort((a,c)=>{const ia=EB_FGO.findIndex(x=>a.indexOf(x)===0),ic=EB_FGO.findIndex(x=>c.indexOf(x)===0);return (ia<0?99:ia)-(ic<0?99:ic)||a.localeCompare(c,'ko')})
+    .forEach(g=>out.push({b,g,ix:G[g].map((i,n)=>({i,n})).sort((x,y)=>((+L[x.i].bord||999)-(+L[y.i].bord||999))||x.n-y.n).map(x=>x.i)}))});return out}
+function pfOrdView(){const L=S.pf,GS=pfOrdGroups();if(!GS.length)return '<div class="panel hint">책자에 넣을 교수가 없어요. 표에서 「책자」를 협회 · 초청으로 골라 주세요.</div>';let lastB='';
+  return `<div class="panel"><p class="hint" style="margin:0 0 8px">행사 책자 교수진 쪽에 나오는 순서예요. ↑ ↓ 를 누르면 같은 묶음 안에서 자리가 바뀌어요. 다 바꾼 뒤 「저장」을 눌러 주세요. 묶음은 「프로필 › 책자 묶음」(비우면 악기)으로 정해져요.</p>${GS.map((G,gi)=>{const hb=G.b!==lastB;lastB=G.b;
+    return `${hb?`<h3 style="margin:${gi?'14px':'0'} 0 4px">${G.b==='협회'?'협회 교수진':'초청 교수진'}</h3>`:''}<div class="oh" style="font-weight:700;margin:6px 0 2px">${esc(G.g)}</div><table class="pft mtbl" style="width:auto;min-width:min(760px,100%)"><tbody>${G.ix.map((i,n)=>{const p=L[i],b1=String(p.bio||'').split(/\n/)[0];
+      return `<tr><td class="c" style="width:34px">${n+1}</td><td class="l" style="width:170px"><b>${esc(p.name)}</b> <small class="faint">${esc(p.inst||'')}</small>${/회장/.test(p.title||'')?' <small class="pill info" style="font-size:11px">머리 줄</small>':''}</td><td class="l"><small class="faint">${esc(b1.slice(0,70))}${b1.length>70?'…':''}${b1?'':'(약력 없음)'}</small></td>
+        <td class="c" style="white-space:nowrap"><button class="btn small" type="button" data-pford="${gi}|${n}|-1" ${n?'':'disabled'} aria-label="위로">↑</button><button class="btn small" type="button" data-pford="${gi}|${n}|1" ${n<G.ix.length-1?'':'disabled'} aria-label="아래로">↓</button></td></tr>`}).join('')}</tbody></table>`}).join('')}</div>`}
+function pfOrdMove(gi,n,dv){const G=pfOrdGroups()[gi];if(!G)return;const m=n+dv;if(m<0||m>=G.ix.length)return;const A=G.ix.slice();[A[n],A[m]]=[A[m],A[n]];A.forEach((i,k)=>S.pf[i].bord=(k+1)*10);render()}
+const PFI_F=[['book','책자'],['bgrp','묶음'],['en','영문 이름'],['title','직함'],['bio','약력'],['bord','순서']];
+const pfiKey=s=>String(s||'').toLowerCase().replace(/[\s.,·()（）\-_'’]/g,'');
+function pfiTsv(t){const R=[];let row=[],c='',q=false;t=String(t||'').replace(/\r\n?/g,'\n');
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch;continue}
+    if(ch==='"'&&c==='')q=true;else if(ch==='\t'){row.push(c);c=''}else if(ch==='\n'){row.push(c);R.push(row);row=[];c=''}else c+=ch}
+  if(c!==''||row.length){row.push(c);R.push(row)}return R.map(r=>r.map(x=>String(x).trim()))}
+function pfiParse(t){const R=pfiTsv(t).filter(r=>r.some(Boolean));if(!R.length)return [];
+  const h=R[0],ix=k=>h.indexOf(k);
+  if(ix('이름')>=0){const g=(r,k)=>ix(k)>=0?String(r[ix(k)]||'').trim():'';
+    return R.slice(1).filter(r=>g(r,'이름')).map(r=>({name:g(r,'이름'),inst:g(r,'악기'),book:['협회','초청'].includes(g(r,'책자'))?g(r,'책자'):'',bgrp:g(r,'책자 묶음'),en:g(r,'영문 이름'),title:g(r,'직함'),bio:g(r,'약력'),bord:+g(r,'책자 순서')||'',org:g(r,'소속')}))}
+  /* 머리줄 없음 = 지난 책자 표: 이름 | 약력 (이름 칸이 빈 줄은 앞 사람 약력에 이어 붙임) · 「바이올린 Violin」 같은 한 칸 줄 = 묶음 · 「초청」 「Guest」 줄 = 초청 */
+  const out=[];let book='협회',grp='',ord=0;
+  R.forEach(r=>{const v=r.filter(Boolean);if(!v.length)return;const nm=r[0];
+    if(v.length===1){const s=v[0];
+      if(/초청|guest/i.test(s)){book='초청';grp='';return}
+      if(/협회 교수진|KSA Faculty|참가 교수진|MUSIC FESTIVAL/i.test(s)){return}
+      if(/회장/.test(s))return;
+      if(!nm){const p=out[out.length-1];if(p){p.bio=(p.bio?p.bio.replace(/[,，]\s*$/,'')+'\n':'')+s}return}
+      if(s.length<=30&&/(바이올린|비올라|첼로|플루트|피아노|지휘|유아|Violin|Viola|Cello|Flute|Piano|Conductor|ECE)/i.test(s)){grp=s;ord=0;return}}
+    if(!nm){const p=out[out.length-1];if(p)p.bio=(p.bio?p.bio.replace(/[,，]\s*$/,'')+'\n':'')+v.join(' ');return}
+    let bio=r.slice(1).filter(Boolean).join(' ');if(bio.indexOf(nm+' ')===0)bio=bio.slice(nm.length+1);ord+=10;
+    out.push({name:nm,inst:'',book,bgrp:grp,en:'',title:'',bio,bord:ord,org:''})});
+  return out}
+function pfiMatch(q){const L=S.pf,k=pfiKey(q.name);const hit=L.map((p,i)=>({p,i})).filter(({p})=>pfiKey(p.name)===k||(p.en&&pfiKey(p.en)===k)||String(p.alias||'').split(/[,，]/).some(a=>a.trim()&&pfiKey(a)===k));
+  if(!hit.length)return -2;const s=q.inst&&hit.find(x=>x.p.inst===q.inst);return (s||hit[0]).i}
+function pfiChg(r){const I=S.pfI,p=r.to>=0?S.pf[r.to]:null,q=r.q,o=[];
+  PFI_F.forEach(([k,l])=>{const nv=q[k]==null?'':String(q[k]).trim(),cv=p?String(p[k]==null?'':p[k]).trim():'';if(!nv||nv===cv)return;if(k==='bgrp'&&p&&!cv&&nv===PF_GRP[p.inst])return;if(p&&I.mode==='blank'&&cv)return;o.push([k,l,cv,nv])});return o}
+function pfiLoad(list,from){if(!list.length){toast('가져올 교수를 찾지 못했어요 · 머리줄(이름 · 약력 …)이나 「이름 ⇥ 약력」 모양인지 봐 주세요');return}
+  S.pfI.rows=list.map(q=>({q,to:pfiMatch(q),ck:null}));S.pfI.step='cmp';S.pfI.from=from;render()}
+function pfiView(){const I=S.pfI;if(!I)return '';const L=S.pf;
+  const head=`<div class="spread"><b>약력 가져오기${I.step==='cmp'?' · 비교':''}</b><span class="row" style="gap:6px">${I.step==='cmp'?'<button class="btn small" type="button" data-pfiback="1">← 다시 고르기</button>':''}<button class="btn small" type="button" data-pficlose="1">닫기</button></span></div>`;
+  if(I.step!=='cmp')return `${head}<div class="pfg" style="grid-template-columns:1fr">
+    <label>① 다른 캠프 DB 시트 주소 <small class="faint">그 시트의 「교수진」 탭 · 이 서버에 옮겨 둔 시트만 열려요. 안 열리면 ②로</small><span class="row" style="gap:6px"><input type="text" id="pfiUrl" value="${esc(I.url||'')}" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1"><button class="btn small" type="button" data-pfiurl="1">불러와 비교</button></span></label>
+    <label>② 붙여넣기 <small class="faint">구글 시트 「교수진」 탭을 머리줄(이름 · 악기 · 책자 · 약력 …)까지 복사해 붙여넣거나, 지난 책자 교수진 표(이름 ⇥ 약력)를 붙여넣어요 · 「바이올린 Violin」 같은 줄은 묶음, 「초청 교수진」 아래는 초청으로 읽어요</small><textarea id="pfiTxt" rows="10" placeholder="이름&#9;약력">${esc(I.txt||'')}</textarea></label>
+    <div class="row"><button class="btn small primary" type="button" data-pfipaste="1">붙여넣은 내용으로 비교</button></div></div>`;
+  const opt=r=>`<select data-pfito="${I.rows.indexOf(r)}"><option value="-2" ${r.to===-2?'selected':''}>안 가져옴</option><option value="-1" ${r.to===-1?'selected':''}>＋ 새로 추가 (책자용)</option>${L.map((p,i)=>`<option value="${i}" ${r.to===i?'selected':''}>${esc(p.name||'(이름 없음)')} · ${esc(p.inst||'')}</option>`).join('')}</select>`;
+  let nCk=0;const body=I.rows.map((r,j)=>{const ch=r.to===-2?[]:pfiChg(r),can=ch.length>0,ck=can&&(r.ck==null?true:r.ck);if(ck)nCk++;
+    const auto=r.to>=0&&pfiKey(L[r.to].name)===pfiKey(r.q.name);
+    return `<tr class="${r.to===-2?'off':''}"><td class="c"><input type="checkbox" data-pfick="${j}" ${ck?'checked':''} ${can?'':'disabled'} aria-label="가져오기"></td><td class="l"><b>${esc(r.q.name)}</b>${r.q.inst?` <small class="faint">${esc(r.q.inst)}</small>`:''}</td>
+      <td class="l">${opt(r)}${r.to===-2?' <small class="pill bad" style="font-size:11px">이름이 안 맞아요</small>':r.to>=0&&!auto?' <small class="pill info" style="font-size:11px">직접 이음</small>':''}</td>
+      <td class="l" style="font-size:12.5px">${r.to===-2?'<span class="faint">오른쪽에서 맞는 교수를 고르거나 「새로 추가」</span>':ch.length?ch.map(([k,l,cv,nv])=>`<div><b>${l}</b> <span class="faint" style="text-decoration:line-through">${esc(cv)||'(빈칸)'}</span> → ${esc(nv).replace(/\n/g,'<br>')}</div>`).join(''):'<span class="faint">바뀔 것 없음</span>'}</td></tr>`}).join('');
+  const nMiss=I.rows.filter(r=>r.to===-2).length;
+  return `${head}<div class="row" style="gap:8px;margin:6px 0"><span class="hint">${esc(I.from||'')} · ${I.rows.length}명${nMiss?` · 이름 안 맞음 <b style="color:var(--bad)">${nMiss}</b>`:''}</span><span style="flex:1"></span>
+    <button class="btn small ${I.mode==='blank'?'primary':''}" type="button" data-pfimode="blank" title="지금 비어 있는 칸만 채워요">빈칸만 채우기</button><button class="btn small ${I.mode==='over'?'primary':''}" type="button" data-pfimode="over" title="가져올 값이 있으면 지금 값을 바꿔요">덮어쓰기</button></div>
+    <div class="mtblw"><table class="pft mtbl"><thead><tr><th><input type="checkbox" data-pfickall="1" aria-label="모두"></th><th class="l">가져올 이름</th><th class="l">맞출 교수 (지금 교수진)</th><th class="l">바뀌는 칸 (지금 → 가져올 값)</th></tr></thead><tbody>${body}</tbody></table></div>
+    <div class="row" style="margin-top:8px;gap:8px"><button class="btn small primary" type="button" data-pfiapply="1" ${nCk?'':'disabled'}>체크한 ${nCk}명 넣기</button><span class="hint">넣은 뒤 표에서 확인하고 「저장」을 눌러야 반영돼요.</span></div>`}
+function pfiApply(){const I=S.pfI;let n=0,a=0;
+  I.rows.forEach(r=>{if(r.to===-2)return;const ch=pfiChg(r),ck=ch.length&&(r.ck==null?true:r.ck);if(!ck)return;
+    if(r.to===-1){const q=r.q;S.pf.push({name:q.name,inst:q.inst||(PF_INST.find(x=>String(q.bgrp||'').indexOf(x)===0))||'기타',lesson:false,mc:false,min:'',fee:'',org:q.org||'교수진',on:false,memo:'약력 가져오기로 추가',room:'',book:q.book||'초청',bgrp:q.bgrp||'',en:q.en||'',title:q.title||'',bio:q.bio||'',bord:q.bord||'',usd:'',alias:'',cap:''});a++;return}
+    const p=S.pf[r.to];ch.forEach(([k,,,nv])=>{p[k]=nv});n++});
+  S.pfI=null;render();toast(`${n}명을 고쳤어요${a?' · 새로 '+a+'명':''} · 확인 후 「저장」을 눌러 주세요`)}
+function pfiClick(d){const I=S.pfI;
+  if(d.pfimp){S.pfI={step:'src',mode:'blank',txt:'',url:''};render();return true}
+  if(!I)return false;
+  if(d.pficlose){S.pfI=null;render();return true}
+  if(d.pfiback){I.step='src';render();return true}
+  if(d.pfimode){I.mode=d.pfimode;I.rows.forEach(r=>r.ck=null);render();return true}
+  if(d.pfipaste){const t=(document.getElementById('pfiTxt')||{}).value||'';I.txt=t;pfiLoad(pfiParse(t),'붙여넣기');return true}
+  if(d.pfiurl){const u=(document.getElementById('pfiUrl')||{}).value||'';I.url=u;if(!u.trim()){toast('시트 주소를 넣어 주세요');return true}
+    call('adminProfImport',[u],r=>pfiLoad((r.list||[]).map(q=>Object.assign({},q,{book:['협회','초청'].includes(q.book)?q.book:''})),'시트에서'),'시트를 읽고 있어요…');return true}
+  if(d.pfiapply){pfiApply();return true}
+  return false}
+document.addEventListener('change',e=>{const t=e.target,I=S.pfI;if(!I||!t.dataset)return;
+  if(t.dataset.pfito!==undefined){const r=I.rows[+t.dataset.pfito];if(r){r.to=+t.value;r.ck=null;render()}return}
+  if(t.dataset.pfick!==undefined){const r=I.rows[+t.dataset.pfick];if(r){r.ck=t.checked;render()}return}
+  if(t.dataset.pfickall){I.rows.forEach(r=>r.ck=t.checked);render();return}});
+document.addEventListener('input',e=>{const t=e.target,I=S.pfI;if(!I)return;if(t.id==='pfiTxt')I.txt=t.value;else if(t.id==='pfiUrl')I.url=t.value});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pfI&&document.querySelector('.panel.pfimp')){S.pfI=null;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pfOpen!=null&&document.querySelector('.panel.pfpro')){S.pfOpen=null;render()}});
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.pf||!S.pf)return;const [i,k]=t.dataset.pf.split('|');const p=S.pf[+i];if(!p)return;
   if(k==='inst'&&t.value==='__add'){const v=String(prompt('새 악기 이름 (예: 지휘, 하프, 성악)')||'').replace(/[|,]/g,' ').trim().slice(0,12);if(v){S.pfInstAdd=S.pfInstAdd||[];if(S.pfInstAdd.indexOf(v)<0)S.pfInstAdd.push(v);p.inst=v}render();return}
@@ -4218,11 +4300,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.qf){S.qf=d.qf;render();return}
   if(d.pfon!==undefined&&S.pf){const p=S.pf[+d.pfon];if(p){p.on=!p.on;render()}return}
   if(d.pfprof!==undefined){S.pfOpen=S.pfOpen===+d.pfprof?null:+d.pfprof;render();if(S.pfOpen!=null){const x=document.querySelector('.panel.pfpro input,.panel.pfpro textarea');if(x)x.focus({preventScroll:true})}return}
-  if(d.pfimp){const u=prompt('지난 캠프 DB 시트 주소를 붙여 넣어 주세요 (그 시트의 「교수진」 탭에서 이름이 같은 교수의 책자 · 영문 이름 · 직함 · 약력을 가져와요. 이미 넣은 칸은 그대로 둬요)');if(!u)return;
-    call('adminProfImport',[u],r=>{let n=0;const add=[];(r.list||[]).forEach(q=>{const p=S.pf.find(x=>x.name===q.name);if(!p){if(q.book||q.bio)add.push(q);return}let ch=0;['book','bgrp','en','title','bio','bord'].forEach(k=>{if(!p[k]&&q[k]){p[k]=q[k];ch=1}});if(ch)n++});
-      if(add.length&&confirm(`지금 교수진에 없는 분 ${add.length}명(${add.slice(0,5).map(q=>q.name).join(', ')}${add.length>5?' …':''})도 책자용으로 추가할까요? (레슨 · 마스터클래스 없이 책자에만)`))add.forEach(q=>S.pf.push({name:q.name,inst:(q.inst?q.inst:'기타'),lesson:false,mc:false,min:'',fee:'',org:q.org||'교수진',on:false,memo:'지난 캠프에서 가져옴',room:'',book:q.book||'초청',bgrp:q.bgrp,en:q.en,title:q.title,bio:q.bio,bord:q.bord||''}));
-      render();toast(`${n}명 약력을 채웠어요${add.length?' · 없는 분 '+add.length+'명':''} · 확인 후 「저장」을 눌러 주세요`)},'지난 캠프 교수진을 읽고 있어요…');return}
-  if(d.pff){S.pff=d.pff;render();return}
+  if(pfiClick(d))return;
+  if(d.pfordv){S.pfOrd=!S.pfOrd;render();return}
+  if(d.pford){const [g,n,v]=d.pford.split('|').map(Number);pfOrdMove(g,n,v);return}
+  if(d.pff){S.pff=d.pff;S.pfOrd=false;render();return}
   if(d.pfadd){S.pf.push({name:'',inst:S.pff&&S.pff!=='all'?S.pff:'',lesson:true,mc:false,min:'',fee:'',org:'교수진',on:true,memo:'',room:''});render();const ins=document.querySelectorAll('[data-pf$="|name"]');if(ins.length)ins[ins.length-1].focus();return}
   if(d.pfdel!==undefined){const i=+d.pfdel,p=S.pf[i];const go=()=>{S.pf.splice(i,1);render()};if(p&&p.name)ask('「'+esc(p.name)+'」을(를) 목록에서 뺄까요?','저장을 눌러야 시트에 반영돼요. 이미 신청이 있으면 빼지 말고 「사용」을 꺼 주세요.',go,'빼기');else go();return}
   if(d.pfreset){S.pf=null;render();return}
@@ -5080,7 +5161,7 @@ main.wrap:has(.ebw),main.wrap:has(.dg){max-width:1600px}
 /* 쪽 모양 (화면 · 인쇄 공통) */
 .bls.ctp{font-family:"Pretendard Variable",Pretendard,Arial,sans-serif}.bls.ctp .h0{text-align:center;font-size:6.8pt;font-weight:800;letter-spacing:.02em}.bls.ctp .h1{text-align:center;font-size:14pt;font-weight:800;margin-top:.5mm}.bls.ctp .h2{text-align:center;font-size:21pt;font-weight:900;line-height:1.15;margin-bottom:2mm}.bls.ctp .inf{font-weight:800;font-size:9.4pt;line-height:1.45}.bls.ctp .inf.r{text-align:right}.bls.ctp .inf.l{width:62%;margin-left:30%}.bls.ctp .inf .ind{padding-left:9mm}.bls.ctp .inf>div+div{margin-top:var(--ig,0)}.bls.ctp .r1{display:flex;align-items:baseline;gap:1.5mm}.bls.ctp .no{font-weight:800;min-width:5mm}.bls.ctp .l1{font-weight:800}.bls.ctp .l1 small{font-weight:500;font-size:.85em}.bls.ctp .ld{flex:1;border-bottom:1px dashed #333;min-width:6mm;transform:translateY(-.25em)}.bls.ctp .sp{flex:1}.bls.ctp .pf{font-weight:800;text-align:right;white-space:nowrap}.bls.ctp .rows{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4mm;padding-left:6.5mm}.bls.ctp .rows .L{font-size:7.8pt}.bls.ctp .rows .R{text-align:right;font-size:8pt}
 .bls{width:148mm;min-height:210mm;box-sizing:border-box;padding:12mm 10mm 13mm;background:#fff;color:#111;font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;font-size:8.6pt;line-height:1.45;box-shadow:0 2px 12px rgba(0,0,0,.18);position:relative;word-break:keep-all;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-@media screen{.bls.ovf{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(185mm - 1.5px),#e5484d calc(185mm - 1.5px),#e5484d 185mm);background-position:0 12mm;background-size:100% calc(100% - 12mm);background-repeat:no-repeat}.bls.okf{background-image:linear-gradient(to bottom,transparent 0,transparent calc(197mm - 1.5px),#7cc59a calc(197mm - 1.5px),#7cc59a 197mm,transparent 197mm)}.bls.cov.okf{background-image:linear-gradient(to bottom,transparent 0,transparent calc(210mm - 1.5px),#7cc59a calc(210mm - 1.5px),#7cc59a 210mm,transparent 210mm)}.bls.ovx:not(.ovf){background-image:linear-gradient(to right,transparent calc(100% - 10mm - 1.5px),#e5484d calc(100% - 10mm - 1.5px),#e5484d calc(100% - 10mm),transparent calc(100% - 10mm))}.bls.ovx.ovf{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(185mm - 1.5px),#e5484d calc(185mm - 1.5px),#e5484d 185mm),linear-gradient(to right,transparent calc(100% - 10mm - 1.5px),#e5484d calc(100% - 10mm - 1.5px),#e5484d calc(100% - 10mm),transparent calc(100% - 10mm));background-position:0 12mm,0 0;background-size:100% calc(100% - 12mm),100% 100%;background-repeat:no-repeat}.bls.sdl::before,.bls.sdr::before{content:attr(data-sd);position:absolute;top:1.5mm;left:2mm;color:#fff;font:700 11px sans-serif;line-height:1.3;padding:2px 7px;border-radius:9px;z-index:3;pointer-events:none}.bls.sdl::before{background:#2563eb}.bls.sdr::before{background:#7c3aed}.bls.ovf::after,.bls.ovx::after,.bls.okf::after{content:attr(data-ov);position:absolute;top:1.5mm;right:2mm;color:#fff;font:700 11px sans-serif;line-height:1.3;padding:2px 7px;border-radius:9px;z-index:3;pointer-events:none}.bls.ovf::after,.bls.ovx::after{background:#e5484d}.bls.okf::after{background:#2f9e5b}}
+@media screen{.bls.ovf{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(185mm - 1.5px),#e5484d calc(185mm - 1.5px),#e5484d 185mm);background-position:0 12mm;background-size:100% calc(100% - 12mm);background-repeat:no-repeat}.bls.okf{background-image:linear-gradient(to bottom,transparent 0,transparent calc(197mm - 1.5px),#7cc59a calc(197mm - 1.5px),#7cc59a 197mm,transparent 197mm)}.bls.cov.okf{background-image:linear-gradient(to bottom,transparent 0,transparent calc(210mm - 1.5px),#7cc59a calc(210mm - 1.5px),#7cc59a 210mm,transparent 210mm)}.bls.ovx:not(.ovf){background-image:linear-gradient(to right,transparent calc(100% - 10mm - 1.5px),#e5484d calc(100% - 10mm - 1.5px),#e5484d calc(100% - 10mm),transparent calc(100% - 10mm))}.bls.ovx.ovf{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(185mm - 1.5px),#e5484d calc(185mm - 1.5px),#e5484d 185mm),linear-gradient(to right,transparent calc(100% - 10mm - 1.5px),#e5484d calc(100% - 10mm - 1.5px),#e5484d calc(100% - 10mm),transparent calc(100% - 10mm));background-position:0 12mm,0 0;background-size:100% calc(100% - 12mm),100% 100%;background-repeat:no-repeat}.bls.sdl::before,.bls.sdr::before{content:attr(data-sd);position:absolute;top:1.5mm;left:2mm;color:#fff;font:700 11px sans-serif;line-height:1.3;padding:2px 7px;border-radius:9px;z-index:3;pointer-events:none}.bls.sdl::before{background:#2563eb}.bls.sdr::before{background:#7c3aed}.bls.ovf::after,.bls.ovx::after,.bls.okf::after{content:attr(data-ov);position:absolute;top:1.5mm;right:2mm;color:#fff;font:700 11px sans-serif;line-height:1.3;padding:2px 7px;border-radius:9px;z-index:3;pointer-events:none}.bls.ovf::after,.bls.ovx::after{background:#e5484d}.bls.okf::after{background:#2f9e5b}.pmsheet .bls.ovf::after,.pmsheet .bls.ovx::after,.pmsheet .bls.okf::after{right:auto;left:2mm}.pmsheet .bls.pml::before,.pmsheet .bls.pmr::before{content:attr(data-lr);position:absolute;top:1.5mm;right:2mm;color:#fff;font:700 11px sans-serif;line-height:1.3;padding:2px 7px;border-radius:9px;z-index:3;pointer-events:none}.pmsheet .bls.pml::before{background:#2563eb}.pmsheet .bls.pmr::before{background:#e5484d}}
 .bls h1{font-size:17pt;margin:0 0 2mm;text-align:center;font-weight:800}.bls h2{font-size:13pt;margin:0 0 2.5mm;font-weight:800;text-align:center}.bls h3{font-size:10pt;margin:3mm 0 1.5mm;font-weight:800}.bls h4{font-size:9pt;margin:2mm 0 1mm}
 .bls p{margin:0 0 1.6mm}.bls ul,.bls ol{margin:0 0 1.6mm;padding-left:5mm}.bls hr{border:0;border-top:.6px solid #999;margin:2mm 0}
 .bls table{border-collapse:collapse;width:auto;margin:0;background:none;font-size:inherit !important;letter-spacing:normal;color:inherit}.bls td,.bls th{border:.6px solid #666;padding:.6mm 1mm !important;font-size:inherit !important;vertical-align:top;font-size:inherit;font-family:inherit;line-height:inherit;letter-spacing:normal;color:inherit;height:auto;position:static;white-space:normal;min-width:0;text-align:left;font-weight:inherit}.bls th{font-weight:700}
@@ -5392,7 +5473,7 @@ function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach
   const gone=new Set(ebSet().gone||[]),pick=ebSet().pick===true;S.ebGoneL=pick?[]:auto.filter(x=>gone.has(x.k)).map(x=>({k:x.k,t:x.t}));
   S.ebSrc=auto.map(x=>({k:x.k,t:x.t,d:x.d,kind:kindOf(x.k),in:!gone.has(x.k)&&(!pick||!!P[x.k])}));
   auto.forEach(x=>{if(gone.has(x.k)||(pick&&!P[x.k]))return;const p=P[x.k],ord=ordOf(x);
-    const ah=x.a(),hash=ebHash(ah);L.push({k:x.k,kind:kindOf(x.k),t:(ebSet().nm||{})[x.k]||x.t,t0:x.t,d:x.d,ord,on:p?p.on:true,h:p&&p.h||'',src:p&&p.src||'',auto:ah,hash,saved:!!p,at:p&&p.at,by:p&&p.by})});
+    const ah=x.a(),hash=ebHash(ah);L.push({k:x.k,kind:kindOf(x.k),t:(ebSet().nm||{})[x.k]||x.t,t0:x.t,d:x.d,ord,on:p?p.on:true,h:x.k==='fac'?'':(p&&p.h||''),src:x.k==='fac'?'':(p&&p.src||''),live:x.k==='fac',auto:ah,hash,saved:!!p,at:p&&p.at,by:p&&p.by})});
   (E.pages||[]).forEach(p=>{if(L.some(x=>x.k===p.k)||gone.has(p.k))return;const kd=kindOf(p.k);if(kd!=='text'&&!p.h)return;L.push({k:p.k,kind:kd,t:p.t||(kd==='text'?'글 쪽':p.k),ord:p.ord,on:p.on,h:p.h,src:p.src,auto:'',hash:'',saved:true,orphan:kd!=='text',at:p.at,by:p.by})});
   return L.sort((x,y)=>x.ord-y.ord||x.k.localeCompare(y.k))}
 const ebIsImg=x=>x.kind==='text'&&/class="bls imgp/.test(x.h||'');
@@ -5544,7 +5625,7 @@ function ebClean(html,keepCls){const t=document.createElement('template');t.inne
     walk(c);
     if(!EB_OK.has(c.tagName)){if(c.tagName==='A'||c.tagName==='FONT'||c.tagName==='O:P'||/^[A-Z]+$/.test(c.tagName)){c.replaceWith(...c.childNodes)}else c.replaceWith(...c.childNodes);return}
     const st=c.style,keep={};EB_CSS.forEach(p=>{const v=st&&st.getPropertyValue(p);if(v&&!/url|expression/i.test(v)&&(p!=='font-family'||EB_FONTS.some(f=>v.indexOf(f)>=0)))keep[p]=v});const fid=c.tagName==='IMG'?c.getAttribute('data-fid'):'';if(fid)Object.keys(keep).forEach(p=>{if(p!=='width')delete keep[p]});
-    const cls=keepCls?String(c.getAttribute('class')||'').split(/\s+/).filter(x=>/^[a-z][\w-]{0,24}$/.test(x)&&x!=='ovf'&&x!=='okf'&&x!=='ovx'&&x!=='sdl'&&x!=='sdr'&&x!=='ebtail'&&x!=='ebl'&&x!=='ebrz'&&x!=='ebrzv').join(' '):'';
+    const cls=keepCls?String(c.getAttribute('class')||'').split(/\s+/).filter(x=>/^[a-z][\w-]{0,24}$/.test(x)&&x!=='ovf'&&x!=='okf'&&x!=='ovx'&&x!=='sdl'&&x!=='sdr'&&x!=='pml'&&x!=='pmr'&&x!=='ebtail'&&x!=='ebl'&&x!=='ebrz'&&x!=='ebrzv').join(' '):'';
     const cs=c.getAttribute('colspan'),rs=c.getAttribute('rowspan');
     [...c.attributes].forEach(a=>c.removeAttribute(a.name));
     if(fid)c.setAttribute('data-fid',fid);if(cls)c.setAttribute('class',cls);if(/^\d{1,2}$/.test(cs||''))c.setAttribute('colspan',cs);if(/^\d{1,2}$/.test(rs||''))c.setAttribute('rowspan',rs);
@@ -5748,7 +5829,7 @@ function ebApply(only){if(S.ebEd){toast('고쳐 쓰는 쪽을 먼저 저장하�
       const h=ebIsData(tb)?ebFromData(tb,k||''):ebFromSheet(tb,k||'');if(h.length>47000){skip.push(tb.title);return}   /* 우리가 만든 HTML(글자는 esc) — 다듬기를 거치면 색이 rgb()로 길어져서 그대로 저장 */
       if(!k){k='text:s'+tb.gid;map[k]=tb.gid;const t=String(tb.title).replace(/^\d+\s+/,'').slice(0,80)||'시트 쪽',nx={k,kind:'text',t,ord:0,on:true,h:'',hash:''};
         const at=prevK?L.findIndex(y=>y.k===prevK)+1:L.length;L.splice(at,0,nx);nNew++}
-      const x=L.find(y=>y.k===k);prevK=k;if(x.h!==h)chg[k]={h,src:x.kind==='text'?'':x.hash}});
+      const x=L.find(y=>y.k===k);prevK=k;if(x.live){skip.push(tb.title+'(교수진은 프로필에서)');return}if(x.h!==h)chg[k]={h,src:x.kind==='text'?'':x.hash}});
     const rows=L.map((x,i)=>Object.assign(ebRow(x,{ord:(i+1)*10}),chg[x.k]||{}));const n=Object.keys(chg).length;
     if(!n&&!nNew){toast('시트와 책자가 같아요 · 바뀐 쪽이 없어요');return}
     ebSend(rows,[],Object.assign({},E.set||{},{tabs:map}),()=>{setTimeout(ebCheck,150);toast(`시트에서 ${n}쪽을 적용했어요 · 바로 검사해요${nNew?` (새 탭 ${nNew}개 → 새 글 쪽)`:''}${skip.length?' · 너무 길어 건너뜀: '+skip.join(', '):''}`)},'시트 내용을 적용하고 있어요…')},'시트를 읽고 있어요…')}
@@ -5873,7 +5954,7 @@ function ebItHtml(x){const T=ebSet(),nono=T.conNo===false,Ls=(x.lines&&x.lines.l
   return `<div class="it ${nono?'nono':''}"><span class="no">${nono?'':esc(String(x.no||''))+'.'}</span><span class="ko">${esc(nm||'')}</span><span class="ld"></span><span class="pp">${esc(Ls[0])}</span><span class="en">${esc(x.en||'')}</span><span class="pp2">${esc(Ls[1]||'')}</span>${Ls.slice(2).map(l=>`<span></span><span></span><span></span><span class="pp2">${esc(l)}</span>`).join('')}</div>`}
 function ebConSec(el){const r=S.ebRange&&el.contains(S.ebRange.commonAncestorContainer)?S.ebRange:null;const n=r&&(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement);const sec=n&&n.closest('section.bls');const L=el.querySelectorAll('section.bls');return sec||L[L.length-1]||null}
 function ebConRoom(sec){const pr=document.getElementById('ebProbe');if(!pr||!sec)return null;const ph=pr.offsetHeight||pr.getBoundingClientRect().height,m=sec.style.minHeight;sec.style.minHeight='0';const h=sec.offsetHeight;sec.style.minHeight=m;return ph-h}
-function ebConHts(b,sec){const cls=String(sec.className).split(/\s+/).filter(c=>c&&!/^(ovf|okf|ovx)$/.test(c)).join(' '),fz=sec.querySelector(':scope>.fitz'),zz=fz?parseFloat(fz.style.zoom)||1:1,ck=b.id+'|'+cls+'|'+zz+'|'+(b.items||[]).length;
+function ebConHts(b,sec){const cls=String(sec.className).split(/\s+/).filter(c=>c&&!/^(ovf|okf|ovx|pml|pmr)$/.test(c)).join(' '),fz=sec.querySelector(':scope>.fitz'),zz=fz?parseFloat(fz.style.zoom)||1:1,ck=b.id+'|'+cls+'|'+zz+'|'+(b.items||[]).length;
   if(S.ebCHt&&S.ebCHt.ck===ck)return S.ebCHt.H;const d=document.createElement('div');d.className='ebc';d.style.cssText='--ebz:1;zoom:1;position:absolute;left:-14000px;top:0;pointer-events:none';
   d.innerHTML=`<section class="${cls}" style="min-height:0">${(b.items||[]).map(ebItHtml).join('')}</section>`;ebHost().appendChild(d);
   const H=[...d.querySelectorAll('.it')].map(e=>{const cs=getComputedStyle(e);return (e.offsetHeight+parseFloat(cs.marginBottom||0))*zz});d.remove();S.ebCHt={ck,H};return H}
@@ -5994,7 +6075,7 @@ function ebPick(k){const src=(S.ebSrc||[]).find(x=>x.k===k);if(!src)return;const
   ebSend(rows,[],set,()=>{S.ebSel=k;S.pmK=k;S.ebPickM=0;toast(`「${src.t}」을 불러왔어요`);setTimeout(()=>{const el=document.getElementById('eb_'+k.replace(':','_'));if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},80)},'불러오고 있어요…')}
 /* ---- 화면 ---- */
 function ebBtns(x,ed){return `${S.tab==='pmod'&&ed&&!ebIsImg(x)&&ebTplK(x)==='sch'?`<button class="btn small${S.cpOn===x.k?' primary':''}" type="button" data-cpopen="1" title="칸을 눌러 그 칸에 인쇄할 항목을 고르고 · 칸 글자 모양도 여기서">칸 항목 고르기</button>`:''}${S.tab==='pmod'&&ed&&!ebIsImg(x)&&!(ebTplK(x)==='con'&&ebCtOf(x.k))?`<button class="btn small${S.cspOpen===x.k?' primary':''}" type="button" data-cspopen="1" title="고치기와 따로 여백만 바꿔요">여백 조절</button>`:''}
-        ${ed&&!ebIsImg(x)?`<button class="btn small" type="button" data-ebedit="${esc(x.k)}">${x.h||x.kind==='text'?'고치기':'고쳐 쓰기'}</button>`:''}
+        ${ed&&x.live?ebSrcBtn('fac'):ed&&!ebIsImg(x)?`<button class="btn small" type="button" data-ebedit="${esc(x.k)}">${x.h||x.kind==='text'?'고치기':'고쳐 쓰기'}</button>`:''}
         ${ed&&ebIsImg(x)?`<button class="btn small" type="button" data-ebimgre="${esc(x.k)}">그림 바꾸기</button><button class="btn small" type="button" data-ebimgfull="${esc(x.k)}">${/imgp full/.test(x.h)?'여백 안에 넣기':'여백 없이 가득'}</button>`:''}
         
         ${ed&&ebIsSpr(x)?`<button class="btn small ${ebSet().sprFill===false?'':'primary'}" type="button" data-ebfill="1" title="펼침 음악회의 곡 사이를 늘려 아래 여백 없이 채워요 (모든 펼침 음악회에 같이)">${ebSet().sprFill===false?'아래까지 채우기':'아래까지 채움 ✓'}</button>`:''}${ed&&ebIsSpr(x)?`<button class="btn small" type="button" data-ebblank="${esc(x.k)}" style="display:none" title="펼침은 왼쪽이 짝수 쪽이어야 해요 · 앞에 빈 쪽(MEMO)을 넣어 맞춰요">앞에 빈 쪽 넣기</button>`:''}${ed&&ebTplK(x)==='con'&&x.kind==='text'&&/class="it\b|class="it /.test(x.h||'')&&/class="eh"/.test(x.h||'')?`<button class="btn small ${ebIsSpr(x)?'primary':''}" type="button" data-ebsprsplit="${esc(x.k)}" title="머리 + 앞 곡은 왼쪽(짝수 쪽), 나머지 곡은 오른쪽(홀수 쪽) · 오른쪽 위는 머리 높이만큼 비워 곡 줄 높이를 맞춰요">${ebIsSpr(x)?'펼침 풀기':'펼침으로 나누기'}</button>`:''}${ed&&ebTplK(x)==='con'&&x.kind==='text'&&/class="it\b|class="it /.test(x.h||'')&&!/class="[^"]*\beh\b/.test(String(x.h||'').replace(/class="eh csp"/g,''))?`<button class="btn small ${/\bcsp\b/.test(x.h||'')?'primary':''}" type="button" data-ebsprfix="${esc(x.k)}" title="앞 쪽 음악회 머리 높이만큼 위를 비워 펼쳤을 때 곡 줄 높이를 맞춰요">${/\bcsp\b/.test(x.h||'')?'펼침 맞춤 ✕':'펼침 맞추기'}</button>`:''}${ed&&!ebIsImg(x)&&!ebIsSpr(x)?`<button class="btn small ${ebFitOn(x.k)?'primary':''}" type="button" data-ebfit="${esc(x.k)}" title="A5 한 장을 넘으면 여백 → 행간 → 글자 크기(80%까지) 순서로 줄여 한 쪽에 넣어요">${ebFitOn(x.k)?esc(ebFitLab(x.k))+' ✕':'한 쪽 맞춤'}</button>`:''}
@@ -6069,8 +6150,8 @@ function ebFillSpr(root,off){if(!root)return;root.querySelectorAll('section.spl'
   P.forEach(function(s){if(!s.querySelector('.ebtail'))return;s.style.setProperty('--tlm','0px');var a=H(s);s.style.setProperty('--tlm','10px');var b=H(s);var sc=(b-a)/10;s.style.setProperty('--tlm',(sc>0&&A>a?((A-a)/sc).toFixed(2):'0')+'px')})})}
 function ebSide(s,pg){s.classList.toggle('sdl',!!pg&&pg%2===0);s.classList.toggle('sdr',!!pg&&pg%2===1);if(pg)s.setAttribute('data-sd',pg%2===0?`◀ 왼쪽 · ${pg}쪽`:`오른쪽 · ${pg}쪽 ▶`);else s.removeAttribute('data-sd')}
 /* 11-22 모듈별 인쇄에도 인쇄 범위 선 (A5 한 쪽 끝 초록 · 넘치면 빨강) */
-function pmMeasure(){if(S.tab!=='pmod')return;const box=document.querySelector('.pmsheet');if(!box)return;const ph=210*96/25.4;
-  box.querySelectorAll('section.bls').forEach(s=>{const c=s.closest('.ebc'),z=(c&&parseFloat(getComputedStyle(c).zoom))||1,hh=s.getBoundingClientRect().height/z,r=hh/ph,p=Math.max(1,Math.ceil(r-.005)),mm=Math.max(1,Math.round((r-1)*210)),xm=ebSideOver(s);
+function pmMeasure(){if(S.tab!=='pmod')return;const box=document.querySelector('.pmsheet');if(!box)return;const ph=210*96/25.4;let pg0=0;try{const P=pmPages(ebItems())[S.pmK];if(P)pg0=P.s}catch(e){}   /* 12-06 사용자: A5 표시는 왼쪽, 그 자리(오른쪽 위)에 좌면(파랑) · 우면(빨강) — 짝수 쪽 = 좌면 */
+  box.querySelectorAll('section.bls').forEach((s,i)=>{const pg=pg0?pg0+i:0;s.classList.toggle('pml',!!pg&&pg%2===0);s.classList.toggle('pmr',!!pg&&pg%2===1);if(pg)s.setAttribute('data-lr',pg%2===0?'좌면':'우면');else s.removeAttribute('data-lr');const c=s.closest('.ebc'),z=(c&&parseFloat(getComputedStyle(c).zoom))||1,hh=s.getBoundingClientRect().height/z,r=hh/ph,p=Math.max(1,Math.ceil(r-.005)),mm=Math.max(1,Math.round((r-1)*210)),xm=ebSideOver(s);
     s.classList.toggle('ovf',p>1);s.classList.toggle('ovx',xm>0);s.classList.toggle('okf',p<2&&!xm);s.setAttribute('data-ov',[p>1?`A5 넘침 +${mm}mm · ${p}쪽으로 나뉘어 찍혀요`:'',xm?`옆으로 넘침 +${xm}mm`:''].filter(Boolean).join(' · ')||'A5 1쪽 ✓')})}
 document.addEventListener('input',e=>{if(S.tab!=='pmod'||!S.ebEd)return;clearTimeout(S.pmMT);S.pmMT=setTimeout(pmMeasure,250)});
 function ebMeasure(){if(S.tab!=='book')return;const pr=document.getElementById('ebProbe');if(!pr)return;const ph=pr.getBoundingClientRect().height;if(!ph)return;try{ebFillSpr(document.querySelector('.ebprev'),ebSet().sprFill===false)}catch(e){}
@@ -6291,7 +6372,8 @@ document.addEventListener('change',e=>{if(!EBT())return;const t=e.target;if(!t.d
   ebStyle({ff:'font-family',fs:'font-size',ls:'letter-spacing',lh:'line-height',co:'color'}[f],f==='fs'?v+'pt':v)});
 /* 고쳐 쓰기 */
 function ebEditEl(){return S.ebEd?document.querySelector(`.ebc[data-ebk="${CSS.escape(S.ebEd)}"]`):null}
-function ebStartEdit(k){if(S.ebEd&&S.ebEd!==k){if(!confirm('고쳐 쓰는 쪽이 있어요. 저장하지 않고 이 쪽으로 옮길까요?'))return}
+/* 12-06 사용자: 교수진 쪽은 늘 「설정 › 교수진」 프로필에서 만들어요 — 고쳐 쓰기 · 시트 적용 없음 (여백 · 줄 간격은 그대로 됨) */
+function ebStartEdit(k){if(k==='fac'){toast('교수진 쪽은 「설정 › 교수진」 프로필에서 고쳐요 · 여기서는 여백만 조절해요');return}if(S.ebEd&&S.ebEd!==k){if(!confirm('고쳐 쓰는 쪽이 있어요. 저장하지 않고 이 쪽으로 옮길까요?'))return}
   S.ebEd=k;S.ebBuf=null;S.ebPeek=null;S.ebBase=null;S.ebLiveR=null;render();const el=ebEditEl();if(el){if(S.tab==='pmod'){el.focus({preventScroll:true});const z=document.querySelector('.pmzoom'),hh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdrH'))||0;if(z)window.scrollTo({top:Math.max(0,window.scrollY+z.getBoundingClientRect().bottom-hh-4),behavior:'smooth'})}else{el.focus();el.scrollIntoView({block:'start',behavior:'smooth'})}}setTimeout(ebLive,50)}   /* 11-22 모듈별 인쇄: 도구 막대 밑에 종이 맨 위가 보이게 */
 function ebSplit(){const el=ebEditEl(),sel=window.getSelection();if(!el||!sel.rangeCount)return;const rg=sel.getRangeAt(0);let sec=rg.startContainer;while(sec&&!(sec.nodeType===1&&sec.tagName==='SECTION'))sec=sec.parentNode;
   if(!sec||!el.contains(sec)){toast('나눌 자리에 글자 칸을 먼저 눌러 주세요');return}

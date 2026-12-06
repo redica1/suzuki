@@ -801,7 +801,7 @@ function vPmod(){const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div
     ${addM}${S.ebPickM&&ed?ebPickHtml():''}${S.pmSetOpen?ebSetBox(ed,ebSet(),1):''}
     ${S.tplM&&ed?`<div class="pmtpl"><b>템플릿</b> <span class="hint">모든 캠프 책자에서 「＋ 쪽 추가 › 템플릿에서」로 꺼내 써요 · 쪽 도구의 「템플릿으로 저장」으로 더해요 (같은 이름이면 덮어씀)</span><div class="pmtpll">${TP.length?TP.map(t=>`<div><span class="etp" style="color:${EB_TPL[t.kind]?EB_TPL[t.kind][1]:'#868e96'};border-color:currentColor">${esc((EB_TPL[t.kind]||EB_TPL.base)[0])}</span><b>${esc(t.n)}</b><span class="hint">${esc(t.at)} ${esc(t.by)}</span><button class="btn small ghost" type="button" data-tpldel="${esc(t.id)}">지우기</button></div>`).join(''):'<span class="hint">아직 저장한 템플릿이 없어요.</span>'}</div></div>`:''}</div>`;
   if(!cur)return top+'<div class="panel hint">쪽이 없어요. 「＋ 쪽 추가」로 만들어 주세요.</div>';
-  S.pmK=cur.k;S.ebSel=cur.k;const H=(pmHide()[cur.k])||{c:[],r:[]},img=ebIsImg(cur),isEd=S.ebEd===cur.k;if(isEd)S.pmRow=false;else S.ebEqDone=null;
+  if(S.brOn&&S.brOn!==cur.k)S.brOn=null;S.pmK=cur.k;S.ebSel=cur.k;const H=(pmHide()[cur.k])||{c:[],r:[]},img=ebIsImg(cur),isEd=S.ebEd===cur.k;if(isEd)S.pmRow=false;else S.ebEqDone=null;
   const [c,l]=ebState(cur);
   setTimeout(isEd?()=>{const b=document.getElementById('pmCols');if(b)b.innerHTML='<span class="hint">고쳐 쓰는 동안은 보일 칸 · 줄 숨기기를 잠시 꺼요</span>';try{const sh=document.querySelector('.pmsheet');ebImgFill(sh);if(!S.ebEqDone||S.ebEqDone!==S.ebEd){S.ebEqDone=S.ebEd;if(!/height:\s*\d/.test((cur.h||'')))ebEqDom(sh)}ebCtFill(sh)}catch(e){}ebLive();try{pmMeasure()}catch(e){}}:()=>{try{ebImgFill(document.querySelector('.pmsheet'));ebEqDom(document.querySelector('.pmsheet'));ebCtFill(document.querySelector('.pmsheet'))}catch(e){}pmApply();try{pmMeasure()}catch(e){}},20);
   {const PP=pmParts(cur);if(S.pmSide&&!PP.some(p=>p[0]===S.pmSide))S.pmSide=null;if(!S.pmSide&&PP.length&&!S.ebEd)S.pmSide=PP[0][0]}
@@ -811,7 +811,7 @@ function vPmod(){const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div
   <div style="min-width:0">${isEd?'':`<div class="panel"><div class="spread"><b style="font-size:17px">${esc(cur.t)}</b><span class="row" style="gap:6px"><button class="btn small" type="button" data-pmre="1">새로 불러오기</button><button class="btn small ${S.pmRow?'primary':''}" type="button" data-pmrow="1">${S.pmRow?'줄 숨기기 끝':'줄 숨기기'}</button><button class="btn small primary" type="button" data-pmprint="1">인쇄 · PDF</button></span></div>
   <div class="row" style="gap:6px;margin-top:8px" id="pmCols"></div>
   <p class="hint" style="margin:6px 0 0">불러오는 곳: ${esc(ebSrcName(cur.kind))} · 「줄 숨기기」를 누른 뒤 표의 줄을 누르면 인쇄에서만 빠져요(책자는 그대로) · 고른 것은 이 브라우저에 기억해요${H.c.length||H.r.length?` · <a href="#" data-pmclr="1">처음대로</a>`:''}</p></div>`}
-  ${cur.kind==='con'&&ed&&!isEd?ctPanel(cur):''}
+  ${cur.kind==='con'&&ed&&!isEd?brBar(cur)+ctPanel(cur):''}
   <div class="pmzoom"><span class="hint">미리보기</span><button class="btn small" type="button" data-pmz="-" aria-label="작게">－</button><button class="btn small" type="button" data-pmz="1" title="실제 크기">${Math.round(pmZ()*100)}%</button><button class="btn small" type="button" data-pmz="+" aria-label="크게">＋</button><button class="btn small" type="button" data-pmz="fit" title="화면 폭에 맞춰 크게">폭 맞춤</button><button class="btn small ${S.pmBig?'primary':''}" type="button" data-pmz="big">${S.pmBig?'크게 보기 끝':'크게 보기'}</button></div>
   <div class="pmtools${isEd?' pmed':''}">${tools}</div>${isEd?'':ensChk(cur,ed)}<div class="pmrow"><div class="ebprev pmsheet${S.pmRow?' pmrowmode':''}${CPON?' cpmode':''}"${S.pmSide&&!isEd?` data-side="${S.pmSide}"`:''}><div class="ebi" id="eb_${esc(cur.k.replace(':','_'))}">${isEd?'':ebWarnBox(cur,ed)}<div class="ebc" data-ebk="${esc(cur.k)}" style="--ebz:${pmZ()}" ${isEd?'contenteditable="true" spellcheck="false"':''}>${ebHtml(cur)}</div></div></div></div></div>${CSPON?cspPanel(cur):CPON?cpPanel(cur):''}</div></div>${ed&&!isEd&&!CSPON&&!CPON&&!ebIsImg(cur)?`<div class="pmrail">${!(ebTplK(cur)==='con'&&ebCtOf(cur.k))?'<button type="button" data-cspopen="1" title="이 쪽 여백 조절">여백 조절 ◂</button>':''}${ebTplK(cur)==='sch'?'<button type="button" data-cpopen="1" title="칸에 인쇄할 항목 고르기">칸 항목 ◂</button>':''}</div>`:''}`}
 /* 12-03 사용자: 목록 제목 앞에 쪽 번호 · 좌(짝수) / 우(홀수) — 표지가 1쪽(오른쪽) · 장 수 = 전체 보기에서 잰 값(S.ebPgC), 없으면 쪽 안 section 수 */
@@ -934,6 +934,31 @@ function ctPanel(x){const m=ebCtOf(x.k),tp=m?m.tp:'',O=tp?ebCtOpt(tp):{};const c
   ${tp?`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px">한글 제목 <input type="text" data-ctt="ko" value="${esc(m.ko||'')}" placeholder="${esc((S.EB.camp||{}).name||'')} …" style="width:16em"></label><label class="row" style="gap:4px">영어 제목 <input type="text" data-ctt="en" value="${esc(m.en||'')}" placeholder="${esc(x.t)}" style="width:12em"></label></div>
   ${EB_COPT.map(([g,L])=>`<div class="ctg">${g}</div>`+L.map(([k,l,V])=>`<div class="cto"><span>${l}</span>${V==='mm'?`<span><input type="number" min="0" max="80" step="1" data-ctn="${k}" value="${+O[k]||0}" style="width:5em"> mm</span>`:seg(k,V==='show'?EB_SHOW:V)}</div>`).join('')).join('')}
   <p class="hint" style="margin:6px 0 0">「${EB_CTPL[tp][0]}」 템플릿 옵션은 이 템플릿을 쓰는 음악회 쪽 모두에 같이 적용돼요 · 자리만 = 인쇄 안 함(자리는 남김)</p>`:'<p class="hint" style="margin:6px 0 0">음악회 종류에 맞는 템플릿을 고르면 머리 · 정보 · 곡 줄 · 간격을 정할 수 있어요.</p>'}</div>`}
+/* 12-06 사용자: 책자 음악회 쪽은 줄바꿈만 고침 (곡명 · 이름 같은 입력 정보는 「음악회 연주 순서」에서) — set.cbr[쪽 키][글 해시#몇째] = [줄 바꿀 자리] · 글이 바뀌면 그 줄바꿈은 저절로 빠짐 */
+const ebBrH=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
+function ebBrOf(k){return ((ebSet().cbr||{})[k])||{}}
+function ebBrApply(k,h){const M=ebBrOf(k),on=S.brOn===k;if(!on&&!Object.keys(M).length)return h;
+  const tp=document.createElement('template');tp.innerHTML=h;const w=document.createTreeWalker(tp.content,NodeFilter.SHOW_TEXT),L=[];let n;while((n=w.nextNode()))if(n.nodeValue.trim()&&!(n.parentElement&&n.parentElement.closest('style,script')))L.push(n);
+  const cnt={};L.forEach(nd=>{const t=nd.nodeValue,hk=ebBrH(t.trim()),key=hk+'#'+(cnt[hk]=(cnt[hk]||0)+1),O=[...new Set((M[key]||[]).filter(o=>o>0&&o<t.length))].sort((a,b)=>a-b);if(!O.length&&!on)return;
+    const fr=document.createDocumentFragment();let st=0;
+    const seg=(a,b,last)=>{let x=t.slice(a,b),base=a;if(a>0){const m=x.match(/^\s+/);if(m){x=x.slice(m[0].length);base+=m[0].length}}if(!last)x=x.replace(/\s+$/,'');
+      if(on){const sp=document.createElement('span');sp.dataset.ubt=key;sp.dataset.ubo=base;sp.textContent=x;fr.appendChild(sp)}else fr.appendChild(document.createTextNode(x))};
+    O.forEach(o=>{seg(st,o,false);if(on){const m=document.createElement('span');m.className='ubrm';m.dataset.ubrx=key+'|'+o;m.title='이 줄바꿈 빼기';m.textContent='↵';fr.appendChild(m)}const br=document.createElement('br');br.className='ubr';fr.appendChild(br);st=o});
+    seg(st,t.length,true);nd.parentNode.replaceChild(fr,nd)});
+  return tp.innerHTML}
+function ebBrSave(k,key,fn,msg){ctSave(n=>{n.cbr=JSON.parse(JSON.stringify(n.cbr||{}));const P=n.cbr[k]=n.cbr[k]||{};const L=fn(P[key]||[]);if(L.length)P[key]=L;else delete P[key];if(!Object.keys(P).length)delete n.cbr[k]},msg||'줄바꿈을 저장했어요',()=>render())}
+function brBar(x){const on=S.brOn===x.k,n=Object.values(ebBrOf(x.k)).reduce((t,L)=>t+L.length,0);
+  return `<div class="panel ctpan"><div class="spread"><b>줄바꿈 <small class="hint" style="font-weight:600">곡명 · 이름 같은 내용은 「음악회 연주 순서」에서 고치고, 여기선 줄만 바꿔요</small></b><span class="row" style="gap:6px">${n?`<button class="btn small ghost" type="button" data-ubclr="${esc(x.k)}">줄바꿈 ${n}개 모두 빼기</button>`:''}<button class="btn small ${on?'primary':''}" type="button" data-ubon="${esc(x.k)}">${on?'줄바꿈 고치기 끝':'줄바꿈 고치기'}</button></span></div>${on?'<p class="hint" style="margin:6px 0 0">아래 책자에서 줄을 바꿀 자리(글자 사이)를 누르면 거기서 줄이 바뀌어요 · 노란 <b>↵</b> 를 누르면 그 줄바꿈이 빠져요 · 띄어쓰기 자리에 가까우면 띄어쓰기 자리로 맞춰요</p>':''}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ubon],[data-ubclr],[data-pmprint]');if(!b)return;if(b.dataset.pmprint){if(S.brOn){S.brOn=null}return}
+  if(b.dataset.ubon){S.brOn=S.brOn===b.dataset.ubon?null:b.dataset.ubon;render();return}
+  const k=b.dataset.ubclr;ask('이 쪽 줄바꿈을 모두 뺄까요?','책자 내용은 그대로이고, 직접 넣은 줄바꿈만 빠져요.',()=>ctSave(n=>{n.cbr=Object.assign({},n.cbr||{});delete n.cbr[k]},'줄바꿈을 모두 뺐어요',()=>render()),'빼기')},true);
+document.addEventListener('click',e=>{if(!S.brOn)return;const sh=e.target.closest&&e.target.closest('.pmsheet .ebc');if(!sh)return;e.preventDefault();e.stopPropagation();const k=S.brOn;
+  const mk=e.target.closest('.ubrm');if(mk){const [key,o]=mk.dataset.ubrx.split('|');ebBrSave(k,key,L=>L.filter(x=>x!==+o),'줄바꿈을 뺐어요');return}
+  let r=document.caretRangeFromPoint?document.caretRangeFromPoint(e.clientX,e.clientY):null;if(!r&&document.caretPositionFromPoint){const q=document.caretPositionFromPoint(e.clientX,e.clientY);if(q)r={startContainer:q.offsetNode,startOffset:q.offset}}
+  const tn=r&&r.startContainer,el=tn&&(tn.nodeType===3?tn.parentElement:tn),u=el&&el.closest&&el.closest('[data-ubt]');if(!u){toast('글자 사이를 눌러 주세요');return}
+  const tx=u.textContent,loc=tn.nodeType===3?r.startOffset:0;let best=-1;for(let i=1;i<tx.length;i++)if(/\s/.test(tx[i])&&!/\s/.test(tx[i-1])&&Math.abs(i-loc)<=4&&(best<0||Math.abs(i-loc)<Math.abs(best-loc)))best=i;
+  const at=best>0?best:loc;if(at<=0||at>=tx.length){toast('글자 사이를 눌러 주세요');return}
+  const o=+u.dataset.ubo+at;ebBrSave(k,u.dataset.ubt,L=>L.includes(o)?L:L.concat(o))},true);
 function ctSave(fn,msg,after){const T=ebSet(),n=Object.assign({},T,{ctm:Object.assign({},T.ctm||{}),cto:JSON.parse(JSON.stringify(T.cto||{}))});fn(n);ebSend([],[],n,()=>{toast(msg||'음악회 템플릿을 저장했어요');after&&after()})}
 document.addEventListener('change',e=>{if(S.tab!=='pmod')return;const t=e.target,d=t.dataset||{};const k=S.pmK;
   if(d.cwp!=null){ctSave(n=>{n.cwm=Object.assign({},n.cwm||{});const o=Object.assign({},n.cwm[d.cwp]||{});if(t.value)o.tp=t.value;else delete o.tp;n.cwm[d.cwp]=o},'작년 모양을 저장했어요');return}
@@ -2707,7 +2732,8 @@ function coTch(){const L=[],seen=new Set();(S.D.profs||[]).filter(p=>p.on!==fals
   return L.sort((a,b)=>b.fac-a.fac||String(a.name).localeCompare(String(b.name),'ko'))}
 function coPlEd(id,k,M){const L=coPlOf(M),key=id+'|'+k,typ=!!(A.plTyp||{})[key];
   const chips=L.map((n,i)=>`<span class="copl"><b>${esc(n)}</b><button type="button" class="xbtn" data-copmv="${key}|${i}|-1" ${i?'':'disabled'} aria-label="앞으로">◀</button><button type="button" class="xbtn" data-copmv="${key}|${i}|1" ${i<L.length-1?'':'disabled'} aria-label="뒤로">▶</button><button type="button" class="xbtn" data-coprm="${key}|${i}" aria-label="빼기">×</button></span>`).join('');
-  const add=typ?`<input type="text" data-copin="${key}" placeholder="이름 쓰고 Enter" style="width:9em"><button class="btn small" type="button" data-copadd="${key}">추가</button>`:`<select data-copsel="${key}" style="width:9em"><option value="">＋ 연주자 고르기</option>${coPpl().filter(n=>!L.map(coBare).includes(n)).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>`;
+  const add=typ?`<input type="text" data-copin="${key}" placeholder="이름 쓰고 Enter" style="width:9em"><button class="btn small" type="button" data-copadd="${key}">추가</button>`:(()=>{const K=coPiOf(M),B=L.map(coBare),TT=coTch().filter(t=>!K.includes(t.k)&&!B.includes(t.name)),SR=conRows().filter(r=>r.status!=='취소'&&!K.includes('S:'+r.id)).sort((a,b)=>String(a.acad).localeCompare(String(b.acad),'ko')||String(a.name).localeCompare(String(b.name),'ko')),AC=[...new Set(SR.map(r=>r.acad))];
+    return `<select data-copsel="${key}" style="width:9em" title="교수진 · 접수한 교사"><option value="">＋ 교수 · 교사</option><optgroup label="교수진">${TT.filter(t=>t.fac).map(t=>`<option value="${esc(t.k)}">${esc(t.name)}</option>`).join('')}</optgroup><optgroup label="교사">${TT.filter(t=>!t.fac).map(t=>`<option value="${esc(t.k)}">${esc(t.name)} · ${esc(String(t.acad).replace(/스즈키$/,''))}</option>`).join('')}</optgroup></select><select data-copsel="${key}" style="width:9em" title="접수한 학생"><option value="">＋ 학생</option>${AC.map(a=>`<optgroup label="${esc(String(a).replace(/스즈키$/,''))}">${SR.filter(r=>r.acad===a).map(r=>`<option value="S:${esc(r.id)}">${esc(r.name)}${r.inst?' · '+esc(ia(r.inst)):''}</option>`).join('')}</optgroup>`).join('')}</select>`})();   /* 12-06 사용자: 연주자는 교수 · 교사일 수도, 학생일 수도 → 고르기 두 개 */
   const pre=(A.plPre||{})[key]||'',PRE=['','1st','2nd','3rd','지휘','Pf.'];
   return `<div class="copls">${chips||'<span class="hint">연주자 없음</span>'}</div><div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap"><select data-coppre="${key}" title="이름 앞에 붙일 말 (1st · 2nd · 지휘 …)" style="width:7em">${PRE.map(v=>`<option value="${v}" ${v===pre?'selected':''}>${v||'앞말 없음'}</option>`).join('')}</select>${add}<label class="row" style="gap:3px;font-size:12px"><input type="checkbox" data-coptyp="${key}" ${typ?'checked':''}> 직접 입력</label></div>`}
 function coPrev(s){if(s.gone)return '';let t;
@@ -2838,7 +2864,7 @@ document.addEventListener('change',ev=>{if(S.tab!=='con'||(S.consv||'list')!=='o
   if(el.dataset.cotp){A.tpk=A.tpk||{};if(el.checked)A.tpk[el.dataset.cotp]=1;else delete A.tpk[el.dataset.cotp];coKeep(render);return}
   if(el.dataset.cotpre!==undefined){A.tpre=el.value;return}
   if(el.dataset.cottg!==undefined){A.ttgt=el.value;return}
-  if(el.dataset.copsel){const v=el.value;if(v)coPlAdd(el.dataset.copsel,v);return}
+  if(el.dataset.copsel){const v=el.value,key=el.dataset.copsel;if(!v)return;const t=coTch().find(x=>x.k===v);if(t)coPlAdd(key,t.name,t.k);else if(/^S:/.test(v)){const r=conRows().find(x=>x.id===v.slice(2));if(r)coPlAdd(key,r.name,v)}else coPlAdd(key,v);return}
   if(el.dataset.coppre){A.plPre=A.plPre||{};A.plPre[el.dataset.coppre]=el.value;return}
   if(el.dataset.coptyp){A.plTyp=A.plTyp||{};if(el.checked)A.plTyp[el.dataset.coptyp]=1;else delete A.plTyp[el.dataset.coptyp];render();return}
   if(el.dataset.copin)return;
@@ -4928,6 +4954,7 @@ main.wrap:has(.ebw),main.wrap:has(.dg){max-width:1600px}
 .ebc{display:flex;flex-direction:column;gap:22px;align-items:center;zoom:var(--ebz,.75)}
 .ebc[contenteditable=true]{outline:3px solid #f0b429;outline-offset:6px;border-radius:2px}
 .ebc[contenteditable=true] .bls{cursor:text}
+.ubrm{display:inline-block;background:#f0b429;color:#000;border-radius:3px;font:700 9px/1 sans-serif;padding:1px 2px;margin:0 1px;cursor:pointer;vertical-align:middle}.pmsheet [data-ubt]{cursor:text}.pmsheet [data-ubt]:hover{background:#fff3c4}@media print{.ubrm{display:none}}
 .ebprobe{position:absolute;visibility:hidden;height:210mm;width:1px;left:0;top:0}
 /* 쪽 모양 (화면 · 인쇄 공통) */
 .bls.ctp{font-family:"Pretendard Variable",Pretendard,Arial,sans-serif}.bls.ctp .h0{text-align:center;font-size:6.8pt;font-weight:800;letter-spacing:.02em}.bls.ctp .h1{text-align:center;font-size:14pt;font-weight:800;margin-top:.5mm}.bls.ctp .h2{text-align:center;font-size:21pt;font-weight:900;line-height:1.15;margin-bottom:2mm}.bls.ctp .inf{font-weight:800;font-size:9.4pt;line-height:1.45}.bls.ctp .inf.r{text-align:right}.bls.ctp .inf.l{width:62%;margin-left:30%}.bls.ctp .inf .ind{padding-left:9mm}.bls.ctp .inf>div+div{margin-top:var(--ig,0)}.bls.ctp .r1{display:flex;align-items:baseline;gap:1.5mm}.bls.ctp .no{font-weight:800;min-width:5mm}.bls.ctp .l1{font-weight:800}.bls.ctp .l1 small{font-weight:500;font-size:.85em}.bls.ctp .ld{flex:1;border-bottom:1px dashed #333;min-width:6mm;transform:translateY(-.25em)}.bls.ctp .sp{flex:1}.bls.ctp .pf{font-weight:800;text-align:right;white-space:nowrap}.bls.ctp .rows{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4mm;padding-left:6.5mm}.bls.ctp .rows .L{font-size:7.8pt}.bls.ctp .rows .R{text-align:right;font-size:8pt}
@@ -5397,7 +5424,7 @@ function ebToCon(k){const L=ebItems(),x=L.find(y=>y.k===k);if(!x)return;const h=
   const rows=ebReorder(L.concat([nb]).sort((a,c)=>a.ord-c.ord)).map(r=>r.k===bk?Object.assign(r,{h:x.h,src:x.src||''}):r.k===k?Object.assign(r,{h,src:''}):r);
   const T=ebSet(),tabs=Object.assign({},T.tabs||{});delete tabs[k];ebSend(rows,[],Object.assign({},T,{tabs}),null,'음악회 템플릿으로 바꾸고 있어요…')}
 function ebPg(x){let h=ebCsp(x,x.h||x.auto);if(x.kind==='sched'&&ebTplK(x)==='sch')h=ebEqSched(h);if(ebIsSpr(x))return ebSpreadHtml(h,x.k);return ebFitOn(x.k)?ebFitHtml(h,x.k):h}
-function ebHtml(x){ebFsApply();if(S.ebEd===x.k&&S.ebBuf!=null)return S.ebBuf;const h=(S.ebPeek===x.k&&x.auto)?x.auto:ebIsSpr(x)||(S.ebEd!==x.k&&ebFitOn(x.k))?ebPg(x):(x.h||x.auto);return S.ebEd===x.k?h:ebCsp(x,h)}
+function ebHtml(x){ebFsApply();if(S.ebEd===x.k&&S.ebBuf!=null)return S.ebBuf;const h=(S.ebPeek===x.k&&x.auto)?x.auto:ebIsSpr(x)||(S.ebEd!==x.k&&ebFitOn(x.k))?ebPg(x):(x.h||x.auto);return S.ebEd===x.k?h:ebCsp(x,x.kind==='con'?ebBrApply(x.k,h):h)}   /* 12-06 음악회 쪽 줄바꿈 */
 /* 11-22 음악회 쪽 여백 (템플릿 안 쓴 음악회 · 글 쪽 음악회): set.csp[쪽키]={hg 제목 아래, ig 정보 줄 사이, tg 곡 순서 위, im 곡 사이} mm → 그 쪽 section 에 변수 */
 const EB_CSP=[['hg','제목 아래 여백',5],['ig','일시 · 장소 · 사회 줄 사이',.3],['tg','곡 순서 위 여백',6],['bg','쪽 아래 여백',0]],EB_CSPG=[['tight','좁게',1.2],['normal','보통',3],['blank','빈 줄',5],['wide','넓게',8],['fill','쪽 꽉',0]];
 function ebCspOf(k){return S.cspDraft&&S.cspDraft.k===k?S.cspDraft.o:((ebSet().csp||{})[k]||null)}
@@ -5901,7 +5928,7 @@ function ebSetBox(ed,T,op){return `<div class="panel" style="padding-top:8px;pad
         <label>오프닝 리허설 안내<input type="text" data-ebs="opNote" value="${esc(T.opNote||'동선체크, 그룹리허설 (반주없이 진행됩니다)')}" ${ed?'':'disabled'}></label>
         <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-ebs="sen" ${T.sen!==false?'checked':''} ${ed?'':'disabled'}> 시간표 칸에 영문 줄</label></div>
       ${ed?`<div class="row" style="margin-top:8px">${ed?'<button class="btn small" type="button" id="ebStd" title="안내도 · 주의사항 · 교수진 · 마스터클래스 · 개회 · 이브닝 · 앙상블 · 폐회 · 광고 중 없는 쪽을 글 쪽으로 넣어요">＋ 기본 틀 넣기</button>':''}<button class="btn small primary" type="button" id="ebSetSave">설정 저장</button><span class="hint">설정을 바꾸면 고쳐 쓴 쪽은 「원본 바뀜」으로 보일 수 있어요.</span></div>`:''}</details></div>`}
-function vEbk(){const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div class="panel hint">책자를 만들고 있어요…</div>'}
+function vEbk(){S.brOn=null;const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div class="panel hint">책자를 만들고 있어요…</div>'}
   const L=ebItems(),ed=!!E.edit&&!RO(),z=ebZoom(),T=ebSet(),sel=S.ebSel;
   const grp=k=>({open:'날짜별 시간표',mcp:'날짜별 시간표',oasst:'명단',oreh:'명단',fac:'앞',cover:'앞',sched:'날짜별 시간표',con:'음악회 프로그램',orch:'명단',tch:'명단',text:'글 쪽'})[k];
   let lastG='';

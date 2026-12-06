@@ -1843,13 +1843,14 @@ function applyData(r){D={days:r.days||[],rooms:r.rooms||{},meals:r.meals||[],row
   {const nt=v=>typeof v==='string'?v.replace(/^'+/,''):v;D.events.forEach(e=>{e.s=nt(e.s);e.e=nt(e.e)});Object.keys(D.rows).forEach(k=>{if(Array.isArray(D.rows[k]))D.rows[k]=D.rows[k].map(nt)})}   /* 12-03 「'10:00」처럼 글자로 저장된 시간 */
   A.unav=r.unav||{};A.req=r.req||{};A.target=r.target||{min:2,max:6};A.log=r.log||[];REV=r.rev||0;DIRTY=false;PEND=[];
   if(A.day>=D.days.length)A.day=0;ST=stats()}
-function payload(){return {rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,req:A.req,target:A.target,log:PEND.slice()}}
+let REN={};   /* 12-06 저장 전 장소 이름 바꿈 {옛 이름: 새 이름} → 서버가 연주 순서 · 마스터클래스도 바꿈 */
+function payload(){return {ren:Object.assign({},REN),rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,req:A.req,target:A.target,log:PEND.slice()}}
 function save(){CHG++;DIRTY=true;clearTimeout(TIMER);TIMER=setTimeout(()=>flush(),1500);stat()}
 function flush(after){if(SAVING){setTimeout(()=>flush(after),500);return}if(!DIRTY){after&&after();return}
   SAVING=true;clearTimeout(TIMER);const body=payload();const sent=body.log.length,sentChg=CHG;stat();
   run('schedSave',[body],r=>{SAVING=false;
     if(r&&r.conflict){toast(r.msg||'다른 화면에서 먼저 고쳤어요. 최신 내용으로 다시 불러왔어요.');applyData(r);render();return}
-    REV=r.rev;PEND.splice(0,sent);DIRTY=CHG!==sentChg;if(DIRTY){clearTimeout(TIMER);TIMER=setTimeout(()=>flush(),800)}LASTSAVE=new Date().toTimeString().slice(0,5);stat();after&&after()},
+    REV=r.rev;PEND.splice(0,sent);Object.keys(body.ren||{}).forEach(k=>{if(REN[k]===body.ren[k])delete REN[k]});DIRTY=CHG!==sentChg;if(DIRTY){clearTimeout(TIMER);TIMER=setTimeout(()=>flush(),800)}LASTSAVE=new Date().toTimeString().slice(0,5);stat();after&&after()},
     m=>{SAVING=false;stat('저장 못 함 · '+m);toast('교사 일정을 저장하지 못했어요 · '+m)})}
 function stat(m){const el=document.getElementById('a_stat');if(!el)return;el.className='pill '+(m?'bad':SAVING||DIRTY?'due':'ok');el.textContent=m||(SAVING?'저장하고 있어요…':DIRTY?'고친 내용 저장 대기':LASTSAVE?'저장됨 '+LASTSAVE:'시트와 같음')}
 window.addEventListener('beforeunload',e=>{if(DIRTY||SAVING){e.preventDefault();e.returnValue=''}});
@@ -2209,7 +2210,7 @@ document.addEventListener('input',e=>{const el=e.target;if(RT&&el.classList&&el.
 document.addEventListener('change',e=>{const el=e.target;if(RT&&el.classList&&el.classList.contains('a_rtck')){const r=RT[+el.dataset.r];if(r)r.on[+el.dataset.d]=el.checked}});
 /* 11-21: 장소는 표에 한 번만 · 날짜마다 사용 체크 (저장 모양 D.rooms[날] = [[장소, 위치, 수용, 영어]] 그대로) */
 let RT=null;
-function rtRows(){if(RT)return RT;const M=new Map();(D.days||[]).forEach((x,d)=>(D.rooms[d]||[]).forEach(r=>{if(!M.has(r[0]))M.set(r[0],{n:r[0],l:r[1]||'',c:r[2]||'',e:r[3]||'',on:D.days.map(()=>false)});const o=M.get(r[0]);o.on[d]=true;if(!o.l&&r[1])o.l=r[1];if(!o.c&&r[2])o.c=r[2];if(!o.e&&r[3])o.e=r[3]}));return RT=[...M.values()]}
+function rtRows(){if(RT)return RT;const M=new Map();(D.days||[]).forEach((x,d)=>(D.rooms[d]||[]).forEach(r=>{if(!M.has(r[0]))M.set(r[0],{n:r[0],o0:r[0],l:r[1]||'',c:r[2]||'',e:r[3]||'',on:D.days.map(()=>false)});const o=M.get(r[0]);o.on[d]=true;if(!o.l&&r[1])o.l=r[1];if(!o.c&&r[2])o.c=r[2];if(!o.e&&r[3])o.e=r[3]}));return RT=[...M.values()]}
 function rtSync(){if(!RT)return;document.querySelectorAll('.a_rtin').forEach(el=>{const r=RT[+el.dataset.r];if(r)r[el.dataset.f]=el.value.trim()});document.querySelectorAll('.a_rtck').forEach(el=>{const r=RT[+el.dataset.r];if(r)r.on[+el.dataset.d]=el.checked})}
 function vSet(){return `<div class="sec-h"><div><h2>날짜 · 장소</h2><p>캠프 날짜 이름과 날마다 쓰는 장소(교실)를 정해요. 장소는 아래 표에 한 번만 넣고 날짜마다 사용에 체크해요. 수용 인원 · 영어 이름은 몰라도 비워 두면 돼요 (영어 이름은 행사 책자 음악회 여름 모양의 영어 장소 줄).</p></div></div>
   <div class="panel"><div class="row" style="gap:12px;align-items:flex-start">${D.days.map((x,i)=>`<label class="f" style="width:150px">${i+1}번째 날<input type="text" class="a_dayin" data-i="${i}" value="${esc(x)}"></label>`).join('')}
@@ -2318,7 +2319,9 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;const b=ev.target.
   if(b.id==='a_orYtGo'){const u=String((document.getElementById('a_orYt')||{}).value||'').trim(),n=String((document.getElementById('a_orYtN')||{}).value||'').trim(),part=document.getElementById('a_orPart').value;if(!u){toast('유튜브 주소를 넣어 주세요');return}A.orPartV=part;call('orchLink',[A.orT,part,n,u],r=>{A.orF=r;render();toast('유튜브 주소를 넣었어요')},'넣고 있어요…');return}
   if(d.orfx){call('orchFileDel',[d.orfx],r=>{A.orF=r;render();toast('악보를 뺐어요')});return}}
   if(b.id==='a_setSave'){document.querySelectorAll('.a_dayin').forEach(el=>{const v=el.value.trim();if(v)D.days[+el.dataset.i]=v});
-    rtSync();if(RT){const nm=RT.map(r=>r.n).filter(Boolean);if(new Set(nm).size!==nm.length){toast('같은 장소 이름이 두 번 있어요');return}D.days.forEach((x,d)=>{D.rooms[d]=RT.filter(r=>r.n&&r.on[d]).map(r=>{const c=+String(r.c||'').replace(/[^\d]/g,'');const o=[r.n,r.l||''];if(c||r.e)o.push(c||'');if(r.e)o.push(r.e);return o})});RT=null}
+    rtSync();if(RT){const nm=RT.map(r=>r.n).filter(Boolean);if(new Set(nm).size!==nm.length){toast('같은 장소 이름이 두 번 있어요');return}
+      /* 12-06 사용자: 장소 이름을 바꾸면 교사 일정 · 연주 순서 · 마스터클래스의 같은 장소도 같이 */
+      {const ren={};RT.forEach(r=>{if(r.o0&&r.n&&r.o0!==r.n)ren[r.o0]=r.n});const ks=Object.keys(ren);if(ks.length){let n=0;D.events.forEach(e=>{if(ren[e.room]){e.room=ren[e.room];n++}});Object.keys(ren).forEach(o=>{REN[o]=ren[o];Object.keys(REN).forEach(k=>{if(REN[k]===o)REN[k]=ren[o]})});RT.forEach(r=>{if(r.n)r.o0=r.n});logIt('장소 이름 바꿈 '+ks.map(k=>k+' → '+ren[k]).join(', '));toast(ks.map(k=>k+' → '+ren[k]).join(', ')+' · 일정 '+n+'개도 같이 바꿨어요')}}D.days.forEach((x,d)=>{D.rooms[d]=RT.filter(r=>r.n&&r.on[d]).map(r=>{const c=+String(r.c||'').replace(/[^\d]/g,'');const o=[r.n,r.l||''];if(c||r.e)o.push(c||'');if(r.e)o.push(r.e);return o})});RT=null}
     logIt('날짜·장소 고침');refresh();toast('날짜·장소를 저장했어요');return}});
 /* 미리보기: 서버가 시트에 쓸 그대로(progPreview)를 날짜별 표로 → 확인 후 「구글 시트로 보내기」 */
 function pvLoad(){if(A.pvLoading)return;A.pvLoading=true;flush(()=>run('progPreview',[],r=>{A.pvLoading=false;A.pv=r;if(A.pvT==null||A.pvT>=r.days.length&&!['t','o'].includes(A.pvT))A.pvT=0;render()},m=>{A.pvLoading=false;A.pvErr=m;render()}))}

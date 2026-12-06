@@ -823,6 +823,7 @@ function gmClean_(d) {
   const mg = {}; ['t', 'b', 'l', 'r'].forEach(k => { const v = +((d.mg || {})[k]); if (isFinite(v) && (d.mg || {})[k] !== '' && (d.mg || {})[k] != null) mg[k] = Math.max(0, Math.min(40, v)); });
   const o = { intro: s(d.intro).slice(0, 8000), sec, num: d.num === '1)' ? '1)' : '1.', sign: d.sign !== false, sdom: d.sdom !== false, mg, logo: d.logo !== false, wtop: d.wtop === true, row1: d.row1 === true, ts: (t => isFinite(t) && t >= 10 && t <= 40 ? Math.round(t) : 22)(+d.ts), lw: (t => isFinite(t) && t >= 20 && t <= 140 ? Math.round(t) : 60)(+d.lw), hs: (v => v !== '' && v != null && isFinite(+v) && +v >= 10 && +v <= 20 ? Math.round(+v * 2) / 2 : 12.5)(d.hs), bs: (v => v !== '' && v != null && isFinite(+v) && +v >= 10 && +v <= 16 ? Math.round(+v * 2) / 2 : 12.5)(d.bs), lh: (t => d.lh !== '' && d.lh != null && isFinite(t) && t >= 1 && t <= 2.5 ? Math.round(t * 100) / 100 : '')(+d.lh), sg: (t => d.sg !== '' && d.sg != null && isFinite(t) && t >= 0 && t <= 15 ? Math.round(t * 10) / 10 : '')(+d.sg), proj: s(d.proj).slice(0, 20), camp: s(d.camp).slice(0, 20), fit: [0, 1, 2].indexOf(+d.fit) >= 0 ? +d.fit : 0, fitK: isFinite(+d.fitK) && +d.fitK >= 0.3 && +d.fitK <= 1 ? Math.round(+d.fitK * 1000) / 1000 : 1, ed: d.ed ? s(d.ed).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+="[^"]*"/gi, '').slice(0, 30000) : '' };
   if (!o.ed) delete o.ed;
+  if (/^(nm|ns|nr|mg|bt)$/.test(d.ff || '')) o.ff = d.ff;
   gmImgClean_(d, o);
   if (JSON.stringify(o).length > 45000) fail('공문 내용이 너무 길어요. 항목을 나눠 주세요.'); return o;
 }
@@ -863,8 +864,11 @@ function gmIssue(who, id, opt) {
   try {
     const i = T.find('공문ID', id); if (i < 0) fail('공문을 찾지 못했어요.'); if (T.get(i, '상태') === '발행') fail('이미 발행한 공문이에요.');
     const date = String(T.get(i, '시행일') || '').slice(0, 10) || Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'), y = date.slice(0, 4);
-    const n = T.v.filter(r => r[T.h.indexOf('상태')] === '발행' && String(r[T.h.indexOf('시행일')]).slice(0, 4) === y).length + 1;
-    const no = String(settings_()['공문 번호 형식'] || 'KSA 제{년}-{번호}호').replace(/\{년\}/g, y).replace(/\{번호\}/g, String(n).padStart(3, '0'));
+    /* 12-06: 번호 = 올해 발행한 공문의 가장 큰 번호 + 1 (발행 공문을 지워도 겹치지 않게) */
+    const fmt = String(settings_()['공문 번호 형식'] || 'KSA 제{년}-{번호}호'), esc_ = t => t.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), rx = new RegExp('^' + fmt.split('{번호}').map(t => esc_(t).replace(/\{년\}/g, y)).join('(\\d+)') + '$'), iy = T.h.indexOf('시행일'), ino = T.h.indexOf('문서번호'), ist = T.h.indexOf('상태');
+    const mine = T.v.filter(r => r[ist] === '발행' && String(r[iy]).slice(0, 4) === y);
+    const n = Math.max(mine.length, ...mine.map(r => { const m = String(r[ino] || '').trim().match(rx); return m ? +m[1] : 0; })) + 1;
+    const no = fmt.replace(/\{년\}/g, y).replace(/\{번호\}/g, String(n).padStart(3, '0'));
     let ct = {}; try { ct = JSON.parse(T.get(i, '내용') || '{}'); } catch (e) { }
     if (T.get(i, '구분') === '캠프' && ct.camp) {
       const cd = gmCamp(who); if (!cd.camp || cd.camp.base.id !== ct.camp) fail(cd.msg || '이 캠프 공문의 캠프가 지금 회원관리와 연결된 캠프가 아니에요.');
@@ -952,8 +956,10 @@ function gmCampSync(who, id) {
   if (T.get(i, '상태') !== '발행' && ct.camp) { cd = gmCamp(who); if (cd.camp && cd.camp.base.id === ct.camp) { const c = cd.camp, d = c.doc || {}; T.set(i, { '행사': c.base.name, '제목': gmCampTitle_(c), '시행일': d.date || '', '수신': d.to || '', '참조': d.ref || '' }); } }
   return Object.assign(gmGet(who, id), gmList(who), { camp: cd });
 }
-function gmDel(who, id) {
-  const T = tbl_('공문'), i = T.find('공문ID', id); if (i < 0) fail('공문을 찾지 못했어요.'); if (T.get(i, '상태') === '발행') fail('발행한 공문은 지울 수 없어요(대장에 남아요).');
+function gmDel(who, id, conf) {
+  const T = tbl_('공문'), i = T.find('공문ID', id); if (i < 0) fail('공문을 찾지 못했어요.');
+  /* 12-06: 발행한 공문도 지움 — 문서번호를 그대로 넣어야 함 */
+  if (T.get(i, '상태') === '발행' && String(conf || '').trim() !== String(T.get(i, '문서번호') || '').trim()) fail('문서번호가 달라서 지우지 않았어요.');
   if (T.get(i, '구분') === '캠프') { try { const cd = gmCamp(who); if (cd.camp && (cd.camp.doc || {}).gm === id) gmCampDocSet_({ gm: '' }); } catch (e) { } }
   T.sh.deleteRow(i + 2); log_(who.name, '공문', id, '지움', T.get(i, '제목')); return gmList(who);
 }

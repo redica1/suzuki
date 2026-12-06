@@ -124,6 +124,13 @@ function docPages(dp,mt,mb){if(!dp)return 0;dp.querySelectorAll('.pgsp,.pgcut,.p
   docFoot(dp,mt,297+GAP,per,K);
   dp.style.minHeight=(page*297+(page-1)*GAP)+'mm';dp.style.overflow='hidden';return page}
 UI.docPages=docPages;UI.docFoot=docFoot;
+/* 7-2) 공문 글꼴 (12-06) — 공문 내용 ff: '' 나눔고딕(기본) · nm 나눔명조 · ns 본고딕 · nr 본명조 · mg 맑은 고딕 · bt 바탕. .dp 에 font-family 로 넣음 */
+UI.DOCFF=[['','나눔고딕'],['nm','나눔명조'],['ns','본고딕'],['nr','본명조'],['mg','맑은 고딕'],['bt','바탕']];
+UI.docFF=function(k){return {nm:'"Nanum Myeongjo"',ns:'"Noto Sans KR"',nr:'"Noto Serif KR"',mg:'"Malgun Gothic","맑은 고딕"',bt:'Batang,"바탕",AppleMyungjo'}[k]||''};
+UI.docFFCss=function(k){var f=UI.docFF(k);return f?(';font-family:'+f+',"Pretendard Variable",sans-serif').replace(/"/g,"'"):''};
+UI.docFontUrl='https:'+String.fromCharCode(47,47)+'fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@400;700&display=swap';
+UI.docFFSel=function(k,attr){return '<select '+attr+'>'+UI.DOCFF.map(function(x){return '<option value="'+x[0]+'"'+((k||'')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'};
+
 /* 8) 공문 JPG 받기 UI.docJpg (11-13) — A4 한 쪽 = 그림 한 장(쪽마다 따로 받기), 인쇄와 같은 여백, 쪽은 줄 사이에서 자름. html2canvas(cdnjs)로 그림.
  * docJpg(공문 .dp 가 든 html, {t,b,l,r 여백 mm, name 파일 이름}) → 받은 장 수. 파일 이름 = name_YYYYMMDD_HHMM(_n쪽).jpg
  * 새 창 · 캠프 공문 미리보기 안에서도 쓰도록 이 함수 하나로 끝남 (String(UI.docJpg)로 넣음) */

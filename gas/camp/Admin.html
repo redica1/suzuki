@@ -2939,6 +2939,7 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
       <label>영문 이름<input type="text" data-pf="${i}|en" value="${esc(p.en)}" maxlength="80"></label>
       <label>이름 앞 표시 · 직함 <small class="faint">책자 이름 앞에 작게 (예: Vn/ Cond.) · 「회장」이면 교수진 쪽 머리에</small><input type="text" data-pf="${i}|title" value="${esc(p.title)}" maxlength="60"></label>
       <label style="justify-content:flex-end"><span class="row" style="gap:6px"><input type="checkbox" data-pfcond="${i}" ${/Cond\./.test(p.title||'')?'checked':''}> 지휘 겸함 <small class="faint">(${esc(pfAbbr(p.inst))}/ Cond.)</small></span>${p.mc?'<small class="faint">마스터클래스가 켜져 있어 「Masterclass/」는 자동으로 붙어요</small>':''}</label>
+      <label style="justify-content:flex-end"><span class="row" style="gap:6px"><input type="checkbox" data-pfcbox="${i}" ${p.inst!=='지휘'&&ebFacGrps({g:p.bgrp,i:p.inst}).includes(EB_COND)&&ebFacGrps({g:p.bgrp,i:p.inst}).length>1?'checked':''}> 책자 「지휘 Conductor」 칸에도 넣기</span><small class="faint">켜면 ${esc(ebFacGrps({g:p.bgrp,i:p.inst}).filter(x=>x!==EB_COND)[0]||ebFacDef(p.inst))} 칸과 지휘 칸에 둘 다 나와요</small></label>
       <label>책자 순서 <small class="faint">같은 묶음 안, 작을수록 앞</small><input type="text" inputmode="numeric" data-pf="${i}|bord" value="${esc(String(p.bord||''))}" maxlength="3" style="width:70px"></label>
       <label class="wide">약력 <small class="faint">줄마다 한 항목 · 책자에는 「, 」로 이어서 한 칸에</small><textarea data-pf="${i}|bio" rows="4" maxlength="2000">${esc(p.bio)}</textarea></label></div></div>`:''})()}
   ${S.pfI?`<div class="pfbg" data-pficlose="1" aria-hidden="true"></div><div class="panel pfpro pfimp" role="dialog" aria-modal="true" aria-label="약력 가져오기" style="width:min(1100px,96vw)">${pfiView()}</div>`:''}
@@ -2946,7 +2947,7 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
 /* 12-06 사용자: 약력 가져오기 = 먼저 비교표 → 체크한 줄만 · 빈칸만 채우기 / 덮어쓰기 · 이름이 안 맞으면 직접 잇기
    가져올 곳: ① 다른 캠프 DB 시트 주소(이 서버에 있는 시트만 열림) ② 붙여넣기 — 구글 시트 「교수진」 탭(머리줄 포함) 또는 지난 책자 「이름 | 약력」 표 */
 /* 12-06 사용자: 책자 순서 보기 — 책자에 나오는 그대로(협회 · 초청 → 묶음 → 순서) 줄 세우고 ↑ ↓ 로 바꿈 · 묶음 안 순서를 10, 20, 30 … 으로 다시 매김 */
-function pfOrdGroups(){const L=S.pf,out=[];['협회','초청'].forEach(b=>{const G={};L.forEach((p,i)=>{if(p.book!==b||!p.on||!String(p.name).trim())return;const g=ebFacGrp({g:p.bgrp,i:p.inst});(G[g]=G[g]||[]).push(i)});
+function pfOrdGroups(){const L=S.pf,out=[];['협회','초청'].forEach(b=>{const G={};L.forEach((p,i)=>{if(p.book!==b||!p.on||!String(p.name).trim())return;ebFacGrps({g:p.bgrp,i:p.inst}).forEach(g=>{(G[g]=G[g]||[]).push(i)})});
   Object.keys(G).sort((a,c)=>{const ia=EB_FGO.findIndex(x=>a.indexOf(x)===0),ic=EB_FGO.findIndex(x=>c.indexOf(x)===0);return (ia<0?99:ia)-(ic<0?99:ic)||a.localeCompare(c,'ko')})
     .forEach(g=>out.push({b,g,ix:G[g].map((i,n)=>({i,n})).sort((x,y)=>((+L[x.i].bord||999)-(+L[y.i].bord||999))||x.n-y.n).map(x=>x.i)}))});return out}
 function pfOrdView(){const L=S.pf,GS=pfOrdGroups();if(!GS.length)return '<div class="panel hint">책자에 넣을 교수가 없어요. 표에서 「책자」를 협회 · 초청으로 골라 주세요.</div>';let lastB='';
@@ -3022,6 +3023,7 @@ document.addEventListener('change',e=>{const t=e.target,I=S.pfI;if(!I||!t.datase
   if(t.dataset.pfito!==undefined){const r=I.rows[+t.dataset.pfito];if(r){r.to=+t.value;r.ck=null;render()}return}
   if(t.dataset.pfick!==undefined){const r=I.rows[+t.dataset.pfick];if(r){r.ck=t.checked;render()}return}
   if(t.dataset.pfickall){I.rows.forEach(r=>r.ck=t.checked);render();return}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.pfcbox===undefined||!S.pf)return;const p=S.pf[+t.dataset.pfcbox];if(!p)return;let a=ebFacGrps({g:p.bgrp,i:p.inst}).filter(x=>x!==EB_COND);if(!a.length)a=[ebFacDef(p.inst)];if(t.checked)a.push(EB_COND);p.bgrp=(a.length===1&&a[0]===ebFacDef(p.inst))?'':a.join(', ');render()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.pfcond===undefined||!S.pf)return;const p=S.pf[+t.dataset.pfcond];if(!p)return;const tag=pfAbbr(p.inst)+'/ Cond.';let v=String(p.title||'').replace(/\s*[^\s/]*\/\s*Cond\.\s*/g,' ').trim();if(t.checked)v=(v?v+' ':'')+tag;p.title=v.trim();render()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.pfles!==undefined){S.pfLes=S.pfLes||{};S.pfLes[t.dataset.pfles]=t.value.replace(/[^\d]/g,'');return}});
 document.addEventListener('input',e=>{const t=e.target,I=S.pfI;if(!I)return;if(t.id==='pfiTxt')I.txt=t.value;else if(t.id==='pfiUrl')I.url=t.value});
@@ -5068,13 +5070,17 @@ function ebTchH(rows,title,sub,cls){
     <div class="tcw"><table class="tt"><tbody>${rows.slice(0,cut).map(tr).join('')}</tbody></table><table class="tt"><tbody>${rows.slice(cut).map(tr).join('')}</tbody></table></div></section>`}
 /* 교수진 쪽 (11-05): 설정 › 교수진의 「책자」(협회 · 초청) · 묶음 · 순서 · 약력 → 작년 책자 모양(협회 쪽 머리 + 묶음별 「이름 | 약력」, 초청은 새 쪽) */
 const EB_FGO=['바이올린','비올라','첼로','지휘','플루트','피아노','유아'];
-function ebFacGrp(f){return f.g||({바이올린:'바이올린 Violin',비올라:'비올라 Viola',첼로:'첼로 Cello',플루트:'플루트 Flute',피아노:'피아노 Piano'})[f.i]||'기타'}
+/* 12-06 사용자: 지휘를 겸해도 지휘 칸에 넣을지는 따로 — 책자 묶음에 「, 지휘 Conductor」를 더하면 두 칸에 다 나옴 */
+const EB_COND='지휘 Conductor';
+function ebFacGrps(f){const a=String(f.g||'').split(/\s*[,，]\s*/).map(x=>x.trim()).filter(Boolean);return a.length?a:[ebFacDef(f.i)]}
+function ebFacDef(i){return ({바이올린:'바이올린 Violin',비올라:'비올라 Viola',첼로:'첼로 Cello',플루트:'플루트 Flute',피아노:'피아노 Piano'})[i]||'기타'}
+function ebFacGrp(f){return ebFacGrps(f)[0]||f.g||({바이올린:'바이올린 Violin',비올라:'비올라 Viola',첼로:'첼로 Cello',플루트:'플루트 Flute',피아노:'피아노 Piano'})[f.i]||'기타'}
 /* 12-06 사용자: 책자 교수진은 「사용」 ON 인 교수만 (책자 칸 협회 · 초청 + ON) — ON 여부는 관리자 데이터 S.D.profs 에서 이름 · 악기로 */
 function ebFacL(E){const P=(S.D&&S.D.profs)||null,on=P?new Set(P.filter(p=>p.on!==false).map(p=>p.name+'|'+p.inst)):null;return ((E&&E.fac)||[]).filter(f=>(f.b==='협회'||f.b==='초청')&&(!on||on.has(f.n+'|'+f.i)))}
 function ebFacPre(f){const P=(S.D&&S.D.profs)||[],q=P.find(p=>p.name===f.n&&p.inst===f.i),t=/회장/.test(f.ti||'')?'':String(f.ti||'').trim(),pre=[q&&q.mc?'Masterclass/':'',t].filter(Boolean).join(' ');return pre?`<small class="fpre" style="display:block;font-weight:400;font-size:.78em;line-height:1.15">${esc(pre)}</small>`:''}
 function ebFac(){const E=S.EB,T=ebSet(),C=E.camp||{},F=ebFacL(E);
   const head=F.find(f=>f.b==='협회'&&/회장/.test(f.ti||'')),bio=s=>String(s||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).join(', ');
-  const part=L=>{const G={};L.filter(f=>f!==head).forEach(f=>{const g=ebFacGrp(f);(G[g]=G[g]||[]).push(f)});
+  const part=L=>{const G={};L.filter(f=>f!==head).forEach(f=>ebFacGrps(f).forEach(g=>{(G[g]=G[g]||[]).push(f)}));
     const gk=Object.keys(G).sort((a,b)=>{const ia=EB_FGO.findIndex(x=>a.indexOf(x)===0),ib=EB_FGO.findIndex(x=>b.indexOf(x)===0);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'ko')});
     return gk.map(g=>`<div class="oh">${esc(g)}</div><table class="ot"><tbody>${G[g].sort((a,b)=>(a.o||999)-(b.o||999)).map(f=>`<tr><th>${ebFacPre(f)}${esc(f.n)}</th><td>${esc(bio(f.bio))||'<span style="color:#b4423a">(약력 없음)</span>'}</td></tr>`).join('')}</tbody></table>`).join('')};
   const A=F.filter(f=>f.b==='협회'),B=F.filter(f=>f.b==='초청');

@@ -2943,11 +2943,11 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
 /* 12-06 사용자: 약력 가져오기 = 먼저 비교표 → 체크한 줄만 · 빈칸만 채우기 / 덮어쓰기 · 이름이 안 맞으면 직접 잇기
    가져올 곳: ① 다른 캠프 DB 시트 주소(이 서버에 있는 시트만 열림) ② 붙여넣기 — 구글 시트 「교수진」 탭(머리줄 포함) 또는 지난 책자 「이름 | 약력」 표 */
 /* 12-06 사용자: 책자 순서 보기 — 책자에 나오는 그대로(협회 · 초청 → 묶음 → 순서) 줄 세우고 ↑ ↓ 로 바꿈 · 묶음 안 순서를 10, 20, 30 … 으로 다시 매김 */
-function pfOrdGroups(){const L=S.pf,out=[];['협회','초청'].forEach(b=>{const G={};L.forEach((p,i)=>{if(p.book!==b||!String(p.name).trim())return;const g=ebFacGrp({g:p.bgrp,i:p.inst});(G[g]=G[g]||[]).push(i)});
+function pfOrdGroups(){const L=S.pf,out=[];['협회','초청'].forEach(b=>{const G={};L.forEach((p,i)=>{if(p.book!==b||!p.on||!String(p.name).trim())return;const g=ebFacGrp({g:p.bgrp,i:p.inst});(G[g]=G[g]||[]).push(i)});
   Object.keys(G).sort((a,c)=>{const ia=EB_FGO.findIndex(x=>a.indexOf(x)===0),ic=EB_FGO.findIndex(x=>c.indexOf(x)===0);return (ia<0?99:ia)-(ic<0?99:ic)||a.localeCompare(c,'ko')})
     .forEach(g=>out.push({b,g,ix:G[g].map((i,n)=>({i,n})).sort((x,y)=>((+L[x.i].bord||999)-(+L[y.i].bord||999))||x.n-y.n).map(x=>x.i)}))});return out}
 function pfOrdView(){const L=S.pf,GS=pfOrdGroups();if(!GS.length)return '<div class="panel hint">책자에 넣을 교수가 없어요. 표에서 「책자」를 협회 · 초청으로 골라 주세요.</div>';let lastB='';
-  return `<div class="panel"><p class="hint" style="margin:0 0 8px">행사 책자 교수진 쪽에 나오는 순서예요. ↑ ↓ 를 누르면 같은 묶음 안에서 자리가 바뀌어요. 다 바꾼 뒤 「저장」을 눌러 주세요. 묶음은 「프로필 › 책자 묶음」(비우면 악기)으로 정해져요.</p>${GS.map((G,gi)=>{const hb=G.b!==lastB;lastB=G.b;
+  return `<div class="panel"><p class="hint" style="margin:0 0 8px">행사 책자 교수진 쪽에 나오는 순서예요(「책자」가 협회 · 초청이고 사용 ON 인 분만). ↑ ↓ 를 누르면 같은 묶음 안에서 자리가 바뀌어요. 다 바꾼 뒤 「저장」을 눌러 주세요. 묶음은 「프로필 › 책자 묶음」(비우면 악기)으로 정해져요.</p>${GS.map((G,gi)=>{const hb=G.b!==lastB;lastB=G.b;
     return `${hb?`<h3 style="margin:${gi?'14px':'0'} 0 4px">${G.b==='협회'?'협회 교수진':'초청 교수진'}</h3>`:''}<div class="oh" style="font-weight:700;margin:6px 0 2px">${esc(G.g)}</div><table class="pft mtbl" style="width:auto;min-width:min(760px,100%)"><tbody>${G.ix.map((i,n)=>{const p=L[i],b1=String(p.bio||'').split(/\n/)[0];
       return `<tr><td class="c" style="width:34px">${n+1}</td><td class="l" style="width:170px"><b>${esc(p.name)}</b> <small class="faint">${esc(p.inst||'')}</small>${/회장/.test(p.title||'')?' <small class="pill info" style="font-size:11px">머리 줄</small>':''}</td><td class="l"><small class="faint">${esc(b1.slice(0,70))}${b1.length>70?'…':''}${b1?'':'(약력 없음)'}</small></td>
         <td class="c" style="white-space:nowrap"><button class="btn small" type="button" data-pford="${gi}|${n}|-1" ${n?'':'disabled'} aria-label="위로">↑</button><button class="btn small" type="button" data-pford="${gi}|${n}|1" ${n<G.ix.length-1?'':'disabled'} aria-label="아래로">↓</button></td></tr>`}).join('')}</tbody></table>`}).join('')}</div>`}
@@ -5055,7 +5055,9 @@ function ebTchH(rows,title,sub,cls){
 /* 교수진 쪽 (11-05): 설정 › 교수진의 「책자」(협회 · 초청) · 묶음 · 순서 · 약력 → 작년 책자 모양(협회 쪽 머리 + 묶음별 「이름 | 약력」, 초청은 새 쪽) */
 const EB_FGO=['바이올린','비올라','첼로','지휘','플루트','피아노','유아'];
 function ebFacGrp(f){return f.g||({바이올린:'바이올린 Violin',비올라:'비올라 Viola',첼로:'첼로 Cello',플루트:'플루트 Flute',피아노:'피아노 Piano'})[f.i]||'기타'}
-function ebFac(){const E=S.EB,T=ebSet(),C=E.camp||{},F=(E.fac||[]).filter(f=>f.b==='협회'||f.b==='초청');
+/* 12-06 사용자: 책자 교수진은 「사용」 ON 인 교수만 (책자 칸 협회 · 초청 + ON) — ON 여부는 관리자 데이터 S.D.profs 에서 이름 · 악기로 */
+function ebFacL(E){const P=(S.D&&S.D.profs)||null,on=P?new Set(P.filter(p=>p.on!==false).map(p=>p.name+'|'+p.inst)):null;return ((E&&E.fac)||[]).filter(f=>(f.b==='협회'||f.b==='초청')&&(!on||on.has(f.n+'|'+f.i)))}
+function ebFac(){const E=S.EB,T=ebSet(),C=E.camp||{},F=ebFacL(E);
   const head=F.find(f=>f.b==='협회'&&/회장/.test(f.ti||'')),bio=s=>String(s||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).join(', ');
   const part=L=>{const G={};L.filter(f=>f!==head).forEach(f=>{const g=ebFacGrp(f);(G[g]=G[g]||[]).push(f)});
     const gk=Object.keys(G).sort((a,b)=>{const ia=EB_FGO.findIndex(x=>a.indexOf(x)===0),ib=EB_FGO.findIndex(x=>b.indexOf(x)===0);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'ko')});
@@ -5133,7 +5135,7 @@ function ebNewText(){return '<section class="bls txt"><h2>제목</h2><p>여기�
 /* ---- 쪽 목록: 자동 쪽 + 저장된 쪽(고친 내용 · 순서 · 사용) ---- */
 function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach(p=>P[p.k]=p);
   const auto=[];auto.push({k:'cover',t:'표지',d:10,a:()=>ebCover()});
-  if((E.fac||[]).some(f=>f.b))auto.push({k:'fac',t:'교수진',d:20,a:()=>ebFac()});
+  if(ebFacL(E).length)auto.push({k:'fac',t:'교수진',d:20,a:()=>ebFac()});
   (E.days||[]).forEach(D=>auto.push({k:'sched:'+D.i,t:D.label+' 시간표',d:100+D.i,a:()=>ebSched(D)}));
   (E.concerts||[]).forEach((b,i)=>auto.push({k:'con:'+b.id,t:b.name,d:300+i,a:()=>ebSprMark(ebCon(b),b)}));
   if((E.openReh||[]).length)auto.push({k:'open',t:'오프닝 콘서트 리허설 대기시간',d:150,a:()=>ebOpen()});
@@ -5736,7 +5738,7 @@ function ebReady(k){const E=S.EB,kd=k.split(':')[0];
   if(kd==='oasst'){const L=(E.orchBook||[]).filter(o=>/^orch/i.test(o.k)),nc=L.filter(o=>!o.roles.some(r=>/지휘/.test(r[0]))).length;return {ok:nc?0:1,m:`Orch ${L.length}개 · 보조교사 ${L.reduce((t,o)=>t+o.roles.filter(r=>!/지휘/.test(r[0])).reduce((a,r)=>a+r[1].length,0),0)}명`+(nc?` · 지휘 없음 ${nc}`:'')}}
   if(kd==='oreh'){const L=E.orchReh||[],nw=L.filter(x=>!x.wait.length).length,nr=L.filter(x=>!x.reh.length).length,nt=L.filter(x=>!x.who.length).length;
     return L.length?{ok:nw||nr||nt?0:1,m:`오케 ${L.length}개`+(nw?` · 대기 없음 ${nw} (교사 일정에서 단계 「대기」로)`:'')+(nr?` · 리허설 없음 ${nr}`:'')+(nt?` · 담당 교사 없음 ${nt}`:'')}:{ok:0,m:'교사 일정에 Orch 리허설이 없어요'}}
-  if(kd==='fac'){const F=(E.fac||[]).filter(f=>f.b==='협회'||f.b==='초청'),nb=F.filter(f=>!String(f.bio||'').trim()&&!/회장/.test(f.ti||'')).length;return F.length?{ok:nb?0:1,m:`협회 ${F.filter(f=>f.b==='협회').length} · 초청 ${F.filter(f=>f.b==='초청').length}명`+(nb?` · 약력 없음 ${nb}명`:' · 약력 다 들어옴')}:{ok:0,m:'설정 › 교수진에서 「책자」(협회 · 초청)를 골라 주세요'}}
+  if(kd==='fac'){const F=ebFacL(E),nb=F.filter(f=>!String(f.bio||'').trim()&&!/회장/.test(f.ti||'')).length;return F.length?{ok:nb?0:1,m:`협회 ${F.filter(f=>f.b==='협회').length} · 초청 ${F.filter(f=>f.b==='초청').length}명`+(nb?` · 약력 없음 ${nb}명`:' · 약력 다 들어옴')}:{ok:0,m:'설정 › 교수진에서 「책자」(협회 · 초청)를 골라 주세요'}}
   if(kd==='orch'){const n=(E.orch||[]).filter(r=>r.k==='p').length;return n?{ok:1,m:`파트 ${n}줄`}:{ok:0,m:'교사 일정에 파트 역할이 없어요'}}
   if(kd==='tch'){const n=((E.tchBook&&E.tchBook.t)||[]).length;return n?{ok:1,m:`학원 · 악기 ${n}줄${E.tchBook.r&&E.tchBook.r.length?' + 연수교사':''}`}:{ok:0,m:'접수된 교사가 없어요'}}
   return {ok:1,m:''}}

@@ -2923,7 +2923,7 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
     <td class="l">${p.memo?`<button class="btn small" type="button" data-pfmemo="${i}" title="${esc(p.memo)}">메모</button>`:`<button class="btn small ghost" type="button" data-pfmemo="${i}" title="메모 쓰기" aria-label="메모 쓰기">＋</button>`}</td>
     <td><select data-pf="${i}|book">${[['','안 넣음'],['협회','협회'],['초청','초청']].map(([v,l])=>`<option value="${v}" ${p.book===v?'selected':''}>${l}</option>`).join('')}</select></td><td><button class="btn small ${S.pfOpen===i?'primary':''}" type="button" data-pfprof="${i}" title="마스터클래스 시간 · 금액 · 정원, 책자에 나갈 영문 이름 · 직함 · 약력">설정${p.bio?' ✓':''}</button></td>
     <td><small class="faint">${u?[u.p?'선호 '+u.p:'',u.m?'마클 '+u.m:''].filter(Boolean).join(' · '):''}</small></td>
-    <td><button class="btn small ghost" type="button" data-pfdel="${i}" title="목록에서 빼기">빼기</button></td></tr>`}).join('')||'<tr><td colspan="12" class="hint">교수가 없어요. 「＋ 교수 추가」를 눌러 주세요.</td></tr>'}
+    <td><button class="btn small ghost" type="button" data-pfdel="${i}" title="교수진 목록에서 삭제 (책자에서만 빼려면 책자 순서 › 제외)">삭제</button></td></tr>`}).join('')||'<tr><td colspan="12" class="hint">교수가 없어요. 「＋ 교수 추가」를 눌러 주세요.</td></tr>'}
   </tbody></table></div>${S.pfOrd?'</div>':''}</div>
   ${(()=>{const i=S.pfOpen,p=i!=null&&L[i];return p?`<div class="pfbg" data-pfprof="${i}" aria-hidden="true"></div><div class="panel pfpro" role="dialog" aria-modal="true" aria-label="프로필 · ${esc(p.name||'')}"><div class="spread"><b>${esc(p.name||'(이름 없음)')} · ${esc(p.inst||'')} 설정</b><button class="btn small" type="button" data-pfprof="${i}">닫기</button></div><div class="pfg">
       ${p.mc?`<div style="grid-column:1/-1;font-weight:700;color:var(--ink,#333)">마스터클래스</div>
@@ -3985,7 +3985,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.pford){const [g,n,v]=d.pford.split('|').map(Number);pfOrdMove(g,n,v);return}
   if(d.pff){S.pff=d.pff;S.pfOrd=false;render();return}
   if(d.pfadd){S.pf.push({name:'',inst:S.pff&&S.pff!=='all'?S.pff:'',lesson:true,mc:false,min:'',fee:'',org:'교수진',on:true,memo:'',room:''});render();const ins=document.querySelectorAll('[data-pf$="|name"]');if(ins.length)ins[ins.length-1].focus();return}
-  if(d.pfdel!==undefined){const i=+d.pfdel,p=S.pf[i];const go=()=>{S.pf.splice(i,1);render()};if(p&&p.name)ask('「'+esc(p.name)+'」을(를) 목록에서 뺄까요?','저장을 눌러야 시트에 반영돼요. 이미 신청이 있으면 빼지 말고 「사용」을 꺼 주세요.',go,'빼기');else go();return}
+  if(d.pfdel!==undefined){const i=+d.pfdel,p=S.pf[i];const go=()=>{S.pf.splice(i,1);render();toast(p&&p.name?p.name+' 님을 목록에서 지웠어요 · 「저장」 전이면 「되돌리기」로 살릴 수 있어요':'지웠어요')};if(!p||!p.name){go();return}
+    /* 12-06 사용자가 책자에서 빼려다 교수진에서 지움 → 확인 창에 「교수진에서 삭제」를 분명히, 신청 · 약력 · 마스터클래스가 있으면 이름을 직접 쳐야 지움 */
+    let u=0;(S.D.subs||[]).forEach(sb=>sb.ppl.filter(q=>q.status!=='취소').forEach(q=>{const f=(sb.form&&sb.form.info&&sb.form.info[q.id.slice(sb.no.length+1)])||{};if([f.p1,f.p2].some(x=>pfNm(x)===p.name)||(f.mc||[]).includes(p.name))u++}));
+    const heavy=u||p.mc||String(p.bio||'').trim();
+    const msg='교수진 목록에서 <b>삭제</b>돼요(책자만이 아니라 교수 정보 · 약력 · 마스터클래스 설정 모두). <b>책자에서만 빼려면 「책자 순서 › 제외」</b>를 쓰세요.'+(u?'<br>이 교수를 고른 접수가 <b>'+u+'명</b> 있어요. 신청이 있으면 지우지 말고 「사용」을 꺼 주세요.':'')+'<br>「저장」을 눌러야 반영돼요.';
+    ask('「'+esc(p.name)+'」을(를) 교수진에서 삭제할까요?',msg+(heavy?'<br>정말 지우려면 아래에 이름 <b>'+esc(p.name)+'</b>을(를) 그대로 입력해 주세요.':''),v=>{if(heavy&&v!==p.name){toast('이름이 달라 삭제하지 않았어요');return}go()},'삭제',heavy?p.name:undefined);return}
   if(d.pfreset){S.pf=null;S.pfLes={};render();return}
   if(d.pfsave){const L=S.pf.filter(p=>String(p.name).trim());const bad=L.find(p=>!p.inst)||L.find(p=>!p.lesson&&!p.mc&&!p.book)||L.find(p=>p.mc&&!+p.fee);
     if(bad){toast(bad.name+': '+(!bad.inst?'악기를 골라 주세요':!bad.lesson&&!bad.mc?'레슨 · 마스터클래스 · 책자(협회/초청) 중 하나는 골라 주세요':'마스터클래스 금액을 넣어 주세요'));return}

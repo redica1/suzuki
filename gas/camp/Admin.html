@@ -2909,7 +2909,7 @@ function vProf(){if(!S.pf)S.pf=pfCopy();const L=S.pf,f=S.pff||'all';
     <td><input type="text" data-pf="${i}|org" value="${esc(p.org)}" placeholder="교수진 · 학원 · 해외" maxlength="40"></td>
     <td><input type="text" data-pf="${i}|room" value="${esc(p.room||'')}" placeholder="예: H350" maxlength="30" style="width:84px" ${p.lesson?'':'disabled'}>${(()=>{const I=((S.D&&S.D.profRm)||{})[p.name]||{};const rs=I.rooms||[];return (p.room&&I.auto&&p.room===I.auto?'<br><small class="pill info" style="font-size:11px" title="방배정 교수방에서 자동으로 들어온 값">방 배정</small>':'')+(rs.length>1?`<br><small class="pill bad" style="font-size:11px" title="교수방 두 곳 이상에 들어가 있어요">⚠ ${esc(rs.join(' · '))}</small>`:'')})()}</td>
     <td class="c"><button type="button" class="onoff ${p.on?'on':''}" role="switch" aria-checked="${p.on}" data-pfon="${i}" aria-label="사용"><i><b></b></i><em>${p.on?'ON':'OFF'}</em></button></td>
-    <td class="l"><input type="text" data-pf="${i}|memo" value="${esc(p.memo)}" maxlength="200"></td>
+    <td class="l">${p.memo?`<button class="btn small ghost" type="button" data-pfmemo="${i}" title="${esc(p.memo)}" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left">${esc(p.memo)}</button>`:`<button class="btn small ghost" type="button" data-pfmemo="${i}" title="메모 쓰기" aria-label="메모 쓰기">＋</button>`}</td>
     <td><select data-pf="${i}|book">${[['','안 넣음'],['협회','협회'],['초청','초청']].map(([v,l])=>`<option value="${v}" ${p.book===v?'selected':''}>${l}</option>`).join('')}</select></td><td><button class="btn small ${S.pfOpen===i?'primary':''}" type="button" data-pfprof="${i}" title="마스터클래스 시간 · 금액 · 정원, 책자에 나갈 영문 이름 · 직함 · 약력">설정${p.bio?' ✓':''}</button></td>
     <td><small class="faint">${u?[u.p?'선호 '+u.p:'',u.m?'마클 '+u.m:''].filter(Boolean).join(' · '):''}</small></td>
     <td><button class="btn small ghost" type="button" data-pfdel="${i}" title="목록에서 빼기">빼기</button></td></tr>`}).join('')||'<tr><td colspan="12" class="hint">교수가 없어요. 「＋ 교수 추가」를 눌러 주세요.</td></tr>'}
@@ -3963,6 +3963,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.pfon!==undefined&&S.pf){const p=S.pf[+d.pfon];if(p){p.on=!p.on;render()}return}
   if(d.pfprof!==undefined){S.pfOpen=S.pfOpen===+d.pfprof?null:+d.pfprof;render();if(S.pfOpen!=null){const x=document.querySelector('.panel.pfpro input,.panel.pfpro textarea');if(x)x.focus({preventScroll:true})}return}
   if(pfiClick(d))return;
+  if(d.pfmemo!==undefined&&S.pf){const p=S.pf[+d.pfmemo];if(!p)return;const v=prompt((p.name||'')+' 메모 (비우면 지워요)',p.memo||'');if(v==null)return;p.memo=String(v).trim().slice(0,200);render();return}   /* 12-06 사용자: 메모는 ＋ 단추로 */
   if(d.pfonf){S.pfOnF=d.pfonf;S.pfOrd=false;render();return}
   if(d.pfordv){S.pfOrd=!S.pfOrd;render();return}
   if(d.pford){const [g,n,v]=d.pford.split('|').map(Number);pfOrdMove(g,n,v);return}

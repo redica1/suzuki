@@ -3384,7 +3384,7 @@ function progConcerts_(c, C, evs, nameOf, dayDate) {
     const live = (order[x.id] || []).filter(pid => /^m:/.test(pid) || (info[pid] && info[pid].p.status !== '취소'));   /* 12-06 m:… = 직접 넣은 줄 (conmeta[공연].x) */
     const MX = (((c.conmeta || {})[x.id]) || {}).x || {};
     /* 11-28 사용자: 프로그램북 번호 = 「함께 연주」로 묶은 무대 하나 (따로 연주하면 같은 곡이어도 번호가 따로) */
-    const items = conStages_(live, (c.conmeta || {})[x.id]).map(st => { if (/^m:/.test(st.ids[0])) { const m = MX[st.ids[0]] || {}; return { man: 1, h: m.h ? 1 : 0, ko: String(m.ko || ''), en: String(m.en || ''), pp: String(m.pp || ''), tm: String(m.tm || ''), kp: ['', ''], P: [] }; }
+    const items = conStages_(live, (c.conmeta || {})[x.id]).map(st => { if (/^m:/.test(st.ids[0])) { const m = MX[st.ids[0]] || {}; return { man: 1, h: m.h ? 1 : 0, ko: String(m.ko || ''), en: String(m.en || ''), pp: String(m.pp || ''), tm: [m.nt ? '' : String(m.tm || ''), m.sac && m.ac ? String(m.ac) : ''].filter(Boolean).join(' · '),   /* 12-06 앙상블 팀 이름 · 함께하는 학원 넣기 고름 */ kp: ['', ''], P: [] }; }
       const s = info[st.ids[0]], ko = songKo_(s.i) || '(곡 미정)';
       return { ko, en: EN[ko] || (!s.i.other && (songMeta_()[String(s.i.song || '').trim()] || {}).en) || '', kp: songKoParts_(s.i), P: st.ids.map(pid => { const q = info[pid]; return { n: q.p.name, a: q.sb.acad, ins: q.p.inst || q.i.inst || '', g: String(q.p.age || '') }; }) }; });
     const rows = [{ k: 'f', v: ['', C.base.name] }, { k: 't', v: ['', x.name] }];
@@ -6221,7 +6221,9 @@ function conGet(token) {
     .map(e => ({ id: 'c' + e.id, name: evName_(e) + ' ' + String((c.days || [])[e.d] || '').replace(/\(.\)/, ''), d: e.d, cs: e.s, rs: '', room: e.room, min: 5 }));
   /* 12-02 사용자: 이브닝 음원 「비승인」(마지막 심사 기준)은 오후음악회로 자동으로 넘어옴 · 장소는 홀 설정의 그날 장소에서 고름 */
   let eveOut = []; try { const M = {}; audAll_(loadSubs_(), []).forEach(x => { if (x.none || x.con !== '이브닝') return; const o = M[x.pid]; if (!o || String(x.at || '') >= String(o.at || '')) M[x.pid] = x; }); eveOut = Object.keys(M).filter(k => M[k].st === '비승인'); } catch (e) {}
-  return { days: c.days || [], concerts, order: c.conorder || {}, meta: c.conmeta || {}, rev: +c.conrev || 0, rooms: c.rooms || {}, eveOut };
+  /* 12-06 사용자: 앙상블 신청 팀 · 곡 (연주 순서 「앙상블 팀 불러오기」) — k 작곡가 · c 곡명 · o 원어 · d 분 */
+  let ens = []; try { const all = loadSubs_(); ens = teams_(all).map(t => { const sb = all.find(s => s.no === t.no), e = (sb && sb.form && sb.form.ens) || {}; return { no: t.no, n: t.name, a: [t.rep].concat((t.acads || []).filter(x => x !== t.rep)).filter(Boolean), s: [1, 2].map(i => ({ k: String(e['k' + i] || '').trim(), c: String(e['c' + i] || '').trim(), o: String(e['o' + i] || '').trim(), d: +e['d' + i] || '' })).filter(x => x.k || x.c) }; }); } catch (x) { }
+  return { days: c.days || [], concerts, order: c.conorder || {}, meta: c.conmeta || {}, rev: +c.conrev || 0, rooms: c.rooms || {}, eveOut, ens };
 }
 function conSave(token, b) {
   const a = adm_(token); need_(a, 'con');
@@ -6241,7 +6243,7 @@ function conSave(token, b) {
       Object.keys(g).forEach(p => { if (order[x.id].filter(q => g[q] === g[p]).length < 2) delete g[p]; });
       const keys = new Set(conStages_(order[x.id], { g }).map(st => st.key));
       Object.keys(M.m || {}).forEach(k => { const v = M.m[k]; if (keys.has(k) && v !== '' && v != null && isFinite(+v)) m[k] = Math.max(0, Math.min(60, Math.round(+v * 2) / 2)); });
-      const X = {}; order[x.id].filter(p => /^m:/.test(p)).forEach(p => { const v = (M.x || {})[p] || {}; X[p] = { h: v.h ? 1 : 0, ko: t(v.ko, 300), en: t(v.en, 300), pl: (Array.isArray(v.pl) ? v.pl : []).slice(0, 40).map(n => t(n, 60)).filter(Boolean), pi: (Array.isArray(v.pl) ? v.pl : []).slice(0, 40).map((n, i) => t(n, 60) ? t((Array.isArray(v.pi) ? v.pi : [])[i], 80) : null).filter(k => k !== null), si: v.si ? 1 : 0, sa: v.sa ? 1 : 0, pp: Array.isArray(v.pl) ? ((v.si || v.sa) && v.pp ? t(v.pp, 400) : (v.pl || []).slice(0, 40).map(n => t(n, 60)).filter(Boolean).join(' ').slice(0, 400)) : t(v.pp, 200),   /* 12-06 악기 · 나이 보이기면 화면이 만든 글 */ tm: t(v.tm, 200), min: v.min === '' || v.min == null || !isFinite(+v.min) ? '' : Math.max(0, Math.min(60, Math.round(+v.min * 2) / 2)) }; });   /* 12-06 직접 넣은 줄 */
+      const X = {}; order[x.id].filter(p => /^m:/.test(p)).forEach(p => { const v = (M.x || {})[p] || {}; X[p] = { h: v.h ? 1 : 0, ko: t(v.ko, 300), en: t(v.en, 300), pl: (Array.isArray(v.pl) ? v.pl : []).slice(0, 40).map(n => t(n, 60)).filter(Boolean), pi: (Array.isArray(v.pl) ? v.pl : []).slice(0, 40).map((n, i) => t(n, 60) ? t((Array.isArray(v.pi) ? v.pi : [])[i], 80) : null).filter(k => k !== null), si: v.si ? 1 : 0, sa: v.sa ? 1 : 0, pp: Array.isArray(v.pl) ? ((v.si || v.sa) && v.pp ? t(v.pp, 400) : (v.pl || []).slice(0, 40).map(n => t(n, 60)).filter(Boolean).join(' ').slice(0, 400)) : t(v.pp, 200),   /* 12-06 악기 · 나이 보이기면 화면이 만든 글 */ tm: t(v.tm, 200), ac: t(v.ac, 300), nt: v.nt ? 1 : 0, sac: v.sac ? 1 : 0, ens: t(v.ens, 40), min: v.min === '' || v.min == null || !isFinite(+v.min) ? '' : Math.max(0, Math.min(60, Math.round(+v.min * 2) / 2)) }; });   /* 12-06 직접 넣은 줄 */
       if (Object.keys(g).length || Object.keys(m).length || Object.keys(X).length) meta[x.id] = { g, m, x: X }; });
     const put = (k, v) => { const s = JSON.stringify(v); if (s.length > 45000) throw new Error('내용이 너무 길어요.'); const r = rows_(SH.ACTCFG).find(x => String(x['항목']) === k); if (r) sh.cfg.getRange(r._row, 2).setValues([[s]]); else sh.cfg.appendRow([k, s]); };
     put('concerts', concerts); put('conorder', order); put('conmeta', meta); put('conrev', (+c.conrev || 0) + 1);

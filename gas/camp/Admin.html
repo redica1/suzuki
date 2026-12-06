@@ -180,7 +180,7 @@ tr.off td{opacity:.5}
 .pqkid{display:inline-block;text-align:center;margin:2px 8px 2px 0;vertical-align:top;line-height:1.35}
 .pcxb{all:unset;cursor:pointer;font-size:11px;color:#b4423a;border:1px solid #f0c8c3;border-radius:6px;padding:0 6px;margin-left:4px;opacity:.55}tr:hover .pcxb{opacity:1}
 /* 12-02 학생 추가 권별 */.cobkg{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-top:8px}.cobkh{display:flex;gap:6px;align-items:center;cursor:pointer}.cobkl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;padding-left:22px}.cochip{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer}.cochip.on{background:var(--accent-soft,#e3f3f1);border-color:var(--accent,#0f8a80)}.cochip small{color:var(--muted)}
-/* 12-02 연주 순서: 30분마다 색 */.coband.b1 td{background:#eef6ff}.coband.b2 td{background:#fff6e8}.coband.b3 td{background:#f4ecff}.cobd{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;white-space:nowrap}.cobd.b0{background:#e3f3f1;color:#0b6f67}.cobd.b1{background:#dbe8ff;color:#2f5bb7}.cobd.b2{background:#fde6c4;color:#9a5b00}.cobd.b3{background:#eadcff;color:#7b3fb5}tr.cocut td{text-align:left;border-top:2px solid #1d2626;padding:4px 8px}
+/* 12-06 연주자 칩 */.copls{display:flex;flex-wrap:wrap;gap:3px}.copl{display:inline-flex;align-items:center;gap:1px;background:#eef6f6;border:1px solid #cfe3e3;border-radius:12px;padding:1px 4px 1px 8px;font-size:13px}.copl .xbtn{font-size:11px;padding:0 3px}/* 12-02 연주 순서: 30분마다 색 */.coband.b1 td{background:#eef6ff}.coband.b2 td{background:#fff6e8}.coband.b3 td{background:#f4ecff}.cobd{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;white-space:nowrap}.cobd.b0{background:#e3f3f1;color:#0b6f67}.cobd.b1{background:#dbe8ff;color:#2f5bb7}.cobd.b2{background:#fde6c4;color:#9a5b00}.cobd.b3{background:#eadcff;color:#7b3fb5}tr.cocut td{text-align:left;border-top:2px solid #1d2626;padding:4px 8px}
 .mtblw.conw{overflow:visible!important}.contbl thead th{position:sticky;top:var(--hdrH,0px);z-index:3}   /* 12-02 사용자: 음악회 신청 표 머리 고정 */.contbl th,.contbl td{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;padding-left:4px;padding-right:4px}.contbl td{white-space:nowrap}.stt td.num,.stt th{text-align:center}.stt td.l{text-align:left!important;white-space:nowrap}.stt th{white-space:normal!important;word-break:keep-all!important;overflow-wrap:normal!important;line-height:1.3;vertical-align:bottom;min-width:3em}.stt td{padding:6px 8px}.stt tfoot td{background:var(--sunk,#eef5f4);border-top:2px solid var(--line)}.act .seg.pvtabs button{white-space:nowrap}.act .seg.pvtabs button{white-space:nowrap}
 .act table.pvo td,.act table.pvo th{min-width:80px}
 .act table.pvc td{border:0;min-width:0;max-width:none;padding:2px 10px}
@@ -2693,6 +2693,16 @@ const CO_PRE=[['개회 음악회','개회',''],['오후음악회','오후','13:2
 const CO_MULTI=['오후음악회','이브닝 음악회'];
 function coPreName(base){const has=C.concerts.map(y=>y.name);if(!CO_MULTI.includes(base))return base;for(let i=0;i<26;i++){const n=base+' '+String.fromCharCode(65+i);if(!has.includes(n))return n}return base}
 function coPreUsed(base){const k=base.replace(/\s+/g,'');return !CO_MULTI.includes(base)&&C.concerts.some(y=>String(y.name).replace(/\s+/g,'').indexOf(k)===0)}
+/* 12-06 사용자: 연주자는 하나씩 추가 · 스페이스로 이어 씀 · 순서 바꾸기 · 빼기 · 「직접 입력」 체크 */
+function coPpl(){return [...new Set([...((S.D.profs||[]).filter(p=>p.on!==false).map(p=>p.name)),...[].concat(...(S.D.subs||[]).map(sb=>(sb.ppl||[]).filter(p=>p.status!=='취소'&&/교사|원장|강사/.test(String(p.kind||''))).map(p=>p.name)))].filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'ko'))}
+function coPlOf(M){return Array.isArray(M.pl)?M.pl:(M.pp?[M.pp]:[])}
+function coPlEd(id,k,M){const L=coPlOf(M),key=id+'|'+k,typ=!!(A.plTyp||{})[key];
+  const chips=L.map((n,i)=>`<span class="copl"><b>${esc(n)}</b><button type="button" class="xbtn" data-copmv="${key}|${i}|-1" ${i?'':'disabled'} aria-label="앞으로">◀</button><button type="button" class="xbtn" data-copmv="${key}|${i}|1" ${i<L.length-1?'':'disabled'} aria-label="뒤로">▶</button><button type="button" class="xbtn" data-coprm="${key}|${i}" aria-label="빼기">×</button></span>`).join('');
+  const add=typ?`<input type="text" data-copin="${key}" placeholder="이름 쓰고 Enter" style="width:9em"><button class="btn small" type="button" data-copadd="${key}">추가</button>`:`<select data-copsel="${key}" style="width:9em"><option value="">＋ 연주자 고르기</option>${coPpl().filter(n=>!L.includes(n)).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>`;
+  const pre=(A.plPre||{})[key]||'',PRE=['','1st','2nd','3rd','지휘','Pf.'];
+  return `<div class="copls">${chips||'<span class="hint">연주자 없음</span>'}</div><div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap"><select data-coppre="${key}" title="이름 앞에 붙일 말 (1st · 2nd · 지휘 …)" style="width:7em">${PRE.map(v=>`<option value="${v}" ${v===pre?'selected':''}>${v||'앞말 없음'}</option>`).join('')}</select>${add}<label class="row" style="gap:3px;font-size:12px"><input type="checkbox" data-coptyp="${key}" ${typ?'checked':''}> 직접 입력</label></div>`}
+function coPlAdd(key,v){const pre=(A.plPre||{})[key]||'';if(A.plPre)delete A.plPre[key];coPlSet(key,L=>L.push((pre?pre+' ':'')+v))}
+function coPlSet(key,fn){const [id,k]=key.split('|'),m=MT(id);m.x=m.x||{};const o=m.x[k]=m.x[k]||{};const L=coPlOf(o).slice();fn(L);o.pl=L;o.pp=L.join(' ');save();render()}
 const isAft=x=>/^오후/.test(x.con)||(C&&(C.eveOut||[]).includes(x.id));
 function view(){
   if(!C){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="co_retry">다시</button>`:'연주 순서를 불러오고 있어요…'}</div>`}
@@ -2728,7 +2738,7 @@ function view(){
       if(s.gone)return s.ids.map(pid=>`<tr class="cogone"><td></td><td></td><td>-</td><td>-</td><td>${esc((ALL[pid]||{}).acad||'')}</td><td>${esc((ALL[pid]||{name:'(없음)'}).name)} (취소)</td><td colspan="4" class="hint">접수를 취소했어요 · 빼 주세요</td><td><button class="btn small ghost" type="button" data-corm="${id}|${esc(pid)}">빼기</button></td></tr>`).join('');
       if(s.man){const M=s.man,mv=`<td><div class="row" style="gap:3px;flex-wrap:nowrap"><button class="btn small ghost" type="button" data-comv="${id}|${si}|-1" ${si>0?'':'disabled'} aria-label="위로">▲</button><button class="btn small ghost" type="button" data-comv="${id}|${si}|1" ${si<T.S.length-1?'':'disabled'} aria-label="아래로">▼</button><button class="btn small ghost" type="button" data-corm="${id}|${k}">빼기</button></div></td>`,inp=(f,ph,w)=>`<input type="text" data-comx="${id}|${k}|${f}" value="${esc(M[f]||'')}" placeholder="${ph}" style="width:${w}">`;
         if(M.h)return `<tr class="coman coh"><td></td><td></td><td colspan="8"><span class="pill info" style="font-size:11px">묶음 제목</span> ${inp('ko','A. 오케스트라','14em')} ${inp('en','Orchestra','12em')}</td>${mv}</tr>`;
-        return `<tr class="coman"><td></td><td class="r">${s.no}</td><td>${s.t!=null?fs(s.t):'-'}</td><td>${s.rt||'-'}</td><td><span class="pill info" style="font-size:11px">직접 넣기</span><br>${inp('tm','학원 · 팀 이름','100%')}</td><td>${inp('pp','연주자 (예: 지휘 서용남)','100%').replace('<input ','<input list="coPpl" ')}</td><td colspan="2" class="l">${inp('ko','한글 곡명','100%')}<br>${inp('en','영어 곡명','100%')}</td><td class="num"><input type="number" min="0" max="60" step="0.5" data-comx="${id}|${k}|min" value="${M.min===undefined?'':esc(M.min)}" placeholder="분" style="width:4.5em"></td><td>-</td>${mv}</tr>`}
+        return `<tr class="coman"><td></td><td class="r">${s.no}</td><td>${s.t!=null?fs(s.t):'-'}</td><td>${s.rt||'-'}</td><td><span class="pill info" style="font-size:11px">직접 넣기</span><br>${inp('tm','학원 · 팀 이름','100%')}</td><td class="l">${coPlEd(id,k,M)}</td><td colspan="2" class="l">${inp('ko','한글 곡명','100%')}<br>${inp('en','영어 곡명','100%')}</td><td class="num"><input type="number" min="0" max="60" step="0.5" data-comx="${id}|${k}|min" value="${M.min===undefined?'':esc(M.min)}" placeholder="분" style="width:4.5em"></td><td>-</td>${mv}</tr>`}
       const many=s.R.length>1,lines=f=>s.R.map(f).join('<br>');
       const nxt=T.S[si+1],sug=!many&&!s.g&&nxt&&!nxt.gone&&!nxt.g&&nxt.R.length===1&&songK(s.R[0])&&songK(s.R[0])===songK(nxt.R[0]);
       const el=t0!=null&&s.t!=null?s.t-t0:null,b=el==null?0:Math.floor(el/1800),cut=el!=null&&b!==band&&band>=0;if(el!=null)band=b;
@@ -2748,9 +2758,7 @@ function view(){
       ${T.live.length?`<tfoot><tr class="cofoot${over||(re!=null&&T.rend>re)?' over':''}"><td colspan="11">${rsum}${sum}${T.noMin?` · <span class="cobad">시간 없는 무대 ${T.noMin}개 (0분으로 셈)</span>`:''}</td></tr></tfoot>`:''}</table></div></div>`;
   setTimeout(()=>stat());
   /* 12-06 사용자: 오프닝은 교사만 연주 → 연주자 칸에서 교수진 · 접수한 교사 이름을 고르거나 직접 씀 */
-  const PPL=[...new Set([...((S.D.profs||[]).filter(p=>p.on!==false).map(p=>p.name)),...[].concat(...(S.D.subs||[]).map(sb=>(sb.ppl||[]).filter(p=>p.status!=='취소'&&/교사|원장|강사/.test(String(p.kind||''))).map(p=>p.name)))].filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'ko'));
-  const dl=`<datalist id="coPpl">${PPL.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
-  return tabs+addRow+set+ord+addH+dl}   /* 12-03 사용자: 순서표(넣은 학생) 위 · 학생 추가 아래 */
+  return tabs+addRow+set+ord+addH}   /* 12-03 사용자: 순서표(넣은 학생) 위 · 학생 추가 아래 */
 function tsv(){const RB=rbOf();const days=C.days||[];const H=['공연','날짜','공연 장소','공연 시작','번호','연주 시작','시간(분)','리허설','리허설 장소','이름(학원)','만 나이','악기','진도','곡'];const out=[H];
   C.concerts.forEach(x=>{const T=stagesOf(x,RB);T.live.forEach(s=>s.R.forEach(r=>out.push([x.name,days[x.d]||'',x.hall||x.room||'',x.cs,s.no,s.t!=null?fsT(s.t):'',s.min||'',s.rt||'',x.room,r.key,r.age,ia(r.inst),r.prog,songK(r)])))});
   return out.map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}
@@ -2780,6 +2788,9 @@ document.addEventListener('click',ev=>{if(S.tab!=='con'||(S.consv||'list')!=='or
     save();render();toast(pool.length+'명을 만 나이순으로 공연 '+n+'개에 나눠 넣었어요');return}
   if(d.cosort){const [id,k]=d.cosort.split('|');const RB=rbOf();C.order[id].sort((a,b)=>!RB[a]?1:!RB[b]?-1:sortBy[k](RB[a],RB[b]));tidy(id);save();render();return}
   if(d.comv){const [id,i,dir]=d.comv.split('|');const x=C.concerts.find(y=>y.id===id),T=stagesOf(x,rbOf()).S,a=+i;let bb=a+(+dir);while(T[bb]&&T[bb].gone)bb+=(+dir);if(!T[bb])return;[T[a],T[bb]]=[T[bb],T[a]];C.order[id]=[].concat(...T.map(s=>s.ids));save();render();return}
+  if(d.copmv){const [id,k,i,dir]=d.copmv.split('|');coPlSet(id+'|'+k,L=>{const a=+i,b2=a+(+dir);if(L[b2]==null)return;[L[a],L[b2]]=[L[b2],L[a]]});return}
+  if(d.coprm){const [id,k,i]=d.coprm.split('|');coPlSet(id+'|'+k,L=>L.splice(+i,1));return}
+  if(d.copadd){const e=document.querySelector(`[data-copin="${CSS.escape(d.copadd)}"]`),v=e?e.value.trim():'';if(!v)return;coPlAdd(d.copadd,v);setTimeout(()=>{const e2=document.querySelector(`[data-copin="${CSS.escape(d.copadd)}"]`);if(e2)e2.focus()},30);return}
   if(d.coman){const [id,h]=d.coman.split('|'),mid='m:'+Date.now().toString(36),m=MT(id);m.x=m.x||{};m.x[mid]=h==='1'?{h:1,ko:'',en:''}:{h:0,ko:'',en:'',pp:''};(C.order[id]=C.order[id]||[]).push(mid);save();render();setTimeout(()=>{const e=document.querySelector(`[data-comx="${CSS.escape(id+'|'+mid+'|ko')}"]`);if(e){e.focus();e.scrollIntoView({block:'center'})}},50);return}   /* 12-06 사용자: 신청 없는 곡 · 묶음 제목 직접 넣기 */
   if(d.corm){const [id,pid]=d.corm.split('|');C.order[id]=C.order[id].filter(p=>p!==pid);const m=MT(id);if(m.x)delete m.x[pid];const g=m.g[pid];delete m.g[pid];if(!g)delete m.m[pid];unlone(id);save();render();return}
   if(d.cogrp!==undefined){group(d.cogrp,A.sel[d.cogrp]||[]);return}
@@ -2789,6 +2800,10 @@ document.addEventListener('click',ev=>{if(S.tab!=='con'||(S.consv||'list')!=='or
   if(b.id==='co_copy'){copy(tsv());return}});
 document.addEventListener('change',ev=>{if(S.tab!=='con'||(S.consv||'list')!=='ord'||!C)return;const el=ev.target;
   if(el.dataset.co){const [i,k]=el.dataset.co.split('|');const x=C.concerts[+i];let v=el.value.trim();if((k==='cs'||k==='rs'||k==='ce'||k==='re')&&v){v=v.replace(/^(\d):/,'0$1:');if(!/^\d{2}:\d{2}$/.test(v)){toast('시간은 10:00 처럼 넣어 주세요');el.focus();return}}x[k]=k==='d'||k==='min'||k==='gap'||k==='rgap'?+v:v;save();render();return}
+  if(el.dataset.copsel){const v=el.value;if(v)coPlAdd(el.dataset.copsel,v);return}
+  if(el.dataset.coppre){A.plPre=A.plPre||{};A.plPre[el.dataset.coppre]=el.value;return}
+  if(el.dataset.coptyp){A.plTyp=A.plTyp||{};if(el.checked)A.plTyp[el.dataset.coptyp]=1;else delete A.plTyp[el.dataset.coptyp];render();return}
+  if(el.dataset.copin)return;
   if(el.dataset.codsel!==undefined){const x=C.concerts[+el.dataset.codsel];if(!x)return;x.d=+el.value;save();render();return}   /* 12-06 사용자: 날짜는 하루만 고르는 칸 */
   if(el.dataset.conorh!==undefined){const x=C.concerts[+el.dataset.conorh];if(!x)return;if(el.checked){x.norh=1;x.rs='';x.re=''}else delete x.norh;save();render();return}   /* 12-06 사용자: 리허설 없는 공연 */
   if(el.dataset.copk){A.pk=A.pk||{};if(el.checked)A.pk[el.dataset.copk]=1;else delete A.pk[el.dataset.copk];coKeep(render);return}
@@ -2800,6 +2815,7 @@ document.addEventListener('change',ev=>{if(S.tab!=='con'||(S.consv||'list')!=='o
   if(el.dataset.cogo){const [id,k]=el.dataset.cogo.split('|');const to=el.value;if(!to)return;const s=stageOf(id,k);if(!s)return;const m=MT(id),mt=MT(to);
     C.order[id]=C.order[id].filter(p=>!s.ids.includes(p));(C.order[to]=C.order[to]||[]).push(...s.ids);s.ids.forEach(p=>{if(m.g[p]){mt.g[p]=m.g[p];delete m.g[p]}});if(m.m[s.key]!==undefined){mt.m[s.key]=m.m[s.key];delete m.m[s.key]}save();render();return}
   if(el.dataset.coput){const to=el.value;if(!to)return;(C.order[to]=C.order[to]||[]).push(el.dataset.coput);save();render();return}});
+document.addEventListener('keydown',ev=>{const el=ev.target;if(ev.key!=='Enter'||!el.dataset||!el.dataset.copin||ev.isComposing)return;ev.preventDefault();const b=document.querySelector(`[data-copadd="${CSS.escape(el.dataset.copin)}"]`);if(b)b.click()});
 return {view,flush};
 })();
 

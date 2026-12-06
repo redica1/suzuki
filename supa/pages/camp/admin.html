@@ -1142,7 +1142,7 @@ function vPmod(){const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div
     ${ed&&S.ebGoneM&&(S.ebGoneL||[]).length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${S.ebGoneL.map(g=>`<button class="btn small" type="button" data-ebrevive="${esc(g.k)}" title="되살리기">↺ ${esc(g.t)}</button>`).join('')}</div>`:''}
     ${ed&&PCK.length?`<div class="pmselb"><b>${PCK.length}쪽 고름</b><button class="btn small" type="button" data-pmsel="out">책자에서 빼기</button><button class="btn small" type="button" data-pmsel="in">넣기</button><button class="btn small" type="button" data-pmsel="del" style="color:var(--bad);border-color:var(--bad)">지우기</button><button class="btn small ghost" type="button" data-pmsel="clr">고르기 풀기</button></div>`:''}
     ${addM}${S.ebPickM&&ed?ebPickHtml():''}${S.pmSetOpen?ebSetBox(ed,ebSet(),1):''}
-    ${S.tplM&&ed?`<div class="pmtpl"><b>템플릿</b> <span class="hint">모든 캠프 책자에서 「＋ 쪽 추가 › 템플릿에서」로 꺼내 써요 · 쪽 도구의 「템플릿으로 저장」으로 더해요 (같은 이름이면 덮어씀)</span><div class="pmtpll">${TP.length?TP.map(t=>`<div><span class="etp" style="color:${EB_TPL[t.kind]?EB_TPL[t.kind][1]:'#868e96'};border-color:currentColor">${esc((EB_TPL[t.kind]||EB_TPL.base)[0])}</span><b>${esc(t.n)}</b><span class="hint">${esc(t.at)} ${esc(t.by)}</span><button class="btn small ghost" type="button" data-tpldel="${esc(t.id)}">지우기</button></div>`).join(''):'<span class="hint">아직 저장한 템플릿이 없어요.</span>'}</div></div>`:''}</div>`;
+    ${S.tplM&&ed?`<div class="pmtpl"><b>템플릿</b> <span class="hint">모든 캠프 책자에서 「＋ 쪽 추가 › 템플릿에서」로 꺼내 써요 · 쪽 도구의 「템플릿으로 저장」으로 더해요 (같은 이름이면 덮어씀)</span> <button class="btn small" type="button" id="tplPaste" title="STG나 메인에서 「복사」한 템플릿을 여기에 넣어요">붙여넣어 가져오기</button><div class="pmtpll">${TP.length?TP.map(t=>`<div><span class="etp" style="color:${EB_TPL[t.kind]?EB_TPL[t.kind][1]:'#868e96'};border-color:currentColor">${esc((EB_TPL[t.kind]||EB_TPL.base)[0])}</span><b>${esc(t.n)}</b><span class="hint">${esc(t.at)} ${esc(t.by)}</span><button class="btn small ghost" type="button" data-tplcp="${esc(t.id)}" title="다른 곳(STG ↔ 메인)에 붙여 넣을 수 있게 복사">복사</button><button class="btn small ghost" type="button" data-tpldel="${esc(t.id)}">지우기</button></div>`).join(''):'<span class="hint">아직 저장한 템플릿이 없어요.</span>'}</div></div>`:''}</div>`;
   if(!cur)return top+'<div class="panel hint">쪽이 없어요. 「＋ 쪽 추가」로 만들어 주세요.</div>';
   if(S.brOn&&S.brOn!==cur.k)S.brOn=null;S.pmK=cur.k;S.ebSel=cur.k;const H=(pmHide()[cur.k])||{c:[],r:[]},img=ebIsImg(cur),isEd=S.ebEd===cur.k;if(isEd)S.pmRow=false;else S.ebEqDone=null;
   const [c,l]=ebState(cur);
@@ -5693,11 +5693,11 @@ function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach
   if(ebFacL(E).length)auto.push({k:'fac',t:'교수진',d:20,a:()=>ebFac()});
   (E.days||[]).forEach(D=>auto.push({k:'sched:'+D.i,t:D.label+' 시간표',d:100+D.i,a:()=>ebSched(D)}));
   (E.concerts||[]).forEach((b,i)=>auto.push({k:'con:'+b.id,t:b.name,d:300+i,a:()=>ebSprMark(ebCon(b),b)}));
-  if((E.openReh||[]).length)auto.push({k:'open',t:'오프닝 콘서트 리허설 대기시간',d:150,a:()=>ebOpen()});
+  auto.push({k:'open',t:'오프닝 콘서트 리허설 대기시간',d:150,a:()=>ebOpen()});
   if(((E.mc||{}).s||[]).length)auto.push({k:'mcp',t:'마스터클래스',d:160,a:()=>ebMcp()});
   if((E.orchBook||[]).some(o=>/^orch/i.test(o.k)))auto.push({k:'oasst',t:'오케스트라 보조교사',d:805,a:()=>ebOasst()});
   if((E.orchReh||[]).length)auto.push({k:'oreh',t:'오케 리허설 대기 · 진행 시간',d:790,a:()=>ebOreh()});
-  if((E.fareReh||[]).length)auto.push({k:'fare',t:'폐회 날 안내 · 리허설 대기시간',d:795,a:()=>ebFare()});   /* 12-03 교사 일정 「폐회」 대기 · 리허설 */
+  auto.push({k:'fare',t:'폐회 날 안내 · 리허설 대기시간',d:795,a:()=>ebFare()});   /* 12-03 교사 일정 「폐회」 대기 · 리허설 */
   if((E.orch||[]).length)auto.push({k:'orch',t:'오케스트라 명단',d:800,a:()=>ebOrch()});
   auto.push({k:'tch',t:'참가 교실 · 교사 명단',d:900,a:()=>ebTch()});
   const kindOf=k=>k.split(':')[0],L=[];
@@ -6646,6 +6646,13 @@ document.addEventListener('click',e=>{if(!EBT())return;const b=e.target.closest&
   if(b.id==='ebBack'){S.pmK=S.ebSel||S.pmK;goTab('pmod');return}
   if(b.id==='pmSet'){S.pmSetOpen=!S.pmSetOpen;render();return}
   if(b.id==='tplOpen'){S.tplM=!S.tplM;render();return}
+  /* 12-06 사용자: 템플릿을 STG ↔ 메인으로 옮기기 — 「복사」 → 다른 곳에서 「붙여넣어 가져오기」 (같은 이름이면 덮어씀) */
+  if(d.tplcp){const t=(S.TPL||[]).find(x=>x.id===d.tplcp);if(!t)return;const v='SZTPL1:'+JSON.stringify({n:t.n,kind:t.kind,h:t.h});(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('「'+t.n+'」을 복사했어요 · 메인(또는 STG) 책자 템플릿에서 「붙여넣어 가져오기」'),()=>ask('아래 글을 모두 복사해 주세요','',()=>{},'닫기',v));return}
+  if(b.id==='tplPaste'){const go=v=>{v=String(v||'').trim();if(!/^SZTPL1:/.test(v)){toast('「복사」한 템플릿 글이 아니에요');return}let o;try{o=JSON.parse(v.slice(7))}catch(e){toast('글이 잘렸어요 · 다시 복사해 주세요');return}
+      if(!o||!o.n||!o.h){toast('내용이 없어요');return}const same=(S.TPL||[]).some(x=>x.n===o.n);if(same&&!confirm('같은 이름 「'+o.n+'」이 있어요. 덮어쓸까요?'))return;
+      call('bookTplSave',[{n:o.n,h:o.h,kind:o.kind}],r=>{S.TPL=r.list||[];render();toast('템플릿 「'+o.n+'」을 가져왔어요')},'가져오고 있어요…')};
+    const man=()=>ask('템플릿 붙여넣기','다른 곳에서 「복사」한 글을 붙여 넣어 주세요.',go,'가져오기','');
+    if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(v=>/^SZTPL1:/.test(String(v||'').trim())?go(v):man(),man);else man();return}
   if(d.tpldel){const t=(S.TPL||[]).find(x=>x.id===d.tpldel);if(!t||!confirm(`템플릿 「${t.n}」을 지울까요? 이미 책자에 넣은 쪽은 그대로예요.`))return;call('bookTplDel',[t.id],r=>{S.TPL=r.list||[];render();toast('템플릿을 지웠어요')},'지우고 있어요…');return}
   if(d.tplsave){const x=ebItems().find(y=>y.k===d.tplsave);if(!x)return;if(S.ebEd===x.k){toast('고쳐 쓰는 내용을 먼저 저장해 주세요');return}const h=x.h||x.auto||'';if(!h.trim()){toast('내용이 없는 쪽이에요');return}
     const n=prompt('템플릿 이름 (같은 이름이 있으면 덮어써요)',String(x.t||'').replace(/\s*\(\d{4}\s*(겨울|여름)\)\s*$/,''));if(n==null||!n.trim())return;

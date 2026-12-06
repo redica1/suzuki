@@ -336,7 +336,8 @@ function vFlow(){return `<div class="panel"><h2>접수를 둘로 나눠요</h2>
 /* 11-21: 가족방 빈자리 금액은 사람 줄과 따로 한 줄 (입금 신고 뒤에 묶어도 꼬이지 않게) */
 /* 11-29 가족방 빈자리 금액은 그 방을 신청한 사람(서버 famPay 와 같은 규칙: 신청자 또는 대표 학원)이 냄 · 같은 방에 들어간 다른 학원 · 비회원 가족에게는 청구 안 함 */
 const roomPay=r=>{const q=r.srv;return !q||q.owner===WHO||(!GU()&&q.acad===ACAD)};
-function roomRows(){return S.list.filter(r=>r.room&&r.amt>0&&roomPay(r)).map(r=>({n:'가족방 · '+r.rep,k:'가족방',room:r,done:true}))}
+/* 12-06 대표 줄(srv.room)에 이미 들어간 가족방은 입금 신고에 따로 안 보임 (박지안 830,000 + 가족방 280,000 두 번 보이던 것) */
+function roomRows(){const PL=P.picked.concat(S.others||[]);return S.list.filter(r=>r.room&&r.amt>0&&roomPay(r)&&!PL.some(x=>x.n===r.rep&&roomIn(x))).map(r=>({n:'가족방 · '+r.rep,k:'가족방',room:r,done:true}))}
 /* 11-21: 가족방에서 바로 캠프 신청 (명단에 있지만 아직 신청 전 · 명단에 없는 가족) */
 function iregForm(m){const I0=S.ireg,stu=STU3(m.k),tch=MEMBERS.filter(x=>x.a===ACAD&&x.k==='교사');
  return `<div class="ireg"><b>${esc(m.n)} · 캠프 신청도 같이 해요</b><div class="row" style="gap:8px"><span class="hint">성별 *</span><div class="kchips">${['여성','남성'].map(g=>`<button type="button" data-ig="${g}" aria-pressed="${I0.sex===g}">${g}</button>`).join('')}</div>

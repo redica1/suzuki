@@ -6216,18 +6216,18 @@ function audPub(token, con, on) {
 const CON_KO_ = [[/evening|이브닝/i, '이브닝 음악회', 'eve'], [/twilight|트와일라잇/i, '트와일라잇 음악회', 'twi'], [/ensemble|앙상블/i, '앙상블 음악회', 'ens'], [/farewell|폐회/i, '폐회 음악회', 'fare'], [/opening|개회|오프닝/i, '개회 음악회', 'open'], [/welcome|환영|웰컴/i, '개회 음악회', 'open'], [/afternoon|오후/i, '오후음악회', 'aft']];
 function conKind_(t) { t = String(t || ''); const m = CON_KO_.find(([r]) => r.test(t)); return m ? m[2] : t.replace(/\s+/g, '').toLowerCase(); }
 function conList_(c, evs) {
-  evs = evs || actEvents_(); const saved = Array.isArray(c.concerts) ? c.concerts : [], days = c.days || [];
-  const linked = (Array.isArray(c.kinds) ? c.kinds : ACT_KINDS).filter(k => k.link).map(k => k.n);
-  const isCon = e => (!e.stage || e.stage === '본공연') && !/^orch|오케스트라/i.test(e.title || '') && (e.type === '공연' || e.type === '오후음악회' || e.type === '음악회' || linked.includes(e.title));
-  const one = k => ['fare', 'open', 'ens'].includes(k), G = {};
-  evs.filter(isCon).forEach(e => { const k = conKind_(e.title), gk = k + '|' + e.d + '|' + (one(k) ? '' : String(e.sub || '').trim()); (G[gk] = G[gk] || []).push(e); });
-  const D = Object.keys(G).map(gk => { const L = G[gk].slice().sort((a, b) => a.s.localeCompare(b.s)), e = L[0], k = gk.split('|')[0], ko = (CON_KO_.find(([r]) => r.test(e.title)) || [])[1] || e.title, sub = gk.split('|')[2];
-    return { ev: e.id, evs: L.map(x => x.id), kind: k, d: e.d, cs: e.s || '', ce: L.map(x => x.e || '').sort().slice(-1)[0] || '', hall: e.room || '', base: (ko + (sub ? ' ' + sub : '')).trim() }; })
+  evs = evs || actEvents_(); const saved = Array.isArray(c.concerts) ? c.concerts : [], days = c.days || [], EN = c.en || {};
+  /* 12-06 공연 종류 중 음악회 = 신청서 이름이 있거나 이름 · English 에 음악회 · Concert 가 든 것 (교수 앙상블 같은 건 빠짐) · 공연 하나 = 종류 이름 + 날짜 */
+  const KS = (Array.isArray(c.kinds) ? c.kinds : ACT_KINDS).filter(k => k.c === '공연' || k.c === undefined), isConK = n => { const k = KS.find(x => x.n === n); return (k && (k.ko || k.link)) || /concert|음악회|콘서트/i.test(n + ' ' + (EN[n] || '')); };
+  const isCon = e => (!e.stage || e.stage === '본공연') && !/^orch|오케스트라/i.test(e.title || '') && (e.type === '공연' || e.type === '오후음악회' || e.type === '음악회') && isConK(e.title);
+  const G = {}; evs.filter(isCon).forEach(e => { const gk = e.title + '|' + e.d; (G[gk] = G[gk] || []).push(e); });
+  const D = Object.keys(G).map(gk => { const L = G[gk].slice().sort((a, b) => a.s.localeCompare(b.s)), e = L[0];
+    return { ev: e.id, evs: L.map(x => x.id), kind: conKind_(e.title), d: e.d, cs: e.s || '', ce: L.map(x => x.e || '').sort().slice(-1)[0] || '', hall: e.room || '', base: e.title }; })
     .sort((a, b) => a.d - b.d || a.cs.localeCompare(b.cs) || a.hall.localeCompare(b.hall));
   const multi = {}; D.forEach(x => multi[x.base] = (multi[x.base] || 0) + 1);
-  const used = new Set(), out = [];
-  D.forEach(x => { let s = saved.find(y => !used.has(y.id) && y.ev && x.evs.includes(y.ev)) || saved.find(y => !used.has(y.id) && x.evs.some(id => 'c' + id === y.id))
-      || saved.find(y => !used.has(y.id) && !y.ev && +y.d === x.d && conKind_(y.name) === x.kind);
+  const used = new Set(), out = [], sp = v => String(v || '').replace(/\s+/g, '');
+  D.forEach(x => { const free = y => !used.has(y.id); let s = saved.find(y => free(y) && y.ev && x.evs.includes(y.ev)) || saved.find(y => free(y) && x.evs.some(id => 'c' + id === y.id))
+      || saved.find(y => free(y) && !y.ev && +y.d === x.d && sp(y.name).indexOf(sp(x.base)) === 0) || saved.find(y => free(y) && !y.ev && +y.d === x.d && conKind_(y.name) === x.kind);
     if (s) used.add(s.id);
     const nm = multi[x.base] > 1 ? x.base + ' ' + String(days[x.d] || '').replace(/\s*\(.\)\s*$/, '').replace(/^.*?(\d+일)$/, '$1') : x.base;
     out.push(Object.assign({ rs: '', room: '', min: 5, gap: 30, rgap: 30, re: '', norh: 0 }, s || {}, { id: s ? s.id : 'c' + x.ev, ev: x.ev, name: (s && s.name) || nm, d: x.d, cs: x.cs, ce: x.ce, hall: x.hall, grp: multi[x.base] > 1 ? x.base : '', orph: 0 })); });

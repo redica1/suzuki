@@ -5433,6 +5433,15 @@ function myTimetable(token) {
   const mine = [];
   actEvents_().forEach(e => { const me = e.ppl.find(p => meIds.includes(p.n)); if (!me) return;
     mine.push({ d: e.d, t: e.s, e: e.e, what: me.r, title: evName_(e), where: e.room, loc: roomLoc(e.d, e.room), tg: Object.keys(e.tg || {}).map(k => { if (k === 'ag') { const g = e.tg.ag || {}; return g.lo && g.hi ? g.lo + '~' + g.hi + '세' : g.lo ? g.lo + '세 이상' : g.hi ? g.hi + '세 이하' : ''; } const x = tgTok_((e.tg[k] || {}).b).txt; return x ? k + ' ' + x : ''; }).filter(Boolean).join(' · '), with: e.ppl.filter(p => !meIds.includes(p.n)).map(p => pn(p.n) + '(' + p.r + ')').join(', ') }); });
+  /* 12-06 사용자: 음악회 연주 순서 「교사 추가」로 넣은 교사 → 내 시간표에 그 공연(리허설 · 본 공연) · pi = T:회원번호 · P:교수 이름 · N:이름 */
+  try { const keyOk = k => { k = String(k || ''); if (T && k === 'T:' + T.id) return true; if (/^[PN]:/.test(k)) return nm(k.slice(2)) === nm(u.name); return false; };
+    const bare = n => String(n || '').replace(/^(1st|2nd|3rd|지휘|Pf\.)\s+/, '');
+    (Array.isArray(c.concerts) ? c.concerts : []).forEach(x => { const X = ((c.conmeta || {})[x.id] || {}).x || {}; const songs = [];
+      ((c.conorder || {})[x.id] || []).forEach(k => { const v = X[k]; if (!/^m:/.test(k) || !v || v.h) return; const pl = Array.isArray(v.pl) ? v.pl : [], pi = Array.isArray(v.pi) ? v.pi : [];
+        const i = pl.findIndex((n, j) => keyOk(pi[j]) || (!pi[j] && nm(bare(n)) === nm(u.name))); if (i >= 0) songs.push({ ko: v.ko || '', me: pl[i], w: pl.filter((_, j) => j !== i).join(' ') }); });
+      if (!songs.length) return; const what = songs.map(z => z.ko || '연주').join(' · '), withs = songs.map(z => z.w).filter(Boolean).join(' / ');
+      if (!x.norh && x.rs) mine.push({ d: x.d, t: x.rs, e: x.re || '', what: '리허설', title: x.name + ' 리허설', where: x.room || '', loc: roomLoc(x.d, x.room), tg: what, with: withs });
+      if (x.cs) mine.push({ d: x.d, t: x.cs, e: x.ce || '', what: '연주', title: x.name, where: x.hall || x.room || '', loc: roomLoc(x.d, x.hall || x.room), tg: what, with: withs }); }); } catch (e) { }
   const prof = profs_().find(p => p.on && p.lesson && nm(p.name) === nm(u.name));
   const subs = loadSubs_(); const byPid = {};
   subs.forEach(sb => sb.ppl.forEach(p => { if (p.status !== '취소') { const k = p.id.slice(sb.no.length + 1); byPid[p.id] = { p, sb, i: (sb.form && sb.form.info && sb.form.info[k]) || {} }; } }));
@@ -6232,7 +6241,7 @@ function conSave(token, b) {
       Object.keys(g).forEach(p => { if (order[x.id].filter(q => g[q] === g[p]).length < 2) delete g[p]; });
       const keys = new Set(conStages_(order[x.id], { g }).map(st => st.key));
       Object.keys(M.m || {}).forEach(k => { const v = M.m[k]; if (keys.has(k) && v !== '' && v != null && isFinite(+v)) m[k] = Math.max(0, Math.min(60, Math.round(+v * 2) / 2)); });
-      const X = {}; order[x.id].filter(p => /^m:/.test(p)).forEach(p => { const v = (M.x || {})[p] || {}; X[p] = { h: v.h ? 1 : 0, ko: t(v.ko, 300), en: t(v.en, 300), pl: (Array.isArray(v.pl) ? v.pl : []).slice(0, 40).map(n => t(n, 60)).filter(Boolean), pp: Array.isArray(v.pl) ? (v.pl || []).slice(0, 40).map(n => t(n, 60)).filter(Boolean).join(' ').slice(0, 400) : t(v.pp, 200), tm: t(v.tm, 200), min: v.min === '' || v.min == null || !isFinite(+v.min) ? '' : Math.max(0, Math.min(60, Math.round(+v.min * 2) / 2)) }; });   /* 12-06 직접 넣은 줄 */
+      const X = {}; order[x.id].filter(p => /^m:/.test(p)).forEach(p => { const v = (M.x || {})[p] || {}; X[p] = { h: v.h ? 1 : 0, ko: t(v.ko, 300), en: t(v.en, 300), pl: (Array.isArray(v.pl) ? v.pl : []).slice(0, 40).map(n => t(n, 60)).filter(Boolean), pi: (Array.isArray(v.pl) ? v.pl : []).slice(0, 40).map((n, i) => t(n, 60) ? t((Array.isArray(v.pi) ? v.pi : [])[i], 80) : null).filter(k => k !== null), pp: Array.isArray(v.pl) ? (v.pl || []).slice(0, 40).map(n => t(n, 60)).filter(Boolean).join(' ').slice(0, 400) : t(v.pp, 200), tm: t(v.tm, 200), min: v.min === '' || v.min == null || !isFinite(+v.min) ? '' : Math.max(0, Math.min(60, Math.round(+v.min * 2) / 2)) }; });   /* 12-06 직접 넣은 줄 */
       if (Object.keys(g).length || Object.keys(m).length || Object.keys(X).length) meta[x.id] = { g, m, x: X }; });
     const put = (k, v) => { const s = JSON.stringify(v); if (s.length > 45000) throw new Error('내용이 너무 길어요.'); const r = rows_(SH.ACTCFG).find(x => String(x['항목']) === k); if (r) sh.cfg.getRange(r._row, 2).setValues([[s]]); else sh.cfg.appendRow([k, s]); };
     put('concerts', concerts); put('conorder', order); put('conmeta', meta); put('conrev', (+c.conrev || 0) + 1);

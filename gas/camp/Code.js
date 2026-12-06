@@ -2942,6 +2942,23 @@ function progsSave(token, o) {
 }
 function campGet(token) { const a = adm_(token); needCamp_(a, 1); return { camp: campPublic_(), subs: rows_(SH.SUB).filter(r => r['접수번호']).length }; }
 /** 공문 값 정리 (캠프 설정 저장 때) — 글자 수를 자르고, 한 칸(5만 자) 안에 들어가는지 확인 */
+/* 공문 그림 (12-06, 회원관리 gmImgClean_ 과 같은 규칙): 로고 logo · lgi · lx · ly, 직인 seal · sgi · sw · sx · sy */
+function docImgClean_(d, o) {
+  const id = v => /^[\w-]{1,40}$/.test(String(v || '')) ? String(v) : '', n = (v, lo, hi) => { const t = +v; return v !== '' && v != null && isFinite(t) && t >= lo && t <= hi ? Math.round(t * 2) / 2 : null; };
+  if (d.logo === false) o.logo = false; if (id(d.lgi)) o.lgi = id(d.lgi); if (d.seal === true) o.seal = true; if (id(d.sgi)) o.sgi = id(d.sgi);
+  [['lx', -150, 150], ['ly', -100, 280], ['sx', -150, 150], ['sy', -280, 100], ['sw', 10, 60]].forEach(([k, lo, hi]) => { const v = n(d[k], lo, hi); if (v != null) o[k] = v; });
+}
+/* 공문 그림 보관 = 회원관리 시트 「공문그림」 (협회 공용 · 회원관리 공문과 같이 씀) */
+function docImgSheet_() { const mid = memberSheetId_(); if (!mid) throw new Error('설정 「회원관리 시트」가 비어 있어요.'); const ss = SpreadsheetApp.openById(mid); let sh = ss.getSheetByName('공문그림'); if (!sh) { sh = ss.insertSheet('공문그림'); sh.appendRow(['그림ID', '이름', '종류', '데이터', '저장일', '저장자']); } return sh; }
+function docImgList(token) { adm_(token); let L = []; try { const v = docImgSheet_().getDataRange().getValues(); v.shift(); L = v.map(r => ({ id: String(r[0] || ''), n: String(r[1] || ''), k: String(r[2] || ''), d: String(r[3] || '') })).filter(x => x.id && /^data:image\//.test(x.d)); } catch (e) { L = []; } return { ok: true, list: L }; }
+function docImgPut(token, x) {
+  const a = adm_(token); needCamp_(a); x = x || {}; const d = String(x.d || ''), k = ['lg', 'sg', 'img'].indexOf(x.k) >= 0 ? x.k : 'img';
+  if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('그림 파일만 올릴 수 있어요.'); if (d.length > 900000) throw new Error('그림이 너무 커요. 더 작은 그림으로 올려 주세요.');
+  const lock = lock_();
+  try { const sh = docImgSheet_(); if (sh.getLastRow() > 80) throw new Error('공문 그림은 80개까지예요.'); const id = 'U' + Date.now().toString(36);
+    sh.appendRow([id, String(x.n || '그림').slice(0, 40), k, d, stamp_(), a.name]); log_(a.name, '공문 그림 올림', String(x.n || '')); return { ok: true, id };
+  } finally { lock.releaseLock(); }
+}
 function docClean_(d, nr) {
   d = d || {}; const t = (v, n) => String(v == null ? '' : v).replace(/\r/g, '').slice(0, n), D = CAMP_DEF.doc;
   const sec = (Array.isArray(d.sec) ? d.sec : D.sec).slice(0, 30).map((x, i) => ({ id: t(x.id, 20).replace(/[^\w-]/g, '') || ('x' + i), t: t(x.t, 40).trim(), on: x.on !== false, body: t(x.body, 8000) }));
@@ -2958,6 +2975,7 @@ function docClean_(d, nr) {
   o.rbase = FEE_TYPES.indexOf(d.rbase) >= 0 ? d.rbase : '학생';
   o.radd = {}; Object.keys(d.radd || {}).forEach(k => { if (FEE_TYPES.indexOf(k) >= 0 && k !== o.rbase && fa(d.radd[k])) o.radd[k] = fa(d.radd[k]); });
   o.cadd = Array.from({ length: nr }, (_, i) => i ? fa((d.cadd || [])[i]) : '');
+  docImgClean_(d, o);
   if (JSON.stringify(o).length > 45000) throw new Error('공문 글이 너무 길어요. 항목 글을 조금 줄여 주세요.');
   return o;
 }

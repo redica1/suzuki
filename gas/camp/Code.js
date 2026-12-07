@@ -1969,7 +1969,7 @@ function teams_(all) {
     const e = sb.form && sb.form.ens;
     if (e && e.member && e.joinNo && sb.ppl.some(p => p.status === '정상')) { const t = L.find(x => x.no === e.joinNo); if (t) { if (!t.acads.includes(sb.acad)) t.acads.push(sb.acad); t.mem.push({ acad: sb.acad, by: sb.owner || '', no: sb.no }); } }
   });
-  return L.map(t => ({ name: t.name, rep: t.rep, by: t.by, acads: t.acads, no: t.no, mem: t.mem, n: t.e.n || '', tm: t.e.tm || '', s: ensSongs_(t.e) }));
+  return L.map(t => ({ name: t.name, rep: t.rep, by: t.by, acads: t.acads, no: t.no, mem: t.mem, n: t.e.n || '', tm: t.e.tm || '', vc: t.e.vc || '', s: ensSongs_(t.e) }));
 }
 /** 12-02 앙상블 곡 (곡명 · 작곡가 · 연주 분 · 반주): 반주 = 반주자 / 영상 / 없음 (예전 acc · video 체크도 읽음) */
 /** 12-02 반주 값: 반주자 · 영상은 같이(「반주자,영상」), 없음은 혼자 */
@@ -4571,6 +4571,7 @@ function adminSaveEns(token, no, patch) {
     ['k1', 'c1', 'o1', 'k2', 'c2', 'o2', 'adminMemo'].forEach(k => e[k] = t(patch[k]));
     ['acc1', 'video1', 'acc2', 'video2'].forEach(k => e[k] = !!patch[k]);
     ['bj1', 'bj2'].forEach((k, i) => { const n = i + 1; e[k] = patch[k] !== undefined ? bjNorm_(patch[k]) : (e['c' + n] ? ([e['acc' + n] && '반주자', e['video' + n] && '영상'].filter(Boolean).join(',') || '없음') : ''); });   /* 12-02 반주: 관리자 화면 체크(acc · video)와 맞춤 */ ['d1', 'd2'].forEach(k => { if (patch[k] !== undefined) e[k] = String(parseInt(patch[k], 10) || '').slice(0, 2); });
+    if (patch.vc !== undefined) e.vc = ['1', '2'].includes(String(patch.vc)) ? String(patch.vc) : '';   /* 12-07 첼로 도움연주 */
     e.tm = String(Math.min(99, Math.max(0, parseInt(patch.tm, 10) || 0)) || ''); e.ts = String(Math.min(59, Math.max(0, parseInt(patch.ts, 10) || 0)) || '');
     if (JSON.stringify(e) === before) return adminData(token);
     ensMates_(e.acads, teams_(all.filter(x => x.no !== no)), no);

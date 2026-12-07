@@ -1374,6 +1374,7 @@ function nSubmit(L0){const L=(L0||P.picked.filter(x=>!x.done)).filter(x=>!x.done
   if(key&&isT&&/^[TX]\d{3,}$/.test(key))key='t_'+key;   /* 11-28 교사 번호는 t_T0000 (회비 · 회원 명단 · 중복 막기 · 회원관리 보고가 이 모양을 봄) */
   if(key){F.picked[key]=true}else if(np){key='f'+Date.now()+ix;F.fam.push({id:key,name:x.n,type:TYP(kk),link:''})}else{key=(isT?'t_n':'x')+Date.now()+ix;const e={id:key,name:x.n,birth:'',inst:instOf(x),start:'-',teacher:GU()?'':f.t||''};if(isT)e.t=1;if(GU()&&(f.w||x.w))e.w=f.w||x.w;F.extra.push(e)}
   x.key=key;const i=infoOf(x);const ex=F.extra.find(e=>e.id===key);if(ex)ex.birth=i.by;F.info[key]=i;
+  {const o=sb.ppl.find(p=>p.id===sb.no+'_'+key);if(o){if(o.status==='취소'&&!(+o.paidAmt>0))o.status='정상';return}}   /* 12-07 이미 접수에 있는 사람이면 또 넣지 않음 (같은 ID 두 줄 · 인스즈키 배옥) */
   sb.ppl.push({id:sb.no+'_'+key,name:x.n,dtag:'',inst:np?'':instOf(x),kind:isT?'교사':np?'가족':'학생',type:i.type,fee:0,lesson:0,dues:0,room:0,status:'정상',pay:'전',paidAmt:0,batch:1,addAt:stamp})});
  S.busy=true;toast('캠프 신청을 보내는 중…');const keep=new Set(P.picked.filter(x=>x.now).map(x=>x.n+'|'+x.k).concat(L.map(x=>x.n+'|'+x.k)));
  const next=()=>{const q=(S.subQ||[]).filter(x=>!x.done);S.subQ=[];if(q.length)setTimeout(()=>nSubmit(q),300)};

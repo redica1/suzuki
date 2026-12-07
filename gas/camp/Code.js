@@ -2168,7 +2168,10 @@ function adminAdjust(token, pid, fee, room, memo, les, mc, dues) {
  * 시트 「악보」 · 파일은 드라이브 「캠프 악보 (캠프코드)」 폴더 · 링크가 있는 사람 보기(로그인한 선생님 화면에만 링크를 보여 줌) */
 const ORF_SH = '악보', ORF_HEAD = ['ID', '오케', '악기', '이름', '파일ID', '크기', '올린 때', '올린 사람', '주소'];   /* 12-01 주소 = 유튜브 링크 (파일ID 비어 있음) */
 function orfSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(ORF_SH); if (!sh) { sh = ss.insertSheet(ORF_SH); sh.appendRow(ORF_HEAD); sh.setFrozenRows(1); } else ensureHead_(ORF_SH, ORF_HEAD); return sh; }
-function orfList_() { orfSheet_(); return rows_(ORF_SH).filter(r => r['ID']).map(r => ({ id: String(r['ID']), o: String(r['오케']), part: String(r['악기'] || '전체'), name: String(r['이름']), fid: String(r['파일ID']), size: String(r['크기'] || ''), at: String(r['올린 때'] || '').slice(0, 16), by: String(r['올린 사람'] || ''), kind: String(r['주소'] || '').trim() ? 'yt' : 'file', url: String(r['주소'] || '').trim() || (/\.(mp3|m4a|wav)$/i.test(String(r['이름'] || '')) ? 'https://drive.google.com/uc?export=download&id=' + String(r['파일ID']) : 'https://drive.google.com/file/d/' + String(r['파일ID']) + '/view'), au: /\.(mp3|m4a|wav)$/i.test(String(r['이름'] || '')), _row: r._row })); }
+/* 12-07 사용자 「자료실에도 구글 링크」: 주소 칸 = 유튜브(yt) 또는 구글 드라이브 · 문서 · 시트 · 설문 링크(gl) */
+const LIB_YT_RX = /^https?:\/\/((www|m|music)\.)?(youtube\.com|youtu\.be)\/\S+$/i, LIB_GL_RX = /^https?:\/\/(((drive|docs|sites|photos|forms|jamboard)\.google\.com)|forms\.gle|photos\.app\.goo\.gl)\/\S+$/i;
+const libKind_ = u => { u = String(u || '').trim(); return !u ? 'file' : LIB_YT_RX.test(u) ? 'yt' : 'gl'; };
+function orfList_() { orfSheet_(); return rows_(ORF_SH).filter(r => r['ID']).map(r => ({ id: String(r['ID']), o: String(r['오케']), part: String(r['악기'] || '전체'), name: String(r['이름']), fid: String(r['파일ID']), size: String(r['크기'] || ''), at: String(r['올린 때'] || '').slice(0, 16), by: String(r['올린 사람'] || ''), kind: libKind_(r['주소']), url: String(r['주소'] || '').trim() || (/\.(mp3|m4a|wav)$/i.test(String(r['이름'] || '')) ? 'https://drive.google.com/uc?export=download&id=' + String(r['파일ID']) : 'https://drive.google.com/file/d/' + String(r['파일ID']) + '/view'), au: /\.(mp3|m4a|wav)$/i.test(String(r['이름'] || '')), _row: r._row })); }
 function orfFolder_() { const P = PropertiesService.getScriptProperties(); let id = P.getProperty('orchFolder');
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
   const f = DriveApp.createFolder('캠프 악보 ' + ((camp_().base || {}).id || '')); P.setProperty('orchFolder', f.getId()); return f; }
@@ -2217,11 +2220,12 @@ function orchUpload(token, o, part, name, mime, b64) {
 function orchLink(token, o, part, name, url) {
   const a = adm_(token); need_(a, ['act', 'ntc']);
   o = String(o || '').slice(0, 40); part = ['전체', '바이올린', '비올라', '첼로', '플루트'].includes(part) ? part : '전체'; url = String(url || '').trim();
-  if (!/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/\S+$/i.test(url)) throw new Error('유튜브 주소를 확인해 주세요 (https://youtu.be/… 또는 https://www.youtube.com/…).');
-  name = String(name || '').trim().slice(0, 120) || '유튜브 영상';
+  url = audFix_(url);   /* 12-07 https 없이 붙여 넣은 주소도 */
+  const yt = LIB_YT_RX.test(url); if (url.length > 500 || (!yt && !LIB_GL_RX.test(url))) throw new Error('유튜브 또는 구글 드라이브 · 문서 · 시트 · 설문 주소만 넣을 수 있어요.');   /* 12-07 사용자: 자료실에 구글 링크도 */
+  name = String(name || '').trim().slice(0, 120) || (yt ? '유튜브 영상' : '구글 문서');
   const sh = orfSheet_(), head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), v = { 'ID': 'Y' + Date.now().toString(36), '오케': o, '악기': part, '이름': name, '파일ID': '', '크기': '', '올린 때': stamp_(), '올린 사람': a.name, '주소': url };
   sh.appendRow(head.map(h => v[h] == null ? '' : v[h]));
-  log_('관리자 ' + a.name, '오케 영상 넣음', o + ' · ' + part + ' · ' + name);
+  log_('관리자 ' + a.name, yt ? '오케 영상 넣음' : '자료 링크 넣음', o + ' · ' + part + ' · ' + name);
   return orchFiles(token);
 }
 function orchFileDel(token, id) { const a = adm_(token); need_(a, ['act', 'ntc']); const r = orfList_().find(x => x.id === id); if (r) { if (r.fid) try { driveRelay_('del', { id: r.fid }); } catch (e) {} orfSheet_().deleteRow(r._row);
@@ -6673,7 +6677,7 @@ function libAdmin(token) { see_(adm_(token), ['act', 'book', 'con', 'tt', 'ntc']
 /** 12-05 사용자: 자료실 파일 고치기 — 보일 이름 · 폴더 · 악기 (파일은 그대로 · 공지에 붙은 것도 그대로) */
 function libEdit(token, id, d) { const a = adm_(token); need_(a, ['act', 'ntc']); d = d || {};
   const r = orfList_().find(x => x.id === String(id)); if (!r) throw new Error('파일을 찾지 못했어요. 새로 고쳐 주세요.');
-  let name = String(d.name || '').trim().slice(0, 120) || r.name; const ex = (r.name.match(/\.[a-z0-9]{2,4}$/i) || [])[0]; if (r.kind !== 'yt' && ex && !/\.[a-z0-9]{2,4}$/i.test(name)) name += ex;   /* 끝 이름(.mp3 · .pdf)은 지키기 */
+  let name = String(d.name || '').trim().slice(0, 120) || r.name; const ex = (r.name.match(/\.[a-z0-9]{2,4}$/i) || [])[0]; if (r.kind === 'file' && ex && !/\.[a-z0-9]{2,4}$/i.test(name)) name += ex;   /* 끝 이름(.mp3 · .pdf)은 지키기 */
   const o = String(d.o || r.o).trim().slice(0, 40) || r.o, part = ['전체', '바이올린', '비올라', '첼로', '플루트'].includes(d.part) ? d.part : '전체';
   const sh = orfSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), set = (k, v) => { const c = h.indexOf(k); if (c >= 0) sh.getRange(r._row, c + 1).setNumberFormat('@').setValue(v); };
   set('이름', name); set('오케', o); set('악기', /^orch/i.test(o) ? part : '전체');

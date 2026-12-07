@@ -1835,7 +1835,7 @@ function readEditor(e){const g=id=>document.getElementById(id);if(!g('a_edT'))re
 
 document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id==='a_edClose2'){A.sel=null;render();return}
   const b=ev.target.closest('button,[data-aev]'); if(!b) return; const d=b.dataset;
-  if(d.atab){A.tab=d.atab;A.sel=null;if(d.atab==='prev'){A.pv=null;A.pvErr=''}render();return}
+  if(d.atab){A.tab=d.atab;A.sel=null;if(['prev','tch','ocm'].includes(d.atab)){A.pv=null;A.pvErr=''}render();return}
   if(d.apv!==undefined){A.pvT=/^\d+$/.test(d.apv)?+d.apv:d.apv;render();return}
   if(b.id==='a_pvReload'){A.pv=null;A.pvErr='';render();return}
   if(b.id==='a_cellStySave'){const o={};CELL_STY.forEach(([k])=>{const cb=document.querySelector(`.a_csb[data-k="${k}"]`),z=document.querySelector(`.a_csz[data-k="${k}"]`);if(cb&&z)o[k]={b:cb.checked?1:0,z:+z.value}});D.cellSty=o;A.pvHideOpen=true;logIt('칸 글자 모양 바꿈');refresh();toast('칸 글자 모양을 저장했어요 · 책자는 「새로 불러오기」하면 바뀌어요');return}
@@ -2121,14 +2121,20 @@ function vPrev(){
   <div class="gtop"><div class="row"><div class="seg pvtabs" role="group" aria-label="미리보기 바로가기">${tabs.map(([k,l],i)=>`<button type="button" data-jump="pvs-${k}" aria-pressed="${i===0}">${esc(l)}</button>`).join('')}</div></div></div>
   ${tabs.map(([k,l])=>{const ci=/^c\d+$/.test(String(k))?+String(k).slice(1):-1;const b=k==='t'?pvTch(P.teachers):k==='o'?pvOrch(P.orch):ci>=0?pvCon(P.concerts[ci],1):P.days[k]?pvDay(P.days[k]):'';return `<section class="pvsec" id="pvs-${k}">${typeof k==='number'?'':`<h3 class="pvsh">${esc(l)}</h3>`}${b}</section>`}).join('')}
   ${pvSongs(P)}`}
-const TABS=[['grid','프로그램표'],['orch','Orch ABCD'],['prev','미리보기 · 시트 보내기'],['count','교사별 횟수'],['who','교사별 일정'],['set','날짜 · 장소'],['log','바꾼 기록']];
+/* 12-07 사용자: 버튼 이름 · 참가교사 · 오케명단을 따로 버튼으로 (미리보기의 같은 내용만 보여 줌) */
+function vPvOne(k){const nm=k==='t'?'참가교사':'오케명단';
+  if(!A.pv){if(!A.pvErr)setTimeout(pvLoad);return `<div class="panel">${A.pvErr?`<span class="err">${nm}을 만들지 못했어요 · ${esc(A.pvErr)}</span> <button class="btn small" type="button" id="a_pvReload">다시</button>`:nm+' 만드는 중…'}</div>`}
+  const P=A.pv,b=k==='t'?(P.teachers?pvTch(P.teachers):''):(P.orch?pvOrch(P.orch):'');
+  return `<div class="sec-h"><div><h2>${nm}${k==='o'&&P.orch?` <span class="pill mute">${P.orch.filter(r=>r.k==='h').length}</span>`:''}</h2><p>프로그램북(구글 시트)에 들어가는 모양 그대로예요.</p></div><div class="row"><button class="btn small" type="button" id="a_pvReload">새로</button></div></div>
+  <section class="pvsec">${b||'<p class="cap">아직 내용이 없어요.</p>'}</section>`}
+const TABS=[['grid','프로그램표 전체보기'],['orch','Orch A B C D'],['tch','참가교사'],['ocm','오케명단'],['prev','미리보기 · 시트 보내기'],['count','교사별 횟수'],['who','교사별 일정'],['set','날짜 · 장소'],['log','바꾼 기록']];
 function view(){
   if(!D){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">교사 일정을 불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="a_retry">다시</button>`:'교사 일정을 불러오고 있어요…'}</div>`}
   const zero=P().filter(p=>p.kind!=='연수생'&&!ST.st[p.id]).length, cl=Object.values(ST.st).filter(x=>x.clash||x.off).length;
   const tabs=`<div class="panel"><div class="spread"><div class="row" style="gap:6px">${TABS.filter(t=>t[0]!=='set'||!ME().sup).map(([k,l])=>`<button class="btn small ${A.tab===k?'primary':''}" type="button" data-atab="${k}">${l}${k==='count'&&(zero+cl)?` <span class="pill due">${zero+cl}</span>`:''}</button>`).join('')}</div>
     <div class="row" style="gap:6px"><span class="pill ok" id="a_stat">시트와 같음</span></div></div></div>`;
   if(!D.days.length&&A.tab!=='set')A.tab='set';if(A.tab==='set'&&ME().sup){if(!D.days.length)return `<div class="act">${tabs}<div class="panel">날짜가 없어요. 「설정 › 캠프 설정 › 홀 설정」에서 캠프 날짜를 넣어 주세요.</div></div>`;A.tab='grid'}
-  const body={grid:vGrid,orch:vOrchT,prev:vPrev,count:vCount,who:vWho,set:vSet,log:vLog}[A.tab]();
+  const body={grid:vGrid,orch:vOrchT,tch:()=>vPvOne('t'),ocm:()=>vPvOne('o'),prev:vPrev,count:vCount,who:vWho,set:vSet,log:vLog}[A.tab]();
   setTimeout(()=>stat());
   return `<div class="act">${tabs}${body}</div>`}
 document.addEventListener('click',ev=>{if(!ACTON())return;const b=ev.target.closest('button');if(b&&b.id==='a_retry'){ERR='';load();render()}});

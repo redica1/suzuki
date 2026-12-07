@@ -5800,9 +5800,14 @@ function ebMcp(){const M=S.EB.mc||{s:[]},P={};(M.pf||[]).forEach(p=>P[p.n]=p);co
   return `<section class="bls txt mcpg">${L.map(box).join('')||'<p style="color:#888">(마스터클래스 순서가 없어요 · 스케줄관리 › 마스터클래스)</p>'}</section>`}
 function ebNewImg(id,full){return `<section class="bls imgp${full?' full':''}"><img data-fid="${esc(id)}"></section>`}
 /* 12-03 빈 템플릿: 기본 · 시간표 · 음악회 틀만 (고쳐 쓰기로 채움) */
-function ebBlankTpl(k){const en=esc(ebSet().en||'');if(k==='sch'){   /* 12-03 사용자: 빈 시간표도 자동 시간표와 같은 모양(날짜 머리 · 표 st · 왼쪽 4홀 / 오른쪽 3홀) → 위아래 줄 맞추기 · 쪽 아래까지 채우기가 됨 */
+function ebBlankTpl(k,day){const en=esc(ebSet().en||'');if(k==='sch'){   /* 12-03 사용자: 빈 시간표도 자동 시간표와 같은 모양(날짜 머리 · 표 st · 왼쪽 4홀 / 오른쪽 3홀) → 위아래 줄 맞추기 · 쪽 아래까지 채우기가 됨 */
     const fs=+ebSet().fs||6.6,TM=['09:00~\n09:50','10:00~\n10:50','11:00~\n11:50','12:00~\n13:00','13:30~\n14:20','14:30~\n15:20','15:30~\n16:20','16:30~\n17:20','17:30~\n18:30','19:30~'],ML=new Set([3,8]);
     const pg=(hs,n)=>`<section class="bls sch"><div class="stt">Day Schedule</div><div class="stk">○월 ○일(○) 일정 · ${n}/2</div><div class="stw" style="font-size:${fs}pt"><table class="st"><colgroup><col style="width:20%">${hs.map(()=>`<col style="width:${(80/hs.length).toFixed(3)}%">`).join('')}</colgroup><thead><tr><th>시간</th>${hs.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${TM.map((t,i)=>ML.has(i)?`<tr class="ml"><th>${t.replace('\n','<br>')}</th><td colspan="${hs.length}">${i===3?'점심 Lunch':'저녁 Dinner'}</td></tr>`:`<tr><th>${t.replace('\n','<br>')}</th>${hs.map(()=>'<td></td>').join('')}</tr>`).join('')}</tbody></table></div></section>`;
+    /* 12-07 사용자: 날짜를 고르면 그날 홀 설정 이름으로 칸을 채움 (쪽마다 4홀까지, 자동 시간표와 같은 나눔) */
+    const D=day!=null?(S.EB.days||[])[day]:null;if(D){const V=D.V||[],W=D.W||2,H=[];for(let j=1;j<W;j++){const n=String((V[2]||[])[j]||'').trim();if(n)H.push(esc(n)+(String((V[3]||[])[j]||'').trim()?'<br><small>'+esc(V[3][j])+'</small>':''))}
+      if(H.length){const dt=ebDt(D.date),ttl=dt?`${EB_WD[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${dt.getDate()} Schedule`:esc(D.label)+' Schedule',ko=dt?`${dt.getMonth()+1}월 ${dt.getDate()}일(${EB_KW[dt.getDay()]}) 일정`:esc(D.label);
+        const np=Math.max(1,Math.ceil(H.length/4)),ch=[];let at=0;for(let i=0;i<np;i++){const n=Math.floor(H.length/np)+(i<H.length%np?1:0);ch.push(H.slice(at,at+n));at+=n}
+        return ch.map((hs,i)=>pg(hs,i+1).replace('Day Schedule',ttl).replace(/○월 ○일\(○\) 일정 · \d\/2/,ko+(np>1?' · '+(i+1)+'/'+np:''))).join('')}}
     return pg(['홀 1','홀 2','홀 3','홀 4'],1)+pg(['홀 5','홀 6','홀 7'],2)}
   if(k==='con')return '<section class="bls con"><div class="eh"><div class="c1">'+en+'</div><div class="c2">음악회 제목</div><div class="c3">일시:</div><div class="c3">장소:</div><div class="c3">사회 및 진행:</div></div>'+[1,2,3].map(n=>'<div class="it"><span class="no">'+n+'.</span><span class="ko">곡명</span><span class="ld"></span><span class="pp">연주자</span><span class="en">English title</span><span class="pp2"></span></div>').join('')+'</section>';
   return '<section class="bls txt"><h2>제목</h2><p><br></p></section>'}
@@ -6771,11 +6776,11 @@ document.addEventListener('click',e=>{if(!EBT())return;const b=e.target.closest&
   if(b.id==='pmSet'){S.pmSetOpen=!S.pmSetOpen;render();return}
   if(b.id==='tplOpen'){S.tplM=!S.tplM;render();return}
   /* 12-06 사용자: 템플릿을 STG ↔ 메인으로 옮기기 — 「복사」 → 다른 곳에서 「붙여넣어 가져오기」 (같은 이름이면 덮어씀) */
-  if(d.tplcp){const t=(S.TPL||[]).find(x=>x.id===d.tplcp);if(!t)return;const v='SZTPL1:'+JSON.stringify({n:t.n,kind:t.kind,h:t.h});(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('「'+t.n+'」을 복사했어요 · 메인(또는 STG) 책자 템플릿에서 「붙여넣어 가져오기」'),()=>ask('아래 글을 모두 복사해 주세요','',()=>{},'닫기',v));return}
+  if(d.tplcp){const t=(S.TPL||[]).find(x=>x.id===d.tplcp);if(!t)return;const v='SZTPL1:'+JSON.stringify({n:t.n,kind:t.kind,h:t.h});(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('「'+t.n+'」을 복사했어요 · 메인(또는 STG) 책자 템플릿에서 「붙여넣어 가져오기」'),()=>ask('아래 글을 모두 복사해 주세요',`<textarea readonly style="width:100%;height:140px" onfocus="this.select()">${esc(v)}</textarea>`,()=>{},'닫기'));return}
   if(b.id==='tplPaste'){const go=v=>{v=String(v||'').trim();if(!/^SZTPL1:/.test(v)){toast('「복사」한 템플릿 글이 아니에요');return}let o;try{o=JSON.parse(v.slice(7))}catch(e){toast('글이 잘렸어요 · 다시 복사해 주세요');return}
       if(!o||!o.n||!o.h){toast('내용이 없어요');return}const same=(S.TPL||[]).some(x=>x.n===o.n);if(same&&!confirm('같은 이름 「'+o.n+'」이 있어요. 덮어쓸까요?'))return;
       call('bookTplSave',[{n:o.n,h:o.h,kind:o.kind}],r=>{S.TPL=r.list||[];render();toast('템플릿 「'+o.n+'」을 가져왔어요')},'가져오고 있어요…')};
-    const man=()=>ask('템플릿 붙여넣기','다른 곳에서 「복사」한 글을 붙여 넣어 주세요.',go,'가져오기','');
+    const man=()=>ask('템플릿 붙여넣기','다른 곳에서 「복사」한 글을 붙여 넣어 주세요.',go,'가져오기','여기에 붙여넣기');
     if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(v=>/^SZTPL1:/.test(String(v||'').trim())?go(v):man(),man);else man();return}
   if(d.tpldel){const t=(S.TPL||[]).find(x=>x.id===d.tpldel);if(!t||!confirm(`템플릿 「${t.n}」을 지울까요? 이미 책자에 넣은 쪽은 그대로예요.`))return;call('bookTplDel',[t.id],r=>{S.TPL=r.list||[];render();toast('템플릿을 지웠어요')},'지우고 있어요…');return}
   if(d.tplsave){const x=ebItems().find(y=>y.k===d.tplsave);if(!x)return;if(S.ebEd===x.k){toast('고쳐 쓰는 내용을 먼저 저장해 주세요');return}const h=x.h||x.auto||'';if(!h.trim()){toast('내용이 없는 쪽이에요');return}
@@ -6853,7 +6858,8 @@ document.addEventListener('click',e=>{if(!EBT())return;const b=e.target.closest&
     const nx={k,kind:'text',t,ord,on:true};const rows=ebReorder(L.concat([nx]).sort((a,c)=>a.ord-c.ord)).map(r=>r.k===k?Object.assign(r,{h,src:''}):r);S.ebAdd=0;
     ebSend(rows,[],null,()=>{S.ebSel=k;S.pmK=k;after&&after(k);setTimeout(()=>{const el=document.getElementById('eb_'+k.replace(':','_'));if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},60)},'쪽을 만들고 있어요…')};
   if(b.id==='ebAddTxt'){addPage('새 글 쪽',ebNewText(),k=>ebStartEdit(k));return}
-  if(d.ebnew){const m={base:['새 쪽 (기본)',ebBlankTpl('base')],sch:['새 시간표',ebBlankTpl('sch')],con:['새 음악회',ebBlankTpl('con')]}[d.ebnew];if(m)addPage(m[0],m[1],k=>ebStartEdit(k));return}
+  if(d.ebnew){const m={base:['새 쪽 (기본)',ebBlankTpl('base')],sch:['새 시간표',null],con:['새 음악회',ebBlankTpl('con')]}[d.ebnew];if(d.ebnew==='sch'&&(S.EB.days||[]).length){window.__askDay='0';ask('어느 날 시간표인가요?',`그날 홀 설정 장소 이름으로 칸을 채워요.<br><select onchange="window.__askDay=this.value" style="margin-top:8px;width:100%">${S.EB.days.map((D,i)=>`<option value="${i}">${esc(ebDayKo(i)||D.label)}</option>`).join('')}<option value="">날짜 없이 (홀 1 … 홀 7)</option></select>`,()=>{const v=window.__askDay,dd=v===''?null:+v;addPage(dd==null?'새 시간표':ebDayKo(dd)+' 시간표 (빈 칸)',ebBlankTpl('sch',dd),k=>ebStartEdit(k))},'넣기');return}
+    if(m&&m[1]==null)m[1]=ebBlankTpl(d.ebnew);if(m)addPage(m[0],m[1],k=>ebStartEdit(k));return}
   if(d.tplin){const t=(S.TPL||[]).find(x=>x.id===d.tplin);if(!t)return;addPage(t.n,t.h,()=>toast('템플릿 「'+t.n+'」을 넣었어요 · 이번 캠프에 맞게 고쳐 쓰세요'));return}
   if(b.id==='ebAddImg'){ebPickImg(id=>addPage('새 이미지 쪽',ebNewImg(id,false)));return}
   if(d.ebimgre){const x=ebItems().find(y=>y.k===d.ebimgre);if(!x)return;ebPickImg(id=>ebSend([ebRow(x,{h:ebNewImg(id,/imgp full/.test(x.h)),src:''})],[],null,()=>toast('그림을 바꿨어요')));return}

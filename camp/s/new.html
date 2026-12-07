@@ -831,7 +831,7 @@ function vLogin0(){const B='https:\/\/app.suzukimusickorea.org/camp/';const card
  <button class="btn pri wide" type="button" data-act="login" ${S.loading?'disabled':''}>${S.loading?'명단 불러오는 중…':'로그인'}</button>${S.lerr?`<p class="hint" style="color:var(--warn);font-weight:700;margin:0">${esc(S.lerr)}</p>`:''}
  <div class="row" style="justify-content:space-between"><button class="btn sm" type="button" data-mode="">← 처음으로</button><a class="btn sm" href="https:\/\/app.suzukimusickorea.org/member/index.html${TQ}" target="_blank" rel="noopener" style="color:#1a3ad6">비밀번호를 잊었어요 ↗</a></div>
  <div class="joinbox"><b>아직 회원 가입을 안 하셨나요?</b><p class="hint" style="margin:0">협회 선생님 회원에서 이름과 휴대전화로 확인한 뒤 이메일 · 비밀번호를 만들어요. 가입이 끝나면 같은 이메일 · 비밀번호로 여기에 들어올 수 있어요.</p>
- <a class="btn pri" href="https:\/\/app.suzukimusickorea.org/member/index.html${TQ}" target="_blank" rel="noopener" style="justify-self:start">선생님 회원 가입하기 ↗</a><p class="hint" style="margin:0">이번 겨울 캠프는 가입 전이어도 접수할 수 있어요.</p><button class="btn sm" type="button" data-act="login" style="justify-self:start">가입 전이에요 · 이름과 휴대전화로 들어가기</button></div></div>`:''}`}
+ <a class="btn pri" href="https:\/\/app.suzukimusickorea.org/member/index.html${TQ}" target="_blank" rel="noopener" style="justify-self:start">선생님 회원 가입하기 ↗</a><p class="hint" style="margin:0">이번 겨울 캠프는 가입 전이어도 접수할 수 있어요.</p>${S.lgAlt?`<label class="lbl">이름</label><input id="lgNm" value="${esc(S.lgNm||'')}" autocomplete="name" maxlength="20"><label class="lbl">휴대전화</label><input id="lgPh" type="tel" value="${esc(S.lgPh||'')}" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000"><button class="btn pri" type="button" data-act="tlogin" style="justify-self:start" ${S.loading?'disabled':''}>이름과 휴대전화로 들어가기</button>`:'<button class="btn sm" type="button" data-act="lgalt" style="justify-self:start">가입 전이에요 · 이름과 휴대전화로 들어가기</button>'}</div></div>`:''}`}
 function roundTxt(){const C=S.camp;if(!C)return '1차 접수 12월 1일 ~ 7일 · ';const R=C.rounds||[],r=R[C.ri];if(!r)return '';const md=v=>v?(+String(v).slice(5,7))+'월 '+(+String(v).slice(8,10))+'일':'';return esc(r.n||'')+' 접수 '+md(r.from)+(r.to?' ~ '+md(r.to):'')+' · '}
 /* 11-23 학부모 신청 (시범 학원만): 새 화면은 알림만 · 처리(담기 · 통장 · 입금 확인 · 취소)는 기존 접수 화면 */
 /* 11-27 학부모 입금 신고(또는 원장이 넣은 받은 돈)가 있는지 · 없어도 담을 수 있음 (기존 화면에서 한 번 물음) */
@@ -1434,6 +1434,12 @@ document.addEventListener('click',e=>{if(!GS)return;const b=e.target.closest('[d
  if(u2&&!u2.includes('@')&&!d2){S.lerr=dm==='직접 입력'?'@ 뒤 주소를 넣어 주세요.':'이메일 @ 뒤 주소를 골라 주세요.';render();return}
  if(!em||!pw){S.lerr='이메일과 비밀번호를 넣어 주세요.';render();return}
  S.loading=true;S.lerr='';render();google.script.run.withSuccessHandler(r=>lgOrConsent(r,em,pw)).withFailureHandler(failIn).loginPw(em,pw,{},false)},true);
+/* 12-07 「가입 전이에요」 버튼이 이메일 로그인으로 가서 들어갈 수 없던 것 → 이름 · 휴대전화 칸을 열고 login(이름, 휴대전화) */
+document.addEventListener('click',e=>{if(!GS)return;const b=e.target.closest&&e.target.closest('[data-act="lgalt"],[data-act="tlogin"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+ if(b.dataset.act==='lgalt'){S.lgAlt=true;render();const x=document.getElementById('lgNm');if(x)x.focus();return}
+ const nm=String((document.getElementById('lgNm')||{}).value||'').trim(),ph=String((document.getElementById('lgPh')||{}).value||'').replace(/\D/g,'');S.lgNm=nm;S.lgPh=ph;
+ if(nm.length<2||!/^01\d{8,9}$/.test(ph)){S.lerr='이름과 휴대전화를 확인해 주세요.';render();return}
+ S.loading=true;S.lerr='';render();google.script.run.withSuccessHandler(r=>{if(r&&r.needConsent){S.loading=false;S.cons=r.consent||null;S.cck={};S.cop={};S.tCred={nm,ph};S.tab='consent';render();scrollTo(0,0);return}S.tCred=null;liveIn(r)}).withFailureHandler(failIn).login(nm,ph,{})},true);
 /* 11-29 비회원 로그인: 이름 · 휴대전화 → 동의 화면 → 같은 이름 · 휴대전화 + 동의로 다시 (휴대전화는 이 화면 메모리에만 · 들어가면 지움) */
 document.addEventListener('click',e=>{if(!GS)return;const b=e.target.closest&&e.target.closest('[data-act="glogin"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();const g=gIn0();S.lerr=g.er;if(g.er){render();return}
  S.loading=true;render();google.script.run.withSuccessHandler(r=>{if(r&&r.needConsent){S.loading=false;S.cons=r.consent||null;S.cck={};S.cop={};S.gCred=g;S.tab='consent';render();scrollTo(0,0);return}S.gCred=g;liveIn(r)}).withFailureHandler(failIn).guestLogin(g.nm,g.ph,{})},true);
@@ -1442,6 +1448,7 @@ function lgOrConsent(r,em,pw){if(r&&r.needConsent){S.loading=false;S.cons=r.cons
 document.addEventListener('click',e=>{if(!GS||S.tab!=='consent')return;const b=e.target.closest&&e.target.closest('[data-cagree]');if(!b)return;e.stopImmediatePropagation();
  const K=(S.cons&&S.cons.items)||[],ag={};K.forEach(x=>{ag[x.id]=!!(S.cck||{})[x.id]});
  if(S.gCred){const g=S.gCred;S.loading=true;render();toast('들어가는 중…');google.script.run.withSuccessHandler(r=>{if(!r||!r.ok){S.gCred=null;S.tab='login';S.mode='guest'}liveIn(r)}).withFailureHandler(failIn).guestLogin(g.nm,g.ph,ag);return}
+ if(S.tCred){const t=S.tCred;S.loading=true;render();toast('들어가는 중…');google.script.run.withSuccessHandler(r=>{S.tCred=null;if(r&&r.ok)S.tab='home';liveIn(r)}).withFailureHandler(failIn).login(t.nm,t.ph,ag);return}
  const c=S.lgCred;if(!c){S.tab='login';render();return}
  S.loading=true;render();toast('들어가는 중…');google.script.run.withSuccessHandler(r=>{S.lgCred=null;if(r&&r.ok)S.tab='home';liveIn(r)}).withFailureHandler(failIn).loginPw(c.em,c.pw,ag,false)},true);
 if(GS)google.script.run.withSuccessHandler(c=>{(c||[]).forEach(x=>NCONS[x]=1)}).newConsentIds();

@@ -472,7 +472,9 @@ function infoBar(){const U=P.picked.map((x,i)=>[x,i]).filter(q=>(!q[0].done||q[0
 /* 11-30 사용자: 입금 신고 — 아직 신고 안 한 금액이 있으면 「내 접수」 아래 고정 띠 + 아래 메뉴 「신고」 표시 */
 /* 12-03 가족방 금액이 이미 대표 청구(srv.room)에 들어 있으면 화면에서 다시 더하지 않음 */
 const roomIn=x=>!!(x&&x.srv&&+x.srv.room>0);
-function unrep(){try{const L=P.picked.filter(x=>x.done&&!repOf(x)&&!x.cxReq);const amt=L.reduce((t,x)=>t+feeOf(x),0)+(S.list||[]).filter(r=>L.some(x=>x.n===r.rep&&!roomIn(x))).reduce((t,r)=>t+(r.amt||0),0);return {n:L.length,amt}}catch(e){return {n:0,amt:0}}}
+/* 12-07 사용자: 같은 이름이 둘(보호자로 잘못 든 줄 + 학생 줄)이면 이름만 보고 가족방 금액을 또 더하던 것 → 같은 이름 누구든 대표 청구에 들어 있으면 안 더함 · 대표는 학생 · 교사만 */
+const roomAny=n=>P.picked.concat(S.others||[]).some(y=>y.n===n&&roomIn(y)),roomAdd=x=>!NOPLAY(x.k)&&!roomAny(x.n);
+function unrep(){try{const L=P.picked.filter(x=>x.done&&!repOf(x)&&!x.cxReq);const amt=L.reduce((t,x)=>t+feeOf(x),0)+(S.list||[]).filter(r=>L.some(x=>x.n===r.rep&&roomAdd(x))).reduce((t,r)=>t+(r.amt||0),0);return {n:L.length,amt}}catch(e){return {n:0,amt:0}}}
 function payBar(){if((S.mv||'pay')!=='pay')return '';const u=unrep();if(!u.n)return '';return `<div class="stickbar"><div class="nbar"><div class="nbt"><small>아직 신고 안 한 금액 · ${u.n}명</small><b>${won(u.amt)}</b></div><button class="btn pri" type="button" data-mv="rep">입금 신고</button></div></div>`}
 function famBar(){if(!S.room||S.done)return '';const ok=S.mem.length>=2&&S.mem.some(m=>KEY(m)===S.rep);
  return `<div class="stickbar"><div class="nbar"><div class="nbt"><b>가족방 ${S.mem.length}명${S.mem.some(m=>KEY(m)===S.rep)?' · 대표 '+esc(RN()):''}</b><small>${ok?'「'+(S.famEdit?'고친 내용 저장':'가족방 신청하기')+'」를 눌러야 신청이 끝나요':'대표와 가족을 고른 뒤 신청하기를 눌러야 끝나요'}</small></div><button class="btn pri" type="button" data-act="submit" ${ok?'':'disabled'}>${S.famEdit?'고친 내용 저장':'가족방 신청하기'}</button></div></div>`}
@@ -656,7 +658,7 @@ function vMinePay(){let sum=0;const scope=S.scope||'mine',isHead=(S.role||'head'
  const cb=k=>`<button type="button" data-mf="${k}" aria-pressed="${k===mf}">${k} <span>${cnt(k)}</span></button>`,ci=k=>`<button type="button" data-mfi="${k}" aria-pressed="${k===mi}" ${mf==='가족'?'disabled':''}>${k} <span>${mf==='가족'?0:cntI(k)}</span></button>`;
  const chips=`<div class="fchips" role="group" aria-label="구분">${k1.map(cb).join('')}</div>${k2.length?`<div class="fchips" role="group" aria-label="악기">${k2.map(ci).join('')}${mi?'<button type="button" data-mfi="" class="clr">악기 해제</button>':''}</div>`:''}`;
  let shown=0,ssum=0;
- const rows=LS.map((x,ix)=>{if(!x.at)x.at=nowTs();const rp=repOf(x),ed=canEd(x)&&!(rp&&!rp.ok);if(!keep(x)){const F0=fam[x.n];if(ed)sum+=feeOf(x)+(F0&&F0.isRep&&!roomIn(x)?F0.amt:0);return ''}shown++;const f=inf(x),np=NOPLAY(x.k),fee=feeOf(x),F=fam[x.n],rm=F&&F.isRep&&!roomIn(x)?F.amt:0,amt=fee+rm,uns=!!S.token&&!x.done;if(ed&&!uns)sum+=amt;if(!uns)ssum+=amt;const [dt,tm]=x.at.split(' ');   /* 11-28 uns = 아직 서버에 저장 안 된 사람 (캠프 신청 전) */
+ const rows=LS.map((x,ix)=>{if(!x.at)x.at=nowTs();const rp=repOf(x),ed=canEd(x)&&!(rp&&!rp.ok);if(!keep(x)){const F0=fam[x.n];if(ed)sum+=feeOf(x)+(F0&&F0.isRep&&roomAdd(x)?F0.amt:0);return ''}shown++;const f=inf(x),np=NOPLAY(x.k),fee=feeOf(x),F=fam[x.n],rm=F&&F.isRep&&roomAdd(x)?F.amt:0,amt=fee+rm,uns=!!S.token&&!x.done;if(ed&&!uns)sum+=amt;if(!uns)ssum+=amt;const [dt,tm]=x.at.split(' ');   /* 11-28 uns = 아직 서버에 저장 안 된 사람 (캠프 신청 전) */
   const inc=[(!np&&f.add)?'레슨':'',f.mc&&f.mcP.length?'마스터클래스':'',(rm||roomIn(x))?'가족방':'',brk(x).some(q=>/회비/.test(q[0]))?'회비':''].filter(Boolean);const ck=!!(S.mck&&S.mck[ix]);
   return `<tr class="${F?'fr'+(F.fi%6):''}"><td><input type="checkbox" data-mck="${ix}" ${ck&&ed?'checked':''} ${ed?'':'disabled'} aria-label="${esc(x.n)} 선택"></td>
   <td class="tsc c-ts">${F?`<span class="rmtag${F.isRep?' rep':''}">${F.isRep?`가족방 대표 ${F.n}명`:`${esc(F.rep)} 방`}</span>`:''}${dt}<span class="tsl">${tm}</span></td>

@@ -773,7 +773,7 @@ function vLogin0(){const B='https:\/\/app.suzukimusickorea.org/camp/';const card
  </div>
  ${ENV.stg?`<div class="panel tNames"><h3 style="margin:0">STG 시험 선생님으로 바로 들어가기</h3><p class="hint" style="margin:0">STG 시트의 그 학원 명단으로 들어가요. 비밀번호 없이 들어가요.</p>
  <div class="pick2">${(S.tt||TT0).map(([n,a])=>`<button class="pickcard" type="button" data-tt="${esc(n)}" data-ta="${esc(a)}" style="border-style:dashed"><b>${esc(n)} 선생님</b><span>${esc(a)} · STG 실제 명단으로 들어가요</span></button>`).join('')}</div></div>`:''}`}
- ${S.mode==='guest'?vGLogin():''}${S.mode==='member'?`<div class="panel login lg2"><h2 style="margin:0">${S.after==='audp'?'음원 먼저 내기 · 로그인':'회원 신청하기'}</h2>${S.after==='audp'?'<p class="apNote">♪ 회원 선생님 이메일 · 비밀번호로 로그인하면 바로 「음원 먼저 내기」로 가요.</p>':''}<label class="lbl">이메일</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="lgId" placeholder="아이디" autocomplete="off" style="flex:1;min-width:0"><span class="hint">@</span><select id="lgDom" style="flex:1.2;min-width:0"><option value="">선택하기</option>${['naver.com','gmail.com','daum.net','hanmail.net','kakao.com','nate.com','직접 입력'].map(d=>`<option>${d}</option>`).join('')}</select></div>
+ ${S.mode==='guest'?vGLogin():''}${S.mode==='member'?`<div class="panel login lg2"><h2 style="margin:0">${S.after==='audp'?'음원 먼저 내기 · 로그인':'회원 신청하기'}</h2>${S.after==='audp'?'<p class="apNote">♪ 회원 선생님 이메일 · 비밀번호로 로그인하면 바로 「음원 먼저 내기」로 가요.</p>':''}<label class="lbl">이메일</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="lgId" value="${esc(S.lgU||'')}" placeholder="아이디" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" style="flex:1;min-width:0"><span class="hint">@</span><select id="lgDom" style="flex:1.2;min-width:0"><option value="">선택하기</option>${['naver.com','gmail.com','daum.net','hanmail.net','kakao.com','nate.com','icloud.com','hotmail.com','직접 입력'].map(d=>`<option${S.lgD===d?' selected':''}>${d}</option>`).join('')}</select></div><input id="lgDomX" value="${esc(S.lgX||'')}" placeholder="@ 뒤 주소 직접 입력 · 예: school.ac.kr" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" ${S.lgD==='직접 입력'?'':'hidden'}>
  <label class="lbl">비밀번호</label><input type="password" id="lgPw" autocomplete="off">
  <label class="sw" style="font-weight:700"><input type="checkbox"> 비밀번호 저장하기 <span class="hint" style="font-weight:400">이 기기에만 · 공용 PC는 체크하지 마세요</span></label>
  ${ENV.stg?'<p class="hint" style="color:var(--warn);margin:0">STG(시험) 화면이에요. <b>회원관리 STG</b> 계정 비밀번호로 들어가요. 메인 회원관리 계정과는 따로예요.</p>':''}
@@ -1360,6 +1360,7 @@ function famTaken(m){for(const q of (S.famRooms||[])){if(S.famEdit&&q.id===S.fam
 /* 11-30 사용자: 가족방은 다른 학원을 못 봄 · 우리 학원을 「함께하는 학원」으로 고른 비회원 가족만 더해서 보여 줌 (서버 famFind 의 비회원 · w = 우리 학원) */
 function famGuestIn(){const A=ACAD;google.script.run.withSuccessHandler(L=>{if(A!==ACAD)return;OTH.length=0;(L||[]).filter(p=>p.acad==='비회원').forEach(p=>OTH.push({n:p.name,k:p.kind==='가족'?'첫번째 보호자':p.kind,i:p.inst,a:'비회원 · 함께하는 학원',g:1,pid:p.id,id:p.id}));render()}).famFind(S.token,A,'')}
 function famFindIn(a){if(a===ACAD){OTH.length=0;return}google.script.run.withSuccessHandler(L=>{OTH.length=0;(L||[]).forEach(p=>OTH.push({n:p.name,k:p.kind==='가족'?'첫번째 보호자':p.kind,i:p.inst,a:p.acad,pid:p.id,id:p.id}));render()}).famFind(S.token,a,'')}
+document.addEventListener('change',e=>{if(e.target.id==='lgDom'){const x=document.getElementById('lgDomX');if(x){x.hidden=e.target.value!=='직접 입력';if(!x.hidden)x.focus()}}},true);
 document.addEventListener('change',e=>{if(S.token&&e.target.id==='qa'){S.q.a=e.target.value;famFindIn(S.q.a)}},true);
 document.addEventListener('click',e=>{if(!S.token)return;const b=e.target.closest('[data-act="submit"]');if(!b||S.tab!=='new')return;e.stopImmediatePropagation();
  const rep=S.mem.find(m=>KEY(m)===S.rep);if(!rep||!rep.pid){toast('대표를 골라 주세요',true);return}const mem=S.mem.filter(m=>m!==rep).map(m=>m.pid).filter(Boolean);if(!mem.length){toast('함께 갈 가족을 추가해 주세요',true);return}
@@ -1377,7 +1378,10 @@ document.addEventListener('click',e=>{if(!GS)return;const b=e.target.closest('[d
  const all={};Object.keys(NCONS).forEach(k=>all[k]=true);
  if(b.dataset.tt){S.loading=true;toast(b.dataset.tt+' 선생님으로 들어가는 중…');google.script.run.withSuccessHandler(liveIn).withFailureHandler(failIn).testLogin(b.dataset.tt,all);return}
  const u=(document.getElementById('lgId')||{}).value||'',dm=(document.getElementById('lgDom')||{}).value||'',pw=(document.getElementById('lgPw')||{}).value||'',ag=(document.getElementById('lgAg')||{}).checked;
- const em=(u.includes('@')?u:(u&&dm&&dm!=='직접 입력'?u+'@'+dm:'')).trim().toLowerCase();
+ /* 12-07 로그인 안 됨: 아이디 끝 빈칸(휴대폰 자판) · 「직접 입력」 주소 칸이 없던 것 고침 */
+ const sp=x=>String(x||'').replace(/\s+/g,''),dx=sp((document.getElementById('lgDomX')||{}).value).replace(/^@/,''),u2=sp(u),d2=dm==='직접 입력'?dx:sp(dm);S.lgU=u2;S.lgD=dm;S.lgX=dx;
+ const em=(u2.includes('@')?u2:(u2&&d2?u2+'@'+d2:'')).toLowerCase();
+ if(u2&&!u2.includes('@')&&!d2){S.lerr=dm==='직접 입력'?'@ 뒤 주소를 넣어 주세요.':'이메일 @ 뒤 주소를 골라 주세요.';render();return}
  if(!em||!pw){S.lerr='이메일과 비밀번호를 넣어 주세요.';render();return}
  S.loading=true;S.lerr='';render();google.script.run.withSuccessHandler(r=>lgOrConsent(r,em,pw)).withFailureHandler(failIn).loginPw(em,pw,{},false)},true);
 /* 11-29 비회원 로그인: 이름 · 휴대전화 → 동의 화면 → 같은 이름 · 휴대전화 + 동의로 다시 (휴대전화는 이 화면 메모리에만 · 들어가면 지움) */

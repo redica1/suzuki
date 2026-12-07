@@ -1359,6 +1359,9 @@ function parentRows_() { return rows_(PARENT_SH).filter(r => r['신청ID']).map(
 /* 학부모 신청 시범 학원 (11-15 사용자: 일부 학원만 이번에 써 보기) — null = 전체, [] = 안 씀 */
 function parentPilot_() { const v = String(setting_('학부모 신청 학원') || '').trim(); if (!v) return []; if (/^전체$/.test(v)) return null; return v.split(',').map(s => s.trim()).filter(Boolean); }
 function parentOk_(a) { const p = parentPilot_(); return p === null || p.includes(a); }
+/* 12-07 사용자: 학부모 신청 입금 확인 · 고치기 · 삭제 · 취소 처리 · 받은 돈 넣기 = 그 학원 원장 또는 그 학원 선생님(학부모 신청 켠 학원) */
+function pqStaff_(u, acad) { return !!u && ((u.heads || []).includes(acad) || ((u.acads || []).includes(acad) && parentOk_(acad))); }
+function pqAcads_(u) { return Array.from(new Set((u.heads || []).concat(u.acads || []))); }
 /* 학부모 신청 학원 (11-23): 관리자가 학원마다 켜고 끔 → 설정 「학부모 신청 학원」. 신청 주소 = parent.html?a=학원 (STG 는 &test) */
 /* 11-24 학원별 짧은 주소 + 학원 공유 그림이 있는 학원 (camp/p/○○.html) */
 /* 11-26 학원 이름 → 영어 주소 (로마자 · 음절마다). 깃허브 camp/p/<영어>.html 은 같은 규칙으로 만듦 · 파일이 없어도 404.html 이 열어 줌 */
@@ -1725,21 +1728,21 @@ function parentCancel(name, phone, acad, pin, x) {
 /* 학원(그 학원 선생님 · 원장): 입금 확인 · 반려, 취소 · 환불 처리 · 반려 */
 function parentPayDo(token, id, i, ok, why) {
   const u = who_(token), r = parentRows_().find(x => x.id === String(id));
-  if (!r || !(u.heads || []).includes(r.acad)) throw new Error('학부모 신청은 그 학원 원장님만 처리할 수 있어요.');   /* 11-25 원장만 */
+  if (!r || !pqStaff_(u, r.acad)) throw new Error('학부모 신청은 그 학원 선생님만 처리할 수 있어요.');   /* 12-07 원장 → 그 학원 선생님 */
   const lock = lock_();
   try { const m = r.m || {}, rp = (m.reps || [])[+i]; if (!rp) throw new Error('입금 신고를 찾지 못했어요.'); rp.st = ok ? '확인' : '반려'; rp.why = ok ? '' : String(why || '').slice(0, 100); rp.by = u.name; rp.byAt = stamp_(); parentMoneySet_(r, m); } finally { lock.releaseLock(); }
   try { const rp = (r.m.reps || [])[+i]; parentMail_(r, ok ? '학원이 입금을 확인했어요' : '입금 신고가 반려됐어요', [rp.date + ' · ' + rp.nm + ' · ' + (+rp.amt).toLocaleString('ko-KR') + '원', ok ? '' : '사유: ' + (rp.why || '-') + ' · 확인 후 다시 신고해 주세요.']); } catch (e) {}
   log_(u.name, ok ? '학부모 입금 확인' : '학부모 입금 반려', r.acad + ' · ' + r.name);
-  return { ok: true, preq: parentFor_(u.heads || []) };
+  return { ok: true, preq: parentFor_(pqAcads_(u)) };
 }
 function parentCxDo(token, id, act, amt, note) {
   const u = who_(token), r = parentRows_().find(x => x.id === String(id));
-  if (!r || !(u.heads || []).includes(r.acad)) throw new Error('학부모 신청은 그 학원 원장님만 처리할 수 있어요.');   /* 11-25 원장만 */
+  if (!r || !pqStaff_(u, r.acad)) throw new Error('학부모 신청은 그 학원 선생님만 처리할 수 있어요.');   /* 12-07 원장 → 그 학원 선생님 */
   const lock = lock_();
   try { const m = r.m || {}; if (!m.cx) throw new Error('취소 요청이 없어요.'); m.cx.st = act === '처리' ? '처리' : '반려'; m.cx.amt = Math.max(0, +String(amt || '').replace(/[^\d]/g, '') || 0); m.cx.note = String(note || '').slice(0, 200); m.cx.by = u.name; m.cx.byAt = stamp_(); parentMoneySet_(r, m, act === '처리' ? '취소' : ''); } finally { lock.releaseLock(); }
   try { const cx = r.m.cx; parentMail_(r, act === '처리' ? '취소 · 환불을 처리했어요' : '취소 요청이 반려됐어요', [act === '처리' ? '환불액: ' + (+cx.amt || 0).toLocaleString('ko-KR') + '원' + (cx.acct ? ' · 받으실 계좌 ' + cx.bank + ' ****' + String(cx.acct).replace(/\D/g, '').slice(-4) : '') : '참가는 그대로예요.', cx.note ? '학원 메모: ' + cx.note : '']); } catch (e) {}
   log_(u.name, act === '처리' ? '학부모 취소 · 환불 처리' : '학부모 취소 요청 반려', r.acad + ' · ' + r.name);
-  return { ok: true, preq: parentFor_(u.heads || []) };
+  return { ok: true, preq: parentFor_(pqAcads_(u)) };
 }
 /* 선생님 화면에 보내는 학부모 신청 (그 학원 것만, 휴대전화는 그 학원 선생님에게만) */
 function parentFor_(acads) { try { acads = acads.filter(parentOk_); if (!acads.length) return []; const L = parentRows_().filter(r => acads.includes(r.acad) && r.st !== '삭제'); const all = L.length ? loadSubs_() : []; return L.map(r => ({ id: r.id, acad: r.acad, name: r.name, phone: r.phone.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'), d: r.d, at0: r.at0, at: r.at, st: r.st, by: r.by, byAt: r.byAt, m: r.m || {}, sub: parentSub_(r.id, all, r) })); } catch (e) { return []; } }
@@ -1753,7 +1756,7 @@ function adminParentList(token) {
 /* 11-25 원장: 학부모 신청 고치기 · 삭제 (담기 전만 · 보호자 이름 · 휴대전화는 못 고침) */
 function parentHeadRow_(token, id) {
   const u = who_(token), r = parentRows_().find(x => x.id === String(id));
-  if (!r || !(u.heads || []).includes(r.acad)) throw new Error('학부모 신청은 그 학원 원장님만 고칠 수 있어요.');
+  if (!r || !pqStaff_(u, r.acad)) throw new Error('학부모 신청은 그 학원 선생님만 고칠 수 있어요.');
   if (r.st === '담음') throw new Error('접수에 담은 신청이에요. 「내 신청 내역」에서 고쳐 주세요.');
   if (r.st === '삭제') throw new Error('이미 지운 신청이에요.');
   return { u, r };
@@ -1769,7 +1772,7 @@ function parentEditHead(token, id, d, memo) {
   } finally { lock.releaseLock(); }
   try { const r2 = parentRows_().find(y => y.id === r.id); parentMail_(r2, '학원이 신청 내용을 고쳤어요', ['아이: ' + x.kids.map(k => k.name + '(' + k.inst + ', 만 ' + k.age + '세)').join(', '), x.fam.length ? '같이 가는 가족: ' + x.fam.map(f => f.name + '(' + f.type + ')').join(', ') : '', note ? '학원이 남긴 말: ' + note : '', '바꿀 게 있으면 신청서에서 고쳐 다시 보내 주세요.'].filter(Boolean)); } catch (e) {}
   log_(u.name, '학부모 신청 고침 (원장)', r.acad + ' · ' + r.name);
-  return { ok: true, preq: parentFor_(u.heads || []) };
+  return { ok: true, preq: parentFor_(pqAcads_(u)) };
 }
 function parentDelHead(token, id, why) {
   const { u, r } = parentHeadRow_(token, id), w = String(why || '').replace(/[\r|]/g, ' ').trim().slice(0, 100);
@@ -1781,7 +1784,7 @@ function parentDelHead(token, id, why) {
   } finally { lock.releaseLock(); }
   try { parentMail_(r, '학원이 신청을 지웠어요', ['까닭: ' + w, '다시 신청하려면 신청서에서 고쳐 새로 보내 주세요.']); } catch (e) {}
   log_(u.name, '학부모 신청 삭제 (원장)', r.acad + ' · ' + r.name + ' · ' + w);
-  return { ok: true, preq: parentFor_(u.heads || []) };
+  return { ok: true, preq: parentFor_(pqAcads_(u)) };
 }
 /* 11-25 원장: 입금 내역 PDF (① 학부모 → 학원 ② 학원 → 협회 캠프 신청) · A4 · 휴대전화 · 계좌 · 접수번호 없음 */
 function acadPayPdf(token, acad, o) {
@@ -1845,7 +1848,7 @@ function parentMarkMany_(ids, u) {
 /* 11-27 원장: 학부모가 신고하지 않고 학원에 직접 낸 돈(현금 · 직접 이체)을 넣음 → 바로 「확인」 */
 function parentPayAdd(token, id, p) {
   const u = who_(token), r = parentRows_().find(x => x.id === String(id));
-  if (!r || !(u.heads || []).includes(r.acad)) throw new Error('받은 돈 넣기는 그 학원 원장님만 할 수 있어요.');
+  if (!r || !pqStaff_(u, r.acad)) throw new Error('받은 돈 넣기는 그 학원 선생님만 할 수 있어요.');
   if (r.st === '취소' || r.st === '삭제') throw new Error('취소한 신청이에요.');
   p = p || {};
   const nm = String(p.nm || '').trim().slice(0, 20), date = String(p.date || '').slice(0, 10), amt = Math.max(0, Math.min(50000000, +String(p.amt || '').replace(/[^\d]/g, '') || 0));

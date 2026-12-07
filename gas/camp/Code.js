@@ -1097,6 +1097,28 @@ function adminCancelPpl(token, pid, why) {
   } finally { lock.releaseLock(); }
   return Object.assign(adminData(token), { cxN: n, cxPaid: paidN });
 }
+/** 12-07 사용자 (인스즈키 배옥): 같은 사람(같은 참가자ID)이 한 접수에 두 줄로 들어간 것 — 한 줄만 남김.
+ *  정상 > 취소요청 > 취소, 입금 신고 · 확인한 줄을 남김. 뺀 줄 목록을 돌려줌 */
+function pplUniq_(sb) {
+  const L = (sb && sb.ppl) || [], by = {}, sc = p => (p.status === '정상' ? 4 : p.status === '취소요청' ? 2 : 0) + (p.pay && p.pay !== '전' ? 2 : 0) + (p.rep ? 1 : 0);
+  L.forEach((p, i) => { const j = by[p.id]; if (j === undefined || sc(p) > sc(L[j])) by[p.id] = i; });
+  const keep = new Set(Object.values(by)), drop = L.filter((p, i) => !keep.has(i)), seen = {};
+  if (drop.length) sb.ppl = L.filter(p => !seen[p.id] && (seen[p.id] = 1)).map(p => L[by[p.id]]);   /* 처음 줄 자리에 남길 줄 */
+  return drop;
+}
+/** 관리자 「한 줄로 합치기」: 모든 접수에서 같은 참가자ID 두 줄을 한 줄로 (청구 · 참가자 시트도 다시 씀) */
+function adminDupFix(token) {
+  const a = adm_(token); need_(a, ['subs']);
+  const lock = lock_(); let n = 0;
+  try {
+    const all = loadSubs_(), AM = adminMap_(), touched = [];
+    all.forEach(sb => { const d = pplUniq_(sb); if (!d.length) return; applyAdmin_(sb, AM); sb.rev = (+sb.rev || 0) + 1; touched.push(sb); n += d.length;
+      log_('관리자 ' + a.name, '같은 사람 두 줄 합침', sb.no + ' · ' + d.map(p => p.name).join(', ')); });
+    touched.forEach(sb => writeSub_(sb, false));
+    if (n) { writeTeams_(all); famSync_(); }
+  } finally { lock.releaseLock(); }
+  return Object.assign(adminData(token), { dupN: n });
+}
 /** 회원관리 계정 이메일 (이름 · 휴대전화로 들어와도 접수 확인 메일을 다시 묻지 않게) */
 function acctEmail_(tid) {
   try { if (!tid || !memberSheetId_()) return ''; const sh = SpreadsheetApp.openById(memberSheetId_()).getSheetByName('계정'); if (!sh) return '';
@@ -2396,6 +2418,7 @@ function submitNew0_(token, sb) {
   if (sb.reqId) { const d = C.get('req_' + sb.reqId); if (d) return Object.assign({ ok: true, no: d, again: true }, bundle_(u.acads, u.name)); }
   const all = loadSubs_();
   if (sb.reqId) { const done = all.find(x => x.reqId === sb.reqId); if (done) return Object.assign({ ok: true, no: done.no, again: true }, bundle_(u.acads, u.name)); }
+  pplUniq_(sb);   /* 12-07 같은 사람 두 줄로 오지 않게 */
   famGate_(null, sb);
   stuDup_(all, sb, null);
   joinGate_(sb, sb.ppl.map(p => p.id));
@@ -2498,6 +2521,7 @@ function saveSubs0_(token, subs) {
       if (!canEdit_(u, cur)) throw new Error(sb.no + '는 ' + cur.owner + ' 선생님이 낸 접수라 고칠 수 없어요.');
       if (sb.acad && sb.acad !== cur.acad) throw new Error(sb.no + '는 ' + cur.acad + ' 접수예요. ' + sb.acad + ' 학생은 새 접수로 신청해 주세요. (고친 내용은 저장하지 않았어요)');   /* 11-23 다른 학원 학생으로 덮어써서 원래 학생이 빠지던 것 막기 */
       sb.acad = cur.acad; sb.owner = cur.owner; if (cur.contact) sb.contact = cur.contact; else delete sb.contact; sb.createdAt = cur.createdAt; sb.no = cur.no; sb.reqId = cur.reqId; sb.rev = (+cur.rev || 0) + 1;
+      pplUniq_(sb);   /* 12-07 사용자: 이미 있는 사람을 또 「캠프 신청」하면 같은 ID 두 줄로 저장되던 것 (인스즈키 배옥) */
       famGate_(cur, sb);
       sb.ppl.forEach(p => { const c = cur.ppl.find(x => x.id === p.id); p.addAt = !c ? stamp_() : (c.status === '취소' && p.status !== '취소' && !(+c.paidAmt > 0)) ? stamp_() : (c.addAt || p.addAt || ''); });   /* 11-23 추가 일시 = 누른 시각 (새 사람 · 되살린 사람) · 있던 사람은 그대로 */
       roomPen_(cur, sb); roomCredit_(cur, sb);

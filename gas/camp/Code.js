@@ -1205,6 +1205,7 @@ function adminStuLink(token, pid, sid) {
       if (t) throw new Error('그 학생은 이미 ' + t.acad + ' ' + t.no + '에 접수돼 있어요.');
     }
     const F = sb.form = sb.form || {}; F.link = F.link || {}; if (sid) F.link[k] = sid; else delete F.link[k]; if (!Object.keys(F.link).length) delete F.link;
+    F.info = F.info || {}; const fi = F.info[k] = F.info[k] || {}; if (sid) delete fi.noauto; else fi.noauto = 1;   /* 12-07 관리자가 연결을 풀면 자동 연결(newStuAutoLink_)이 다시 잇지 않음 */
     recalc_(sb); writeSub_(sb);
     log_('관리자 ' + a.name, sid ? '명단 학생으로 연결' : '명단 연결 풂', pid + ' ' + p.name + (sid ? ' → ' + sid : ''));
   } finally { lock.releaseLock(); }
@@ -4066,7 +4067,7 @@ function memberTrigOk_() {
     if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'memberSyncTick')) { ScriptApp.newTrigger('memberSyncTick').timeBased().everyMinutes(5).create(); log_('회원관리 연동', '5분 맞춤 다시 켬', ''); }
   } catch (e) { }
 }
-function memberSyncTick() { try { repriceTick_(); } catch (e) { Logger.log('차수 다시 셈: ' + e.message); } try { memberSync_(false); } catch (e) { Logger.log('회원관리 연동: ' + e.message); try { const C = CacheService.getScriptCache(); if (!C.get('msyncErr')) { C.put('msyncErr', '1', 3600); log_('회원관리 연동', '명단 맞춤 실패', String(e.message).slice(0, 200)); } } catch (x) { } } try { memberReport_(); } catch (e) { Logger.log('회원관리 보고: ' + e.message); } try { campRegister_(); } catch (e) { Logger.log('회원관리 캠프 등록: ' + e.message); } try { jfPromoteAll_(); } catch (e) { Logger.log('제이폼 옮기기: ' + e.message); } }
+function memberSyncTick() { try { repriceTick_(); } catch (e) { Logger.log('차수 다시 셈: ' + e.message); } try { memberSync_(false); } catch (e) { Logger.log('회원관리 연동: ' + e.message); try { const C = CacheService.getScriptCache(); if (!C.get('msyncErr')) { C.put('msyncErr', '1', 3600); log_('회원관리 연동', '명단 맞춤 실패', String(e.message).slice(0, 200)); } } catch (x) { } } try { memberReport_(); } catch (e) { Logger.log('회원관리 보고: ' + e.message); } try { if (newStuAutoLink_().n) memberReport_(); } catch (e) { Logger.log('새 학생 자동 연결: ' + e.message); } try { campRegister_(); } catch (e) { Logger.log('회원관리 캠프 등록: ' + e.message); } try { jfPromoteAll_(); } catch (e) { Logger.log('제이폼 옮기기: ' + e.message); } }
 /** 회원관리 설정 「캠프 시트」에 이 캠프 접수 시트를 적어 둠 (11-01) → 회원관리 통장 탭이 캠프 행사(27W)를 저절로 연결. 바뀐 때만 씀 */
 function campRegister_() {
   const mid = memberSheetId_(); if (!mid) return { skip: true };
@@ -4082,6 +4083,7 @@ function memberSyncNow(token) {
   try { if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'memberSyncTick')) ScriptApp.newTrigger('memberSyncTick').timeBased().everyMinutes(5).create(); } catch (e) { }
   const r = memberSync_(true); if (r.skip) throw new Error(r.msg);
   try { r.report = memberReport_(); } catch (e) { r.report = { err: e.message }; }
+  try { r.autoLink = newStuAutoLink_(); if (r.autoLink.n) r.report = memberReport_(); } catch (e) { r.autoLink = { err: e.message }; }
   try { r.camp = campRegister_(); } catch (e) { r.camp = { err: e.message }; }
   return Object.assign({ ok: true }, r, memberData(token));
 }
@@ -4119,6 +4121,40 @@ function repWant_() {
     if ((+p.dues || 0) > 0 && (+p.paidAmt || 0) > 0) out['회비|' + m.t + '|' + m.id] = { kind: '회비', t: m.t, id: m.id, name: p.name, v: { 행사: ev, 금액: +p.dues, 입금일: (p.rep && p.rep.ok) || today_(), 접수번호: sb.no, 참가자ID: p.id } };
   }); });
   return out;
+}
+/* 12-07 사용자: 「명단에 없는 학생」(x…)이 회원관리에 학생으로 들어가면 그 학생 번호(S…)를 접수에 저절로 이음 (관리자 「명단 학생으로 연결」과 같음)
+ *  → 입금 확인되면 연회비가 회원관리 「납부 · 캠프」로 넘어감. 회원관리 「행사보고」 탭에서 이 캠프가 보낸 「새 학생」 줄 중 처리 = 완료 · 처리메모에 S… 가 있는 것
+ *  (새로 만든 학생 「새 학생 S…」 · 같은 학원에 이미 있던 학생 「이미 명단에 있어요: S…」). 이미 이었거나 · 관리자가 연결을 풀었거나(noauto) · 취소된 사람 ·
+ *  그 학생이 다른 접수에 이미 있으면 건너뜀. 5분마다(memberSyncTick) 돌고, 처음 돌 때 이미 들어간 학생들도 한꺼번에 이어짐 */
+function newStuAutoLink_() {
+  const mid = memberSheetId_(); if (!mid) return { skip: true };
+  const ib = SpreadsheetApp.openById(mid).getSheetByName(INBOX); if (!ib || ib.getLastRow() < 2) return { n: 0 };
+  const V = ib.getDataRange().getValues(), c = {}; V[0].forEach((h, i) => { c[String(h)] = i; });
+  if ([ '보낸곳', '종류', '값', '처리', '처리메모' ].some(h => c[h] == null)) return { n: 0 };
+  const from = '캠프 ' + (camp_().base.id || CAMP_ID), map = {};
+  V.slice(1).forEach(r => { if (String(r[c['보낸곳']]) !== from || String(r[c['종류']]) !== '새 학생' || String(r[c['처리']]) !== '완료') return;
+    const m = String(r[c['처리메모']] || '').match(/\b(S\d{4,})\b/); if (!m) return;
+    let v = {}; try { v = JSON.parse(r[c['값']] || '{}'); } catch (e) { return; }
+    if (v.참가자ID) map[String(v.참가자ID)] = m[1]; });   /* 같은 참가자가 여러 줄이면 나중 줄 */
+  if (!Object.keys(map).length) return { n: 0 };
+  const lock = lock_(), done = [], bad = [];
+  try {
+    const all = loadSubs_(), used = {};
+    all.forEach(x => x.ppl.forEach(q => { if (q.status !== '정상' && q.status !== '취소요청') return; const k = lnk_(x, q.id.slice(x.no.length + 1)); if (/^S\d/.test(k)) used[k] = x.no; }));
+    all.forEach(sb => {
+      if (sb.fake) return; const add = [];
+      sb.ppl.forEach(p => { const sid = map[p.id]; if (!sid || p.status === '취소') return; const k = p.id.slice(sb.no.length + 1);
+        if (!/^x\d/.test(k) || lnk_(sb, k) !== k || ((((sb.form || {}).info) || {})[k] || {}).noauto || used[sid]) return;
+        add.push({ k, sid, p }); });
+      if (!add.length) return;
+      const F = sb.form = sb.form || {}, keep = JSON.stringify(F.link || null); F.link = F.link || {}; add.forEach(x => { F.link[x.k] = x.sid; });
+      try { recalc_(sb); writeSub_(sb); add.forEach(x => { used[x.sid] = sb.no; done.push(x.p.id + ' ' + x.p.name + ' → ' + x.sid); }); }
+      catch (e) { const o = JSON.parse(keep); if (o) F.link = o; else delete F.link; bad.push(sb.no + ' ' + String(e.message || e).slice(0, 80)); }
+    });
+  } finally { lock.releaseLock(); }
+  if (done.length) log_('회원관리 연동', '새 학생 자동 연결', done.length + '명 · ' + done.join(', ').slice(0, 900));
+  if (bad.length) log_('회원관리 연동', '새 학생 자동 연결 못 함', bad.join(' / ').slice(0, 900));
+  return { n: done.length, done, bad };
 }
 function memberReport_() {
   const mid = memberSheetId_(); if (!mid) return { skip: true };

@@ -880,7 +880,8 @@ function pqTakeN(id){const r=(haQ().L||[]).find(x=>x.id===id);if(!r)return;
   if(c.length===1){const m=c[0];put({n:m.n,k:'학생',i:m.i,sex:f.sex,sub:m.a+' · 회원',id:m.id},f);return}
   if(c.length>1){dup.push(n);return}
   put({n,k:'학생',i:k.inst||'',sex:f.sex,age:ag,...(/^(19|20)\d\d$/.test(String(k.by||''))?{y:String(k.by)}:{}),sub:ACAD+' · 학부모 신청'+(k.inst?' · '+k.inst:'')+(ag?' · 만 '+ag+'세':'')},Object.assign(f,{age:ag}))});
- const me=d.me||{};if(me.go!==false&&!me.stu)put({n:String(me.name||'').trim()||r.name,k:'첫번째 보호자',i:'',sex:sx(me.gender),sub:ACAD+' · 학부모 신청'},{mv:me.mv||'',sex:sx(me.gender)});
+ const me=d.me||{},meN=String(me.name||'').trim()||r.name;   /* 12-07 사용자: 학생을 담았는데 보호자로 신청됨 — 학부모가 학생 이름으로 들어와 보호자 이름 = 학생 이름 → 보호자로 넣지 않음 */
+ if(me.go!==false&&!me.stu&&haKids(r).some(k=>nm(k.name)===nm(meN)))skip.push(meN+' (보호자 이름이 학생과 같아요)');else if(me.go!==false&&!me.stu)put({n:meN,k:'첫번째 보호자',i:'',sex:sx(me.gender),sub:ACAD+' · 학부모 신청'},{mv:me.mv||'',sex:sx(me.gender)});
  (d.fam||[]).forEach(f=>put({n:String(f.name||'').trim(),k:f.type==='15개월 미만'?'15개월 미만':'동반가족',i:'',sex:sx(f.gender),sub:ACAD+' · 학부모 신청'},{mv:f.mv||'',sex:sx(f.gender)}));
  if(!got.length){toast('담을 사람이 없어요'+(skip.length?' · '+skip.join(', '):'')+(dup.length?' · 같은 이름이 여럿: '+dup.join(', ')+' (참가자 선택에서 직접 골라 주세요)':''),true);return}
  S.pqTake=[...new Set([...(S.pqTake||[]),r.id])];
@@ -1301,6 +1302,8 @@ function infoOf(x){const f=inf(x),kk=f.kind||x.k,o0=Object.keys(f.cons||{})[0],o
  return {by,bd:f.bd||'',man:f.age||'',gender:/^여/.test(f.sex||'')?'여':/^남/.test(f.sex||'')?'남':'',teacher:GU()?'':f.t||'',type:x.kl&&kk==='교사'&&x.ty?x.ty:TYP(kk),...(GU()?{w:f.w||x.w||''}:{}),prog:f.prog||'',pref:!!f.p1,p1:f.p1||'',p2:f.p2||'',lessons:f.no?0:+f.add||0,noBase:!!f.no,mc:f.mc?(f.mcP||[]).map(q=>String(q).split(' · ')[0]):[],
   move:f.mv||'',...(x.pq?{pq:String(x.pq)}:{}),concert:o0||'없음',song:o&&!o.nl?o.song||'':'',other:!!(o&&o.nl),oc:o&&o.nl?o.comp||'':'',ot:o&&o.nl?o.title||'':'',dur:o&&/이브닝/.test(o0)?String(o.dur||''):'',video:o&&o.url||''}}
 function nSubmit(L0){const L=(L0||P.picked.filter(x=>!x.done)).filter(x=>!x.done);if(!L.length)return;
+ /* 12-07 사용자: 우리 학원 회원 학생 이름을 보호자 · 가족으로 신청하지 않게 */
+ {const nz=v=>String(v||'').replace(/\s+/g,''),B=GU()?[]:L.filter(x=>NOPLAY(inf(x).kind||x.k)&&MEMBERS.some(m=>m.a===ACAD&&m.k==='학생'&&nz(m.n)===nz(x.n)));if(B.length&&!confirm(B.map(x=>x.n).join(', ')+' · 회원 학생과 이름이 같아요. '+kName(B[0])+'(으)로 신청할까요?\n학생이면 「취소」를 누르고 학생으로 넣어 주세요.'))return}
  /* 11-28 저장 중에 다른 사람 「캠프 신청」을 누르면 버리지 않고 줄 세웠다가 이어서 보냄 */
  if(S.busy){S.subQ=(S.subQ||[]).concat(L.filter(x=>!(S.subQ||[]).includes(x)));toast(L.map(x=>x.n).join(', ')+' · 앞 사람 저장이 끝나면 이어서 보내요');return}
  const own=(S.subs||[]).find(sb=>sb.owner===WHO&&sb.acad===ACAD&&(sb.ppl||[]).some(p=>p.status!=='취소'));

@@ -2417,6 +2417,10 @@ function takeRefundAcct_(p) {
 function joinGate_(sb, ids) { if (!sb || !ids || !ids.length) return; let J = null; try { J = joinedTids_(); } catch (e) { J = null; } if (!J) return; const S = new Set(J);
   const bad = (sb.ppl || []).filter(p => ids.includes(p.id) && p.status !== '취소').filter(p => { const k = String(p.id).slice(String(sb.no).length + 1); return /^t_(?!n)/.test(k) && !S.has(k.slice(2)); });
   if (bad.length) throw new Error(bad.map(p => p.name).join(', ') + ' 선생님은 아직 회원가입을 안 해서 캠프에 신청할 수 없어요. 선생님이 회원가입을 마친 뒤 다시 신청해 주세요.'); }
+/** 12-07 사용자: 직접 입력(명단에 없는 사람)으로는 선생님 · 초급연수생을 새로 넣지 못함 — 회원가입 뒤 원장님이 「교사 관리」에서 추가하면 명단에서 신청 (t_n = 명단 밖 교사 · 연수생 키, 이미 들어간 사람은 그대로) */
+function trnGate_(sb, ids) { if (!sb || !ids || !ids.length) return;
+  const bad = (sb.ppl || []).filter(p => ids.includes(p.id) && p.status !== '취소').filter(p => /^t_n/.test(String(p.id).slice(String(sb.no).length + 1)));
+  if (bad.length) throw new Error(bad.map(p => p.name).join(', ') + ' 님은 명단에 없어 직접 입력으로 신청할 수 없어요. 선생님 · 초급연수생은 먼저 회원가입한 뒤 원장님이 회원페이지 「교사 관리」에서 추가하면 명단에서 골라 신청해요.'); }
 function submitNew(token, sb) {
   pressAt_(sb && sb.pressAt); try { return submitNew0_(token, sb); } finally { NOW_AT = null; }
 }
@@ -2432,6 +2436,7 @@ function submitNew0_(token, sb) {
   famGate_(null, sb);
   stuDup_(all, sb, null);
   joinGate_(sb, sb.ppl.map(p => p.id));
+  trnGate_(sb, sb.ppl.map(p => p.id));
   const pqNow = Array.isArray(sb && sb.pqNow) ? sb.pqNow.map(String).slice(0, 20) : null; if (sb) delete sb.pqNow;   /* 11-27 새 화면: 이번에 담은 학부모 신청 */
   const pqIds = pqNow || parentGate_(sb);   /* 11-27 이 접수에 담은 학부모 신청 (접수 뒤 「담음」 표시) */
   const tmp = sb.no;
@@ -2539,6 +2544,7 @@ function saveSubs0_(token, subs) {
       teacherDup_(all, sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
       stuDup_(all, sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
       joinGate_(sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
+      trnGate_(sb, sb.ppl.filter(p => !cur.ppl.some(c => c.id === p.id)).map(p => p.id));
       const dropL = ((sb.form || {}).ens && Array.isArray(sb.form.ens.drop)) ? sb.form.ens.drop.map(String) : []; if (sb.form && sb.form.ens) delete sb.form.ens.drop;   /* 12-02 대표가 × 로 뺀 「스스로 함께한」 학원 */
       if (JSON.stringify((sb.form || {}).ens || {}) !== JSON.stringify((cur.form || {}).ens || {})) checkEns_(sb, all);
       if (dropL.length) all.forEach(x => { const xe = x.form && x.form.ens; if (x.no !== cur.no && xe && xe.member && xe.joinNo === cur.no && dropL.includes(x.acad)) { xe.member = false; xe.joinNo = ''; x.rev = (+x.rev || 0) + 1; ENS_DROP.push(x); } });

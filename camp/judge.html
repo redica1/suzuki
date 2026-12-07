@@ -30,6 +30,8 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
 .btns .ok.on{background:#2f9e5a;color:#fff;border-color:#2f9e5a}.btns2{grid-template-columns:1fr 1fr;margin-top:6px}.btns .e1.on{background:#2563eb;color:#fff;border-color:#2563eb}.btns .e2.on{background:#7c3aed;color:#fff;border-color:#7c3aed}.btns .et.on{background:#0f766e;color:#fff;border-color:#0f766e}.btns .hold.on{background:#e0a43a;color:#fff;border-color:#e0a43a}.btns .no.on{background:#c0463d;color:#fff;border-color:#c0463d}
 .memo{margin-top:8px;width:100%;font:inherit;font-size:15px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
 .who{font-size:12.5px;color:#8a949a;margin-top:6px}
+.undo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px;color:#4d5a61}.undo button{font:inherit;font-size:14px;font-weight:700;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;color:#4d5a61;cursor:pointer;white-space:nowrap}
+.toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;white-space:nowrap}.toast.act button{font:inherit;font-weight:800;background:none;border:0;color:#9fd3ff;padding:0;cursor:pointer}
 .none{font-size:14.5px;color:#b45309;background:#fff4e0;border-radius:10px;padding:10px;margin-top:4px}
 .msg{padding:24px 16px;text-align:center;color:var(--muted)}.err{color:#b4423a}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#18232b;color:#fff;border-radius:999px;padding:10px 18px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}.toast.on{opacity:1}
@@ -59,7 +61,7 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
   var D=null,F='심사 전',busy=false,seen={},IN='';try{IN=localStorage.getItem('judgeIns')||''}catch(x){}try{seen=JSON.parse(localStorage.getItem('judgeSeen')||'{}')}catch(x){}
   var out=document.getElementById('out'),q=document.getElementById('q');
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},1800)}
+  function toast(m,id){var t=document.getElementById('toast');t.textContent=m;t.classList.toggle('act',!!id);if(id){var b=document.createElement('button');b.type='button';b.textContent='되돌리기';b.setAttribute('data-undo',id);t.appendChild(b)}t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on','act')},id?6000:1800)}
   function api(fn,args){return fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.e&&j.e.message)||'서버 오류');return j.r})}
   function st(x){var s=x.none?'제출 안 함':(x.st||'심사 전');return SG&&s==='승인'&&x.stage?x.stage:s}   /* 12-04 승인 = 이브닝 1 · 이브닝 2 · 기타 (STG 먼저) */
   function kday(d){var m=String(d||'').match(/^\d{4}-(\d{2})-(\d{2})/);return m?(+m[1])+'월 '+(+m[2])+'일':''}
@@ -84,6 +86,7 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
       if(p.old.length)h+='<div class="more">먼저 낸 음원: '+p.old.map(function(o,i){return '<a href="'+esc(o.url)+'" target="_blank" rel="noopener">'+(i+1)+'</a>'}).join(' · ')+'</div>';
       if(SG){h+='<div class="btns">'+[['이브닝 1','e1'],['이브닝 2','e2'],['기타','et']].map(function(b){return '<button type="button" class="'+b[1]+(s===b[0]?' on':'')+'" data-st="승인" data-sg="'+b[0]+'" data-id="'+esc(x.id)+'">'+b[0]+'</button>'}).join('')+'</div><div class="btns btns2">'+[['보류','hold'],['비승인','no']].map(function(b){return '<button type="button" class="'+b[1]+(s===b[0]?' on':'')+'" data-st="'+b[0]+'" data-id="'+esc(x.id)+'">'+b[0]+'</button>'}).join('')+'</div>'+(s==='승인'?'<div class="who">승인 · 무대를 골라 주세요</div>':'');}
       else h+='<div class="btns">'+[['승인','ok'],['보류','hold'],['비승인','no']].map(function(b){return '<button type="button" class="'+b[1]+(s===b[0]?' on':'')+'" data-st="'+b[0]+'" data-id="'+esc(x.id)+'">'+b[0]+'</button>'}).join('')+'</div>';
+      if(T&&s!=='심사 전')h+='<div class="undo"><span>지금: <b>'+esc(s)+'</b></span><button type="button" data-undo="'+esc(x.id)+'">↺ 심사 전으로 되돌리기</button></div>';   /* 12-07 STG: 잘못 누른 심사 되돌리기 */
       h+='<input class="memo" data-memo="'+esc(x.id)+'" value="'+esc(x.memo)+'" placeholder="메모 (신청자에게 안 보여요)" enterkeyhint="done">';
       if(s==='비승인'&&x.fb)h+='<div class="fbx">선생님께 전달: '+esc(x.fb)+'</div>';if(x.rv)h+='<div class="who">'+esc(x.rv)+(x.rd?' · '+esc(kday(x.rd)):'')+'</div>';
       return h+'</div>'}).join('');
@@ -91,7 +94,7 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
   function load(){if(!K){out.innerHTML='<div class="msg err">심사 링크가 맞지 않아요. 협회에서 받은 링크로 다시 열어 주세요.</div>';return}
     api('judgeList',[K]).then(function(r){D=r;SG=T||(r.rows||[]).some(function(x){return 'stage' in x});render()})   /* 12-04 서버가 무대를 주면 새 버튼 */.catch(function(e){out.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';document.getElementById('sub').textContent='불러오지 못했어요'})}
   function find(id){var r=null;D.rows.forEach(function(x){if(x.id===id)r=x});return r}
-  function save(id,s,memo,fb,sg){if(busy)return;busy=true;var x=find(id),a=[K,id,s,memo,fb===undefined?(x&&x.fb)||'':fb];if(sg)a.push(sg);api('judgeSet',a).then(function(r){D=r;busy=false;render();toast(s==='심사 전'?'심사 전으로 되돌렸어요':(sg||s)+' 저장했어요')}).catch(function(e){busy=false;toast('저장 못 했어요 · '+e.message)})}
+  function save(id,s,memo,fb,sg){if(busy)return;busy=true;var x=find(id),was=x?(x.st||'심사 전'):'',a=[K,id,s,memo,fb===undefined?(x&&x.fb)||'':fb];if(sg)a.push(sg);api('judgeSet',a).then(function(r){D=r;busy=false;render();toast(s==='심사 전'?'심사 전으로 되돌렸어요':(sg||s)+' 저장했어요',T&&s!=='심사 전'&&was==='심사 전'?id:'')}).catch(function(e){busy=false;toast('저장 못 했어요 · '+e.message)})}
   /* 12-01 사용자: 누르면 한 번 더 묻기 · 비승인은 선생님께 전할 사유 */
   var WHY=['주소가 열리지 않아요','신청한 곡과 달라요','소리 · 화면이 잘 안 나와요','연주 시간이 맞지 않아요'],WHYT={'주소가 열리지 않아요':'주소가 열리지 않아요. 유튜브 「일부 공개」로 바꾸거나 새 주소를 넣어 주세요.','신청한 곡과 달라요':'신청한 곡과 다른 곡이에요. 신청한 곡으로 다시 올려 주세요.','소리 · 화면이 잘 안 나와요':'소리나 화면이 잘 안 나와요. 다시 찍어 올려 주세요.','연주 시간이 맞지 않아요':'연주 시간이 신청한 소요시간과 맞지 않아요. 확인해 주세요.'};
   var dlg=document.getElementById('dlg'),dx=null,ds='',dg='';
@@ -102,7 +105,8 @@ body{margin:0;background:#eef4f4;color:var(--ink);font:16px/1.45 "Pretendard Var
   document.getElementById('dlgNo').onclick=function(){dlg.hidden=true};
   dlg.addEventListener('click',function(e){if(e.target===dlg){dlg.hidden=true;return}var w=e.target.closest&&e.target.closest('[data-why]');if(!w)return;[].forEach.call(document.querySelectorAll('#whyChips button'),function(z){z.classList.toggle('on',z===w)});var tx=document.getElementById('whyTx');tx.value=w.dataset.why?WHYT[w.dataset.why]:'';tx.focus()});
   document.getElementById('dlgGo').onclick=function(){if(!dx)return;var fb=ds==='비승인'?document.getElementById('whyTx').value.trim():'';if(ds==='비승인'&&!fb){toast('선생님께 전할 사유를 골라 주세요');return}var m=document.querySelector('[data-memo="'+dx.id+'"]');dlg.hidden=true;save(dx.id,ds,m?m.value:dx.memo,fb,ds==='승인'?dg:'')};
-  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-f],[data-ins],[data-st],[data-seen],#re');if(!b)return;
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-f],[data-ins],[data-st],[data-seen],[data-undo],#re');if(!b)return;
+    if(b.dataset.undo){var u=find(b.dataset.undo);if(!u)return;document.getElementById('toast').classList.remove('on','act');ask(u,'심사 전');return}
     if(b.dataset.ins!==undefined){IN=b.dataset.ins;try{localStorage.setItem('judgeIns',IN)}catch(x){}render();window.scrollTo(0,0);return}
     if(b.id==='re'){load();return}
     if(b.dataset.f){F=b.dataset.f;render();window.scrollTo(0,0);return}

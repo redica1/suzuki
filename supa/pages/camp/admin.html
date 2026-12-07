@@ -2231,13 +2231,12 @@ function vCount(){
     <label class="checks"><label><input type="checkbox" id="a_trainee" ${A.trainee?'checked':''}>연수생도 보기</label></label>
     <input type="search" id="a_q" value="${esc(A.q)}" placeholder="이름·학원으로 찾기" style="width:min(220px,100%)"></div>
   <div class="row">${[['zero','0회'],['noles','수업 0회'],['low','목표보다 적음'],['high','목표보다 많음'],['clash','겹침'],['off','못 오는 날 걸림'],['all','전체'],['gone','취소한 사람 (칸에 남음)']].map(([k,l])=>`<button class="btn small ${A.filter===k?'primary':''} ${k==='gone'&&G.length?'warnb':''}" type="button" data-afilter="${k}">${l} ${n(k)}</button>`).join('')}</div>
-  <div class="tbl panel" style="padding:0"><table><thead><tr><th class="l">학원 · 교사</th><th>악기</th>${D.days.map(x=>`<th class="r adayh">${esc(x)}</th>`).join('')}<th class="r">수업</th><th class="r">공연</th><th class="r">업무</th><th class="r">합계</th><th>상태</th>${D.days.map(x=>`<th class="aoffh">못 옴<br>${esc(x.replace(/^\d+\//,''))}</th>`).join('')}<th>요청·메모</th><th></th></tr></thead><tbody>
+  <div class="tbl panel" style="padding:0"><table><thead><tr><th class="l">학원 · 교사</th><th>악기</th>${D.days.map(x=>`<th class="r adayh">${esc(x)}</th>`).join('')}<th class="r">수업</th><th class="r">공연</th><th class="r">업무</th><th class="r">합계</th><th>상태</th>${D.days.map(x=>`<th class="aoffh">못 옴<br>${esc(x.replace(/^\d+\//,''))}</th>`).join('')}<th>요청·메모</th></tr></thead><tbody>
   ${L.map(r=>{const {p,x}=r,f=flag(r),c=x.cats||{};return `<tr><td class="l"><small class="faint">${esc(p.acad||'')}</small><br><b>${esc(NAME(p.id))}</b>${p.kind!=='교사'?` <span class="pill ${p.kind==='교수'?'info':'mute'}">${p.kind}</span>`:''}</td><td>${esc(p.inst||'')}</td>
     ${x.days.map(v=>`<td class="r num">${v||'-'}</td>`).join('')}<td class="r num">${c['레슨']||'-'}</td><td class="r num">${c['공연']||'-'}</td><td class="r num">${c['업무']||'-'}</td><td class="r num"><b>${x.total||'-'}</b></td>
     <td>${gone(p.id)?`<span class="pill bad">${goneTxt(p.id)} · ${x.total}칸에 남음</span>`:f==='clash'?`<span class="pill bad">겹침 ${x.clash}</span>`:f==='off'?'<span class="pill bad">배정중복</span>':f==='zero'?'<span class="pill due">0회</span>':f==='low'?'<span class="pill due">적음</span>':f==='high'?'<span class="pill info">많음</span>':'<span class="pill ok">맞음</span>'}</td>
     ${D.days.map((dl,i)=>{const h=offH(A.unav[p.id],i);return `<td class="aoffc">${[['a','오전'],['p','오후']].map(([k,l])=>`<label class="dck${h[k]?' on':''}" title="${esc(dl)} ${l} 못 옴"><input type="checkbox" data-aunav="${p.id}|${i}:${k}" ${h[k]?'checked':''}>${l}</label>`).join('')}</td>`}).join('')}
-    <td class="l areqc">${reqCell(p.id)}</td>
-    <td><span class="row" style="gap:4px;flex-wrap:nowrap">${x.total?`<button class="btn small ghost" type="button" data-apull="${p.id}">모든 칸에서 빼기</button>`:''}</span></td></tr>`}).join('')||'<tr><td colspan="${D.days.length*2+9}" class="cap">해당하는 사람이 없어요.</td></tr>'}
+    <td class="l areqc">${reqCell(p.id)}</td></tr>`}).join('')||'<tr><td colspan="${D.days.length*2+8}" class="cap">해당하는 사람이 없어요.</td></tr>'}
   </tbody></table></div>`}
 
 /* 12-07 사용자: 못 오는 날을 오전 · 오후로 — unav[id] = [날짜번호(하루) | '날짜:a'(오전) | '날짜:p'(오후)]. 12시 전에 시작 = 오전, 12시 넘어 끝남 = 오후 */

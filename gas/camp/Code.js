@@ -1106,13 +1106,15 @@ function pplUniq_(sb) {
   if (drop.length) sb.ppl = L.filter(p => !seen[p.id] && (seen[p.id] = 1)).map(p => L[by[p.id]]);   /* 처음 줄 자리에 남길 줄 */
   return drop;
 }
+/** 12-07 접수 하나만 합치기 (화면 「이 접수 합치기」) — 옛 서버엔 없는 이름이라, 서버를 바꾸기 전엔 전부 합쳐지지 않고 오류로 멈춤 */
+function adminDupFix1(token, no) { if (!String(no || '')) throw new Error('합칠 접수를 골라 주세요.'); return adminDupFix(token, no); }
 /** 관리자 「한 줄로 합치기」: 모든 접수에서 같은 참가자ID 두 줄을 한 줄로 (청구 · 참가자 시트도 다시 씀) */
-function adminDupFix(token) {
-  const a = adm_(token); need_(a, ['subs']);
+function adminDupFix(token, no) {
+  const a = adm_(token); need_(a, ['subs']); no = String(no || '');   /* 12-07 사용자: 접수마다 따로 (no 없으면 전부) */
   const lock = lock_(); let n = 0;
   try {
     const all = loadSubs_(), AM = adminMap_(), touched = [];
-    all.forEach(sb => { const d = pplUniq_(sb); if (!d.length) return; applyAdmin_(sb, AM); sb.rev = (+sb.rev || 0) + 1; touched.push(sb); n += d.length;
+    all.forEach(sb => { if (no && sb.no !== no) return; const d = pplUniq_(sb); if (!d.length) return; applyAdmin_(sb, AM); sb.rev = (+sb.rev || 0) + 1; touched.push(sb); n += d.length;
       log_('관리자 ' + a.name, '같은 사람 두 줄 합침', sb.no + ' · ' + d.map(p => p.name).join(', ')); });
     touched.forEach(sb => writeSub_(sb, false));
     if (n) { writeTeams_(all); famSync_(); }

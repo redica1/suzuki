@@ -5310,7 +5310,10 @@ function lesSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getShe
 function lessons_() { lesSheet_(); return rows_(SH.LES).filter(r => String(r['교수'] || '') && String(r['참가자ID'] || '')).map(r => ({ d: +r['날짜'] || 0, t: hm_(r['시간']), pr: String(r['교수']), pid: String(r['참가자ID']), _row: r._row })); }
 /** 12-06 사용자: 교사 일정 「못 오는 날」(unav, 사람 id → 날짜 번호) 을 이름(띄어쓰기 빼고 소문자) 기준으로 — 개인레슨 · 마스터클래스가 씀 */
 function offByName_(c) { const o = {}; try { c = c || actCfg_(); const U = c.unav || {}, nm = {}; actPeople_(c.people).forEach(p => nm[p.id] = p.n);
-  Object.keys(U).forEach(id => { const L = (Array.isArray(U[id]) ? U[id] : []).map(Number); if (!L.length) return; const n = String(nm[id] || String(id).replace(/^[CP]:/, '')).replace(/\s+/g, '').toLowerCase(); o[n] = [...new Set((o[n] || []).concat(L))]; }); } catch (x) {} return o; }
+  Object.keys(U).forEach(id => { const L = (Array.isArray(U[id]) ? U[id] : []).map(v => /^\d+$/.test(String(v)) ? Number(v) : String(v)).filter(v => v !== '');   /* 12-07: 오전 · 오후 'd:a' · 'd:p' 도 */ if (!L.length) return; const n = String(nm[id] || String(id).replace(/^[CP]:/, '')).replace(/\s+/g, '').toLowerCase(); o[n] = [...new Set((o[n] || []).concat(L))]; }); } catch (x) {} return o; }
+/** 12-07 못 오는 날 오전 · 오후: 하루(d) 또는 'd:a'(12시 전 시작) · 'd:p'(12시 넘어 끝남). t = 'HH:MM' 30분 레슨 */
+function offHit_(L, d, t) { L = L || []; const has = k => L.includes(k); if (has(d)) return true; const a = has(d + ':a'), p = has(d + ':p'); if (a && p) return true; if (!t) return false;
+  const q = String(t).split(':'), s = +q[0] * 60 + +q[1]; return (a && s < 720) || (p && s + 30 > 720); }
 function lessonData(token) {
   see_(adm_(token), ['tt', 'mcs', 'act', 'book']);
   let days = []; try { days = actCfg_().days || []; } catch (x) {}
@@ -5332,7 +5335,7 @@ function lessonSet(token, op) {
     if (op.pid) {
       const other = L.find(x => x.d === d && x.t === t && x.pid === op.pid && x.pr !== pr);
       if (other) throw new Error('이 학생은 같은 시간에 ' + other.pr + ' 교수 레슨이 있어요.');
-      if ((offByName_()[pr.replace(/\s+/g, '').toLowerCase()] || []).includes(d)) throw new Error(pr + ' 교수님은 이날 「못 오는 날」이라 레슨을 넣을 수 없어요 (교사 일정 › 교사별 횟수).');
+      if (offHit_(offByName_()[pr.replace(/\s+/g, '').toLowerCase()], d, t)) throw new Error(pr + ' 교수님은 이때 「못 오는 날(오전 · 오후)」이라 레슨을 넣을 수 없어요 (교사 일정 › 교사별 횟수).');
       { const c = actCfg_(), ppl = actPeople_(c.people), nm = {}; ppl.forEach(p => nm[p.id] = p.n); const mm = v => { const q = String(v).split(':'); return +q[0] * 60 + +q[1]; };
         const ev = actEvents_().find(e => e.d === d && e.ppl.some(p => (nm[p.n] || String(p.n).replace(/^[CP]:/, '')) === pr) && mm(e.s) < mm(t) + 30 && mm(t) < mm(e.e));
         if (ev) throw new Error(pr + ' 교수님은 이 시간에 교사 일정 「' + ev.title + (ev.stage && ev.stage !== '본공연' ? ' ' + ev.stage : '') + '」 ' + ev.s + '~' + ev.e + ' ' + ev.room + '이(가) 있어서 레슨을 넣을 수 없어요.'); }

@@ -1101,9 +1101,9 @@ function adminCancelPpl(token, pid, why) {
  *  정상 > 취소요청 > 취소, 입금 신고 · 확인한 줄을 남김. 뺀 줄 목록을 돌려줌 */
 function pplUniq_(sb) {
   const L = (sb && sb.ppl) || [], by = {}, sc = p => (p.status === '정상' ? 4 : p.status === '취소요청' ? 2 : 0) + (p.pay && p.pay !== '전' ? 2 : 0) + (p.rep ? 1 : 0);
-  L.forEach((p, i) => { const j = by[p.id]; if (j === undefined || sc(p) > sc(L[j])) by[p.id] = i; });
-  const keep = new Set(Object.values(by)), drop = L.filter((p, i) => !keep.has(i)), seen = {};
-  if (drop.length) sb.ppl = L.filter(p => !seen[p.id] && (seen[p.id] = 1)).map(p => L[by[p.id]]);   /* 처음 줄 자리에 남길 줄 */
+  L.forEach((p, i) => { if (p.status === '취소') return; const j = by[p.id];   /* 12-07 사용자: 취소된 줄은 비교 · 지우기에서 뺌 (취소 기록 그대로) */ if (j === undefined || sc(p) > sc(L[j])) by[p.id] = i; });
+  const keep = new Set(Object.values(by)), drop = L.filter((p, i) => p.status !== '취소' && !keep.has(i)), seen = {};
+  if (drop.length) sb.ppl = L.filter(p => p.status === '취소' || (!seen[p.id] && (seen[p.id] = 1))).map(p => p.status === '취소' ? p : L[by[p.id]]);   /* 처음 줄 자리에 남길 줄 */
   return drop;
 }
 /** 12-07 접수 하나만 합치기 (화면 「이 접수 합치기」) — 옛 서버엔 없는 이름이라, 서버를 바꾸기 전엔 전부 합쳐지지 않고 오류로 멈춤 */

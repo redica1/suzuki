@@ -108,11 +108,11 @@ function moveMemberOnce() {
 /** 되돌리기: 다시 구글 회원관리를 원본으로 (회원 탭 보내기 다시 켬) */
 function memberBackToGoogle() { P().deleteProperty(MEMBER_FLAG); Logger.log('회원 탭 보내기를 다시 켰어요.'); }
 
-/** 5분마다 */
+/** 15분마다 (12-08 전에는 5분) */
 function tick() {
   const ids = ids_(), log = [];
   if (memberMoved_()) {   // 회원관리가 Supabase 에 있음 → Supabase 안에서 명단 만들기 · 캠프 맞추기만
-    const m = call_('tick', { app: 'member', fns: new Date().getMinutes() < 5 ? ['rosterTick', 'rosterHourly'] : ['rosterTick'] });
+    const m = call_('tick', { app: 'member', fns: new Date().getMinutes() < 15 ? ['rosterTick', 'rosterHourly'] : ['rosterTick'] });
     const t = call_('tick', { fns: ['memberSyncTick'] });
     Logger.log('회원 5분 일: ' + JSON.stringify(m.res) + ' / 캠프 5분 일: ' + JSON.stringify(t.res));
     return;
@@ -135,8 +135,8 @@ function tick() {
 }
 function startTrigger() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'tick').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('tick').timeBased().everyMinutes(5).create();
-  Logger.log('5분마다 tick 을 켰어요.');
+  ScriptApp.newTrigger('tick').timeBased().everyMinutes(15).create();   // 12-08 5분 → 15분 (마감날 tick 이 7~15초씩 서버를 붙잡아 화면이 멈춤)
+  Logger.log('15분마다 tick 을 켰어요.');
 }
 function stopTrigger() { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'tick').forEach(t => ScriptApp.deleteTrigger(t)); Logger.log('껐어요.'); }
 

@@ -1239,7 +1239,8 @@ function acadGroups(subs,keep,q){const hit=sb=>S.f==='all'||sb.ppl.some(keep);co
 /* 12-07 사용자: 접수 확인 표의 사람마다 「수정」 — 학원 화면 열기 없이 그 사람 고치기 창을 새 탭에 바로 (비회원 · 관계자 · 소속 없는 선생님 접수도) */
 function edBtn(sb,p){if(p.status==='취소'||permOf('subs')!=='편집'||sb.intl||/^해외 · /.test(sb.acad))return '';return `<button class="btn small ghost sded" type="button" data-sded="${esc(p.id)}" title="${esc(p.name)} 고치기 창 열기 (새 탭 · 원장 화면과 같은 칸 · 검사)">✎ 수정</button>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sded]');if(!b)return;e.preventDefault();e.stopPropagation();const pid=b.dataset.sded;
-  const w=window.open('about:blank','_blank');call('adminActAs',['','',pid],r=>{const u=location.pathname.replace(/admin\.html$/,'new.html')+(location.search?location.search+'&':'?')+'aa='+encodeURIComponent(r.key);if(w)w.location.href=u;else location.href=u},'고치기 창을 여는 중…')},true);
+  const w=window.open('about:blank','_blank');if(w)try{w.document.write('<p style="font:16px sans-serif;padding:20px">고치기 창을 여는 중…</p>')}catch(x){}busy(true,'고치기 창을 여는 중…');   /* 12-08 실패하면 빈 탭을 닫고 이 화면에 까닭을 보임 */
+  google.script.run.withSuccessHandler(r=>{busy(false);if(!r||!r.key){if(w)w.close();toast('고치기 창을 열지 못했어요');return}const u=location.pathname.replace(/admin\.html$/,'new.html')+(location.search?location.search+'&':'?')+'aa='+encodeURIComponent(r.key);if(w)w.location.href=u;else location.href=u}).withFailureHandler(e=>{busy(false);if(w)w.close();toast('고치기 창을 열지 못했어요 · '+((e&&e.message)||e))}).adminActAs(S.tok,'','',pid)},true);
 function subBlock(sb,keep,q,subs){const live=sb.ppl.filter(p=>p.status==='정상'),bill=live.reduce((t,p)=>t+pAmt(p),0),paid=sb.ppl.reduce((t,p)=>t+(+p.paidAmt||0),0);const L=sb.ppl.filter(keep);if(!L.length&&S.f!=='all')return '';
     const open=S.open[sb.no]!==undefined?S.open[sb.no]:(!!q||S.f!=='all'||subs.length<=3);
     const e=sb.form&&sb.form.ens||{};

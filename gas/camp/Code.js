@@ -2301,7 +2301,11 @@ function famRooms_() {
 function famWrite_(sh, r) { const row = [r.id, r.rep, r.repName, r.acad, r.owner, JSON.stringify(r.mem), r.mem.length, r.empty, r.amt, r.st, r.pay, r.payer || '', r.payDate || '', r.ok || '', r.okDate || '', r.at, stamp_(), r.memo || ''];
   if (r._row) sh.getRange(r._row, 1, 1, row.length).setValues([row]); else sh.appendRow(row); }
 function famVis_(u, rooms) { if (u.guest) { const own = new Set(Object.values(famPeople_(loadSubs_())).filter(p => p.owner === u.name).map(p => p.id)); return rooms.filter(r => r.st !== '취소' && (r.owner === u.name || r.mem.some(m => own.has(m.id)))); }   /* 11-29 비회원: 내가 신청한 사람이 든 가족방만 */
-  return rooms.filter(r => r.st !== '취소' && (u.acads.includes(r.acad) || r.mem.some(m => u.acads.includes(m.acad)))); }
+  const A = famAc_(u), na = (u.acads || []).includes(NOACAD), own = na ? new Set(Object.values(famPeople_(loadSubs_())).filter(p => p.owner === u.name && p.acad === NOACAD).map(p => p.id)) : null;   /* 12-08 사용자: 「소속 없음」은 한 학원이 아님 → 비회원처럼 내가 낸 방 · 내 접수 사람이 든 방만 */
+  return rooms.filter(r => r.st !== '취소' && (A.includes(r.acad) || r.mem.some(m => A.includes(m.acad)) || (na && (r.owner === u.name || r.mem.some(m => own.has(m.id)))))); }
+/** 12-08 가족방에서 「내 학원」으로 치는 학원 (소속 없음 빼고) · 이 방을 고칠 수 있는지 */
+function famAc_(u) { return (u.acads || []).filter(a => a !== NOACAD); }
+function famMine_(u, r) { return r.owner === u.name || famAc_(u).includes(r.acad); }
 function famPeople_(subs) { const m = {}; subs.forEach(sb => { const g = sb.acad === GUEST_ACAD, F = sb.form || {}, w0 = g ? String(((F.extra || []).map(x => x && x.w).find(Boolean)) || '') : '';   /* 11-29 비회원: 같이 가는 학원 — 사람마다 (info.w · 없으면 예전 접수의 extra.w) · 그 학원 가족방 화면에서 찾음 */
   sb.ppl.forEach(p => { if (p.status === '정상' || p.status === '취소요청') { const k = String(p.id).slice(String(sb.no).length + 1), w = g ? String((((F.info || {})[k]) || {}).w || ((F.extra || []).find(x => x && x.id === k) || {}).w || w0 || '') : ''; m[p.id] = { id: p.id, name: p.name, acad: sb.acad, kind: p.kind, inst: p.inst || '', owner: sb.owner, w }; } }); }); return m; }
 /** 새 화면이 처음 · 저장 뒤마다 부름: 보이는 가족방 + 학원 이름 목록 */
@@ -2309,10 +2313,10 @@ function famList(token) { const u = who_(token); const ts = teachers_(); const a
   return { ok: true, rooms: famVis_(u, famRooms_()).map(r => { const o = Object.assign({}, r); delete o._row; return o; }), acads, cap: +camp_().opt.roomCap || 4, emptyFee: +camp_().opt.roomEmptyFee || 0 }; }
 /** 다른 학원 형제 찾기: 그 학원에 캠프 신청한 사람 이름만 (2글자 이상 · 개인정보 없이) */
 function famFind(token, acad, q) { const u = who_(token); q = String(q || '').trim(); acad = String(acad || '');
-  const P = famPeople_(loadSubs_()); return Object.values(P).filter(p => (u.guest ? p.owner === u.name : (p.acad === acad || (p.acad === GUEST_ACAD && p.w === acad))) && (!q || p.name.indexOf(q) >= 0)).slice(0, 60).map(p => ({ id: p.id, name: p.name, acad: p.acad, kind: p.kind, inst: p.inst })); }
+  const P = famPeople_(loadSubs_()); return Object.values(P).filter(p => (u.guest || acad === NOACAD ? p.owner === u.name && (u.guest || p.acad === NOACAD) : (p.acad === acad || (p.acad === GUEST_ACAD && p.w === acad))) && (!q || p.name.indexOf(q) >= 0)).slice(0, 60).map(p => ({ id: p.id, name: p.name, acad: p.acad, kind: p.kind, inst: p.inst })); }
 /** 11-30 사용자: 다른 학원 가족 찾기 — 이름을 정확히 다 쳐야 (띄어쓰기 무시) · 이름 · 학원 · 구분만 · 최대 5명 · 비회원 · 우리 학원 빼고 */
 function famFindName(token, name) { const u = who_(token); name = String(name || '').replace(/\s+/g, ''); if (name.length < 2 || u.guest) return [];
-  const P = famPeople_(loadSubs_()); return Object.values(P).filter(p => p.acad !== GUEST_ACAD && !(u.acads || []).includes(p.acad) && String(p.name).replace(/\s+/g, '') === name).slice(0, 5).map(p => ({ id: p.id, name: p.name, acad: p.acad, kind: p.kind, inst: p.inst || '' })); }
+  const P = famPeople_(loadSubs_()); return Object.values(P).filter(p => p.acad !== GUEST_ACAD && !famAc_(u).includes(p.acad) && p.owner !== u.name && String(p.name).replace(/\s+/g, '') === name).slice(0, 5).map(p => ({ id: p.id, name: p.name, acad: p.acad, kind: p.kind, inst: p.inst || '' })); }
 function famSave(token, room) {
   const u = who_(token); { const E = earlyAcads_(); if (!(u.acads || []).some(a => E.includes(a))) regGate_(); }
   const lock = lock_();
@@ -2320,10 +2324,11 @@ function famSave(token, room) {
     const sh = famSheet_(), all = famRooms_(), subs = loadSubs_(), P = famPeople_(subs), C = camp_().opt, cap = +C.roomCap || 4, fee = +C.roomEmptyFee || 0;
     const cur = room.id ? all.find(r => r.id === room.id) : null;
     if (room.id && !cur) throw new Error('가족방을 찾지 못했어요. 새로 고쳐 주세요.');
-    if (cur && !(cur.owner === u.name || (u.acads || []).includes(cur.acad))) throw new Error(cur.owner + ' 선생님이 신청한 가족방이라 고칠 수 없어요.');
+    if (cur && !famMine_(u, cur)) throw new Error(cur.owner + ' 선생님이 신청한 가족방이라 고칠 수 없어요.');
     if (cur && cur.pay === '신고') throw new Error('입금 신고 중인 가족방은 협회가 확인한 뒤에 고칠 수 있어요.');   /* 11-27 입금 확인 뒤에도 고치기 (차액은 화면에 더 냄 · 모자람) */
     const rep = P[room.rep]; if (!rep) throw new Error('대표를 캠프 신청한 사람 중에서 골라 주세요.');
     if (!u.acads.includes(rep.acad)) throw new Error('대표는 우리 학원 사람이어야 해요.');
+    if (rep.acad === NOACAD && rep.owner !== u.name) throw new Error('소속 없음 접수는 내가 신청한 사람만 대표로 고를 수 있어요.');   /* 12-08 */
     if (u.guest && [room.rep].concat(room.mem || []).some(id => !P[id] || P[id].owner !== u.name)) throw new Error('비회원 접수는 내가 신청한 사람끼리만 가족방으로 묶어요. 같이 가는 학원 선생님이 그 학원 가족과 묶어 드려요.');   /* 11-29 */
     if (!['학생', '교사'].includes(rep.kind)) throw new Error('대표는 학생 또는 교사여야 해요.');
     const ids = [...new Set([room.rep].concat(room.mem || []))];
@@ -2370,7 +2375,7 @@ function famAutoFromParent_(u, ids) {
 }
 function famDel(token, id) { const u = who_(token); const lock = lock_();
   try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.');
-    if (!(r.owner === u.name || (u.acads || []).includes(r.acad))) throw new Error('신청한 선생님만 취소할 수 있어요.');
+    if (!famMine_(u, r)) throw new Error('신청한 선생님만 취소할 수 있어요.');
     if (r.pay !== '전') throw new Error('입금 신고한 가족방은 운영진에게 취소를 요청해 주세요.');
     r.st = '취소'; famWrite_(sh, r); log_(u.name, '가족방 취소', r.id + ' · ' + r.repName); famSync_();
   } finally { lock.releaseLock(); } return famList(token); }
@@ -2380,7 +2385,7 @@ function famPay(token, ids, name, date) { const u = who_(token); name = String(n
   const lock = lock_();
   try { const sh = famSheet_(), all = famRooms_();
     [].concat(ids || []).forEach(id => { const r = all.find(x => x.id === id); if (!r || r.st === '취소') return;
-      if (!(r.owner === u.name || (u.acads || []).includes(r.acad))) throw new Error(r.repName + ' 가족방은 신청한 선생님만 신고할 수 있어요.');
+      if (!famMine_(u, r)) throw new Error(r.repName + ' 가족방은 신청한 선생님만 신고할 수 있어요.');
       if (r.pay === '확인') throw new Error(r.repName + ' 가족방은 입금 확인이 끝났어요.');
       if (name) { r.pay = '신고'; r.payer = name; r.payDate = date; } else { r.pay = '전'; r.payer = ''; r.payDate = ''; }
       famWrite_(sh, r); log_(u.name, name ? '가족방 입금 신고' : '가족방 신고 취소', r.id + ' · ' + r.amt); });

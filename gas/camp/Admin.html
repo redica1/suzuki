@@ -366,6 +366,13 @@ body.pmside .pmlay.pm3{grid-template-columns:260px minmax(0,1fr) 320px!important
 .act .dck input{accent-color:var(--bad);margin:0}
 .act .dck{border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap;cursor:pointer;font-size:12.5px}.act .dck.on{border-color:var(--bad);color:var(--bad)}
 .act th.adayh{min-width:68px;white-space:nowrap}.act th.aoffh{min-width:62px;line-height:1.25;font-size:12.5px}.act td.aoffc{padding:4px}.act td.aoffc .dck{display:flex;justify-content:center;margin:2px 0}
+.act .awwrap{overflow:auto;max-height:calc(100vh - 220px);border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.act table.awg{border-collapse:separate;border-spacing:0;font-size:13px}.act .awg th,.act .awg td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:4px 5px;vertical-align:top}
+.act .awg thead th{position:sticky;top:0;z-index:2;background:var(--sunk);min-width:116px;text-align:center}.act .awg .awt{position:sticky;left:0;z-index:1;background:var(--sunk);text-align:left;white-space:nowrap;min-width:84px}.act .awg thead .awt{z-index:3}
+.act .awg .awt small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}.act .awg tr.awday .awt,.act .awg tr.awday td{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
+.act .awnm{font:inherit;font-weight:700;background:none;border:0;color:inherit;cursor:pointer;padding:0;white-space:nowrap}.act .awnm small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}.act .awnm:hover{text-decoration:underline}
+.act .awev{display:block;width:100%;text-align:left;font:inherit;border:0;border-radius:6px;padding:3px 5px;margin:1px 0;background:var(--accent-soft);color:inherit;cursor:pointer;line-height:1.3}.act .awev b{display:block;font-size:12.5px}.act .awev small{color:var(--muted);font-size:11.5px}
+.act .awev.c-공연{background:var(--rosin-soft)}.act .awev.c-업무{background:var(--sunk)}.act .awev.bad{outline:2px solid var(--bad)}.act td.awoff{color:var(--bad);text-align:center;font-size:12px}
 .act td.areqc{min-width:230px}.act .areqi{display:flex;align-items:center;gap:4px;margin:2px 0}.act .areqi>span{flex:1;white-space:normal}.act .areqi input{flex:1;min-width:140px}.act .areqi .btn,.act .areqadd{padding:0 8px}.act .areqi .btn.bad{color:var(--bad)}.act .areqadd{font-weight:700}.act .areqt{display:block;width:100%;text-align:left;font:inherit;font-size:13.5px;background:none;border:0;border-bottom:1px dashed var(--line);padding:2px 0;margin:1px 0;color:inherit;cursor:text;white-space:normal}.act .areqt:hover{background:var(--sunk)}
 .act .dtag{font-size:12.5px;font-weight:500;color:var(--muted);background:var(--sunk);border-radius:4px;padding:0 4px;margin-left:3px}
 .act .arole{display:inline-block;font-size:12.5px;font-weight:600;border-radius:4px;padding:0 5px;margin-right:4px;background:var(--accent-soft);color:var(--accent)}
@@ -1813,10 +1820,27 @@ function reqSave(){const el=document.getElementById('a_reqIn');if(!el)return;con
   if(j<0){if(v)L.push(v)}else if(v)L[j]=v;else L.splice(j,1);reqSet(id,L);A.reqEd=null;logIt(`요청 메모: ${LB(id)} · ${L.join(' / ')||'(지움)'}`);render()}
 
 /* ---------- 교사별 일정 ---------- */
-function vWho(){
+/* 12-07 사용자: 교사별 일정은 한눈에 — 줄 = 날짜 · 시간, 칸 = 교사 이름. 이름을 누르면 그 사람만 (예전 화면) */
+function vWhoAll(){const q=(A.wq||'').trim(),dsel=A.wd==null?-1:A.wd;
+  const cols=P().filter(p=>!gone(p.id)&&(A.trainee||p.kind!=='연수생')&&(!q||(p.n+(p.acad||'')+(p.inst||'')).includes(q))&&(A.wall||D.events.some(e=>e.ppl.some(z=>z.n===p.id))))
+    .sort((a,b)=>(a.kind==='교수'?0:1)-(b.kind==='교수'?0:1)||String(a.acad||'').localeCompare(String(b.acad||''),'ko')||a.n.localeCompare(b.n,'ko'));
+  const bar=`<div class="row" style="gap:6px">${[[-1,'전체 날짜'],...D.days.map((x,i)=>[i,x])].map(([i,l])=>`<button class="btn small ${dsel===i?'primary':''}" type="button" data-awd="${i}">${esc(l)}</button>`).join('')}
+    <input type="search" id="a_wq" value="${esc(A.wq||'')}" placeholder="이름 · 학원 · 악기 찾기" style="width:min(200px,100%)">
+    <label class="checks"><label><input type="checkbox" id="a_wall" ${A.wall?'checked':''}>일정 없는 사람도</label><label><input type="checkbox" id="a_trainee" ${A.trainee?'checked':''}>연수생도</label></label><span class="pill mute">${cols.length}명</span></div>`;
+  if(!cols.length)return `<div class="sec-h"><div><h2>교사별 일정</h2></div></div>${bar}<div class="panel cap">찾는 사람이 없어요.</div>`;
+  let h='';D.days.forEach((dl,d)=>{if(dsel>=0&&dsel!==d)return;const evs=D.events.filter(e=>e.d===d);
+    const ts=[...new Map(evs.map(e=>[e.s+'~'+e.e,[e.s,e.e]])).values()].sort((a,b)=>mins(a[0])-mins(b[0])||mins(a[1])-mins(b[1]));
+    h+=`<tr class="awday"><th class="awt">${esc(dl)}</th><td colspan="${cols.length}"></td></tr>`;
+    if(!ts.length)h+=`<tr><th class="awt cap">일정 없음</th>${cols.map(()=>'<td></td>').join('')}</tr>`;
+    ts.forEach(([s1,e1])=>{h+=`<tr><th class="awt">${esc(s1)}<small>~${esc(e1)}</small></th>${cols.map(p=>{const E=evs.filter(e=>e.s===s1&&e.e===e1&&e.ppl.some(z=>z.n===p.id));
+      if(E.length)return `<td>${E.map(e=>{const k=e.id+'|'+p.id,bad=ST.clash.has(k)||ST.off.has(k);return `<button type="button" class="awev c-${esc(e.cat)}${bad?' bad':''}" data-aevpop="${e.id}" title="${esc(e.title)} · ${esc(e.room)}${bad?' · '+(ST.clash.has(k)?'같은 시간 다른 일정':'못 오는 때'):''}"><b>${evLabel(e)}</b><small>${esc(e.ppl.filter(z=>z.n===p.id).map(z=>z.r).join('·'))} · ${esc(e.room)}</small></button>`}).join('')}</td>`;
+      return offHit(A.unav[p.id],d,mins(s1),mins(e1))?'<td class="awoff">못 옴</td>':'<td></td>'}).join('')}</tr>`})});
+  return `<div class="sec-h"><div><h2>교사별 일정</h2><p>줄은 날짜 · 시간, 칸은 선생님이에요. 일정을 누르면 내용, 이름을 누르면 그 선생님 일정만 (선생님이 받는 「내 일정」과 같아요).</p></div></div>${bar}
+  <div class="awwrap"><table class="awg"><thead><tr><th class="awt">날짜 · 시간</th>${cols.map(p=>`<th><button type="button" class="awnm" data-awho1="${p.id}" title="${esc(p.n)} 선생님 일정만 보기"><small>${esc(p.acad||'')}</small>${esc(p.n)}${p.kind!=='교사'?` <span class="pill ${p.kind==='교수'?'info':'mute'}">${esc(p.kind)}</span>`:''}${reqL(p.id).length?` <span class="pill due" title="${esc(reqL(p.id).join(' · '))}">요청</span>`:''}</button></th>`).join('')}</tr></thead><tbody>${h}</tbody></table></div>`}
+function vWho(){if(!A.whoOne)return vWhoAll();
   const ids=P().filter(p=>!gone(p.id)||D.events.some(e=>e.ppl.some(z=>z.n===p.id))).map(p=>p.id); const me=A.who||((Object.values(ST.st).sort((a,b)=>b.total-a.total)[0]||{}).n)||ids[0];
   const x=ST.st[me]||{items:[],roles:{},total:0};
-  return `<div class="sec-h"><div><h2>교사별 일정</h2><p>선생님이 받는 「내 일정」과 같은 내용이에요. 프로그램표에서 바꾸면 여기도 바로 바뀌어요.</p></div></div>
+  return `<div class="sec-h"><div><h2>교사별 일정</h2><p>선생님이 받는 「내 일정」과 같은 내용이에요. 프로그램표에서 바꾸면 여기도 바로 바뀌어요.</p></div><div class="row"><button class="btn small" type="button" data-awhoall="1">← 한눈에 표</button></div></div>
   <div class="row"><label for="a_whoSel" class="cap" style="margin:0">교사</label><select id="a_whoSel">${ids.map(n=>`<option value="${n}" ${n===me?'selected':''}>${esc(LB(n))}</option>`).join('')}</select>
     ${Object.entries(x.roles).map(([r,n])=>`<span class="pill info">${r} ${n}</span>`).join('')}${reqL(me).length?`<span class="pill due">요청: ${esc(reqL(me).join(' · '))}</span>`:''}</div>
   <div class="panel">${D.days.map((dl,d)=>{const its=x.items.filter(i=>i.e.d===d).sort((a,b)=>mins(a.e.s)-mins(b.e.s));const off=offTxt(A.unav[me],d);
@@ -1913,6 +1937,9 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
   if(d.aswap){const [eid,i]=d.aswap.split('|');A.swap={eid,i:+i};A.sel=null;render();toast('바꿀 상대 칩을 누르세요');return}
   if(b.id==='a_swapX'){A.swap=null;render();return}
   if(d.afilter){A.filter=d.afilter;render();return}
+  if(d.awd!==undefined){A.wd=+d.awd;render();return}
+  if(d.awho1){A.who=d.awho1;A.whoOne=true;render();window.scrollTo({top:0});return}
+  if(d.awhoall){A.whoOne=false;render();return}
   if(d.awho){A.who=d.awho;A.tab='who';render();window.scrollTo({top:0});return}
   if(d.aevpop){const e=evById(d.aevpop);if(e)evPop(e);return}
   if(d.areqadd){A.reqEd={id:d.areqadd,j:-1};render();setTimeout(()=>{const i=document.getElementById('a_reqIn');if(i)i.focus()});return}
@@ -1930,6 +1957,7 @@ document.addEventListener('input',e=>{if(!ACTON()||!D)return;const el=e.target;
   if(el.id==='a_pq'){A.pq=el.value;const ed=evById(A.sel);readEditor(ed);render();keepFocus('a_pq');return}
   if(el.id==='a_names'){A.names=el.value;return}
   if(el.id==='a_q'){A.q=el.value;render();keepFocus('a_q');return}
+  if(el.id==='a_wq'){A.wq=el.value;render();keepFocus('a_wq');return}
   });
 document.addEventListener('change',e=>{if(!ACTON()||!D)return;const el=e.target;if(el.classList&&el.classList.contains('a_rtall')){rtSync();const d=+el.dataset.d;rtRows().forEach(r=>r.on[d]=el.checked);render();return}
   if(el.id==='a_cpD'){A.cpD=+el.value;A.cpS=hmVal('a_cpS');A.cpE=hmVal('a_cpE');A.cpR=document.getElementById('a_cpR').value;A.cpP=document.getElementById('a_cpP').checked;const ev=evById(A.sel);readEditor(ev);render();return}
@@ -1953,6 +1981,7 @@ document.addEventListener('change',e=>{if(!ACTON()||!D)return;const el=e.target;
     if(!A.unav[n].length)delete A.unav[n];refresh();return}
   if(el.id==='a_tMin'||el.id==='a_tMax'){A.target={min:+document.getElementById('a_tMin').value||0,max:+document.getElementById('a_tMax').value||0};save();render();return}
   if(el.id==='a_trainee'){A.trainee=el.checked;render();return}
+  if(el.id==='a_wall'){A.wall=el.checked;render();return}
   if(el.id==='a_whoSel'){A.who=el.value;render();return}});
 document.addEventListener('keydown',e=>{if(!ACTON()||!D)return;if(e.target&&e.target.id==='a_reqIn'){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();reqSave()}else if(e.key==='Escape'){A.reqEd=null;render()}return}if(e.key==='Escape'&&(A.swap||A.sel)){A.swap=null;A.sel=null;render()}});
 

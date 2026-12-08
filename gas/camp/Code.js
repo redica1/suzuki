@@ -1270,8 +1270,9 @@ function adminActList(token) {
   const noacad = ts.filter(t => !t.acads.length).map(t => ({ id: t.id, name: t.name, kind: t.kind, inst: t.inst })).sort((x, y) => x.name.localeCompare(y.name, 'ko'));
   return { acads, noacad };
 }
-function adminActAs(token, acad, tid) {
+function adminActAs(token, acad, tid, pid) {
   const a = adm_(token); need_(a, 'subs'); acad = String(acad || '').trim();
+  if (pid) return adminEditAs_(a, String(pid));   /* 12-07 사용자: 접수 확인 표의 「수정」 → 그 사람 고치기 창 바로 */
   if (!acad || acad === GUEST_ACAD || acad === STAFF_ACAD) throw new Error('학원을 골라 주세요.');
   let o = { acad, by: a.name };
   if (acad === NOACAD) {   /* 소속 없음은 선생님 본인 접수만 → 그 선생님으로 열기 */
@@ -1283,18 +1284,51 @@ function adminActAs(token, acad, tid) {
   log_('관리자 ' + a.name, '학원 화면 열기', acad + (o.owner ? ' · ' + o.owner : ''));
   return { ok: true, key };
 }
+/* 12-07 사용자: 관리자 접수 확인에서 사람마다 「수정」 — 그 접수를 낸 자리(학원 원장 · 소속 없는 선생님 · 비회원 보호자 · 관계자)로 열고 그 사람 고치기 창을 바로 엶. 검사는 원장 · 본인과 같음 · 기록은 「관리자 ○○」 */
+function adminEditAs_(a, pid) {
+  const sb = loadSubs_().find(x => pid.indexOf(x.no + '_') === 0 && x.ppl.some(p => p.id === pid));
+  if (!sb) throw new Error('그 사람을 찾지 못했어요. 새로 불러와 주세요.');
+  const p = sb.ppl.find(q => q.id === pid);
+  if (/^해외 · /.test(sb.acad) || sb.intl) throw new Error('해외 접수는 「해외」 목록에서 고쳐 주세요.');
+  if (p.status === '취소') throw new Error(p.name + '은(는) 취소된 사람이라 고칠 수 없어요.');
+  let o;
+  if (sb.acad === GUEST_ACAD) {
+    const g = rows_(GUEST_SH).find(r => String(r['접수자']) === sb.owner), ph = g ? String(g['휴대전화'] || '').replace(/\D/g, '') : '';
+    o = { guest: 1, acad: sb.acad, by: a.name, owner: sb.owner, phone: ph };
+  } else if (sb.acad === STAFF_ACAD) {
+    const t = teachers_().find(x => x.name === sb.owner);
+    o = { staff: 1, acad: sb.acad, by: a.name, owner: sb.owner, tid: t ? t.id : '', inst: t ? t.inst : '' };
+  } else if (sb.acad === NOACAD) {
+    const t = teachers_().find(x => x.name === sb.owner && !x.acads.length) || teachers_().find(x => x.name === sb.owner);
+    o = { acad: NOACAD, by: a.name, tid: t ? t.id : '', owner: sb.owner, role: t ? t.role : '', inst: t ? t.inst : '' };
+  } else o = { acad: sb.acad, by: a.name };
+  o.ed = pid; o.edAcad = sb.acad;
+  const key = Utilities.getUuid(); CacheService.getScriptCache().put('aa_' + key, JSON.stringify(o), 300);
+  log_('관리자 ' + a.name, '접수 확인에서 수정 열기', sb.acad + ' ' + sb.no + ' · ' + p.name);
+  return { ok: true, key };
+}
+const byOf_ = u => u && u.admin && !/^관리자 /.test(String(u.name || '')) ? '관리자 ' + u.admin : (u && u.name) || '';   /* 관리자가 대신 연 화면이면 기록에 관리자 이름 */
 function adminActLogin(key) {
   const C = CacheService.getScriptCache(), v = C.get('aa_' + String(key || ''));
   if (!v) return { ok: false, msg: '열기 시간이 지났어요. 관리자 화면에서 「학원 화면 열기」를 다시 눌러 주세요.' };
-  C.remove('aa_' + key); const o = JSON.parse(v), token = Utilities.getUuid();
+  C.remove('aa_' + key); const o = JSON.parse(v), token = Utilities.getUuid(), ed = o.ed ? { ed: o.ed, edAcad: o.edAcad || '', adminBy: '관리자 ' + o.by } : { adminBy: '관리자 ' + o.by };
+  if (o.guest) {   /* 12-07 비회원 보호자 접수: 그 보호자로 열기 (접수 주인 그대로) · 기록은 관리자 */
+    C.put('tok_' + token, JSON.stringify({ name: o.owner, acads: [GUEST_ACAD], guest: true, phone: o.phone || '', admin: o.by }), 21600);
+    return Object.assign({ ok: true, token, today: today_(), teacher: { id: '', name: o.owner, real: String(o.owner).replace(/\(.*\)$/, ''), role: '보호자', inst: '', acads: [GUEST_ACAD], home: [GUEST_ACAD], p4: String(o.phone || '').slice(-4), guest: true, admin: true }, myAcct: null, acadList: guestAcads_() }, ed, bundle_([GUEST_ACAD], o.owner));
+  }
+  if (o.staff) {   /* 12-07 관계자 접수: 그 관계자로 열기 */
+    const acads = [STAFF_ACAD];
+    C.put('tok_' + token, JSON.stringify({ name: o.owner, acads, staff: true, tid: o.tid || '', admin: o.by }), 21600);
+    return Object.assign({ ok: true, token, today: today_(), teacher: { id: o.tid || '', name: o.owner, role: '관계자', inst: o.inst || '', acads, home: acads, p4: '', staff: true, email: '', admin: true }, myAcct: null }, ed, bundle_(acads, o.owner));
+  }
   if (o.owner) {   /* 12-02 소속 없는 선생님 화면: 그 선생님 이름으로 (접수 주인 = 선생님) · 기록은 관리자 */
     const acads = [...new Set([NOACAD].concat(loadSubs_().filter(x => x.owner === o.owner).map(x => x.acad)))];
     C.put('tok_' + token, JSON.stringify({ name: o.owner, acads, tid: o.tid, heads: [], admin: o.by }), 21600);
-    return Object.assign({ ok: true, token, today: today_(), teacher: { id: o.tid, name: o.owner, role: o.role || '강사', inst: o.inst || '', acads, home: acads, heads: [], p4: '', email: '', admin: true }, myAcct: null }, bundle_(acads, o.owner));
+    return Object.assign({ ok: true, token, today: today_(), teacher: { id: o.tid, name: o.owner, role: o.role || '강사', inst: o.inst || '', acads, home: acads, heads: [], p4: '', email: '', admin: true }, myAcct: null }, ed, bundle_(acads, o.owner));
   }
   const acads = [o.acad], name = '관리자 ' + o.by;
   C.put('tok_' + token, JSON.stringify({ name, acads, tid: '', heads: acads, admin: o.by }), 21600);
-  return Object.assign({ ok: true, token, today: today_(), teacher: { id: '', name, role: '원장', inst: '', acads, home: acads, heads: acads, p4: '', email: '', admin: true }, myAcct: null }, bundle_(acads, name));
+  return Object.assign({ ok: true, token, today: today_(), teacher: { id: '', name, role: '원장', inst: '', acads, home: acads, heads: acads, p4: '', email: '', admin: true }, myAcct: null }, ed, bundle_(acads, name));
 }
 function canEdit_(u, sb) { return !!sb && !!u && (sb.owner === u.name || (((u.acads || []).indexOf(sb.acad) >= 0 || (u.heads || []).indexOf(sb.acad) >= 0) && sb.acad !== GUEST_ACAD && sb.acad !== STAFF_ACAD && sb.acad !== NOACAD)); }
 function who_(token) {
@@ -2606,11 +2640,11 @@ function saveSubs0_(token, subs) {
         }
       });
       { const lines = subDiff_(cur, sb); sb.hist = (Array.isArray(cur.hist) ? cur.hist : []).slice(-29);   /* 12-04 변경 기록 · 메일 (서버 값만) */
-        if (lines.length) { const h = { at: stamp_(), by: u.name, lines: lines.slice() }; sb.hist.push(h); CHG_MAIL.push({ cur, sb, h: Object.assign({ mark: lines.mark }, h) }); }
+        if (lines.length) { const h = { at: stamp_(), by: byOf_(u), lines: lines.slice() }; sb.hist.push(h); CHG_MAIL.push({ cur, sb, h: Object.assign({ mark: lines.mark }, h) }); }
         if (!sb.hist.length) delete sb.hist; }
       writeSub_(sb, false);
       const i = all.indexOf(cur); all[i] = sb;
-      log_(u.name, '접수 저장', sb.no);
+      log_(byOf_(u), '접수 저장', sb.no);
     });
     ENS_DROP.forEach(x => { writeSub_(x, false); log_(u.name, '앙상블에서 뺌', x.no + ' · ' + x.acad); }); ENS_DROP = [];
     writeTeams_(all);

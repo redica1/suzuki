@@ -159,7 +159,7 @@ tr.off td{opacity:.5}
 
 .memoff td{color:var(--ink)}.memt,.memt td{font-size:15px!important}.memt th{font-size:14.5px!important}.memt td{padding:5px 8px!important}.memt tr:not(.memoff) td{background:var(--accent-soft,#e3f5f4)}.memt tr:not(.memoff) td b{font-weight:800}.memoff td b{font-weight:500}
 .act .evlink{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--accent,#1f5f66);text-decoration:underline;cursor:pointer}
-.act .pvwrap{overflow:auto;max-height:75vh;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:8px}
+.act .pvwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:8px}
 .act table.pv{border-collapse:collapse;font-size:14px;color:#222;min-width:100%}
 .act table.pv td,.act table.pv th{border:1px solid #c9d3d7;padding:4px 6px;vertical-align:top;text-align:left;white-space:normal;min-width:120px;max-width:200px;line-height:1.4}
 .act table.pv th:first-child{min-width:80px;position:sticky;left:0;background:#fff;z-index:1}
@@ -366,13 +366,14 @@ body.pmside .pmlay.pm3{grid-template-columns:260px minmax(0,1fr) 320px!important
 .act .dck input{accent-color:var(--bad);margin:0}
 .act .dck{border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap;cursor:pointer;font-size:12.5px}.act .dck.on{border-color:var(--bad);color:var(--bad)}
 .act th.adayh{min-width:68px;white-space:nowrap}.act th.aoffh{min-width:62px;line-height:1.25;font-size:12.5px}.act td.aoffc{padding:4px}.act td.aoffc .dck{display:flex;justify-content:center;margin:2px 0}
-.act .awwrap{overflow:auto;max-height:calc(100vh - 220px);border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.act .awwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .act table.awg{border-collapse:separate;border-spacing:0;font-size:13px}.act .awg th,.act .awg td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:4px 5px;vertical-align:top}
 .act .awg thead th{position:sticky;top:0;z-index:2;background:var(--sunk);min-width:116px;text-align:center}.act .awg .awt{position:sticky;left:0;z-index:1;background:var(--sunk);text-align:left;white-space:nowrap;min-width:84px}.act .awg thead .awt{z-index:3}
 .act .awg .awt small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}.act .awg tr.awday .awt,.act .awg tr.awday td{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
 .act .awnm{font:inherit;font-weight:700;background:none;border:0;color:inherit;cursor:pointer;padding:0;white-space:nowrap}.act .awnm small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}.act .awnm:hover{text-decoration:underline}
 .act .awev{display:block;width:100%;text-align:left;font:inherit;border:0;border-radius:6px;padding:3px 5px;margin:1px 0;background:var(--accent-soft);color:inherit;cursor:pointer;line-height:1.3}.act .awev b{display:block;font-size:12.5px}.act .awev small{color:var(--muted);font-size:11.5px}
 .act .awev.c-공연{background:var(--rosin-soft)}.act .awev.c-업무{background:var(--sunk)}.act .awev.bad{outline:2px solid var(--bad)}.act td.awoff{color:var(--bad);text-align:center;font-size:12px}
+.act table[data-stk] th{position:relative}.act table[data-stk] .stkon{z-index:6;box-shadow:0 1px 0 var(--line)}.act table[data-stk] thead th.stkon{background-color:var(--sunk)}.act table.pv tr.pvhead th.stkon{background-color:#fff}.act table.awg th.awt.stkon{z-index:7}
 .act td.areqc{min-width:230px}.act .areqi{display:flex;align-items:center;gap:4px;margin:2px 0}.act .areqi>span{flex:1;white-space:normal}.act .areqi input{flex:1;min-width:140px}.act .areqi .btn,.act .areqadd{padding:0 8px}.act .areqi .btn.bad{color:var(--bad)}.act .areqadd{font-weight:700}.act .areqt{display:block;width:100%;text-align:left;font:inherit;font-size:13.5px;background:none;border:0;border-bottom:1px dashed var(--line);padding:2px 0;margin:1px 0;color:inherit;cursor:text;white-space:normal}.act .areqt:hover{background:var(--sunk)}
 .act .dtag{font-size:12.5px;font-weight:500;color:var(--muted);background:var(--sunk);border-radius:4px;padding:0 4px;margin-left:3px}
 .act .arole{display:inline-block;font-size:12.5px;font-weight:600;border-radius:4px;padding:0 5px;margin-right:4px;background:var(--accent-soft);color:var(--accent)}
@@ -1795,7 +1796,7 @@ function vCount(){
     <label class="checks"><label><input type="checkbox" id="a_trainee" ${A.trainee?'checked':''}>연수생도 보기</label></label>
     <input type="search" id="a_q" value="${esc(A.q)}" placeholder="이름·학원으로 찾기" style="width:min(220px,100%)"></div>
   <div class="row">${[['zero','0회'],['noles','수업 0회'],['low','목표보다 적음'],['high','목표보다 많음'],['clash','겹침'],['off','못 오는 날 걸림'],['all','전체'],['gone','취소한 사람 (칸에 남음)']].map(([k,l])=>`<button class="btn small ${A.filter===k?'primary':''} ${k==='gone'&&G.length?'warnb':''}" type="button" data-afilter="${k}">${l} ${n(k)}</button>`).join('')}</div>
-  <div class="tbl panel" style="padding:0"><table><thead><tr><th class="l">학원 · 교사</th><th>악기</th>${D.days.map(x=>`<th class="r adayh">${esc(x)}</th>`).join('')}<th class="r">수업</th><th class="r">공연</th><th class="r">업무</th><th class="r">합계</th><th>상태</th>${D.days.map(x=>`<th class="aoffh">못 옴<br>${esc(x.replace(/^\d+\//,''))}</th>`).join('')}<th>요청·메모</th><th></th></tr></thead><tbody>
+  <div class="tbl panel" style="padding:0"><table data-stk="1"><thead><tr><th class="l">학원 · 교사</th><th>악기</th>${D.days.map(x=>`<th class="r adayh">${esc(x)}</th>`).join('')}<th class="r">수업</th><th class="r">공연</th><th class="r">업무</th><th class="r">합계</th><th>상태</th>${D.days.map(x=>`<th class="aoffh">못 옴<br>${esc(x.replace(/^\d+\//,''))}</th>`).join('')}<th>요청·메모</th><th></th></tr></thead><tbody>
   ${L.map(r=>{const {p,x}=r,f=flag(r),c=x.cats||{};return `<tr><td class="l"><small class="faint">${esc(p.acad||'')}</small><br><b>${esc(NAME(p.id))}</b>${p.kind!=='교사'?` <span class="pill ${p.kind==='교수'?'info':'mute'}">${p.kind}</span>`:''}</td><td>${esc(p.inst||'')}</td>
     ${x.days.map(v=>`<td class="r num">${v||'-'}</td>`).join('')}<td class="r num">${c['레슨']||'-'}</td><td class="r num">${c['공연']||'-'}</td><td class="r num">${c['업무']||'-'}</td><td class="r num"><b>${x.total||'-'}</b></td>
     <td>${gone(p.id)?`<span class="pill bad">${goneTxt(p.id)} · ${x.total}칸에 남음</span>`:f==='clash'?`<span class="pill bad">겹침 ${x.clash}</span>`:f==='off'?'<span class="pill bad">배정중복</span>':f==='zero'?'<span class="pill due">0회</span>':f==='low'?'<span class="pill due">적음</span>':f==='high'?'<span class="pill info">많음</span>':'<span class="pill ok">맞음</span>'}</td>
@@ -1836,7 +1837,7 @@ function vWhoAll(){const q=(A.wq||'').trim(),dsel=A.wd==null?-1:A.wd;
       if(E.length)return `<td>${E.map(e=>{const k=e.id+'|'+p.id,bad=ST.clash.has(k)||ST.off.has(k);return `<button type="button" class="awev c-${esc(e.cat)}${bad?' bad':''}" data-aevpop="${e.id}" title="${esc(e.title)} · ${esc(e.room)}${bad?' · '+(ST.clash.has(k)?'같은 시간 다른 일정':'못 오는 때'):''}"><b>${evLabel(e)}</b><small>${esc(e.ppl.filter(z=>z.n===p.id).map(z=>z.r).join('·'))} · ${esc(e.room)}</small></button>`}).join('')}</td>`;
       return offHit(A.unav[p.id],d,mins(s1),mins(e1))?'<td class="awoff">못 옴</td>':'<td></td>'}).join('')}</tr>`})});
   return `<div class="sec-h"><div><h2>교사별 일정</h2><p>줄은 날짜 · 시간, 칸은 선생님이에요. 일정을 누르면 내용, 이름을 누르면 그 선생님 일정만 (선생님이 받는 「내 일정」과 같아요).</p></div></div>${bar}
-  <div class="awwrap"><table class="awg"><thead><tr><th class="awt">날짜 · 시간</th>${cols.map(p=>`<th><button type="button" class="awnm" data-awho1="${p.id}" title="${esc(p.n)} 선생님 일정만 보기"><small>${esc(p.acad||'')}</small>${esc(p.n)}${p.kind!=='교사'?` <span class="pill ${p.kind==='교수'?'info':'mute'}">${esc(p.kind)}</span>`:''}${reqL(p.id).length?` <span class="pill due" title="${esc(reqL(p.id).join(' · '))}">요청</span>`:''}</button></th>`).join('')}</tr></thead><tbody>${h}</tbody></table></div>`}
+  <div class="awwrap"><table class="awg" data-stk="1"><thead><tr><th class="awt">날짜 · 시간</th>${cols.map(p=>`<th><button type="button" class="awnm" data-awho1="${p.id}" title="${esc(p.n)} 선생님 일정만 보기"><small>${esc(p.acad||'')}</small>${esc(p.n)}${p.kind!=='교사'?` <span class="pill ${p.kind==='교수'?'info':'mute'}">${esc(p.kind)}</span>`:''}${reqL(p.id).length?` <span class="pill due" title="${esc(reqL(p.id).join(' · '))}">요청</span>`:''}</button></th>`).join('')}</tr></thead><tbody>${h}</tbody></table></div>`}
 function vWho(){if(!A.whoOne)return vWhoAll();
   const ids=P().filter(p=>!gone(p.id)||D.events.some(e=>e.ppl.some(z=>z.n===p.id))).map(p=>p.id); const me=A.who||((Object.values(ST.st).sort((a,b)=>b.total-a.total)[0]||{}).n)||ids[0];
   const x=ST.st[me]||{items:[],roles:{},total:0};
@@ -2107,14 +2108,14 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;const b=ev.target.
 function pvLoad(){if(A.pvLoading)return;A.pvLoading=true;flush(()=>run('progPreview',[],r=>{A.pvLoading=false;A.pv=r;if(A.pvT==null||A.pvT>=r.days.length&&!['t','o'].includes(A.pvT))A.pvT=0;render()},m=>{A.pvLoading=false;A.pvErr=m;render()}))}
 const pvTxt=v=>esc(String(v==null?'':v)).replace(/\n/g,'<br>');
 function pvDay(D){const W=D.W,ml=new Set(D.meals);
-  return `<div class="pvwrap"><table class="pv"><tbody>${D.V.map((r,i)=>{
+  return `<div class="pvwrap"><table class="pv" data-stk="1"><tbody>${D.V.map((r,i)=>{
     if(i===0)return r[0]?`<tr><td class="pvnote" colspan="${W}">${pvTxt(r[0])}</td></tr>`:'';
     if(i===1)return `<tr><td class="pvtitle" colspan="${W}">${pvTxt(r[0])}</td></tr>`;
     const bg=c=>D.F[i][c]?` style="background:${esc(D.F[i][c])}"`:'';
     if(ml.has(i))return `<tr><th${bg(0)}>${pvTxt(r[0])}</th><td class="pvmeal" colspan="${W-1}"${bg(1)}>${pvTxt(r[1])}</td></tr>`;
     if(i<4)return `<tr class="pvhead">${r.map((c,k)=>`<th${bg(k)}>${pvTxt(c)}</th>`).join('')}</tr>`;
     return `<tr>${r.map((c,k)=>k===0?`<th${bg(k)}>${pvTxt(c)}</th>`:`<td${bg(k)}>${pvTxt(c)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
-function pvTch(T){return `<div class="pvwrap"><table class="pv"><tbody><tr class="pvhead">${T[0].map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${T.slice(1).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div><p class="hint">학원 · 악기마다 접수한 교사(교사 · 연수생 · 소속없는 중급연수생), 취소 빼고 · ${T.length-1}줄</p>`}
+function pvTch(T){return `<div class="pvwrap"><table class="pv" data-stk="1"><tbody><tr class="pvhead">${T[0].map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${T.slice(1).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div><p class="hint">학원 · 악기마다 접수한 교사(교사 · 연수생 · 소속없는 중급연수생), 취소 빼고 · ${T.length-1}줄</p>`}
 function pvOrch(O){if(!O.length)return `<div class="note">오케 명단에 나올 공연이 아직 없어요. 공연 일정에서 사람 역할을 <b>악장 · Vln 1 · Vln 2 · Vla · Vc · D.B</b> 같은 파트로 넣으면 여기에 종류별로 모여요 (지휘 · 악보계도 함께).</div>`;
   const W=Math.max(2,...O.map(r=>r.v.length));
   return `<div class="pvwrap"><table class="pv pvo"><tbody>${O.map(r=>r.k==='h'?`<tr><td class="pvoh" colspan="${W}">${esc(r.v[0])}</td></tr>`:r.k==='b'?`<tr class="pvgap"><td colspan="${W}"></td></tr>`:`<tr><th>${esc(r.v[0])}</th>${r.v.slice(1).map(x=>`<td>${esc(x)}</td>`).join('')}${'<td></td>'.repeat(W-r.v.length)}</tr>`).join('')}</tbody></table></div>
@@ -2161,6 +2162,12 @@ function vPvOne(k){const nm=k==='t'?'참가교사':'오케명단';
   const P=A.pv,b=k==='t'?(P.teachers?pvTch(P.teachers):''):(P.orch?pvOrch(P.orch):'');
   return `<div class="sec-h"><div><h2>${nm}${k==='o'&&P.orch?` <span class="pill mute">${P.orch.filter(r=>r.k==='h').length}</span>`:''}</h2><p>프로그램북(구글 시트)에 들어가는 모양 그대로예요.</p></div><div class="row"><button class="btn small" type="button" id="a_pvReload">새로</button></div></div>
   <section class="pvsec">${b||'<p class="cap">아직 내용이 없어요.</p>'}</section>`}
+/* 12-08 사용자: 미리보기 · 교사별 횟수 · 교사별 일정 머리줄(항목 줄)이 페이지를 내려도 맨 위 메뉴(· 날짜 줄) 밑에 붙어 있게. 표는 가로 스크롤 상자 안이라 CSS sticky 대신 th 를 translateY */
+function actStick(){const H=document.getElementById('hdr');let lim=H?H.getBoundingClientRect().bottom:0;const g=document.querySelector('.act .gtop');if(g){const r=g.getBoundingClientRect();if(r.top<=lim+2&&r.bottom>lim)lim=r.bottom}
+  document.querySelectorAll('.act table[data-stk]').forEach(t=>{const R=t.tHead?[...t.tHead.rows]:[...t.querySelectorAll('tr.pvhead')];if(!R.length)return;
+    const top=R[0].getBoundingClientRect().top,hh=R.reduce((a,r)=>a+r.getBoundingClientRect().height,0),bot=t.getBoundingClientRect().bottom;
+    const off=Math.max(0,Math.min(lim-top,bot-top-hh));R.forEach(r=>[...r.cells].forEach(c=>{c.style.transform=off?`translateY(${off}px)`:'';c.classList.toggle('stkon',!!off)}))})}
+window.addEventListener('scroll',actStick,{passive:true});window.addEventListener('resize',actStick);
 const TABS=[['grid','프로그램표 전체보기'],['orch','Orch A B C D'],['tch','참가교사'],['ocm','오케명단'],['prev','미리보기 · 시트 보내기'],['count','교사별 횟수'],['who','교사별 일정'],['set','날짜 · 장소'],['log','바꾼 기록']];
 function view(){
   if(!D){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">교사 일정을 불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="a_retry">다시</button>`:'교사 일정을 불러오고 있어요…'}</div>`}
@@ -2169,7 +2176,7 @@ function view(){
     <div class="row" style="gap:6px"><span class="pill ok" id="a_stat">시트와 같음</span></div></div></div>`;
   if(!D.days.length&&A.tab!=='set')A.tab='set';if(A.tab==='set'&&ME().sup){if(!D.days.length)return `<div class="act">${tabs}<div class="panel">날짜가 없어요. 「설정 › 캠프 설정 › 홀 설정」에서 캠프 날짜를 넣어 주세요.</div></div>`;A.tab='grid'}
   const body={grid:vGrid,orch:vOrchT,tch:()=>vPvOne('t'),ocm:()=>vPvOne('o'),prev:vPrev,count:vCount,who:vWho,set:vSet,log:vLog}[A.tab]();
-  setTimeout(()=>stat());
+  setTimeout(()=>{stat();actStick()});
   return `<div class="act">${tabs}${body}</div>`}
 document.addEventListener('click',ev=>{if(!ACTON())return;const b=ev.target.closest('button');if(b&&b.id==='a_retry'){ERR='';load();render()}});
 return {view,setPart,flush,dirty:()=>DIRTY||SAVING,reset:()=>{if(!DIRTY&&!SAVING){D=null;A.pv=null}}};

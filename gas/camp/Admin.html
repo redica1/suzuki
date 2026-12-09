@@ -1496,6 +1496,10 @@ function keepFocus(id){const n=document.getElementById(id);if(n){n.focus();const
 /* ================= 교사 일정 (프로그램표 · 교사별 횟수 · 교사별 일정) =================
    시제품 「스즈키 캠프 교사 일정」을 옮김. 데이터는 시트 「교사일정」(한 줄 = 일정 하나) · 「일정설정」(날짜·장소·사람·못 오는 날 등) · 「일정기록」 */
 const ACTON=()=>S.tab==='act'||(S.tab==='camp'&&['hall','role','meal','prog','song'].includes(S.ccTab));   /* 11-21: 캠프 설정 탭에서도 교사 일정 설정 칸이 움직이게 */
+/* 12-09: 못 오는 날(오전 · 오후) 판단 — 교사 일정 · 개인레슨 · 마스터클래스가 같이 씀 → 바깥에 (ACT 안에만 있어서 개인레슨 · 마클 화면이 멈췄음) */
+function offH(L,d){L=L||[];const all=L.includes(d)||L.includes(String(d));return {a:all||L.includes(d+':a'),p:all||L.includes(d+':p')}}
+function offHit(L,d,s,e){const h=offH(L,+d);if(h.a&&h.p)return true;if(s==null)return false;return (h.a&&s<720)||(h.p&&(e==null?s+30:e)>720)}
+function offTxt(L,d){const h=offH(L,+d);return h.a&&h.p?'못 오는 날':h.a?'오전 못 옴':h.p?'오후 못 옴':''}
 const ACT=(()=>{
 const ROLES=['수업','보조','지휘','사회','담당','연주','책임','부책임','강연'];
 const TYPES=['레슨','오케스트라','오후음악회','특별수업','교사연수','리허설','음악회','대기'];
@@ -1807,9 +1811,6 @@ function vCount(){
   </tbody></table></div>`}
 
 /* 12-07 사용자: 못 오는 날을 오전 · 오후로 — unav[id] = [날짜번호(하루) | '날짜:a'(오전) | '날짜:p'(오후)]. 12시 전에 시작 = 오전, 12시 넘어 끝남 = 오후 */
-function offH(L,d){L=L||[];const all=L.includes(d)||L.includes(String(d));return {a:all||L.includes(d+':a'),p:all||L.includes(d+':p')}}
-function offHit(L,d,s,e){const h=offH(L,+d);if(h.a&&h.p)return true;if(s==null)return false;return (h.a&&s<720)||(h.p&&(e==null?s+30:e)>720)}
-function offTxt(L,d){const h=offH(L,+d);return h.a&&h.p?'못 오는 날':h.a?'오전 못 옴':h.p?'오후 못 옴':''}
 function offSet(L,d,a,p){const o=L.filter(v=>v!==d&&v!==String(d)&&v!==d+':a'&&v!==d+':p');if(a&&p)o.push(d);else{if(a)o.push(d+':a');if(p)o.push(d+':p')}return o}
 /* 12-07 사용자: 요청 메모는 ＋로 넣고 메모마다 수정 · 삭제 (A.req[id] = 줄바꿈으로 여러 개) */
 const reqL=id=>String(A.req[id]||'').split('\n').map(x=>x.trim()).filter(Boolean);

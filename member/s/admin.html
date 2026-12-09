@@ -1468,12 +1468,16 @@ function bspCEnt(p){var dp=p._dp||bspDuesPaid(p);return {'대상':'캠프',ID:p[
 /* 12-09 사용자 「심정숙은 참가 58만 원인데 왜 55만 원? 캠프 참가비와 회비가 섞여 있어서」: 청구액을 참가비 · 레슨·마클 · 연회비 · 가족방비로 나눠 보여 주고, 연회비가 회원관리에 이미 납부 확인이면 빼고 넣음 */
 function bspParts(p){return {fee:bcN(p['참가비']),les:bcN(p['레슨·MC']),dues:bcN(p['연회비']),room:bcN(p['가족방비'])}}
 function bspPartTxt(p){var q=bspParts(p),a=[];if(q.fee)a.push('참가 '+won(q.fee));if(q.les)a.push('레슨·마클 '+won(q.les));if(q.dues)a.push('연회비 '+won(q.dues));if(q.room)a.push('가족방 '+won(q.room));return a.join(' + ')}
+/* 통장 사람별 나누기에 이 회원 회비 줄(학생 · 교사)이 있으면 회비는 통장에 들어온 것 (조별) */
+function bDuesInBank(k,id){var c=S.bDIB&&S.bDIB.k===S.bSplits&&S.bDIB.b===S.bank?S.bDIB:(S.bDIB={k:S.bSplits,b:S.bank,v:{}});if(!c.n){c.n=1;Object.keys(S.bSplits||{}).forEach(function(t){(S.bSplits[t]||[]).forEach(function(x){if((x['대상']==='학생'||x['대상']==='교사')&&x.ID&&/회비$/.test(x['구분']||''))c.v[x['대상']+'|'+x.ID]=1})})}if(c.v[k+'|'+id])return true;
+  var r=k==='학생'?ST[id]:T[id];if(!r)return false;var nm=bNorm(r['이름']),ac=k==='학생'?[r['학원ID']]:tAcads(r);if(nm.length<2)return false;   /* 회비만 따로 보낸 입금(보낸분에 이름 · 같은 학원 · 구분 학생회비/교사회비)도 낸 것 (청주 심정숙 3만 원) */
+  return (S.bank||[]).some(function(o){return o['구분']===k+'회비'&&bIn(o)>0&&bNorm(o['보낸분받는분']).indexOf(nm)>=0&&(k==='교사'?o['교사ID']===id||ac.indexOf(o['학원ID'])>=0:ac.indexOf(o['학원ID'])>=0)})}
 function bspDuesPaid(p){if(p._dp!=null)return p._dp;var c=S.bDPc&&S.bDPc.k===S.bCamp?S.bDPc:(S.bDPc={k:S.bCamp,v:{}}),id=p['참가자ID'];if(id&&c.v[id]!=null)return c.v[id];
   var r=(function(){if(!bspParts(p).dues)return false;var an=bNorm(p['학원']),nm=bNorm(p['이름']),hit=[];if(!nm||!an)return false;
     var acOk=function(aid){var a=bNorm(aName(aid));return !!a&&(a===an||a.indexOf(an)>=0||an.indexOf(a)>=0)};
     S.D.stu.forEach(function(x){if(bNorm(x['이름'])===nm&&acOk(x['학원ID']))hit.push(['학생',x['학생ID']])});
     S.D.tch.forEach(function(t){if(t['상태']!=='탈퇴'&&bNorm(t['이름'])===nm&&tAcads(t).some(acOk))hit.push(['교사',t['교사ID']])});
-    if(hit.length!==1)return false;var d=duesOf(hit[0][0],hit[0][1],'2026');return !!(d&&+d['납부']>0&&d['확인']==='확인')})();
+    if(hit.length!==1)return false;var d=duesOf(hit[0][0],hit[0][1],'2026');return !!(d&&+d['납부']>0&&d['확인']==='확인'&&!(d['방식']==='캠프'&&String(d['메모']||'').indexOf(id)>=0&&!bDuesInBank(hit[0][0],hit[0][1])))})();   /* 12-10 사용자: 이 캠프 입금 확인으로 넣은 회비는 따로 낸 게 아님 (한지원 회비 3만 원도 미입금) */
   if(id)c.v[id]=r;return r}
 function bspNet(p){var d=bspDue(p);return bspDuesPaid(p)?d-bspParts(p).dues:d}
 /* 12-09 사용자 「한지원 청구액이 64만 원인데 왜 같다고 나오지」: 입금액과 같아도 사람마다 청구보다 적게 나눴으면 그 줄 · 합계 줄에 「청구보다 ○원 모자라요」 */
@@ -1557,13 +1561,18 @@ function bcPart(amts,targets){if(amts.length>12)return null;var n=amts.length,re
 function bcLater(){if(!S.bLater){S.bLater={};try{S.bLater=JSON.parse(localStorage.getItem('bCampLater')||'{}')||{}}catch(e){}}return S.bLater}
 /* 12-09 사용자 「김소정은 입금만 하고 신청 안 했나요? 통장에 미신청 칩 필요 (포항유지처럼)」: 캠프 입금 기간의 안 나눈 입금 → 보낸분 이름이 캠프 신청(참가자 · 접수 교사 · 신고 입금자 · 학원)과 맞으면 「신청 ○○」, 없으면 「미신청」 */
 /* 12-09 사용자 「한지원 미입금액 표시 필요」: 캠프 사람에게 나눈 입금 → 그 사람들 청구액(연회비 낸 사람은 뺀 금액)보다 통장 전체에 덜 나눠졌으면 「미입금 ○원」 */
+/* 학원이 보낸 캠프 입금(보낸분이 학원 이름뿐)이면 그 입금에 나눈 사람들의 학원 이름들 (보호자 입금 빼기) */
+function bAcOnly(o,C){var L=((S.bSplits||{})[o['거래ID']]||[]).filter(function(x){return x['대상']==='캠프'&&x.ID});if(!L.length)return [];var sn=bNorm(o['보낸분받는분']),ac={};L.forEach(function(x){var p=C.P[x.ID];if(p&&p['학원'])ac[p['학원']]=1});
+  return Object.keys(ac).filter(function(a){var k=bNorm(String(a).replace(/스즈키|음악학원|학원|클래스/g,''));return k.length>=2&&sn.indexOf(k)>=0&&sn.replace(k,'').replace(/스즈키|음악학원|학원|클래스|원장|선생님|[0-9]+명|[0-9]+/g,'').length<2})}
+/* 미입금 내역: 회비가 빠졌으면 캠프 ○원 + 회비 ○원 */
+function bDueWhat(p,g){var dv=bspDuesPaid(p)?0:bspParts(p).dues;if(!(dv>0)||g<=dv)return '';return ' (캠프 '+won(g-dv)+' + '+(/교사|연수/.test(p['참가 구분']||'')?'교사회비':'학생회비')+' '+won(dv)+')'}
 function bDueChip(o){var L=((S.bSplits||{})[o['거래ID']]||[]).filter(function(x){return x['대상']==='캠프'&&x.ID});if(!L.length||!S.bCamp||!S.bCamp.ppl)return '';
   if(!S.bLnkC||S.bLnkC.k!==S.bSplits||S.bLnkC.c!==S.bCamp){var m={},P={};Object.keys(S.bSplits||{}).forEach(function(t){(S.bSplits[t]||[]).forEach(function(x){if(x['대상']==='캠프'&&x.ID)m[x.ID]=(m[x.ID]||0)+(+x['금액']||0)})});S.bCamp.ppl.forEach(function(p){P[p['참가자ID']]=p});S.bLnkC={k:S.bSplits,c:S.bCamp,m:m,P:P}}
-  var C=S.bLnkC,seen={},sum=0,who=[];L.forEach(function(x){if(seen[x.ID])return;seen[x.ID]=1;var p=C.P[x.ID];if(!p||p['상태']==='취소')return;var g=bspNet(p)-(C.m[x.ID]||0);if(g>0){sum+=g;who.push(p['이름']+' '+won(g))}});
+  var C=S.bLnkC,seen={},sum=0,who=[];L.forEach(function(x){if(seen[x.ID])return;seen[x.ID]=1;var p=C.P[x.ID];if(!p||p['상태']==='취소')return;var g=bspNet(p)-(C.m[x.ID]||0);if(g>0){sum+=g;who.push(p['이름']+' '+won(g)+bDueWhat(p,g))}});
   /* 12-10 사용자: 학원이 보낸 입금이면 그 학원 캠프 신청자 중 어느 통장 입금에도 안 이어진 사람도 미입금으로 (트윙클 박채빈) */
-  var sn=bNorm(o['보낸분받는분']),ac={};L.forEach(function(x){var p=C.P[x.ID];if(p&&p['학원'])ac[p['학원']]=1});
-  Object.keys(ac).forEach(function(a){var k=bNorm(String(a).replace(/스즈키|음악학원|학원|클래스/g,''));if(k.length<2||sn.indexOf(k)<0||sn.replace(k,'').replace(/스즈키|음악학원|학원|클래스|원장|선생님|[0-9]+명|[0-9]+/g,'').length>=2)return;   /* 보낸분이 학원 이름뿐일 때만 (보호자 입금 빼기) */
-    S.bCamp.ppl.forEach(function(p){var id=p['참가자ID'];if(p['학원']!==a||p['상태']==='취소'||seen[id]||C.m[id])return;seen[id]=1;var g=bspNet(p);if(g>0){sum+=g;who.push(p['이름']+' '+won(g)+' (통장에 안 이어짐)')}})});
+  if(!C.last){C.last={};(S.bank||[]).forEach(function(b){bAcOnly(b,C).forEach(function(a){var q=C.last[a];if(!q||String(b['거래일시'])>q.d)C.last[a]={t:b['거래ID'],d:String(b['거래일시'])}})})}   /* 12-10 사용자: 한 학원 입금이 여럿이면 맨 나중 입금 하나에만 (청주 9명 · 1명) */
+  bAcOnly(o,C).forEach(function(a){if(!C.last[a]||C.last[a].t!==o['거래ID'])return;
+    S.bCamp.ppl.forEach(function(p){var id=p['참가자ID'];if(p['학원']!==a||p['상태']==='취소'||seen[id]||C.m[id])return;seen[id]=1;var g=bspNet(p);if(g>0){sum+=g;who.push(p['이름']+' '+won(g)+bDueWhat(p,g)+' (통장에 안 이어짐)')}})});
   return sum?' <span class="pill bad" title="이 입금에 나눈 사람 중 청구보다 덜 들어온 사람: '+esc(who.join(', '))+'">미입금 '+won(sum)+'</span>':''}
 function bApplyChip(o){var C=S.bCamp;if(!C||!C.ppl||!C.camp||!(bIn(o)>0))return '';if(((S.bSplits||{})[o['거래ID']]||[]).length)return '';
   var k=o['구분']||'';if(k&&!/^스즈키캠프/.test(k))return '';var d=String(o['거래일시']).slice(0,10);if(d<(C.camp.payFrom||'')||d>(C.camp.payTo||'9999'))return '';

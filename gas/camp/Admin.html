@@ -2171,14 +2171,14 @@ function actStick(){const H=document.getElementById('hdr');let lim=H?H.getBoundi
     const top=R[0].getBoundingClientRect().top,hh=R.reduce((a,r)=>a+r.getBoundingClientRect().height,0),bot=t.getBoundingClientRect().bottom;
     const off=Math.max(0,Math.min(lim-top,bot-top-hh));R.forEach(r=>[...r.cells].forEach(c=>{c.style.transform=off?`translateY(${off}px)`:'';c.classList.toggle('stkon',!!off)}))})}
 window.addEventListener('scroll',actStick,{passive:true});window.addEventListener('resize',actStick);
-const TABS=[['grid','프로그램표 전체보기'],['orch','Orch A B C D'],['ocm','오케명단'],['prev','미리보기 · 시트 보내기'],['count','교사별 횟수'],['who','교사별 일정'],['set','날짜 · 장소'],['log','바꾼 기록']];
+const TABS=[['grid','프로그램표 전체보기'],['orch','Orch A B C D'],['tch','참가교사'],['ocm','오케명단'],['prev','미리보기 · 시트 보내기'],['count','교사별 횟수'],['who','교사별 일정'],['set','날짜 · 장소'],['log','바꾼 기록']];
 function view(){
   if(!D){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">교사 일정을 불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="a_retry">다시</button>`:'교사 일정을 불러오고 있어요…'}</div>`}
   const zero=P().filter(p=>p.kind!=='연수생'&&!ST.st[p.id]).length, cl=Object.values(ST.st).filter(x=>x.clash||x.off).length;
   const tabs=`<div class="panel"><div class="spread"><div class="row" style="gap:6px">${TABS.filter(t=>t[0]!=='set'||!ME().sup).map(([k,l])=>`<button class="btn small ${A.tab===k?'primary':''}" type="button" data-atab="${k}">${l}${k==='count'&&(zero+cl)?` <span class="pill due">${zero+cl}</span>`:''}</button>`).join('')}</div>
     <div class="row" style="gap:6px"><span class="pill ok" id="a_stat">시트와 같음</span></div></div></div>`;
   if(!D.days.length&&A.tab!=='set')A.tab='set';if(A.tab==='set'&&ME().sup){if(!D.days.length)return `<div class="act">${tabs}<div class="panel">날짜가 없어요. 「설정 › 캠프 설정 › 홀 설정」에서 캠프 날짜를 넣어 주세요.</div></div>`;A.tab='grid'}
-  const body={grid:vGrid,orch:vOrchT,tch:()=>vPvOne('t'),ocm:()=>vPvOne('o'),prev:vPrev,count:vCount,who:vWho,set:vSet,log:vLog}[A.tab]();
+  const body={grid:vGrid,orch:vOrchT,tch:()=>`<div class="sec-h"><div><h2>참가교사</h2><p>통계 › 참가교사와 같은 화면이에요 · 접수 기준(취소 빼고)</p></div></div>${(S.D.subs||[]).length?stPTch():'<div class="panel hint">아직 접수가 없어요.</div>'}`,   /* 12-09 사용자: 교사 일정에도 새 명단 인쇄 */ocm:()=>vPvOne('o'),prev:vPrev,count:vCount,who:vWho,set:vSet,log:vLog}[A.tab]();
   setTimeout(()=>{stat();actStick()});
   return `<div class="act">${tabs}${body}</div>`}
 document.addEventListener('click',ev=>{if(!ACTON())return;const b=ev.target.closest('button');if(b&&b.id==='a_retry'){ERR='';load();render()}});

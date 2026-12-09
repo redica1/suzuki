@@ -1567,6 +1567,10 @@ function bcLater(){if(!S.bLater){S.bLater={};try{S.bLater=JSON.parse(localStorag
 function bDueChip(o){var L=((S.bSplits||{})[o['거래ID']]||[]).filter(function(x){return x['대상']==='캠프'&&x.ID});if(!L.length||!S.bCamp||!S.bCamp.ppl)return '';
   if(!S.bLnkC||S.bLnkC.k!==S.bSplits||S.bLnkC.c!==S.bCamp){var m={},P={};Object.keys(S.bSplits||{}).forEach(function(t){(S.bSplits[t]||[]).forEach(function(x){if(x['대상']==='캠프'&&x.ID)m[x.ID]=(m[x.ID]||0)+(+x['금액']||0)})});S.bCamp.ppl.forEach(function(p){P[p['참가자ID']]=p});S.bLnkC={k:S.bSplits,c:S.bCamp,m:m,P:P}}
   var C=S.bLnkC,seen={},sum=0,who=[];L.forEach(function(x){if(seen[x.ID])return;seen[x.ID]=1;var p=C.P[x.ID];if(!p||p['상태']==='취소')return;var g=bspNet(p)-(C.m[x.ID]||0);if(g>0){sum+=g;who.push(p['이름']+' '+won(g))}});
+  /* 12-10 사용자: 학원이 보낸 입금이면 그 학원 캠프 신청자 중 어느 통장 입금에도 안 이어진 사람도 미입금으로 (트윙클 박채빈) */
+  var sn=bNorm(o['보낸분받는분']),ac={};L.forEach(function(x){var p=C.P[x.ID];if(p&&p['학원'])ac[p['학원']]=1});
+  Object.keys(ac).forEach(function(a){var k=bNorm(String(a).replace(/스즈키|음악학원|학원|클래스/g,''));if(k.length<2||sn.indexOf(k)<0||sn.replace(k,'').replace(/스즈키|음악학원|학원|클래스|원장|선생님|[0-9]+명|[0-9]+/g,'').length>=2)return;   /* 보낸분이 학원 이름뿐일 때만 (보호자 입금 빼기) */
+    S.bCamp.ppl.forEach(function(p){var id=p['참가자ID'];if(p['학원']!==a||p['상태']==='취소'||seen[id]||C.m[id])return;seen[id]=1;var g=bspNet(p);if(g>0){sum+=g;who.push(p['이름']+' '+won(g)+' (통장에 안 이어짐)')}})});
   return sum?' <span class="pill bad" title="이 입금에 나눈 사람 중 청구보다 덜 들어온 사람: '+esc(who.join(', '))+'">미입금 '+won(sum)+'</span>':''}
 function bApplyChip(o){var C=S.bCamp;if(!C||!C.ppl||!C.camp||!(bIn(o)>0))return '';if(((S.bSplits||{})[o['거래ID']]||[]).length)return '';
   var k=o['구분']||'';if(k&&!/^스즈키캠프/.test(k))return '';var d=String(o['거래일시']).slice(0,10);if(d<(C.camp.payFrom||'')||d>(C.camp.payTo||'9999'))return '';

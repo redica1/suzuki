@@ -1,3 +1,6 @@
+/* 12-10 사용자: 같은 이름 · 같은 구분 가족이 이미 이 접수에 있으면 묻기 (원혜진 · 김지은 두 번 들어간 일) */
+function famDupOk(n,ty){const k=String(n||'').replace(/\s+/g,'');const ex=(S.fam||[]).find(x=>String(x.name||'').replace(/\s+/g,'')===k&&x.type===ty);if(!ex)return true;return confirm(n+' ('+ty+') 님이 이미 이 접수에 있어요. 같은 사람이면 다시 넣지 마세요.\n\n다른 사람이라 그래도 넣을까요?')}
+
 /* build: 20261130-000333 */
     ps.forEach(p=>{p.pay='신고';p.rep=rep;delete S.rpRow[p.id]});S.afterSave=()=>repDone(ps.map(p=>p.id));subSave();S.rp=null;S.rpOpen=false;S.rpMemo=undefined;render();toast(`${ps.length}명 입금 신고를 보냈어요 · 운영진이 확인하면 「입금 확인」으로 바뀌어요`);return}
   if(b.id==='rpFill'){const n=document.getElementById('rpAllN').value.trim(),dd=document.getElementById('rpAllD').value;S.rpAllN=n;S.rpAllD=dd;const sel=S.rp||[];
@@ -65,7 +68,7 @@
     if(!F.k)return er('구분을 골라 주세요.');if(!n)return er('이름을 넣어 주세요.');if(!F.g)return er('성별을 골라 주세요.');if(nkInst(F.k)&&!F.i)return er('전공을 골라 주세요.');
     const y=F.a!==''?manToYear(F.a):'';if(nkPlay(F.k)&&!y)return er('나이를 숫자로 넣어 주세요.');if(F.a!==''&&!y)return er('나이를 숫자로 넣어 주세요.');
     let id;if(nkInst(F.k)){id=(F.k==='교사'?'t_n':'x')+Date.now();S.cartAt[id]=nowStamp();S.extra.push({id,name:n,birth:y,inst:F.i,start:'-',teacher:'',t:F.k==='교사'?1:undefined})}
-    else{if(famClosed())return er('가족 신청이 마감됐어요. 운영진에게 문의해 주세요.');id='f'+Date.now();S.fam.push({id,name:n,type:F.k,link:''})}
+    else{if(famClosed())return er('가족 신청이 마감됐어요. 운영진에게 문의해 주세요.');if(!famDupOk(n,F.k))return;id='f'+Date.now();S.fam.push({id,name:n,type:F.k,link:''})}
     const p=people().find(q=>q.key===id);if(p){const i=info(p);i.gender=F.g;i.type=F.k;if(y){i.man=String(F.a);i.by=String(y)}}
     S.nf={k:'',n:'',g:'',a:'',i:''};render();toast(n+' · 추가했어요');return}
   if(b.id==='addNew'&&!isGuest()){const F=S.nf||{},er=m=>{document.getElementById('nErr').textContent=m};const n=String(F.n||'').trim(),P=nkPlay(F.k);
@@ -77,7 +80,7 @@
       S.nf=null;S.showNew=false;render();toast(`${n} ${F.k==='학생'?'학생을 추가했어요 · 연회비 3만 원 추가':'(악기하는 교사자녀)을 추가했어요'}`);return}
     if(famClosed())return er('가족 신청이 마감됐어요. 운영진에게 문의해 주세요.');
     if(!F.lk&&!NEWUI)return er('누구의 가족인지 골라 주세요.');   /* 새 접수: 가족도 개별 접수 · 묶기는 「가족방 신청」에서 */
-    {const id='f'+Date.now();S.fam.push({id,name:n,type:F.k,link:F.lk});const p=people().find(q=>q.key===id);if(p){const i=info(p);i.gender=F.g;if(y){i.man=String(F.a);i.by=String(y)}}
+    {if(!famDupOk(n,F.k))return;const id='f'+Date.now();S.fam.push({id,name:n,type:F.k,link:F.lk});const p=people().find(q=>q.key===id);if(p){const i=info(p);i.gender=F.g;if(y){i.man=String(F.a);i.by=String(y)}}
      const h=people().find(q=>q.key===F.lk);S.nf=null;S.showNew=false;render();toast(`${n}(${FAM_SHORT[F.k]})을 ${h?h.name+'의 ':''}가족으로 담았어요`)}return}
   if(b.id==='addNew'){
     const gv=id=>{const e=document.getElementById(id);return e?e.value:''};
@@ -91,7 +94,7 @@
   if(b.id==='addFam'){
     const n=document.getElementById('fN').value.trim(), ty=document.getElementById('fT').value, l=document.getElementById('fL');
     if(!n){document.getElementById('fErr').textContent='이름을 넣어 주세요.';return}
-    S.fam.push({id:'f'+Date.now(),name:n,type:ty,link:l.value,linkName:l.options[l.selectedIndex].text});S.showFam=false;render();return}
+    if(!famDupOk(n,ty))return;S.fam.push({id:'f'+Date.now(),name:n,type:ty,link:l.value,linkName:l.options[l.selectedIndex].text});S.showFam=false;render();return}
   if(d.rmf){const fm=S.fam.find(x=>x.id===d.rmf);S.fam=S.fam.filter(x=>x.id!==d.rmf);if(fm&&!S.fam.some(x=>x.link===fm.link))delete S.room[fm.link];delete S.info[d.rmf];render();return}
   if(d.seg){const i=S.info[d.k];i.pref=d.v==='1';if(!i.pref){i.p1='';i.p2=''}render();return}
   if(d.mc!==undefined&&b.matches('input')){const i=S.info[d.k];i.mc=b.checked?[...i.mc,d.mc]:i.mc.filter(x=>x!==d.mc);render();return}
@@ -581,7 +584,7 @@ function preqTake(id){const r=preqList().find(x=>x.id===id);if(!r)return;if(!pqO
   if(!got.length){toast(`담을 학생을 명단에서 찾지 못했어요${miss.length?' · 명단에 없음: '+miss.join(', '):''}${dup.length?' · 같은 이름이 여럿: '+dup.join(', '):''}${done.length?' · 이미 접수됨: '+done.join(', '):''}`,true);return}
   const at=nowStamp();got.forEach(i=>{if(S.extra.some(e=>e.id===i))return;S.picked[i]=true;if(!S.cartAt[i])S.cartAt[i]=at;delete S.sel[i]});const head=got[0];
   const T={'동반가족':'회원의 그외 악기 안하는 동반가족','15개월 미만':'동반가족 중 15개월 미만'},FI=(ty,f)=>({by:String(f.by||'').slice(0,4),gender:f.gender||'',teacher:'',type:ty,prog:'',pref:false,p1:'',p2:'',lessons:0,mc:[],concert:'없음',song:'',other:false,oc:'',ot:'',move:f.mv||''});
-  const add=(name,ty,f)=>{if(S.fam.some(x=>x.link===head&&nm(x.name)===nm(name)))return 0;const fid='f'+Date.now()+Math.floor(Math.random()*1000);S.fam.push({id:fid,name,type:ty,link:head});S.info[fid]=FI(ty,f||{});return 1};
+  const add=(name,ty,f)=>{if(S.fam.some(x=>(x.link===head||x.type===ty)&&nm(x.name)===nm(name)))return 0;const fid='f'+Date.now()+Math.floor(Math.random()*1000);S.fam.push({id:fid,name,type:ty,link:head});S.info[fid]=FI(ty,f||{});return 1};
   let nf=0;if(!(d.me&&d.me.go===false))nf+=add(d.me&&String(d.me.name||'').trim()?String(d.me.name).trim():r.name,'회원의 첫번째 보호자',d.me||{});(d.fam||[]).forEach(f=>{nf+=add(f.name,T[f.type]||T['동반가족'],f)});
   if(d.room&&d.room.fam&&nf){S.room[head]=true;got.slice(1).forEach(k=>{S.join[k]=head;delete S.room[k]});if(d.room.note){S.rreq=S.rreq||{};S.rreq[head]=d.room.note}}
   else if(d.room&&d.room.note){S.rnote=[S.rnote,`${r.name}: ${d.room.note}`].filter(Boolean).join(' / ').slice(0,300)}

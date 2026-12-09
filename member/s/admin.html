@@ -1416,15 +1416,18 @@ function bankSplitBox(){var id=S.bSp;if(!id)return '';var o=(S.bank||[]).filter(
   /* 12-05 사용자: 사람별 나누기에 캠프 참가자도 — 이 학원 사람은 바로, 다른 학원 사람은 이름 찾기로 */
   var isC=/^스즈키캠프/.test(o['구분']||'');if(isC&&!S.bCamp)loadCamp();var CP=(S.bCamp&&S.bCamp.ppl||[]).filter(function(p){return p['상태']!=='취소'}),an=ac?bNorm(aName(ac)):'',cpIn=function(p){var a=bNorm(p['학원']);return !!an&&(a===an||a.indexOf(an)>=0||an.indexOf(a)>=0&&a.length>=2)};
   /* 12-09 사용자 「개별로 금액이 필요 · 입금액에 딱 맞는 조합을 먼저 골라 주면」: 사람마다 청구액을 보이고, 이 학원 참가자로 입금액과 같은 조합을 찾아 먼저 골라 둠 */
-  var cAmt=function(p){return bspDue(p)||''},used={},mine={};Object.keys(S.bSplits||{}).forEach(function(t){((S.bSplits||{})[t]||[]).forEach(function(x){if(x['대상']==='캠프'&&x.ID){if(t===id)mine[x.ID]=1;else used[x.ID]=t}})});
+  var used={},mine={},got={};Object.keys(S.bSplits||{}).forEach(function(t){((S.bSplits||{})[t]||[]).forEach(function(x){if(x['대상']==='캠프'&&x.ID){if(t===id)mine[x.ID]=1;else{used[x.ID]=t;got[x.ID]=(got[x.ID]||0)+(+x['금액']||0)}}})});
+  /* 12-09 사용자 「중계는 14만원이 더 입금된 건가요?」: 다른 입금에 청구액보다 덜 나눠진 사람은 「남음」 금액으로 다시 고를 수 있게 (추가 입금 · 차액) */
+  var lft=function(p){var g=got[p['참가자ID']]||0;return g?bspDue(p)-g:0},uFull=function(p){return !!used[p['참가자ID']]&&!(lft(p)>0)},cAmt=function(p){var l=lft(p);return (l>0?l:bspDue(p))||''},
+    lp=function(p){var l=lft(p);if(!(l>0))return p;var q={};for(var k in p)q[k]=p[k];q['청구액']=String(l);q['신고 금액']='';return q};
   var cBox=function(p,all,vis){var u=used[p['참가자ID']],ut=u?(S.bank||[]).filter(function(x){return x['거래ID']===u})[0]:null,ud=ut?String(ut['거래일시']).slice(5,16):'',full=p['이름']+(p['참가 구분']?' ('+p['참가 구분']+')':'');
-    return box('캠프',{id:p['참가자ID']},'id',full,{all:all&&!vis,amt:cAmt(p),no:p['접수번호'],lab:p['이름']+(bspRole(p['참가 구분'])?' ('+bspRole(p['참가 구분'])+')':''),sub:(all?p['학원']+' · ':'')+(cAmt(p)?won(cAmt(p)):''),cls:u&&!mine[p['참가자ID']]?'bsu':'',
-      tag:u?'<span class="bstg">'+esc(ud.slice(0,5))+' 이어짐</span>':'',tip:full+(cAmt(p)?' · '+won(cAmt(p)):'')+(p['접수번호']?' · '+p['접수번호']:'')+(ut?'\n이미 '+ud+' '+(ut['보낸분받는분']||'')+' '+won(bIn(ut)||bOut(ut))+' 입금에 나눠져 있어요':'')})},
-    cpSort=function(a,b){return (used[a['참가자ID']]&&!mine[a['참가자ID']]?1:0)-(used[b['참가자ID']]&&!mine[b['참가자ID']]?1:0)},cpA=CP.filter(cpIn).sort(cpSort),cpO=CP.filter(function(p){return !cpIn(p)});
+    return box('캠프',{id:p['참가자ID']},'id',full,{all:all&&!vis,amt:cAmt(p),no:p['접수번호'],lab:p['이름']+(bspRole(p['참가 구분'])?' ('+bspRole(p['참가 구분'])+')':''),sub:(all?p['학원']+' · ':'')+(cAmt(p)?won(cAmt(p)):''),cls:uFull(p)&&!mine[p['참가자ID']]?'bsu':'',
+      tag:u?(lft(p)>0?'<span class="bstg" style="background:#fde8d8;color:#a0441c">남음 '+won(lft(p))+'</span>':'<span class="bstg">'+esc(ud.slice(0,5))+' 이어짐</span>'):'',tip:full+(cAmt(p)?' · '+won(cAmt(p)):'')+(p['접수번호']?' · '+p['접수번호']:'')+(ut?'\n이미 '+ud+' '+(ut['보낸분받는분']||'')+' '+won(bIn(ut)||bOut(ut))+' 입금에 나눠져 있어요':'')})},
+    cpSort=function(a,b){return (uFull(a)&&!mine[a['참가자ID']]?1:0)-(uFull(b)&&!mine[b['참가자ID']]?1:0)},cpA=CP.filter(cpIn).sort(cpSort),cpO=CP.filter(function(p){return !cpIn(p)});
   /* 12-09 사용자 「포항유지 신청내역에 있나요? 없으면 없는 거 확인 필요」: 이 학원 신청이 없으면 분명히 알려 주고, 보낸분 이름(참가자 · 접수 교사 · 신고 입금자)과 맞는 다른 학원 신청을 바로 보여 줌 */
   var whoN=bNorm((o['보낸분받는분']||'')+(o['적요']||'')),cpH=cpO.filter(function(p){return [p['이름'],p['접수 교사'],p['신고 입금자명']].some(function(x){x=bNorm(x);return x.length>=2&&whoN.indexOf(x)>=0})});
-  var pool=cpA.filter(function(p){var c=bcN(p['청구액']),k=bcN(p['[운영진] 입금확인액']);return bspDue(p)>0&&!used[p['참가자ID']]&&(mine[p['참가자ID']]||!(c&&k>=c))}),other=0;L.forEach(function(x){if(x['대상']!=='캠프')other+=+x['금액']||0});
-  S.bSpAll=cpA.filter(function(p){return !used[p['참가자ID']]||mine[p['참가자ID']]});var allSum=S.bSpAll.reduce(function(t,p){return t+(bspDue(p)||0)},0);
+  var pool=cpA.filter(function(p){var c=bcN(p['청구액']),k=bcN(p['[운영진] 입금확인액']);return bspDue(p)>0&&(!used[p['참가자ID']]||lft(p)>0)&&(mine[p['참가자ID']]||lft(p)>0||!(c&&k>=c))}).map(lp),other=0;L.forEach(function(x){if(x['대상']!=='캠프')other+=+x['금액']||0});
+  S.bSpAll=cpA.filter(function(p){return !uFull(p)||mine[p['참가자ID']]}).map(lp);var allSum=S.bSpAll.reduce(function(t,p){return t+(bspDue(p)||0)},0);
   var cbOk=isC||!o['구분'],CB=cbOk&&ac&&amt>other?bspCombos(pool,amt-other,o):[];if(cbOk&&ac&&amt>other&&!CB.length)CB=bspCombos(S.bSpAll.filter(function(p){return bspDue(p)>0}),amt-other,o);S.bSpCB=CB;
   /* 12-09 사용자 「울산에서 김규원 · 이도균 모를 골라 추천 → 가족방이 있어서 금액이 틀려짐」: 접수 통째로 맞거나 보낸분 이름이 참가자 본인일 때만 먼저 골라 둠. 아니면 조합 버튼만 (추측) */
   if(CB.length&&!L.length&&S.bSpAuto!==id&&(CB[0]._whole||CB[0]._nh)){S.bSpAuto=id;L=S.bSpL=CB[0].map(bspCEnt);sm=0;on={};L.forEach(function(x){sm+=+x['금액']||0;if(x.ID)on[x['대상']+'|'+x.ID]=1})}

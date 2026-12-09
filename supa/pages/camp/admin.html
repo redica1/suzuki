@@ -4279,20 +4279,21 @@ const PT_TY=[['t','교사',['교사','해외 교사']],['r','연수생',['연수
 const ptTyOf=t=>(PT_TY.find(x=>x[2].includes(t))||PT_TY[0])[0];
 function ptSt(){if(!S.pt){let v=null;try{v=JSON.parse(localStorage.getItem('ptPrt')||'null')}catch(e){}S.pt={ty:new Set(v&&v.ty||['t','r','m']),ins:null,per:v&&v.per||44,q:''}}return S.pt}
 function ptSave(){const P=S.pt;try{localStorage.setItem('ptPrt',JSON.stringify({ty:[...P.ty],per:P.per}))}catch(e){}}
-function ptAll(){return statRows().filter(x=>T_TEACH.includes(x.type)).map(x=>({n:String(x.p.name||'').trim(),k:ptTyOf(x.type),i:x.inst||'미정',a:x.acad||''}))}
+function ptAll(){return statRows().filter(x=>T_TEACH.includes(x.type)).map(x=>({n:String(x.p.name||'').trim(),k:ptTyOf(x.type),i:x.inst||'미정',a:x.acad||'',r:x.round&&x.round!=='-'?String(x.round):'차수 없음'}))}
 function ptList(){const P=ptSt(),A=ptAll(),q=String(P.q||'').replace(/\s/g,'').toLowerCase(),io=i=>{const k=PT_IO.indexOf(i);return k<0?9:k},ko=n=>/^[가-힣]/.test(n)?0:1;
-  if(!P.ins)P.ins=new Set(A.map(x=>x.i));
-  return A.filter(x=>P.ty.has(x.k)&&P.ins.has(x.i)&&(!q||(x.n+x.a+x.i+(INST_AB[x.i]||'')).replace(/\s/g,'').toLowerCase().includes(q)))
+  if(!P.ins)P.ins=new Set(A.map(x=>x.i));if(!P.rd)P.rd=new Set(A.map(x=>x.r));
+  return A.filter(x=>P.ty.has(x.k)&&P.ins.has(x.i)&&P.rd.has(x.r)&&(!q||(x.n+x.a+x.i+(INST_AB[x.i]||'')).replace(/\s/g,'').toLowerCase().includes(q)))
     .sort((x,y)=>io(x.i)-io(y.i)||x.i.localeCompare(y.i,'ko')||(x.k==='t'?0:1)-(y.k==='t'?0:1)||ko(x.n)-ko(y.n)||x.n.localeCompare(y.n,ko(x.n)?'en':'ko'))}
+function ptRds(){return [...new Set(ptAll().map(x=>x.r))].sort((a,b)=>(a==='차수 없음')-(b==='차수 없음')||a.localeCompare(b,'ko',{numeric:true}))}
 function ptTitle(){const c=S.D.camp||{};return ((c.base&&c.base.name)||c.name||'캠프')+' 참가교사 명단'}
 /* 종이(쪽들) HTML · 화면 미리보기와 인쇄 창이 같이 씀 */
 function ptSheets(L){const P=ptSt(),per=Math.max(20,Math.min(60,+P.per||44)),ab=i=>INST_AB[i]||i,io=i=>{const k=PT_IO.indexOf(i);return k<0?9:k};
   const IL=[...new Set(L.map(x=>x.i))].sort((a,b)=>io(a)-io(b)||a.localeCompare(b,'ko')),TL=PT_TY.filter(([k])=>L.some(x=>x.k===k)),c=(i,k)=>L.filter(x=>(!i||x.i===i)&&(!k||x.k===k)).length;
   const cnt=L.length?`<table class="cnt"><thead><tr><th></th>${IL.map(i=>`<th>${esc(ab(i))}</th>`).join('')}<th>합계</th></tr></thead><tbody>${TL.map(([k,l])=>`<tr><th>${l}</th>${IL.map(i=>`<td>${c(i,k)||'-'}</td>`).join('')}<td><b>${c(null,k)}</b></td></tr>`).join('')}<tr class="tot"><th>합계</th>${IL.map(i=>`<td><b>${c(i,null)}</b></td>`).join('')}<td><b>${L.length}</b></td></tr></tbody></table>`:'';
   const p0=Math.max(10,per-TL.length-3),cols=[L.slice(0,p0),L.slice(p0,p0*2)];for(let at=p0*2;at<L.length;at+=per)cols.push(L.slice(at,at+per));
-  const pg=Math.max(1,Math.ceil(cols.length/2)),pick=PT_TY.filter(([k])=>P.ty.has(k)).map(x=>x[1]).join(' · ');
-  const tb=(R,prev)=>`<table><colgroup><col style="width:13%"><col style="width:40%"><col></colgroup><thead><tr><th>악기</th><th>이름</th><th>학원명</th></tr></thead><tbody>${R.map((r,j)=>{const p=j?R[j-1]:prev,nw=!p||p.i!==r.i,tr=p&&!nw&&(p.k==='t')!==(r.k==='t');
-    return `<tr class="${nw&&j?'g':tr?'h':''}"><td>${esc(ab(r.i))}</td><td class="n">${esc(r.n)}${r.k==='r'?'<i>연수</i>':r.k==='m'?'<i>중급</i>':''}</td><td class="a">${esc(r.a)}</td></tr>`}).join('')}</tbody></table>`;
+  const pg=Math.max(1,Math.ceil(cols.length/2)),pick=PT_TY.filter(([k])=>P.ty.has(k)).map(x=>x[1]).join(' · ')+(P.rd&&ptRds().length>1&&P.rd.size<ptRds().length?' · '+[...P.rd].sort().join(' · '):'');
+  const tb=(R,prev)=>`<table><colgroup><col style="width:11%"><col style="width:36%"><col><col style="width:12%"></colgroup><thead><tr><th>악기</th><th>이름</th><th>학원명</th><th>차수</th></tr></thead><tbody>${R.map((r,j)=>{const p=j?R[j-1]:prev,nw=!p||p.i!==r.i,tr=p&&!nw&&(p.k==='t')!==(r.k==='t');
+    return `<tr class="${nw&&j?'g':tr?'h':''}"><td>${esc(ab(r.i))}</td><td class="n">${esc(r.n)}${r.k==='r'?'<i>연수</i>':r.k==='m'?'<i>중급</i>':''}</td><td class="a">${esc(r.a)}</td><td>${esc(r.r)}</td></tr>`}).join('')}</tbody></table>`;
   let h='';for(let p=0;p<pg;p++){const A=cols[p*2]||[],B=cols[p*2+1]||[],pv=p?(cols[p*2-1]||[]).slice(-1)[0]:null;
     h+=`<div class="ptz"><div class="ptsheet"><h2>${esc(ptTitle())}</h2><div class="sub">${esc(pick)}${P.q?' · 찾기 「'+esc(P.q)+'」':''} · ${L.length}명 · 악기순</div>${p?'':cnt}<div class="cols">${A.length?tb(A,pv):''}${B.length?tb(B,A[A.length-1]):'<div></div>'}</div><div class="foot">${p+1} / ${pg}</div></div></div>`}
   return {h,pg,cnt}}
@@ -4302,6 +4303,7 @@ function ptBody(){const P=ptSt(),A=ptAll(),L=ptList(),{h,pg,cnt}=ptSheets(L),nT=
   const ins=[...new Set(A.map(x=>x.i))].sort((a,b)=>io(a)-io(b)||a.localeCompare(b,'ko')).map(i=>`<button type="button" class="btn small ${P.ins.has(i)?'primary':''}" data-ptin="${esc(i)}" aria-pressed="${P.ins.has(i)}">${esc(INST_AB[i]||'')} ${esc(i)} ${A.filter(x=>x.i===i&&P.ty.has(x.k)).length}</button>`).join(' ');
   return `<div class="row" style="gap:6px;flex-wrap:wrap"><b style="min-width:3.5em">구분</b>${ty}<span class="hint">여러 개 같이 고를 수 있어요</span></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><b style="min-width:3.5em">악기</b>${ins}</div>
+    ${ptRds().length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><b style="min-width:3.5em">차수</b>${ptRds().map(r=>`<button type="button" class="btn small ${P.rd.has(r)?'primary':''}" data-ptrd="${esc(r)}" aria-pressed="${P.rd.has(r)}">${esc(r)} ${A.filter(x=>x.r===r&&P.ty.has(x.k)).length}</button>`).join(' ')}</div>`:''}
     <div class="row" style="gap:8px;margin-top:8px"><span class="pill info">${L.length}명 (교사 ${nT} · 연수생 ${L.length-nT}) · A4 ${pg}장</span></div>
     ${cnt?`<div class="ptcnt" style="margin-top:8px">${cnt}</div>`:''}
     <div class="ptpg">${L.length?h:'<p class="hint">고른 칩 · 찾기에 맞는 사람이 없어요.</p>'}</div>`}
@@ -4315,12 +4317,12 @@ function ptRedraw(){const b=document.getElementById('ptBody');if(b){b.innerHTML=
 new MutationObserver(()=>{const el=document.querySelector('.ptpg');if(el&&!el.dataset.fit){el.dataset.fit=1;ptFit()}}).observe(document.documentElement,{childList:true,subtree:true});
 addEventListener('resize',()=>ptFit());
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='ptQ'){ptSt().q=t.value;ptRedraw()}else if(t.id==='ptPer'){ptSt().per=+t.value;ptSave();ptRedraw()}});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ptty],[data-ptin],#ptXls,#ptPdf,#ptPrint');if(!b)return;const P=ptSt();
-  if(b.dataset.ptty||b.dataset.ptin){const [set,k]=b.dataset.ptty?[P.ty,b.dataset.ptty]:[P.ins,b.dataset.ptin];set.has(k)?set.delete(k):set.add(k);ptSave();ptRedraw();return}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ptty],[data-ptin],[data-ptrd],#ptXls,#ptPdf,#ptPrint');if(!b)return;const P=ptSt();
+  if(b.dataset.ptty||b.dataset.ptin||b.dataset.ptrd){const [set,k]=b.dataset.ptty?[P.ty,b.dataset.ptty]:b.dataset.ptin?[P.ins,b.dataset.ptin]:[P.rd,b.dataset.ptrd];set.has(k)?set.delete(k):set.add(k);ptSave();ptRedraw();return}
   const L=ptList();if(!L.length){toast('고른 칩에 맞는 사람이 없어요');return}
   const d=new Date(Date.now()+9*3600000).toISOString().slice(2,10).replace(/-/g,'');
   if(b.id==='ptXls'){const q=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const K={t:'교사',r:'연수생',m:'중급연수생'};
-    const csv='﻿'+[['악기','이름','구분','학원명'],...L.map(x=>[INST_AB[x.i]||x.i,x.n,K[x.k],x.a])].map(r=>r.map(q).join(',')).join('\r\n');
+    const csv='﻿'+[['악기','이름','구분','학원명','차수'],...L.map(x=>[INST_AB[x.i]||x.i,x.n,K[x.k],x.a,x.r])].map(r=>r.map(q).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='참가교사_명단_'+d+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},500);toast(L.length+'명을 엑셀 파일로 받았어요');return}
   const w=window.open('','_blank');if(!w){toast('새 창이 막혔어요 · 팝업을 허용해 주세요');return}
   w.document.write('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>참가교사_명단_'+d+'</title><style>@page{size:A4;margin:0}body{margin:0;background:#e9ecef}'+PT_CSS+'.ptsheet{margin:0 auto 10px}.ptz+.ptz .ptsheet{break-before:page}@media print{body{background:#fff}.ptsheet{margin:0}}</style></head><body>'+ptSheets(L).h+'</body></html>');

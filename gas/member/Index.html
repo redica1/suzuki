@@ -1093,8 +1093,9 @@ function bPayListBox(){var X=S.bPL;if(!X)return '';var t=X.kind==='tax',L=X.list
     ((X.miss||[]).length?'<p class="cap" style="margin:8px 0 4px"><b>지금은 안 되는 사람 '+X.miss.length+'명</b> · '+(t?'주민번호':'계좌')+'를 회원 「내 정보」에 넣으면 들어와요</p><div class="row" style="flex-wrap:wrap;gap:4px">'+X.miss.map(function(x){return '<span class="pill due">'+esc(x.name)+' · '+esc(x.why)+' · '+won(t?x.g:x.net)+'</span>'}).join('')+'</div>':'')+'</div>'}
 function bPayGo(op,data,msg,btn){if(btn)btn.disabled=true;return callS('bankPay',op,data).then(function(r){if(btn)btn.disabled=false;if(!r.ok){toast(r.msg);render();return false}bankTake(r);render();if(msg)toast(msg.replace('%n',r.n));return true})}
 /* ---------- 캠프 입금 맞추기 (11-01): 캠프 신고 묶음(학원 · 입금자명 · 입금일) + 같은 날 학생회비 신고 ↔ 통장 입금 ---------- */
+var BANK_SHOW_FROM='2026-11-25';function bHide(r){if(r&&r.camp&&String(r.camp.payFrom||'')<BANK_SHOW_FROM)r.camp.payFrom=BANK_SHOW_FROM;return r}
 function loadCamp(url){S.bCamp=S.bCamp||{loading:1};var p=[callS('bankCamp',url==null?null:url)];if(!S.pays)p.push(callS('payList'));
-  Promise.all(p).then(function(rs){var r=rs[0];if(rs[1]&&rs[1].ok){S.pays=rs[1].list;S.D.payN=rs[1].payN}if(!r.ok){S.bCamp=null;toast(r.msg);render();return}S.bCamp=r;if(r.projs)S.bProjs=r.projs;render();
+  Promise.all(p).then(function(rs){var r=rs[0];if(rs[1]&&rs[1].ok){S.pays=rs[1].list;S.D.payN=rs[1].payN}if(!r.ok){S.bCamp=null;toast(r.msg);render();return}S.bCamp=bHide(r);if(r.projs)S.bProjs=r.projs;render();
     /* 12-04 사용자 「다 일치하는데 왜 확정에 머물지」: 캠프에서 나중에 입금 확인한 건 통장을 다시 올릴 때만 저절로 이어졌음 → 통장 화면을 열 때도 맞는 것은 저절로 이음 */
     /* 12-04 사용자 「통장에서 알아서 27W 넣지 마세요 · 수동의 영역」: 열 때 저절로 잇기 끔 */})}
 function bcN(x){return +String(x||'').replace(/[^\d]/g,'')||0}
@@ -1230,7 +1231,7 @@ function bCampLinkInst(g,x){var L=g.ppl.map(function(p){return {p:p,left:bcN(p['
 function bCampRun(todo){var ch=Promise.resolve(),n=0,took={};todo.forEach(function(g){ch=ch.then(function(){if(g._inst){if(g._inst.os.some(function(o){return took[o['거래ID']]}))return;g._inst.os.forEach(function(o){took[o['거래ID']]=1});return bCampLinkInst(g,g._inst).then(function(){n++})}var c=bCampPick(g);if(!c||took[c.o['거래ID']])return;took[c.o['거래ID']]=1;return bCampLink(g,c.o['거래ID']).then(function(){n++})})});return ch.then(function(){return n})}
 function bCampAuto(added){return Promise.resolve(0);   /* 12-04 사용자: 통장 올릴 때 저절로 잇기 끔 (수동만) */
   if(!added)return Promise.resolve(0);if(!((S.bProjs||[]).some(function(p){return p['캠프ID']})))return Promise.resolve(0);
-  return callS('bankCamp',null).then(function(r){if(!r.ok||r.none)return 0;S.bCamp=r;if(r.projs)S.bProjs=r.projs;var todo=bCampTodo();return todo.length?bCampRun(todo):0}).catch(function(){return 0})}
+  return callS('bankCamp',null).then(function(r){if(!r.ok||r.none)return 0;S.bCamp=bHide(r);if(r.projs)S.bProjs=r.projs;var todo=bCampTodo();return todo.length?bCampRun(todo):0}).catch(function(){return 0})}
 function acadByName(n){var a=S.D.acad.filter(function(x){return x['학원명']===n})[0];return a?a['학원ID']:''}
 function bankLinkBox(){var id=S.bLink;if(!id)return '';var o=(S.bank||[]).filter(function(x){return x['거래ID']===id})[0];if(!o)return '';
   if(!S.pays)return '<div class="note"><span class="spin"></span> 입금 신고 불러오는 중…</div>';
@@ -1634,8 +1635,8 @@ document.addEventListener('click',function(e){
     if(!confirm('금액 · 날짜가 맞는 '+todo.length+'묶음을 통장 입금과 이을까요?'))return;b.disabled=true;bCampRun(todo).then(function(n2){toast(n2+'묶음을 이었어요')});return}
   if(b.id==='bMore'){S.bShow=(S.bShow||100)+100;render();return}if(b.id==='bMoreAll'){S.bShow=1e9;render();return}
   if(b.id==='bCampLink'){S.bCampAsk=true;render();return}if(b.id==='bCampNo2'){S.bCampAsk=false;render();return}
-  if(b.id==='bCampSet2'){var cu2=document.getElementById('bCampUrl2').value.trim();if(!cu2){toast('주소를 넣어 주세요');return}b.disabled=true;callS('bankCamp',cu2).then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.bCamp=r;if(r.projs)S.bProjs=r.projs;S.bCampAsk=false;render();toast('캠프와 연결했어요 · 행사 「'+((bPj(r.camp.proj)||{})['이름']||'')+'」')});return}
-  if(b.id==='bCampRe2'){b.disabled=true;callS('bankCamp').then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.bCamp=r;if(r.projs)S.bProjs=r.projs;render();toast('캠프 설정을 다시 읽었어요')});return}
+  if(b.id==='bCampSet2'){var cu2=document.getElementById('bCampUrl2').value.trim();if(!cu2){toast('주소를 넣어 주세요');return}b.disabled=true;callS('bankCamp',cu2).then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.bCamp=bHide(r);if(r.projs)S.bProjs=r.projs;S.bCampAsk=false;render();toast('캠프와 연결했어요 · 행사 「'+((bPj(r.camp.proj)||{})['이름']||'')+'」')});return}
+  if(b.id==='bCampRe2'){b.disabled=true;callS('bankCamp').then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}S.bCamp=bHide(r);if(r.projs)S.bProjs=r.projs;render();toast('캠프 설정을 다시 읽었어요')});return}
   if(b.id==='devVir'){if(!confirm('가상스즈키(교사 6 · 학생 60)를 만들까요?'))return;b.disabled=true;callS('devVirtual').then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}toast('가상스즈키를 만들었어요 · '+r.aid+' · 행사 명단도 새로 만듦');load()});return}
   if(b.id==='bfMore'){S.bfMore=!S.bfMore;render();return}if(b.id==='bBulkOpen'){S.bBulkOpen=1;render();return}if(b.id==='bBulkClose'){S.bBulkOpen=0;render();return}
   if(b.id==='bSelAll'){S.bSel={};bankList().forEach(function(o){S.bSel[o['거래ID']]=1});render();return}if(b.id==='bSelNo'){S.bSel={};render();bFloat();return}

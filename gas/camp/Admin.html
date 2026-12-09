@@ -698,7 +698,8 @@ function scCards(mf,cat){const L=scRows(mf,cat),sel=S.sc||'',n=f=>L.filter(f).le
   return `<div class="scw"><div class="scg"><span class="gl"></span><div class="scr">${card('','전체',L.length,'',1)}${card('T','교사',n(x=>x.g==='T'),'',1)}${card('S','학생',n(x=>x.g==='S'),'',1)}${card('E','기타',n(x=>x.g==='E'),'',1)}${card('I','외국인',n(x=>x.fx),'해외 단체 · 해외 구분',1)}</div></div>${line('T','교사')}${line('S','학생')}</div>`}
 /* 12-02 사용자: 금액(총 청구 · 입금 확인 · 남은 청구)은 「입금」 탭 맨 위로 */
 /* 12-02 사용자: 금액 카드에 통장 입금(27W 캠프비로 체크된 입금) · 청구 − 통장 · 통장 − 입금 확인 · 접수 없는 입금 */
-function loadBankSum(){if(S.bankSum&&!S.bankSum.err)return;S.bankSum={loading:1};google.script.run.withSuccessHandler(r=>{S.bankSum=r&&r.ok?r:{none:1,why:'불러오지 못했어요'};if(S.tab==='rp')render()}).withFailureHandler(e=>{S.bankSum={none:1,err:1,why:String((e&&e.message)||e)};if(S.tab==='rp')render()}).adminBankSum(S.tok)}
+const BANK_SHOW_FROM='2026-11-25';function bkHide(r){if(r&&r.tx)r.tx=r.tx.filter(x=>String(x.at||'').slice(0,10)>=BANK_SHOW_FROM);return r}
+function loadBankSum(){if(S.bankSum&&!S.bankSum.err)return;S.bankSum={loading:1};google.script.run.withSuccessHandler(r=>{S.bankSum=r&&r.ok?bkHide(r):{none:1,why:'불러오지 못했어요'};if(S.tab==='rp')render()}).withFailureHandler(e=>{S.bankSum={none:1,err:1,why:String((e&&e.message)||e)};if(S.tab==='rp')render()}).adminBankSum(S.tok)}
 /* 12-02 사용자: 「기쁨진우캠프비」처럼 캠프비 · 성 없는 이름으로 보낸 입금도 비슷한 접수로 — 캠프비 · 참가비 등 빼고, 못 찾으면 성 뺀 이름(2글자)으로 한 번 더 */
 function bnm(v){return String(v||'').replace(/\(.*?\)/g,'').replace(/스즈키|음악학원|학원|어머니|아버지|엄마|아빠|맘|캠프비|캠프|참가비|회비|레슨비|\s/g,'')}
 function bgiven(v){const n=bnm(v);return /^[가-힣]{3}$/.test(n)?n.slice(1):''}

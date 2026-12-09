@@ -1944,6 +1944,10 @@ function keepFocus(id){const n=document.getElementById(id);if(n){n.focus();const
 /* ================= 교사 일정 (프로그램표 · 교사별 횟수 · 교사별 일정) =================
    시제품 「스즈키 캠프 교사 일정」을 옮김. 데이터는 시트 「교사일정」(한 줄 = 일정 하나) · 「일정설정」(날짜·장소·사람·못 오는 날 등) · 「일정기록」 */
 const ACTON=()=>S.tab==='act'||(S.tab==='camp'&&['hall','role','meal','prog','song'].includes(S.ccTab));   /* 11-21: 캠프 설정 탭에서도 교사 일정 설정 칸이 움직이게 */
+/* 12-09: 못 오는 날(오전 · 오후) 판단 — 교사 일정 · 개인레슨 · 마스터클래스가 같이 씀 → 바깥에 (ACT 안에만 있어서 개인레슨 · 마클 화면이 멈췄음) */
+function offH(L,d){L=L||[];const all=L.includes(d)||L.includes(String(d));return {a:all||L.includes(d+':a'),p:all||L.includes(d+':p')}}
+function offHit(L,d,s,e){const h=offH(L,+d);if(h.a&&h.p)return true;if(s==null)return false;return (h.a&&s<720)||(h.p&&(e==null?s+30:e)>720)}
+function offTxt(L,d){const h=offH(L,+d);return h.a&&h.p?'못 오는 날':h.a?'오전 못 옴':h.p?'오후 못 옴':''}
 const ACT=(()=>{
 const ROLES=['수업','보조','지휘','사회','담당','연주','책임','부책임','강연'];
 const TYPES=['레슨','오케스트라','오후음악회','특별수업','교사연수','리허설','음악회','대기'];
@@ -2255,9 +2259,6 @@ function vCount(){
   </tbody></table></div>`}
 
 /* 12-07 사용자: 못 오는 날을 오전 · 오후로 — unav[id] = [날짜번호(하루) | '날짜:a'(오전) | '날짜:p'(오후)]. 12시 전에 시작 = 오전, 12시 넘어 끝남 = 오후 */
-function offH(L,d){L=L||[];const all=L.includes(d)||L.includes(String(d));return {a:all||L.includes(d+':a'),p:all||L.includes(d+':p')}}
-function offHit(L,d,s,e){const h=offH(L,+d);if(h.a&&h.p)return true;if(s==null)return false;return (h.a&&s<720)||(h.p&&(e==null?s+30:e)>720)}
-function offTxt(L,d){const h=offH(L,+d);return h.a&&h.p?'못 오는 날':h.a?'오전 못 옴':h.p?'오후 못 옴':''}
 function offSet(L,d,a,p){const o=L.filter(v=>v!==d&&v!==String(d)&&v!==d+':a'&&v!==d+':p');if(a&&p)o.push(d);else{if(a)o.push(d+':a');if(p)o.push(d+':p')}return o}
 /* 12-07 사용자: 요청 메모는 ＋로 넣고 메모마다 수정 · 삭제 (A.req[id] = 줄바꿈으로 여러 개) */
 const reqL=id=>String(A.req[id]||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -2318,7 +2319,7 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
   if(d.apv!==undefined){A.pvT=/^\d+$/.test(d.apv)?+d.apv:d.apv;render();return}
   if(b.id==='a_pvReload'){A.pv=null;A.pvErr='';render();return}
   if(b.id==='a_cellStySave'){const o={};CELL_STY.forEach(([k])=>{const cb=document.querySelector(`.a_csb[data-k="${k}"]`),z=document.querySelector(`.a_csz[data-k="${k}"]`);if(cb&&z)o[k]={b:cb.checked?1:0,z:+z.value}});D.cellSty=o;A.pvHideOpen=true;logIt('칸 글자 모양 바꿈');refresh();toast('칸 글자 모양을 저장했어요 · 책자는 「새로 불러오기」하면 바뀌어요');return}
-  if(b.id==='a_pvHideSave'){const h={f:[],r:[],t:[]};document.querySelectorAll('.a_pvh').forEach(x=>{if(!x.checked)h[x.dataset.k].push(x.dataset.v)});b.disabled=true;A.pvHideOpen=true;
+  if(b.id==='a_pvHideSave'){const h={f:[],r:[],t:['t']};document.querySelectorAll('.a_pvh').forEach(x=>{if(!x.checked)h[x.dataset.k].push(x.dataset.v)});b.disabled=true;A.pvHideOpen=true;
     run('pvHideSave',[h],r=>{A.pv=r;D.pvHide=h;render();toast('보일 항목을 저장했어요 · 구글 시트로 보낼 때도 그대로예요')},e=>{b.disabled=false;toast('저장하지 못했어요 · '+e)});return}
   if(b.id==='a_senSave'){const m={};document.querySelectorAll('.a_sen').forEach(x=>m[x.dataset.k]=x.value.trim());b.disabled=true;run('songEnSave',[m],()=>{toast('영어 곡명을 저장했어요');A.pv=null;render()},e=>{b.disabled=false;toast('저장하지 못했어요 · '+e)});return}
   if(d.aday!==undefined){A.day=+d.aday;A.sel=null;render();return}
@@ -2400,7 +2401,8 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
   if(d.apull){const n=d.apull;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='정말 뺄까요?';return}
     let k=0;D.events.forEach(e=>{const before=e.ppl.length;e.ppl=e.ppl.filter(p=>p.n!==n);k+=before-e.ppl.length});logIt(`${LB(n)} 선생님을 모든 칸에서 뺌 (${k}칸)`);refresh();toast(`${LB(n)} 선생님을 ${k}칸에서 뺐어요 · 빈 칸을 채워 주세요`);return}
   if(b.id==='a_reload'){if(DIRTY){flush(()=>load());return}load();return}
-  if(b.id==='a_export'){const go=()=>{b.disabled=true;b.textContent='보내는 중…';run('exportProgram',[],r=>{A.exportUrl=r.url;render();toast('구글 시트로 보냈어요 · '+r.tabs.length+'탭');try{window.open(r.url,'_blank','noopener')}catch(x){}},m=>{b.disabled=false;b.textContent='구글 시트로 보내기';toast('보내지 못했어요 · '+m)})};if(DIRTY||SAVING)flush(go);else go();return}
+  if(b.id==='a_export'){const H0=(A.pv&&A.pv.hide)||{};if(!(H0.t||[]).includes('t')){const h={f:H0.f||[],r:H0.r||[],t:[...(H0.t||[]),'t']};b.disabled=true;run('pvHideSave',[h],r=>{A.pv=r;D.pvHide=h;b.disabled=false;b.click()},e=>{b.disabled=false;toast('보내지 못했어요 · '+e)});return}   /* 12-09 사용자: 참가교사 탭은 시트에서도 뺌 */
+    const go=()=>{b.disabled=true;b.textContent='보내는 중…';run('exportProgram',[],r=>{A.exportUrl=r.url;render();toast('구글 시트로 보냈어요 · '+r.tabs.length+'탭');try{window.open(r.url,'_blank','noopener')}catch(x){}},m=>{b.disabled=false;b.textContent='구글 시트로 보내기';toast('보내지 못했어요 · '+m)})};if(DIRTY||SAVING)flush(go);else go();return}
 });
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||(el.dataset.mni===undefined&&el.dataset.mnm===undefined))return;const k=el.dataset.mni!==undefined?el.dataset.mni:el.dataset.mnm,x=S.mnE[k]=S.mnE[k]||{items:'',memo:''};if(el.dataset.mni!==undefined)x.items=el.value;else x.memo=el.value;if(!S.mnDirty){S.mnDirty=true;const sv=document.getElementById('mnSave');if(sv)sv.insertAdjacentHTML('beforebegin','<span class="pill due">저장 안 함</span>')}});
 document.addEventListener('input',e=>{if(!ACTON()||!D)return;const el=e.target;
@@ -2576,7 +2578,7 @@ function pvCon(K,noSongs){const EN={};K.rows.forEach((r,i)=>{if(r.k==='i'){const
     <div class="row" style="margin-top:8px"><button class="btn small primary" type="button" id="a_senSave">영어 곡명 저장</button></div></div>`:''}
   <p class="hint">「오후음악회」 탭의 연주 순서 그대로예요. 같은 곡이 이어지면 한 번호로 묶고, 같은 학원은 이름을 쉼표로 모아요. 사회 · 진행은 교사 일정에서 그 음악회 칸의 「사회」 「진행」 역할에서 가져와요.</p>`}
 /* 보일 항목 고르기: 체크 = 보임 · 저장하면 미리보기와 구글 시트 모두에 적용 */
-const PV_F=[['tg','대상 (Vn 4B …)'],['en','영어 줄'],['sub','세부'],['desc','설명'],['note','날짜 안내 글'],['meal','식사 · 한 줄 안내']],PV_T=[['t','참가교사 탭'],['o','오케 명단 탭'],['c','음악회 프로그램 탭']];
+const PV_F=[['tg','대상 (Vn 4B …)'],['en','영어 줄'],['sub','세부'],['desc','설명'],['note','날짜 안내 글'],['meal','식사 · 한 줄 안내']],PV_T=[['o','오케 명단 탭'],['c','음악회 프로그램 탭']];
 function pvHideBox(P){const H=P.hide||{},has=(k,v)=>(H[k]||[]).includes(v);const RS=P.roleSets||{};
   const roles=CATS.map(c=>[c,[...new Set([...(RS[c]||[]),...(P.used||[]).filter(x=>x.startsWith(c+':')).map(x=>x.slice(c.length+1))])]]);
   const n=(H.f||[]).length+(H.r||[]).length+(H.t||[]).length;
@@ -2597,7 +2599,7 @@ function pvSongs(P){const EN={},S0=[];(P.concerts||[]).forEach(K=>{K.rows.forEac
 function vPrev(){
   if(!A.pv){if(!A.pvErr)setTimeout(pvLoad);return `<div class="panel">${A.pvErr?`<span class="err">미리보기를 만들지 못했어요 · ${esc(A.pvErr)}</span> <button class="btn small" type="button" id="a_pvReload">다시</button>`:'프로그램북 미리보기를 만드는 중…'}</div>`}
   const P=A.pv;let t=A.pvT==null?0:A.pvT;
-  const tabs=[...P.days.map((x,i)=>[i,x.label]),...(P.teachers?[['t','참가교사']]:[]),...(P.orch?[['o','오케 명단 '+P.orch.filter(r=>r.k==='h').length]]:[]),...(P.concerts||[]).map((k,i)=>['c'+i,k.name])];
+  const tabs=[...P.days.map((x,i)=>[i,x.label]),...(P.orch?[['o','오케 명단 '+P.orch.filter(r=>r.k==='h').length]]:[]),...(P.concerts||[]).map((k,i)=>['c'+i,k.name])];
   if(!tabs.some(([k])=>String(k)===String(t)))t=A.pvT=0;
   return `<div class="sec-h"><div><h2>프로그램북 미리보기</h2><p>구글 시트로 보낼 모양 그대로예요. 확인하고 보내세요. (보낼 때마다 같은 시트를 덮어써요)</p></div>
     <div class="row"><button class="btn small primary" type="button" id="a_export">구글 시트로 보내기</button>${A.exportUrl?`<a class="btn small" href="${esc(A.exportUrl)}" target="_blank" rel="noopener">보낸 시트 열기</a>`:''}<button class="btn small" type="button" id="a_pvReload">미리보기 새로</button><button class="btn small" type="button" data-atab="grid">프로그램표로</button></div></div>
@@ -2617,7 +2619,7 @@ function actStick(){const H=document.getElementById('hdr');let lim=H?H.getBoundi
     const top=R[0].getBoundingClientRect().top,hh=R.reduce((a,r)=>a+r.getBoundingClientRect().height,0),bot=t.getBoundingClientRect().bottom;
     const off=Math.max(0,Math.min(lim-top,bot-top-hh));R.forEach(r=>[...r.cells].forEach(c=>{c.style.transform=off?`translateY(${off}px)`:'';c.classList.toggle('stkon',!!off)}))})}
 window.addEventListener('scroll',actStick,{passive:true});window.addEventListener('resize',actStick);
-const TABS=[['grid','프로그램표 전체보기'],['orch','Orch A B C D'],['tch','참가교사'],['ocm','오케명단'],['prev','미리보기 · 시트 보내기'],['count','교사별 횟수'],['who','교사별 일정'],['set','날짜 · 장소'],['log','바꾼 기록']];
+const TABS=[['grid','프로그램표 전체보기'],['orch','Orch A B C D'],['ocm','오케명단'],['prev','미리보기 · 시트 보내기'],['count','교사별 횟수'],['who','교사별 일정'],['set','날짜 · 장소'],['log','바꾼 기록']];
 function view(){
   if(!D){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">교사 일정을 불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="a_retry">다시</button>`:'교사 일정을 불러오고 있어요…'}</div>`}
   const zero=P().filter(p=>p.kind!=='연수생'&&!ST.st[p.id]).length, cl=Object.values(ST.st).filter(x=>x.clash||x.off).length;
@@ -4270,19 +4272,59 @@ function stRoundX(L){const R=[...new Set(L.map(x=>x.round))].sort();const A=[...
 function stType(L){const T=[...TYPE_ORDER.filter(t=>L.some(x=>x.type===t)),...[...new Set(L.map(x=>x.type))].filter(t=>!TYPE_ORDER.includes(t))];
   return `<div class="panel"><b>참가자격별</b> <span class="hint">취소 뺌</span>${ST(['참가자격','인원'],T.map(t=>[esc(t||'미정'),L.filter(x=>x.type===t).length]),['합계',L.length])}</div>`}
 /* 교사별 */
-/* 참가 교실 · 교사 명단 (프로그램북 「참가교사」): 학원 × 악기 → 교사 이름 · 교사 · 연수생 · 소속없는 중급연수생 */
-const INST_AB={바이올린:'Vn',첼로:'Vc',플루트:'Fl',비올라:'Va'};
-function stPTch(L){const T=L.filter(x=>T_TEACH.includes(x.type));
-  const ac=[...new Set(T.map(x=>x.acad))].sort((x,y)=>x.localeCompare(y,'ko'));
-  const rows=[],tsv=[['교실명','악기','교사명']];let html='';
-  ac.forEach(a=>{const G=T.filter(x=>x.acad===a),ins=[...new Set(G.map(x=>x.inst||'미정'))].sort(instSort);
-    ins.forEach((i,k)=>{const P=G.filter(x=>(x.inst||'미정')===i),ab=INST_AB[i]||i,names=[...new Set(P.map(x=>x.p.name))];
-      tsv.push([k?'':a,ab,...names]);
-      html+=`<tr>${k===0?`<td rowspan="${ins.length}"><b>${esc(a)}</b></td>`:''}<td>${esc(ab)}</td><td>${names.map(n=>{const x=P.find(q=>q.p.name===n);return `${esc(n)}${x&&x.type!=='교사'?`<small class="faint"> ${esc(x.type==='연수생'?'연수생':'중급연수생')}</small>`:''}`}).join(', ')}</td><td class="r num">${pc(P,a+' · '+ab+' 교사')}</td></tr>`})});
-  S.conTSV=tsv.map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
-  const by=[...new Set(T.map(x=>x.inst||'미정'))].sort(instSort).map(i=>`<span class="pill mute">${esc(INST_AB[i]||i)} ${pc(T.filter(x=>(x.inst||'미정')===i),(INST_AB[i]||i)+' 교사')}</span>`).join(' ');
-  return `<div class="panel subtabs"><div class="spread"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill info">교실 ${ac.length}</span><span class="pill info">교사 ${pc(T,'참가 교사 전체')}</span>${by}<span class="hint">교사 · 연수생 · 소속없는 중급연수생 · 취소 빼고 · 숫자를 누르면 명단</span></div><button class="btn small" type="button" id="conCopy">표 복사 (시트에 붙여넣기)</button></div></div>
-  <div class="panel tbl"><table><thead><tr><th>교실명</th><th>악기</th><th>교사명</th><th class="r">인원</th></tr></thead><tbody>${html||'<tr><td colspan="4" class="hint">참가 교사가 아직 없어요.</td></tr>'}</tbody></table></div>`}
+/* 참가교사 명단 (프로그램북 「참가교사」) — 12-09 사용자: 한 명 한 줄 · 악기 | 이름 | 학원명 · A4 세로 두 단 · 구분/악기 칩(여러 개) · 찾기 · 악기별 인원 · 엑셀 · PDF · 인쇄
+ * 순서: 바이올린 → 비올라 → 첼로 → 그 밖 · 악기 안에서 교사 한글 가나다 → 영문 알파벳 → 맨 밑 연수생 · 중급연수생 가나다. 악기 칸은 줄마다 다 채움 */
+const INST_AB={바이올린:'Vn',첼로:'Vc',플루트:'Fl',비올라:'Va',피아노:'Pf'};
+const PT_TY=[['t','교사',['교사','해외 교사']],['r','연수생',['연수생']],['m','중급연수생',['소속없는 중급연수생']]],PT_IO=['바이올린','비올라','첼로','플루트'];
+const ptTyOf=t=>(PT_TY.find(x=>x[2].includes(t))||PT_TY[0])[0];
+function ptSt(){if(!S.pt){let v=null;try{v=JSON.parse(localStorage.getItem('ptPrt')||'null')}catch(e){}S.pt={ty:new Set(v&&v.ty||['t','r','m']),ins:null,per:v&&v.per||44,q:''}}return S.pt}
+function ptSave(){const P=S.pt;try{localStorage.setItem('ptPrt',JSON.stringify({ty:[...P.ty],per:P.per}))}catch(e){}}
+function ptAll(){return statRows().filter(x=>T_TEACH.includes(x.type)).map(x=>({n:String(x.p.name||'').trim(),k:ptTyOf(x.type),i:x.inst||'미정',a:x.acad||''}))}
+function ptList(){const P=ptSt(),A=ptAll(),q=String(P.q||'').replace(/\s/g,'').toLowerCase(),io=i=>{const k=PT_IO.indexOf(i);return k<0?9:k},ko=n=>/^[가-힣]/.test(n)?0:1;
+  if(!P.ins)P.ins=new Set(A.map(x=>x.i));
+  return A.filter(x=>P.ty.has(x.k)&&P.ins.has(x.i)&&(!q||(x.n+x.a+x.i+(INST_AB[x.i]||'')).replace(/\s/g,'').toLowerCase().includes(q)))
+    .sort((x,y)=>io(x.i)-io(y.i)||x.i.localeCompare(y.i,'ko')||(x.k==='t'?0:1)-(y.k==='t'?0:1)||ko(x.n)-ko(y.n)||x.n.localeCompare(y.n,ko(x.n)?'en':'ko'))}
+function ptTitle(){const c=S.D.camp||{};return ((c.base&&c.base.name)||c.name||'캠프')+' 참가교사 명단'}
+/* 종이(쪽들) HTML · 화면 미리보기와 인쇄 창이 같이 씀 */
+function ptSheets(L){const P=ptSt(),per=Math.max(20,Math.min(60,+P.per||44)),ab=i=>INST_AB[i]||i,io=i=>{const k=PT_IO.indexOf(i);return k<0?9:k};
+  const IL=[...new Set(L.map(x=>x.i))].sort((a,b)=>io(a)-io(b)||a.localeCompare(b,'ko')),TL=PT_TY.filter(([k])=>L.some(x=>x.k===k)),c=(i,k)=>L.filter(x=>(!i||x.i===i)&&(!k||x.k===k)).length;
+  const cnt=L.length?`<table class="cnt"><thead><tr><th></th>${IL.map(i=>`<th>${esc(ab(i))}</th>`).join('')}<th>합계</th></tr></thead><tbody>${TL.map(([k,l])=>`<tr><th>${l}</th>${IL.map(i=>`<td>${c(i,k)||'-'}</td>`).join('')}<td><b>${c(null,k)}</b></td></tr>`).join('')}<tr class="tot"><th>합계</th>${IL.map(i=>`<td><b>${c(i,null)}</b></td>`).join('')}<td><b>${L.length}</b></td></tr></tbody></table>`:'';
+  const p0=Math.max(10,per-TL.length-3),cols=[L.slice(0,p0),L.slice(p0,p0*2)];for(let at=p0*2;at<L.length;at+=per)cols.push(L.slice(at,at+per));
+  const pg=Math.max(1,Math.ceil(cols.length/2)),pick=PT_TY.filter(([k])=>P.ty.has(k)).map(x=>x[1]).join(' · ');
+  const tb=(R,prev)=>`<table><colgroup><col style="width:13%"><col style="width:40%"><col></colgroup><thead><tr><th>악기</th><th>이름</th><th>학원명</th></tr></thead><tbody>${R.map((r,j)=>{const p=j?R[j-1]:prev,nw=!p||p.i!==r.i,tr=p&&!nw&&(p.k==='t')!==(r.k==='t');
+    return `<tr class="${nw&&j?'g':tr?'h':''}"><td>${esc(ab(r.i))}</td><td class="n">${esc(r.n)}${r.k==='r'?'<i>연수</i>':r.k==='m'?'<i>중급</i>':''}</td><td class="a">${esc(r.a)}</td></tr>`}).join('')}</tbody></table>`;
+  let h='';for(let p=0;p<pg;p++){const A=cols[p*2]||[],B=cols[p*2+1]||[],pv=p?(cols[p*2-1]||[]).slice(-1)[0]:null;
+    h+=`<div class="ptz"><div class="ptsheet"><h2>${esc(ptTitle())}</h2><div class="sub">${esc(pick)}${P.q?' · 찾기 「'+esc(P.q)+'」':''} · ${L.length}명 · 악기순</div>${p?'':cnt}<div class="cols">${A.length?tb(A,pv):''}${B.length?tb(B,A[A.length-1]):'<div></div>'}</div><div class="foot">${p+1} / ${pg}</div></div></div>`}
+  return {h,pg,cnt}}
+const PT_CSS='.ptsheet{width:210mm;height:296mm;padding:12mm 11mm;background:#fff;color:#111;position:relative;font:9pt/1.25 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;box-sizing:border-box}.ptsheet h2{font-size:13pt;margin:0 0 1mm;text-align:center}.ptsheet .sub{text-align:center;font-size:8.5pt;color:#555;margin-bottom:4mm}.ptsheet .cols{display:grid;grid-template-columns:1fr 1fr;gap:6mm;align-items:start}.ptsheet table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0}.ptsheet th,.ptsheet td{border:1px solid #999;padding:.55mm 1.5mm;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#111;background:none}.ptsheet th{background:#e3f2fd;font-weight:700}.ptsheet td.n{text-align:left;font-weight:600}.ptsheet td.n i{font-style:normal;font-weight:400;font-size:7.5pt;color:#2e7d4f;border:1px solid #9ccfb0;border-radius:3px;padding:0 2px;margin-left:3px}.ptsheet td.a{text-align:left}.ptsheet tr.g td{border-top:1.6px solid #555}.ptsheet tr.h td{border-top:1px dashed #555}.ptsheet table.cnt{width:auto;margin:0 auto 4mm;table-layout:auto}.ptsheet .cnt th,.ptsheet .cnt td{padding:.5mm 3mm}.ptsheet .cnt tbody th{background:#f3f7fa;font-weight:600}.ptsheet .cnt tr.tot td,.ptsheet .cnt tr.tot th{border-top:1.6px solid #555}.ptsheet .foot{position:absolute;bottom:6mm;left:0;right:0;text-align:center;font-size:8pt;color:#777}';
+function ptBody(){const P=ptSt(),A=ptAll(),L=ptList(),{h,pg,cnt}=ptSheets(L),nT=L.filter(x=>x.k==='t').length,io=i=>{const k=PT_IO.indexOf(i);return k<0?9:k};
+  const ty=PT_TY.map(([k,l])=>`<button type="button" class="btn small ${P.ty.has(k)?'primary':''}" data-ptty="${k}" aria-pressed="${P.ty.has(k)}">${l} ${A.filter(x=>x.k===k).length}</button>`).join(' ');
+  const ins=[...new Set(A.map(x=>x.i))].sort((a,b)=>io(a)-io(b)||a.localeCompare(b,'ko')).map(i=>`<button type="button" class="btn small ${P.ins.has(i)?'primary':''}" data-ptin="${esc(i)}" aria-pressed="${P.ins.has(i)}">${esc(INST_AB[i]||'')} ${esc(i)} ${A.filter(x=>x.i===i&&P.ty.has(x.k)).length}</button>`).join(' ');
+  return `<div class="row" style="gap:6px;flex-wrap:wrap"><b style="min-width:3.5em">구분</b>${ty}<span class="hint">여러 개 같이 고를 수 있어요</span></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><b style="min-width:3.5em">악기</b>${ins}</div>
+    <div class="row" style="gap:8px;margin-top:8px"><span class="pill info">${L.length}명 (교사 ${nT} · 연수생 ${L.length-nT}) · A4 ${pg}장</span></div>
+    ${cnt?`<div class="ptcnt" style="margin-top:8px">${cnt}</div>`:''}
+    <div class="ptpg">${L.length?h:'<p class="hint">고른 칩 · 찾기에 맞는 사람이 없어요.</p>'}</div>`}
+function stPTch(){const P=ptSt();
+  return `<style>${PT_CSS}.ptpg{display:grid;gap:14px;justify-items:center;margin-top:12px}.ptz{overflow:hidden}.ptsheet{box-shadow:0 2px 10px #0003;transform-origin:0 0}.ptcnt table{border-collapse:collapse;width:auto}.ptcnt .ptsheet{display:none}.ptcnt table.cnt th,.ptcnt table.cnt td{border:1px solid var(--line);padding:3px 12px;text-align:center}.ptcnt table.cnt th{background:var(--sunk,#eef3f6)}</style>
+  <div class="panel subtabs"><div class="spread"><div class="row" style="gap:8px;flex-wrap:wrap"><input type="search" id="ptQ" value="${esc(P.q)}" placeholder="이름 · 학원 찾기" style="width:200px"><label class="row hint" style="gap:4px">한 단 <input type="number" id="ptPer" min="20" max="60" value="${+P.per||44}" style="width:64px"> 줄</label></div>
+  <div class="row" style="gap:6px"><button class="btn small" type="button" id="ptXls">엑셀 받기</button><button class="btn small" type="button" id="ptPdf">PDF 저장</button><button class="btn small primary" type="button" id="ptPrint">🖨 인쇄</button></div></div>
+  <div id="ptBody" style="margin-top:8px">${ptBody()}</div></div>`}
+function ptFit(){const el=document.querySelector('.ptpg');if(!el)return;const px=210*96/25.4,z=Math.min(1,(el.clientWidth-8)/px);el.querySelectorAll('.ptz').forEach(e=>{const s=e.firstChild;s.style.transform=`scale(${z})`;e.style.width=px*z+'px';e.style.height=296*96/25.4*z+'px'})}
+function ptRedraw(){const b=document.getElementById('ptBody');if(b){b.innerHTML=ptBody();ptFit()}}
+new MutationObserver(()=>{const el=document.querySelector('.ptpg');if(el&&!el.dataset.fit){el.dataset.fit=1;ptFit()}}).observe(document.documentElement,{childList:true,subtree:true});
+addEventListener('resize',()=>ptFit());
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='ptQ'){ptSt().q=t.value;ptRedraw()}else if(t.id==='ptPer'){ptSt().per=+t.value;ptSave();ptRedraw()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ptty],[data-ptin],#ptXls,#ptPdf,#ptPrint');if(!b)return;const P=ptSt();
+  if(b.dataset.ptty||b.dataset.ptin){const [set,k]=b.dataset.ptty?[P.ty,b.dataset.ptty]:[P.ins,b.dataset.ptin];set.has(k)?set.delete(k):set.add(k);ptSave();ptRedraw();return}
+  const L=ptList();if(!L.length){toast('고른 칩에 맞는 사람이 없어요');return}
+  const d=new Date(Date.now()+9*3600000).toISOString().slice(2,10).replace(/-/g,'');
+  if(b.id==='ptXls'){const q=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const K={t:'교사',r:'연수생',m:'중급연수생'};
+    const csv='﻿'+[['악기','이름','구분','학원명'],...L.map(x=>[INST_AB[x.i]||x.i,x.n,K[x.k],x.a])].map(r=>r.map(q).join(',')).join('\r\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='참가교사_명단_'+d+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},500);toast(L.length+'명을 엑셀 파일로 받았어요');return}
+  const w=window.open('','_blank');if(!w){toast('새 창이 막혔어요 · 팝업을 허용해 주세요');return}
+  w.document.write('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>참가교사_명단_'+d+'</title><style>@page{size:A4;margin:0}body{margin:0;background:#e9ecef}'+PT_CSS+'.ptsheet{margin:0 auto 10px}.ptz+.ptz .ptsheet{break-before:page}@media print{body{background:#fff}.ptsheet{margin:0}}</style></head><body>'+ptSheets(L).h+'</body></html>');
+  w.document.close();if(b.id==='ptPdf')toast('인쇄 창에서 대상을 「PDF로 저장」으로 고르세요');setTimeout(()=>{try{w.focus();w.print()}catch(x){}},400)});
 function stTeacher(L){const S2=L.filter(x=>T_PLAY.includes(x.type));const ins=[...new Set(S2.map(x=>x.inst||'미정'))].sort(instSort);
   const v=ins.includes(S.sv3)?S.sv3:'all';const F=v==='all'?S2:S2.filter(x=>(x.inst||'미정')===v);
   const keyT=x=>[x.acad,x.i.teacher||'(담당 교사 없음)',x.inst||'미정'].join('\u0001');

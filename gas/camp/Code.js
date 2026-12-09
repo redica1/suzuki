@@ -5847,7 +5847,7 @@ function roomData(token) {
   let days = []; try { days = actCfg_().days || []; } catch (x) {}
   const cfg = roomCfg_();
   let nr = null; try { nr = nrgState_(); } catch (x) {}
-  return { nr, profRm: profRoomInfo_(), rooms: rooms_().map(r => { const o = Object.assign({}, r); delete o._row; return o; }), kinds: roomKinds_(), kindsFixed: ROOM_KINDS_FIXED, open, days, cfg: Object.assign({}, cfg, { live: roomPubNow_(cfg) }), layout: [], layoutTabs: [], layoutErr: '' };   /* 11-17: 시트 도면은 안 씀 → 다른 구글 시트를 여는 일(느림)을 뺌 */
+  return { nr, profRm: profRoomInfo_(), rooms: rooms_().map(r => { const o = Object.assign({}, r); delete o._row; return o; }), kinds: roomKinds_(), kindsFixed: ROOM_KINDS_FIXED, open, days, bund: roomBund_(), cfg: Object.assign({}, cfg, { live: roomPubNow_(cfg) }), layout: [], layoutTabs: [], layoutErr: '' };   /* 11-17: 시트 도면은 안 씀 → 다른 구글 시트를 여는 일(느림)을 뺌 */
 }
 
 /* ---------------- 객실배치도 (도면) ----------------
@@ -6015,6 +6015,42 @@ function roomMove(token, from, to) {
   return roomData(token);
 }
 /** 방 하나 저장: 배정 목록(occ)이 비면 방을 비움 · 날짜마다 인원 합계가 정원을 넘으면 막음 */
+/* 12-09 사용자: 방 묶음 — 접수 확인(학원별)에서 가족방 밖 사람을 골라 한 방 후보로 묶어 둠 → 방배정에서 후보로 골라 넣음. 설정 「방 묶음」 JSON */
+function roomBund_() { let L = []; try { L = JSON.parse(setting_('방 묶음') || '[]'); } catch (x) {} return Array.isArray(L) ? L : []; }
+function roomBundOut_(L) { let R = []; try { R = rooms_(); } catch (x) {} return L.map(b => Object.assign({}, b, { rooms: R.filter(r => (r.occ || []).some(o => o.no === 'B:' + b.id)).map(r => ({ no: r.no, names: r.occ.filter(o => o.no === 'B:' + b.id).map(o => o.v) })) })); }
+function roomBund(token) { see_(adm_(token), ['subs', 'room']); return roomBundOut_(roomBund_()); }
+function roomBundSave(token, op) {
+  const a = adm_(token); need_(a, ['subs', 'room']);
+  const t = (s, n) => String(s == null ? '' : s).trim().slice(0, n || 40);
+  const lock = lock_();
+  try {
+    setMemoClear_(); let L = roomBund_();
+    const pp = A => (Array.isArray(A) ? A : []).slice(0, 12).map(p => ({ id: t(p.id, 60), name: t(p.name, 30), ty: t(p.ty, 20), sx: t(p.sx, 2) })).filter(p => p.id);
+    if (op && op.del) L = L.filter(b => b.id !== t(op.del, 20));
+    else if (op && op.upd) {
+      const b = L.find(y => y.id === t(op.upd.id, 20)); if (!b) throw new Error('묶음을 찾지 못했어요 · 새로 불러와 주세요.');
+      if (op.upd.name !== undefined) b.name = t(op.upd.name, 30) || b.name;
+      if (op.upd.ppl !== undefined) { const P = pp(op.upd.ppl), used = {}; L.forEach(y => { if (y !== b) (y.pids || []).forEach(p => { used[p] = y.name; }); });
+        const dup = P.filter(p => used[p.id]); if (dup.length) throw new Error(dup.map(p => p.name).join(', ') + ' 은(는) 이미 「' + used[dup[0].id] + '」 묶음에 있어요.');
+        if (!P.length) L = L.filter(y => y !== b); else { b.ppl = P; b.pids = P.map(p => p.id); } }
+      b.at = stamp_(); b.by = a.name;
+    }
+    else if (op && op.add) {
+      const x = op.add, used = {}; L.forEach(b => (b.pids || []).forEach(p => { used[p] = b.name; }));
+      const P = pp(x.ppl);
+      if (!P.length) throw new Error('묶을 사람을 골라 주세요.');
+      const dup = P.filter(p => used[p.id]); if (dup.length) throw new Error(dup.map(p => p.name).join(', ') + ' 은(는) 이미 「' + used[dup[0].id] + '」 묶음에 있어요.');
+      const acad = t(x.acad, 40); let id = 'b' + Date.now().toString(36); while (L.some(b => b.id === id)) id += 'x';
+      const nth = L.filter(b => b.acad === acad).length + 1;
+      L.push({ id, acad, name: t(x.name, 30) || (acad.replace(/스즈키/g, '').trim() || acad) + ' 묶음 ' + nth, pids: P.map(p => p.id), ppl: P, at: stamp_(), by: a.name });
+    } else throw new Error('바꿀 내용이 없어요.');
+    ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정');
+    const r = rows_('설정').find(y => String(y['항목']) === '방 묶음'), v = JSON.stringify(L);
+    if (r) sh.getRange(r._row, 2).setValues([[v]]); else sh.appendRow(['방 묶음', v, '접수 확인에서 만든 방 묶음 (방배정 후보)']);
+    setMemoClear_(); log_('관리자 ' + a.name, '방 묶음', op.del ? '지움 ' + op.del : op.upd ? '고침 ' + op.upd.id : '만듦 ' + L[L.length - 1].name + ' ' + L[L.length - 1].ppl.length + '명');
+    return roomBundOut_(L);
+  } finally { lock.releaseLock(); }
+}
 function roomSave(token, x) {
   const a = adm_(token); need_(a, 'room');
   const t = (s, n) => String(s == null ? '' : s).trim().slice(0, n || 60);

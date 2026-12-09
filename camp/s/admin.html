@@ -4215,8 +4215,8 @@ const ST=(h,rows,foot,nl)=>`<div class="panel"><div class="mtblw"><table class="
    예) 2026 여름 시트: 학생 30명 이상 1,200,000 · 20명 이상 800,000 · 10명 이상 400,000 (확정 아님) */
 const SCHOLAR=[]; /* [[최소 인원, 금액], …] 큰 인원부터 */
 const scholarOf=n=>{const t=SCHOLAR.find(([m])=>n>=m);return t?t[1]:0};
-function stAcad(L,home){let v=S.sv2||'sinst';if(v==='inst')v='sinst';if(home&&v==='pay')v='sinst';   /* 12-02 대시보드에선 금액(입금 현황) 숨김 */   /* 11-17: 학생 전공별 · 교사 전공별 · 학원별 · 입금 현황 */
-  const sub=`<div class="panel subtabs"><div class="row" style="gap:6px">${[['sinst','학생 전공별'],['tinst','교사 전공별'],['type','학원별'],['pay','입금 현황']].filter(([k])=>!(home&&k==='pay')).map(([k,l])=>`<button class="btn small ${v===k?'primary':''}" type="button" data-sv2="${k}">${l}</button>`).join('')}</div></div>`;
+function stAcad(L,home){let v=S.sv2||'sinst';if(v==='inst')v='sinst';const noPay=home||!ME().sup;if(noPay&&v==='pay')v='sinst';   /* 12-09 사용자: 통계 입금 현황은 총관리자만 */   /* 12-02 대시보드에선 금액(입금 현황) 숨김 */   /* 11-17: 학생 전공별 · 교사 전공별 · 학원별 · 입금 현황 */
+  const sub=`<div class="panel subtabs"><div class="row" style="gap:6px">${[['sinst','학생 전공별'],['tinst','교사 전공별'],['type','학원별'],['pay','입금 현황']].filter(([k])=>!(noPay&&k==='pay')).map(([k,l])=>`<button class="btn small ${v===k?'primary':''}" type="button" data-sv2="${k}">${l}</button>`).join('')}</div></div>`;
   const LA=L.filter(x=>x.acad!=='관계자');   /* 12-01 사용자: 관계자는 학원이 아니라 학원별 표에서 뺌 (입금 현황은 돈 합계를 맞추려고 그대로) */
   return sub+(v==='sinst'?acadInst(LA,true):v==='tinst'?acadInstT(LA):v==='pay'?acadPay():acadType(LA))}
 /* 학원별 입금 현황 (예전 시트 「학원별입금현황」 A~F와 같은 셈):

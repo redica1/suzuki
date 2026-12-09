@@ -1246,7 +1246,7 @@ function famGrp(){if(S._fgD===S.D&&S._fgR===S.famR&&S._fg)return S._fg;const P={
   (S.famR||[]).forEach(r=>{if(r.st==='취소')return;(r.mem||[]).forEach(m=>{if(m&&m.id&&r.rep)u(r.rep,m.id)})});
   const G={},N={};Object.keys(P).forEach(k=>{G[k]=f(k);N[G[k]]=(N[G[k]]||0)+1});Object.keys(G).forEach(k=>{if(N[G[k]]<2)delete G[k]});S._fgD=S.D;S._fgR=S.famR;S._fg=G;return G}
 /* 12-09 사용자: 방 묶음 — 학원별로 가족방 밖 사람을 골라 한 방 후보로 묶음 (접수 확인 · 방배정 둘 다에서 고침) → 방배정에서 후보로 골라 넣음 */
-function BD_ON(){return !!window.__SUPA_STG}   /* 12-09 사용자: 방 묶음은 STG 에서만 (서버 준비 뒤 메인) */
+function BD_ON(){return true}   /* 12-10 사용자 「메인」: 방 묶음 메인에도 (메인 · STG 서버 모두 roomBund 있음) */
 function bdList(){if(!S.BD&&!S.BDL){S.BDL=1;call('roomBund',[],r=>{S.BD=r||[];S.BDL=0;render()})}return S.BD||[]}
 function bdSet(op,msg){call('roomBundSave',[op],r=>{S.BD=r||[];S.bdSel={};render();toast(msg)},'저장하는 중…')}
 function bdG(t){t=String(t||'');return SD_T.includes(t)?'교사':/보호자|동반|15개월/.test(t)?'기타':'학생'}

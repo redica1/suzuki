@@ -1206,8 +1206,8 @@ function prSum(R){const t={n:R.length,bill:0,pd:0,lo:0,hi:0,nlo:0,nhi:0,hiFree:0
 function prNt(){return (S.payNt||[]).find(x=>x.acad===ACAD)||null}
 function prNoGet(){try{return JSON.parse(localStorage.getItem('campPrNo')||'[]')}catch(x){return []}}
 function prNoAdd(k){try{const L=prNoGet();if(!L.includes(k)){L.push(k);localStorage.setItem('campPrNo',JSON.stringify(L.slice(-30)))}}catch(x){}}
-function payNtLoad(){if(GU())return;gsr('payNotice',[],L=>{S.payNt=L||[];if(S.tab==='home')render();setTimeout(prPop,1200)},()=>{S.payNt=[]})}
-function prRead(n){if(n&&!n.read){n.read=true;gsr('payNoticeRead',[n.k],()=>{})}}
+function payNtLoad(){if(GU()||!S.token||!(window.google&&google.script&&google.script.run))return;google.script.run.withSuccessHandler(L=>{S.payNt=L||[];if(S.tab==='home')render();setTimeout(prPop,1200)}).withFailureHandler(()=>{S.payNt=[]}).payNotice(S.token)}   /* 조용히 (서버가 아직 옛것이어도 안내 안 띄움) */
+function prRead(n){if(n&&!n.read&&S.token&&window.google&&google.script&&google.script.run){n.read=true;google.script.run.withSuccessHandler(()=>{}).withFailureHandler(()=>{}).payNoticeRead(S.token,n.k)}}
 const prW=v=>(+v||0).toLocaleString('ko-KR'),prSg=v=>v>0?'+'+prW(v):v<0?'−'+prW(-v):'0';
 function prBoxes(t,big){const sz=big?22:18,b=(bg,fg,tag,head)=>`<div class="prBox" style="background:${bg};color:${fg}"><small>${tag}</small><b style="font-size:${sz}px">${head}</b></div>`;
  return (t.lo?b('#fff1e6','#c2410c','모자람 · '+t.nlo+'명',prW(t.lo)+'원 모자라요'):'')+(t.hi?b('#e8f0ff','#2f5bb7','남음 · '+t.nhi+'명',prW(t.hi)+'원 남아요'):'')+(!t.lo&&!t.hi?b('#e6f6ea','#2c7a43','완료','입금 확인 완료'):'')}

@@ -6783,6 +6783,29 @@ function adminNoticeSave(token, d) { const a = adm_(token); need_(a, ['ntc', 'tt
 /** 12-05 사용자: 접수 화면 「공지사항」 · 팝업 (로그인한 사람 · 최근 것 먼저 · 맨 위 먼저) */
 function campNotices(token) { who_(token); ntcSheet_(); const F = orfList_();
   return rows_('공지사항').filter(r => String(r['제목'] || r['내용'] || '').trim()).map(r => { const at = r['날짜'] instanceof Date ? Utilities.formatDate(r['날짜'], TZ, 'yyyy-MM-dd HH:mm') : String(r['날짜'] || ''); return { at, title: String(r['제목'] || ''), body: String(r['내용'] || ''), top: NTC_YES_(r['맨 위']), pop: NTC_YES_(r['팝업']), files: ntcFiles_(r['파일'], F), k: at + '|' + String(r['제목'] || '') }; }).reverse(); }
+/* 12-10 사용자: 학원별 입금 결과 알림 — 관리자 「입금 › 학원별 합계」에서 학원을 골라 보내면 그 학원 선생님 접수창에 팝업(완료 · 모자람 · 남음 + 자세히 보기).
+ * 금액은 접수창이 지금 입금 자료로 다시 셈 · 시트에는 보낸 때 · 상태 · 차이 · 읽은 사람(JSON 이름→시각)만 */
+const PAYNT_ = '입금결과알림', PAYNT_H_ = ['날짜', '학원', '보낸 사람', '상태', '차이', '읽음'];
+const payNtAt_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm') : String(v || '').slice(0, 16);
+function payNtList_() { const sh = SpreadsheetApp.getActive().getSheetByName(PAYNT_); if (!sh) return [];
+  return rows_(PAYNT_).filter(r => String(r['학원'] || '').trim()).map(r => { let rd = {}; try { rd = JSON.parse(String(r['읽음'] || '') || '{}') || {}; } catch (e) {}
+    return { row: r._row, at: payNtAt_(r['날짜']), acad: String(r['학원']).trim(), by: String(r['보낸 사람'] || ''), st: String(r['상태'] || ''), df: +r['차이'] || 0, rd }; }); }
+function adminPayNotices(token) { see_(adm_(token), ['rp']); const o = {}; payNtList_().forEach(x => { o[x.acad] = { at: x.at, st: x.st, rd: x.rd }; }); return o; }
+function adminPayNoticeSend(token, list) { const a = adm_(token); need_(a, ['rp']);
+  list = [].concat(list || []).filter(x => x && String(x.acad || '').trim()).slice(0, 300); if (!list.length) throw new Error('보낼 학원을 골라 주세요.');
+  const lock = lock_(); try { ensureHead_(PAYNT_, PAYNT_H_); const sh = SpreadsheetApp.getActive().getSheetByName(PAYNT_), at = stamp_();
+    list.forEach(x => sh.appendRow([at, String(x.acad).trim(), a.name, String(x.st || '').slice(0, 20), +x.df || 0, '']));
+    log_('관리자 ' + a.name, '입금 결과 알림', list.length + '곳 · ' + list.map(x => x.acad).join(', ').slice(0, 300)); } finally { lock.releaseLock(); }
+  return adminPayNotices(token); }
+/** 선생님: 내 학원에 온 마지막 알림 (학원마다 하나) */
+function payNotice(token) { const u = who_(token), A = u.acads || [], o = {};
+  payNtList_().filter(x => A.includes(x.acad)).forEach(x => { o[x.acad] = { k: x.at + '|' + x.acad, at: x.at, acad: x.acad, read: !!x.rd[u.name] }; });
+  return Object.values(o); }
+/** 선생님이 팝업 · 자세히 보기를 열면 「읽음」 (관리자 알림 칸에 보임) */
+function payNoticeRead(token, k) { const u = who_(token); k = String(k || '');
+  const lock = lock_(); try { const x = payNtList_().filter(y => y.at + '|' + y.acad === k && (u.acads || []).includes(y.acad)).pop(); if (!x || x.rd[u.name]) return { ok: true };
+    x.rd[u.name] = stamp_().slice(5, 16); SpreadsheetApp.getActive().getSheetByName(PAYNT_).getRange(x.row, PAYNT_H_.indexOf('읽음') + 1).setValue(JSON.stringify(x.rd)); } finally { lock.releaseLock(); }
+  return { ok: true }; }
 /** 12-05 사용자: 접수 화면 「자료실」 — 로그인한 선생님은 Orch A~D 악보 · 음원 · 영상 모두 */
 function libFiles(token) { const u = who_(token); if (!u.tid && !u.admin) return [];
   const F = orfList_().filter(f => f.o !== NTC_ATT_), G = {}; F.forEach(f => { (G[f.o] = G[f.o] || []).push({ name: f.name, part: f.part, size: f.size, at: f.at, kind: f.kind, au: !!f.au, url: f.url }); });

@@ -1718,7 +1718,7 @@ function bdSet(op,msg){call('roomBundSave',[op],r=>{S.BD=r||[];S.bdSel={};render
 function bdG(t){t=String(t||'');return SD_T.includes(t)?'교사':/보호자|동반|15개월/.test(t)?'기타':'학생'}
 function bdMe(x){const i=sdInf(x);return {id:x.p.id,name:x.p.name,ty:tyS(x.p.type).replace(/^비회원\s*/,'')||x.p.type,sx:i.gender==='여'||i.gender==='남'?i.gender:''}}
 /* 12-10 사용자: 방 묶음 칩 — 1줄 학원 · 이름, 2줄 성별 · 나이 · 악기 */
-function bdX(id){if(S._bdxD!==S.D){S._bdxD=S.D;S._bdx={};(S.D&&S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{const x={sb,p};const i=sdInf(x);S._bdx[x.p.id]={acad:x.sb.acad||'',sx:i.gender==='여'||i.gender==='남'?i.gender:'',age:sdAge(i),ins:sdIns(x.p,i)}}))}return S._bdx[id]||{}}
+function bdX(id){if(S._bdxD!==S.D){S._bdxD=S.D;S._bdx={};(S.D&&S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{const x={sb,p};const i=sdInf(x);S._bdx[x.p.id]={acad:sdAc(x.sb.acad||''),sx:i.gender==='여'||i.gender==='남'?i.gender:'',age:sdAge(i),ins:sdIns(x.p,i)}}))}return S._bdx[id]||{}}
 function bdLbl(id,name,sx0){const o=bdX(id),a=o.age,l2=[o.sx||sx0||'',a!==''&&a!=null?a+'세':'',o.ins||''].filter(Boolean).join(' · ');return `<span class="bdt"><span class="bdl1">${o.acad?`<span class="bdac">${esc(o.acad)}</span>`:''}<b>${esc(name)}</b></span>${l2?`<span class="bdl2">${esc(l2)}</span>`:''}</span>`}
 function bdPool(acad){const FG=famGrp(),inB={};bdList().forEach(b=>(b.pids||[]).forEach(p=>inB[p]=1));return people().filter(x=>x.sb.acad===acad&&x.p.status!=='취소'&&!FG[x.p.id]&&!famTxt(x.sb,x.p)&&!inB[x.p.id]).map(x=>Object.assign(bdMe(x),{g:bdG(x.p.type)}))}
 function bdPanel(acad){const ed=permOf(S.tab)==='편집',B=bdList().filter(b=>b.acad===acad),P=bdPool(acad),sel=S.bdSel||{},on=P.filter(x=>sel[x.id]),sx=[...new Set(on.map(x=>x.sx).filter(Boolean))];

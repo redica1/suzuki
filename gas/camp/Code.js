@@ -1268,12 +1268,23 @@ function adminActList(token) {
   ts.forEach(t => t.acads.forEach(x => set[x] = 1)); loadSubs_().forEach(sb => { if (sb.acad) set[sb.acad] = 1; });
   const acads = Object.keys(set).filter(x => x !== GUEST_ACAD && x !== STAFF_ACAD && x !== NOACAD && !/^해외 · /.test(x)).sort((x, y) => x.localeCompare(y, 'ko'));
   const noacad = ts.filter(t => !t.acads.length).map(t => ({ id: t.id, name: t.name, kind: t.kind, inst: t.inst })).sort((x, y) => x.name.localeCompare(y.name, 'ko'));
-  return { acads, noacad };
+  /* 12-11 사용자: 비회원 접수도 학원 화면 열기에서 — 접수자(보호자) 한 사람씩 */
+  const gs = {}; loadSubs_().forEach(sb => { if (sb.acad === GUEST_ACAD && sb.owner && sb.ppl.some(p => p.status !== '취소')) gs[sb.owner] = 1; });
+  const guests = Object.keys(gs).sort((x, y) => x.localeCompare(y, 'ko'));
+  return { acads, noacad, guests };
 }
 function adminActAs(token, acad, tid, pid) {
   const a = adm_(token); need_(a, 'subs'); acad = String(acad || '').trim();
   if (pid) return adminEditAs_(a, String(pid));   /* 12-07 사용자: 접수 확인 표의 「수정」 → 그 사람 고치기 창 바로 */
-  if (!acad || acad === GUEST_ACAD || acad === STAFF_ACAD) throw new Error('학원을 골라 주세요.');
+  if (acad === GUEST_ACAD) {   /* 12-11 사용자: 비회원 접수 → 그 보호자로 열기 (접수 확인 「수정」과 같은 자리) */
+    const ow = String(tid || '');
+    if (!ow || !loadSubs_().some(sb => sb.acad === GUEST_ACAD && sb.owner === ow)) throw new Error('비회원 접수자를 골라 주세요.');
+    const g = rows_(GUEST_SH).find(r => String(r['접수자']) === ow), ph = g ? String(g['휴대전화'] || '').replace(/\D/g, '') : '';
+    const key = Utilities.getUuid(); CacheService.getScriptCache().put('aa_' + key, JSON.stringify({ guest: 1, acad: GUEST_ACAD, by: a.name, owner: ow, phone: ph }), 300);
+    log_('관리자 ' + a.name, '학원 화면 열기', GUEST_ACAD + ' · ' + ow);
+    return { ok: true, key };
+  }
+  if (!acad || acad === STAFF_ACAD) throw new Error('학원을 골라 주세요.');
   let o = { acad, by: a.name };
   if (acad === NOACAD) {   /* 소속 없음은 선생님 본인 접수만 → 그 선생님으로 열기 */
     const t = teachers_().find(x => x.id === String(tid || '') && !x.acads.length);

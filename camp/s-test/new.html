@@ -1307,7 +1307,7 @@ function ensCard(t,mine){if(!t)return '';const L=(t.s||[]);return `<div class="p
 /* 12-11 사용자: 개회(오프닝) 음악회 연주 신청 — 바이올린만 · 입장곡 연주 후 퇴장. 내 학원 접수의 바이올린 학생를 골라 사이즈 · 곡.
    저장 = 그 사람이 든 접수의 form.opn = {L:[{pid,sz,sg}],by,at} (saveSubs, 앙상블처럼 서버 안 바꿈) · 관리자 「음악회 신청 › 개회 신청」 */
 const OPN_SZ=['1/32','1/16','1/10','1/8','1/4','1/2','3/4','4/4'];
-const OPN_SG=['멘델스존 3악장','바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린','4권 자이츠 2번 3악장','3권 사단조 가보트','2권 사냥꾼의 합창','1권 미뉴에트 2번','1권 주먹 쥐고 (작은별까지 연주함)','1권 작은별'];
+const OPN_SG=['멘델스존 3악장','바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린','고섹 가보트','작은별 A,C&Theme (만6세이하)'];   /* 12-11 사용자: 오프닝 곡 5개로 */
 function opnSubs(){return (S.subs||[]).filter(sb=>sb.acad===ACAD)}
 function opnCands(){const L=[];opnSubs().forEach(sb=>{const IN=(sb.form&&sb.form.info)||{};(sb.ppl||[]).forEach(p=>{if(p.status==='취소'||!/^바이올린/.test(String(p.inst||'')))return;const k=String(p.id).slice(String(sb.no).length+1),i=IN[k]||{},ty=String(p.type||i.type||''),t=p.kind==='교사'||ty==='교사';if(!t&&!(['학생','회원의 악기하는 자녀','비회원 학생','해외 학생'].includes(ty)||(!ty&&p.kind==='학생')))return;   /* 12-11 사용자: 학생 + 바이올린 교사(멘델스존) · 교수 · 연수생 · 가족 안 불러옴 */
   L.push({pid:p.id,no:sb.no,n:p.name,t,age:t?'':(i.man||(i.by?String(new Date().getFullYear()-(+i.by)):''))})})});return L}
@@ -1315,7 +1315,7 @@ function opnSaved(){const L=[];let at='';opnSubs().forEach(sb=>{const o=sb.form&
 function opnInit(f){if(!f&&S.OP&&S.OP.acad===ACAD)return;const v=opnSaved(),C=opnCands();S.OP={acad:ACAD,L:v.L.filter(x=>C.some(c=>c.pid===x.pid)),dr:v.L.length>0,at:v.at,add:false,ck:{},err:'',dirty:false}}
 function vOpn(){if(!S.token)return vOpnPre();opnInit();const O=S.OP,C=opnCands(),P_=id=>C.find(c=>c.pid===id)||{n:'?'},R=C.filter(c=>!O.L.some(x=>x.pid===c.pid));
  const who=c=>`<span><b>${esc(c.n)}</b>${c.t?' <span class="pill ok">교사</span>':c.age?` <small class="hint">(${esc(c.age)})</small>`:''}</span>`,
-  opt=(L,v,ph)=>`<option value="">${ph}</option>`+L.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join(''),
+  opt=(L,v,ph)=>`<option value="">${ph}</option>`+(v&&!L.includes(v)?L.concat(v):L).map(x=>`<option${x===v?' selected':''}>${esc(x)}${L.includes(x)?'':' (지금 목록에 없는 곡)'}</option>`).join(''),
   bad=(x,k)=>O.err&&!x[k]?' style="border-color:#c0463d"':'';
  const rows=O.L.map((x,i)=>`<div class="opnR"><div class="opnN">${who(P_(x.pid))}<button type="button" class="btn sm" data-opdel="${i}" aria-label="빼기">✕</button></div><div class="opnS"><select data-opsz="${i}"${bad(x,'sz')}>${opt(OPN_SZ,x.sz,'사이즈')}</select><select data-opsg="${i}"${bad(x,'sg')}>${opt(OPN_SG,x.sg,'곡 고르기')}</select></div></div>`).join('');
  const add=!R.length?'':O.add?`<div class="opnAdd"><div class="hint">우리 학원 캠프 신청 · 바이올린</div><div class="opnPk">${R.map(c=>`<label class="${O.ck[c.pid]?'on':''}"><input type="checkbox" data-opck="${esc(c.pid)}"${O.ck[c.pid]?' checked':''}>${esc(c.n)}${c.t?' (교사)':''}</label>`).join('')}</div><div class="opnBar"><button type="button" class="btn sm" data-opa="addx">닫기</button><button type="button" class="btn sm pri" data-opa="addgo">담기</button></div></div>`:`<button type="button" class="btn sm" data-opa="add" style="margin-top:8px">＋ 연주자 추가</button>`;

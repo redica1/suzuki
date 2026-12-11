@@ -207,7 +207,7 @@ function sha256(bytes) {
       getNumRows() { return this.nr; } getNumColumns() { return this.nc; } getHeight() { return this.nr; } getWidth() { return this.nc; }
       getSheet() { return this.sh; }
       getA1Notation() { return colName(this.c) + this.r + (this.nr > 1 || this.nc > 1 ? ':' + colName(this.c + this.nc - 1) + (this.r + this.nr - 1) : ''); }
-      getValues() { const d = this._d().rows, out = []; for (let i = 0; i < this.nr; i++) { const row = d[this.r - 1 + i] || [], o = []; for (let j = 0; j < this.nc; j++) { const v = row[this.c - 1 + j]; o.push(v === undefined || v === null ? '' : dec(v)); } out.push(o); } return out; }
+      getValues() { const d = this._d().rows, out = []; for (let i = 0; i < this.nr; i++) { const row = d[this.r - 1 + i] || [], o = []; for (let j = 0; j < this.nc; j++) { const v = row[this.c - 1 + j]; o.push(v === undefined || v === null ? '' : (typeof v === 'string' && v.charAt(0) === "'" ? v.slice(1) : dec(v)));   /* 12-11: 구글 시트처럼 앞 ' (글자 표시)는 값에서 뺌 — 개인레슨 시간 '09:00 → 09:00 */ } out.push(o); } return out; }
       getDisplayValues() { return this.getValues().map(r => r.map(dispOf)); }
       getValue() { return this.getValues()[0][0]; }
       getDisplayValue() { return this.getDisplayValues()[0][0]; }

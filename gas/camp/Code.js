@@ -5133,6 +5133,28 @@ function ensBox_(T) {
     (t.songs.length ? t.songs.map((x, i) => `<div style="padding-left:11px;text-indent:-11px">· <span style="color:#6b7280">곡${i + 1}</span> ${E([x.k, x.c].filter(Boolean).join(' · '))}${x.d ? ' <small style="color:#6b7280">' + x.d + '분</small>' : ''}${x.acc ? ' <small style="color:#6b7280">반주자</small>' : ''}${x.v ? ' <small style="color:#137a3a">영상 사용</small>' : ''}</div>`).join('') : '<div style="color:#b26a00">곡을 아직 넣지 않았어요</div>') +
     (t.time ? `<div><span style="color:#6b7280">연주 시간</span> ${E(t.time)}</div>` : '') + `</div>`).join('<div style="height:8px"></div>');
 }
+/* 12-11 사용자 「한눈에 지금 결과에 가족방 박스도」: 내 접수 사람이 든 가족방 — 접수 안 가족방(옛 방식) + 가족방신청(새 방식). 화면 · 인쇄 · 메일 같이 */
+function famInfo_(L) {
+  const R = [], ids = new Set(), old = new Set();
+  L.forEach(sb => { sb.ppl.forEach(p => { if (p.status === '정상') ids.add(p.id); });
+    const f = sb.form || {}, room = f.room || {}, join = f.join || {}, fam = f.fam || [], P = k => sb.ppl.find(q => q.id === sb.no + '_' + k);
+    Object.keys(room).filter(k => room[k]).forEach(k => { const rep = P(k); if (!rep || rep.status !== '정상') return;
+      const heads = [k].concat(Object.keys(join).filter(j => join[j] === k)), mem = heads.concat(fam.filter(x => heads.includes(x.link)).map(x => x.id)).map(P).filter(x => x && x.status === '정상');
+      old.add(rep.id); R.push({ rep: rep.name, mem: mem.map(p => p.name), amt: mem.reduce((t, p) => t + (+p.room || 0), 0), empty: 0, pay: '', memo: '' }); }); });
+  try { famRooms_().filter(r => r.st !== '취소' && !old.has(r.rep) && (ids.has(r.rep) || r.mem.some(m => ids.has(m.id))))
+    .forEach(r => R.push({ rep: r.repName, mem: r.mem.map(m => m.name), amt: r.amt, empty: r.empty, pay: r.amt ? (r.pay === '확인' ? '입금 확인' : r.pay === '신고' ? '입금 신고 · 확인 중' : '입금 전') : '', memo: r.memo })); } catch (e) {}
+  return R;
+}
+function famTxt_(R) { return R.map(r => `■ 가족방: ${r.rep} 가족방 · ${r.mem.length}명\n함께 묵는 사람: ${r.mem.join(', ')}\n추가 금액: ${r.amt ? W_(r.amt) + (r.empty ? ' (빈자리 ' + r.empty + '자리)' : '') : '없음'}` + (r.pay ? `\n입금: ${r.pay}` : '') + (r.memo ? `\n요청: ${r.memo}` : '')).join('\n\n'); }
+function famBox_(R) {
+  const E = mE_, g = '<span style="color:#6b7280">';
+  return R.map(r => `<div data-fam="1" style="padding:12px 16px;border:1px solid #fed7aa;background:#fff7ed;border-radius:12px;font-size:14px;line-height:1.65;word-break:keep-all">` +
+    `<div style="font-size:12px;font-weight:700;color:#9a3412">가족방</div><div style="font-size:17px;font-weight:700;margin:0 0 4px">${E(r.rep)} 가족방 <small style="font-size:13px;font-weight:500;color:#6b7280">${r.mem.length}명</small></div>` +
+    `<div>${g}함께 묵는 사람</span> ${E(r.mem.join(', '))}</div>` +
+    `<div>${g}추가 금액</span> ${r.amt ? '<b>' + E(W_(r.amt)) + '</b>' + (r.empty ? ' <small style="color:#6b7280">빈자리 ' + r.empty + '자리</small>' : '') : '없음'}</div>` +
+    (r.pay ? `<div>${g}입금</span> <span style="color:${r.pay === '입금 확인' ? '#137a3a' : '#b26a00'}">${E(r.pay)}</span></div>` : '') +
+    (r.memo ? `<div>${g}요청</span> ${E(r.memo)}</div>` : '') + `</div>`).join('<div style="height:8px"></div>');
+}
 /* 내 접수 한눈에 (12-04 사용자): 화면 「한눈에」 탭과 「내 접수 내역」 메일이 똑같은 내용 — 금액 · 사람마다 내역 · 비용 · 입금 상태 · 바뀐 기록 */
 function mineView_(u, L, all) {
   const cam = camp_().base.name, E = mE_, url = campUrl_(), W = W_;
@@ -5141,9 +5163,10 @@ function mineView_(u, L, all) {
   L.forEach(sb => { sb.ppl.filter(p => p.status !== '정상').forEach(p => cx.push({ p, s: p.status })); sb.ppl.filter(p => p.status === '정상').forEach(p => { bill += amt_(p); paid += +p.paidAmt || 0; n++; }); });
   const acads = [...new Set(L.map(sb => sb.acad))], to = (acads.length === 1 ? acads[0] + ' ' : '') + u.name + ' 선생님', at = stamp_().slice(0, 16), left = Math.max(0, bill - paid);
   const ENS_T = ensTxt_(ensInfo_(all || L, acads));
+  const FAMI = famInfo_(L), FAM_T = famTxt_(FAMI);
   const head = sb => `${sb.acad} · ${String(sb.createdAt || sb.date || '').slice(0, 16)} 접수 · ${sb.ppl.filter(p => p.status === '정상').length}명`;
   const hist = sb => [String(sb.createdAt || sb.date || '').slice(5, 16) + ' 접수 완료'].concat((Array.isArray(sb.hist) ? sb.hist : []).map(h => String(h.at).slice(5, 16) + ' ' + h.by + ' 선생님 · ' + h.lines.join(' / ')));
-  const body = `${to}께\n\n[요청하신 메일] 「내 접수 내역 메일로 받기」를 눌러 요청하신 메일이에요.\n\n${cam} 접수 내역이에요. (${at} 기준)\n\n■ 금액\n청구 합계: ${W(bill)}\n입금 확인: ${W(paid)}\n남은 금액: ${W(left)}\n` + (ENS_T ? '\n' + ENS_T + '\n' : '') +
+  const body = `${to}께\n\n[요청하신 메일] 「내 접수 내역 메일로 받기」를 눌러 요청하신 메일이에요.\n\n${cam} 접수 내역이에요. (${at} 기준)\n\n■ 금액\n청구 합계: ${W(bill)}\n입금 확인: ${W(paid)}\n남은 금액: ${W(left)}\n` + (ENS_T ? '\n' + ENS_T + '\n' : '') + (FAM_T ? '\n' + FAM_T + '\n' : '') +
     L.map(sb => `\n■ ${head(sb)}\n` + sb.ppl.filter(p => p.status === '정상').map(p => pTxt_(sb, p, '', ['입금: ' + st(p)])).join('\n') + '\n바뀐 기록\n' + hist(sb).map(x => '- ' + x).join('\n')).join('\n') +
     (cx.length ? '\n\n■ 취소 · 취소 요청\n' + cx.map(x => '- ' + x.p.name + ' (' + x.s + ')').join('\n') : '') +
     `\n\n고치거나 입금 신고는 접수 화면 「내 접수」에서 해 주세요.\n${url}`;
@@ -5151,7 +5174,7 @@ function mineView_(u, L, all) {
   const box = (k, v, c) => `<tr><td style="padding:3px 0;color:#444">${k}</td><td style="padding:3px 0;text-align:right;font-weight:700;color:${c || '#1b1d21'}">${E(v)}</td></tr>`;
   const ENS = ensInfo_(all || L, acads), money = `<div style="padding:12px 16px;border:1px solid #cfe0fb;background:#f3f7ff;border-radius:12px"><div style="font-size:12px;font-weight:700;color:#1f5fd1">금액</div><table style="width:100%;border-collapse:collapse;font-size:15px">${box('청구 합계', W(bill))}${box('입금 확인', W(paid), '#137a3a')}${box('남은 금액', W(left), left > 0 ? '#d62d2d' : '#137a3a')}</table></div>`;
   const col = x => `<div style="display:inline-block;vertical-align:top;width:48%;min-width:280px;margin:0 1% 8px 0;box-sizing:border-box">${x}</div>`;   /* 두 칸 · 좁으면 아래로 */
-  const mk = (card) => `<div style="margin-top:16px">` + (ENS.length ? col(money) + col(ensBox_(ENS)) : money) + `</div>` +
+  const mk = (card) => `<div style="margin-top:16px">` + (ENS.length || FAMI.length ? col(money) + (ENS.length ? col(ensBox_(ENS)) : '') + (FAMI.length ? col(famBox_(FAMI)) : '') : money) + `</div>` +
     L.map(sb => mH2_(E(head(sb))) + (card ? `<div style="display:grid;grid-template-columns:1fr;gap:8px">${sb.ppl.filter(p => p.status === '정상').map(p => pCard_(sb, p, '', ['입금: ' + st(p)])).join('')}</div>` : `<table style="width:100%;border-collapse:collapse;font-size:14px">${sb.ppl.filter(p => p.status === '정상').map(p => pRow_(sb, p, '', ['입금: ' + st(p)])).join('')}</table>`) + HB(sb)).join('') +
     (cx.length ? mH2_('취소 · 취소 요청') + `<div style="color:#6b7280;font-size:14px">${cx.map(x => `<s>${E(x.p.name)}</s> (${E(x.s)})`).join('<br>')}</div>` : '');
   const inner = mk(false); HB = () => ''; const screen = mk(true);

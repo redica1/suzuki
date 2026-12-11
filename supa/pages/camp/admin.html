@@ -3357,7 +3357,7 @@ function conRows(){const L=[];(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p
 function conAll(){const m={};(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{m[p.id]={name:p.name,acad:sb.acad,status:p.status}}));return m}
 /* 12-11 사용자: 개회(오프닝) 음악회 연주 신청 — 선생님 화면 「개회 음악회」 탭이 접수 form.opn 에 저장 ({L:[{pid,sz,sg}],by,at}) */
 const OPN_SG=['멘델스존 3악장','바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린','4권 자이츠 2번 3악장','3권 사단조 가보트','2권 사냥꾼의 합창','1권 미뉴에트 2번','1권 주먹 쥐고 (작은별까지 연주함)','1권 작은별'];
-function opnRows(){const L=[];(S.D.subs||[]).forEach(sb=>{const o=sb.form&&sb.form.opn;if(!o)return;(o.L||[]).forEach(x=>{const p=(sb.ppl||[]).find(q=>q.id===x.pid);if(!p||p.status==='취소'||p.kind==='교사')return;const k=p.id.slice(sb.no.length+1),i=(sb.form.info||{})[k]||{};
+function opnRows(){const L=[];(S.D.subs||[]).forEach(sb=>{const o=sb.form&&sb.form.opn;if(!o)return;(o.L||[]).forEach(x=>{const p=(sb.ppl||[]).find(q=>q.id===x.pid);if(!p||p.status==='취소')return;const k=p.id.slice(sb.no.length+1),i=(sb.form.info||{})[k]||{};
   L.push({acad:sb.acad,name:p.name,kind:p.type||p.kind||'',age:manAge(i.by),sz:x.sz||'',sg:x.sg||'',by:o.by||'',at:String(o.at||''),st:p.status})})});
  return L.sort((a,b)=>(OPN_SG.indexOf(a.sg)-OPN_SG.indexOf(b.sg))||a.acad.localeCompare(b.acad,'ko')||a.name.localeCompare(b.name,'ko'))}
 function vOpnA(){const all=opnRows(),f=S.opnf||'',L=all.filter(x=>!f||x.sg===f),c={};all.forEach(x=>c[x.sg]=(c[x.sg]||0)+1);

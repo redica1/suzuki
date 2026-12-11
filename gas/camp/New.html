@@ -1254,7 +1254,7 @@ function ensCard(t,mine){if(!t)return '';const L=(t.s||[]);return `<div class="p
 const OPN_SZ=['1/32','1/16','1/10','1/8','1/4','1/2','3/4','4/4'];
 const OPN_SG=['멘델스존 3악장','바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린','4권 자이츠 2번 3악장','3권 사단조 가보트','2권 사냥꾼의 합창','1권 미뉴에트 2번','1권 주먹 쥐고 (작은별까지 연주함)','1권 작은별'];
 function opnSubs(){return (S.subs||[]).filter(sb=>sb.acad===ACAD)}
-function opnCands(){const L=[];opnSubs().forEach(sb=>{const IN=(sb.form&&sb.form.info)||{};(sb.ppl||[]).forEach(p=>{if(p.status==='취소'||!/^바이올린/.test(String(p.inst||'')))return;const k=String(p.id).slice(String(sb.no).length+1),i=IN[k]||{},ty=String(p.type||i.type||''),t=false;if(!(['학생','회원의 악기하는 자녀','비회원 학생','해외 학생'].includes(ty)||(!ty&&p.kind==='학생')))return;   /* 12-11 사용자: 학생만 (교사 · 교수 안 불러옴) */
+function opnCands(){const L=[];opnSubs().forEach(sb=>{const IN=(sb.form&&sb.form.info)||{};(sb.ppl||[]).forEach(p=>{if(p.status==='취소'||!/^바이올린/.test(String(p.inst||'')))return;const k=String(p.id).slice(String(sb.no).length+1),i=IN[k]||{},ty=String(p.type||i.type||''),t=p.kind==='교사'||ty==='교사';if(!t&&!(['학생','회원의 악기하는 자녀','비회원 학생','해외 학생'].includes(ty)||(!ty&&p.kind==='학생')))return;   /* 12-11 사용자: 학생 + 바이올린 교사(멘델스존) · 교수 · 연수생 · 가족 안 불러옴 */
   L.push({pid:p.id,no:sb.no,n:p.name,t,age:t?'':(i.man||(i.by?String(new Date().getFullYear()-(+i.by)):''))})})});return L}
 function opnSaved(){const L=[];let at='';opnSubs().forEach(sb=>{const o=sb.form&&sb.form.opn;if(!o)return;(o.L||[]).forEach(x=>L.push({pid:x.pid,sz:x.sz||'',sg:x.sg||''}));if(o.at&&o.at>at)at=o.at});return {L,at}}
 function opnInit(f){if(!f&&S.OP&&S.OP.acad===ACAD)return;const v=opnSaved(),C=opnCands();S.OP={acad:ACAD,L:v.L.filter(x=>C.some(c=>c.pid===x.pid)),dr:v.L.length>0,at:v.at,add:false,ck:{},err:'',dirty:false}}

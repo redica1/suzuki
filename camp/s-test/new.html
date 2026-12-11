@@ -83,10 +83,14 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);margin:0}
 .acc{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surface)}.acc>summary{cursor:pointer;padding:12px 2px;list-style:none;display:flex;gap:8px;align-items:center}.acc>summary::-webkit-details-marker{display:none}.acc>summary::before{content:'▸';color:var(--accentD);font-size:14px;transition:transform .15s}.acc[open]>summary::before{transform:rotate(90deg)}.acc .mem{margin-bottom:8px}
 .dfee{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:10px;font-size:15px}
 .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);justify-content:center}.tabbar[hidden]{display:none}
-.opnR{border-bottom:1px solid var(--line);padding:9px 0;display:grid;gap:6px}
-.opnN{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.opnS{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px}
-.opnS select{font:inherit;font-size:15px;border:1.5px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);color:var(--ink);min-width:0;width:100%}
+.opnG{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.opnGH{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px}
+.opnGH .btn{margin-left:auto}
+.opnR{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
+.opnR>span{flex:1;min-width:0}
+.opnR select,.opnAdd select{font:inherit;font-size:15px;border:1.5px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);color:var(--ink);min-width:0}
+.opnR select{width:110px;flex:none}.opnR select.sg{width:auto;flex:1 1 180px}
+.opnAdd select{width:100%;margin-top:6px}
 .opnAdd{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
 .opnPk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .opnPk label{display:flex;gap:5px;align-items:center;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14.5px;cursor:pointer}
@@ -94,7 +98,6 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);margin:0}
 .opnDr{display:flex;gap:8px;align-items:center;margin-top:12px;padding:10px;border-radius:10px;border:1px solid var(--line);font-size:15px;cursor:pointer}
 .opnDr input{width:20px;height:20px;flex:none}
 .opnBar{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
-@media(min-width:700px){.opnR{grid-template-columns:minmax(0,1fr) 120px minmax(0,1.6fr);align-items:center}.opnS{display:contents}.opnR .opnS select:first-child{grid-column:2}}
 .tabbar button{all:unset;flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;font-size:12px;color:var(--muted);position:relative;cursor:pointer}
 .tabbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tabbar button[aria-pressed=true]{color:var(--accentD);font-weight:700}
 .tabbar .tbn{position:absolute;top:3px;left:calc(50% + 8px);font-style:normal;font-size:10.5px;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:var(--accentD);color:#fff;text-align:center;padding:0 4px}
@@ -1312,13 +1315,18 @@ function opnSubs(){return (S.subs||[]).filter(sb=>sb.acad===ACAD)}
 function opnCands(){const L=[];opnSubs().forEach(sb=>{const IN=(sb.form&&sb.form.info)||{};(sb.ppl||[]).forEach(p=>{if(p.status==='취소'||!/^바이올린/.test(String(p.inst||'')))return;const k=String(p.id).slice(String(sb.no).length+1),i=IN[k]||{},ty=String(p.type||i.type||''),t=p.kind==='교사'||ty==='교사';if(!t&&!(['학생','회원의 악기하는 자녀','비회원 학생','해외 학생'].includes(ty)||(!ty&&p.kind==='학생')))return;   /* 12-11 사용자: 학생 + 바이올린 교사(멘델스존) · 교수 · 연수생 · 가족 안 불러옴 */
   L.push({pid:p.id,no:sb.no,n:p.name,t,age:t?'':(i.man||(i.by?String(new Date().getFullYear()-(+i.by)):''))})})});return L}
 function opnSaved(){const L=[];let at='';opnSubs().forEach(sb=>{const o=sb.form&&sb.form.opn;if(!o)return;(o.L||[]).forEach(x=>L.push({pid:x.pid,sz:x.sz||'',sg:x.sg||''}));if(o.at&&o.at>at)at=o.at});return {L,at}}
-function opnInit(f){if(!f&&S.OP&&S.OP.acad===ACAD)return;const v=opnSaved(),C=opnCands();S.OP={acad:ACAD,L:v.L.filter(x=>C.some(c=>c.pid===x.pid)),dr:v.L.length>0,at:v.at,add:false,ck:{},err:'',dirty:false}}
+function opnInit(f){if(!f&&S.OP&&S.OP.acad===ACAD)return;const v=opnSaved(),C=opnCands();S.OP={acad:ACAD,L:v.L.filter(x=>C.some(c=>c.pid===x.pid)),dr:v.L.length>0,at:v.at,add:!v.L.length,asg:'',ck:{},err:'',dirty:false}}
 function vOpn(){if(!S.token)return vOpnPre();opnInit();const O=S.OP,C=opnCands(),P_=id=>C.find(c=>c.pid===id)||{n:'?'},R=C.filter(c=>!O.L.some(x=>x.pid===c.pid));
  const who=c=>`<span><b>${esc(c.n)}</b>${c.t?' <span class="pill ok">교사</span>':c.age?` <small class="hint">(${esc(c.age)})</small>`:''}</span>`,
   opt=(L,v,ph)=>`<option value="">${ph}</option>`+(v&&!L.includes(v)?L.concat(v):L).map(x=>`<option${x===v?' selected':''}>${esc(x)}${L.includes(x)?'':' (지금 목록에 없는 곡)'}</option>`).join(''),
   bad=(x,k)=>O.err&&!x[k]?' style="border-color:#c0463d"':'';
- const rows=O.L.map((x,i)=>`<div class="opnR"><div class="opnN">${who(P_(x.pid))}<button type="button" class="btn sm" data-opdel="${i}" aria-label="빼기">✕</button></div><div class="opnS"><select data-opsz="${i}"${bad(x,'sz')}>${opt(OPN_SZ,x.sz,'사이즈')}</select><select data-opsg="${i}"${bad(x,'sg')}>${opt(OPN_SG,x.sg,'곡 고르기')}</select></div></div>`).join('');
- const add=!R.length?'':O.add?`<div class="opnAdd"><div class="hint">우리 학원 캠프 신청 · 바이올린</div><div class="opnPk">${R.map(c=>`<label class="${O.ck[c.pid]?'on':''}"><input type="checkbox" data-opck="${esc(c.pid)}"${O.ck[c.pid]?' checked':''}>${esc(c.n)}${c.t?' (교사)':''}</label>`).join('')}</div><div class="opnBar"><button type="button" class="btn sm" data-opa="addx">닫기</button><button type="button" class="btn sm pri" data-opa="addgo">담기</button></div></div>`:`<button type="button" class="btn sm" data-opa="add" style="margin-top:8px">＋ 연주자 추가</button>`;
+ /* 12-12 사용자: 곡을 먼저 고르고 그 곡에 연주자를 여러 명 담기 · 담긴 연주자는 곡별로 묶어 보여 줌 */
+ const row=(x,i)=>`<div class="opnR">${who(P_(x.pid))}${x.sg?'':`<select class="sg" data-opsg="${i}"${bad(x,'sg')}>${opt(OPN_SG,x.sg,'곡 고르기')}</select>`}<select data-opsz="${i}"${bad(x,'sz')}>${opt(OPN_SZ,x.sz,'사이즈')}</select><button type="button" class="btn sm" data-opdel="${i}" aria-label="빼기">✕</button></div>`,
+  IX=O.L.map((x,i)=>[x,i]),SGS=OPN_SG.concat(O.L.map(x=>x.sg).filter((v,j,a)=>v&&!OPN_SG.includes(v)&&a.indexOf(v)===j)),
+  grp=(s,its)=>its.length?`<div class="opnG"><div class="opnGH"><b>♪ ${s?esc(s):'곡 안 고름'}</b>${s&&!OPN_SG.includes(s)?' <small class="hint">(지금 목록에 없는 곡)</small>':''}<span class="hint">${its.length}명</span>${s&&OPN_SG.includes(s)&&R.length&&!O.add?`<button type="button" class="btn sm" data-opa="add" data-sg="${esc(s)}">＋ 이 곡에 추가</button>`:''}</div>${its.map(([x,i])=>row(x,i)).join('')}</div>`:'';
+ const rows=grp('',IX.filter(([x])=>!x.sg))+SGS.map(s=>grp(s,IX.filter(([x])=>x.sg===s))).join('');
+ const nck=Object.keys(O.ck).filter(k=>O.ck[k]).length;
+ const add=!R.length?'':O.add?`<div class="opnAdd"><b>① 곡 고르기</b><select data-opa="asg">${opt(OPN_SG,O.asg,'곡을 먼저 골라 주세요')}</select>${O.asg?`<div style="margin-top:12px"><b>② 연주자 고르기</b> <span class="hint">여러 명 골라도 돼요 · 우리 학원 캠프 신청 · 바이올린</span></div><div class="opnPk">${R.map(c=>`<label class="${O.ck[c.pid]?'on':''}"><input type="checkbox" data-opck="${esc(c.pid)}"${O.ck[c.pid]?' checked':''}>${esc(c.n)}${c.t?' (교사)':''}</label>`).join('')}</div>`:''}<div class="opnBar">${O.L.length?'<button type="button" class="btn sm" data-opa="addx">닫기</button>':''}<button type="button" class="btn sm pri" data-opa="addgo"${O.asg&&nck?'':' disabled'}>${nck?nck+'명 ':''}담기</button></div></div>`:`<button type="button" class="btn sm" data-opa="add" style="margin-top:10px">＋ 곡 고르고 연주자 추가</button>`;
  return `<div class="panel"><div class="spread"><h2 style="margin:0">개회 음악회 연주 신청</h2><span class="pill ok">바이올린 · 입장곡 연주 후 퇴장</span></div></div>
  <div class="panel">${C.length?(O.L.length?rows:'<p class="hint" style="margin:4px 0">아직 신청한 연주자가 없어요.</p>')+add:'<p class="hint" style="margin:4px 0">캠프에 신청한 바이올린 참가자가 없어요. 먼저 「캠프 신청하기」에서 신청해 주세요.</p>'}
  ${C.length?`<label class="opnDr"><input type="checkbox" data-opa="dr"${O.dr?' checked':''}>연주자 의상은 상의 흰색 · 하의 검정 · 검정 구두로 통일합니다.</label>
@@ -1339,11 +1347,11 @@ function opnSave(){const O=S.OP;const m=O.L.filter(x=>!x.sz||!x.sg).length;O.err
  S.busy=true;render();toast('저장하는 중…');
  google.script.run.withSuccessHandler(r=>{S.busy=false;if(r&&r.subs)resync(r.subs,new Set(P.picked.filter(x=>x.now).map(x=>x.n+'|'+x.k)));if(!r||r.ok===false){render();toast((r&&r.msg)||'저장하지 못했어요.',true);return}opnInit(1);render();toast('개회 음악회 연주 신청을 저장했어요')}).withFailureHandler(e=>{S.busy=false;render();toast('저장하지 못했어요 · '+((e&&e.message)||e),true)}).saveSubs(S.token,out)}
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(S.tab!=='opn'||!S.OP)return;const O=S.OP;
- if(d.opsz!==undefined)O.L[+d.opsz].sz=t.value;else if(d.opsg!==undefined)O.L[+d.opsg].sg=t.value;else if(d.opck)O.ck[d.opck]=t.checked;else if(d.opa==='dr')O.dr=t.checked;else return;O.dirty=true;if(!d.opck)O.err='';render()});
+ if(d.opsz!==undefined)O.L[+d.opsz].sz=t.value;else if(d.opsg!==undefined)O.L[+d.opsg].sg=t.value;else if(d.opa==='asg'){O.asg=t.value;render();return}else if(d.opck)O.ck[d.opck]=t.checked;else if(d.opa==='dr')O.dr=t.checked;else return;O.dirty=true;if(!d.opck)O.err='';render()});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-opa],button[data-opdel]');if(!b)return;if(b.dataset.opa==='login'){S.tab='login';S.mode='member';S.after='opn';render();scrollTo(0,0);return}if(!S.OP)return;const O=S.OP,d=b.dataset;
  if(d.opdel!==undefined){O.L.splice(+d.opdel,1);O.dirty=true}
- else if(d.opa==='add')O.add=true;else if(d.opa==='addx'){O.add=false;O.ck={}}
- else if(d.opa==='addgo'){const C=opnCands();Object.keys(O.ck).filter(k=>O.ck[k]).forEach(k=>{const c=C.find(x=>x.pid===k);O.L.push({pid:k,sz:'',sg:c&&c.t?OPN_SG[0]:''})});O.ck={};O.add=false;O.dirty=true}
+ else if(d.opa==='add'){O.add=true;O.asg=d.sg||'';O.ck={}}else if(d.opa==='addx'){O.add=false;O.ck={};O.asg=''}
+ else if(d.opa==='addgo'){if(!O.asg)return;Object.keys(O.ck).filter(k=>O.ck[k]).forEach(k=>{if(!O.L.some(x=>x.pid===k))O.L.push({pid:k,sz:'',sg:O.asg})});O.ck={};O.add=false;O.asg='';O.dirty=true}
  else if(d.opa==='save'){opnSave();return}else if(d.opa==='login'){S.tab='login';S.mode='member';S.after='opn';render();scrollTo(0,0);return}else return;render()});
 function vEns(){const E=S.ens,myT=ensMyT(),self=ensSelf(),busyT=E.saved==='rep'&&(E.mates.length+self.length)>0,
  seg=(v,t)=>`<button type="button" data-eon="${v}" aria-pressed="${E.on===v}" ${busyT&&v!=='rep'?'disabled style="opacity:.45;cursor:not-allowed"':''}>${t}</button>`;

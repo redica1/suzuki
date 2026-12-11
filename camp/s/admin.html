@@ -2759,7 +2759,8 @@ let L=null,LOADING=false,ERR='';
 const A={mode:'day',day:0,prof:'',sel:null,cq:'',stu:'',only:true,nf:'need'};
 const mins=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+m};
 function run(fn,args,ok,fail){if(roBlock(fn)){fail&&fail(RO_MSG);return}google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{const m=(e&&e.message)||String(e);fail&&fail(m)})[fn](S.tok,...args)}
-function load(){LOADING=true;ERR='';run('lessonData',[],r=>{LOADING=false;L=r;NRG.setNr(r.nr);NRG.setL(r.rows);if(A.day>=(L.days||[]).length)A.day=0;render()},m=>{LOADING=false;ERR=m;render()})}
+const lnorm=rs=>(rs||[]).map(x=>Object.assign({},x,{t:String(x.t||'').replace(/^'+/,'')}));   /* 12-11 사용자: 서버가 시간을 「'09:00」으로 돌려줘서 칸에 이름이 안 보임 → 앞 ' 뺌 */
+function load(){LOADING=true;ERR='';run('lessonData',[],r=>{LOADING=false;r.rows=lnorm(r.rows);L=r;NRG.setNr(r.nr);NRG.setL(r.rows);if(A.day>=(L.days||[]).length)A.day=0;render()},m=>{LOADING=false;ERR=m;render()})}
 const profs=()=>(S.D.profs||[]).filter(p=>p.on&&p.lesson).slice().sort((a,b)=>(IO.indexOf(a.inst)+1||9)-(IO.indexOf(b.inst)+1||9)||(/^[가-힣]/.test(b.name)-/^[가-힣]/.test(a.name))||String(a.name).localeCompare(String(b.name),'ko'));   /* 12-03 악기 → 한글 가나다 → 영어 ABC */
 let GONE={};
 function students(){const out=[];GONE={};(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p.status==='취소'){GONE[p.id]={name:p.name,acad:sb.acad};return}const k=p.id.slice(sb.no.length+1),i=(sb.form&&sb.form.info&&sb.form.info[k])||{};const type=p.type||i.type||'';
@@ -2833,7 +2834,7 @@ function view(){
     <div class="panel tbl"><table><thead><tr><th style="text-align:left">학생</th><th style="text-align:center">학원</th><th style="text-align:center">악기</th><th style="text-align:left">진도</th><th style="text-align:left">선호 교수</th><th style="text-align:center">레슨</th><th style="text-align:center">배정</th><th style="text-align:left">배정된 시간</th></tr></thead><tbody>
     ${R.map(({s,n})=>`<tr><td style="text-align:left"><b>${esc(lesName(s.name))}</b></td><td style="text-align:center">${s.acad==='비회원'?'':esc(s.acad)}</td><td style="text-align:center">${esc(s.inst)}</td><td style="text-align:left">${esc(s.prog||'-')}</td><td style="text-align:left">${s.p1?'1 '+esc(pfNm(s.p1))+(s.p2?'<br>2 '+esc(pfNm(s.p2)):''):'-'}</td><td class="num" style="text-align:center" title="기본 1회 + 추가 레슨">${s.base!=null&&s.extra?'<b>'+s.base+'</b>+'+s.extra+'='+s.req:'<b>'+esc(String(s.req))+'</b>'}</td><td class="num" style="text-align:center">${n<s.req?`<span class="pill due">${n}</span>`:n>s.req?`<span class="pill bad" title="신청보다 많아요 · 칸을 비워 주세요">${n}</span>`:n}</td><td class="cap" style="text-align:left">${lessonsOf(s.id).map(x=>esc((days[x.d]||'').replace(/\(.\)/,''))+' '+x.t+' '+esc(x.pr)).join(' / ')}</td></tr>`).join('')||'<tr><td colspan="9" class="hint">해당하는 학생이 없어요.</td></tr>'}</tbody></table></div></div>`}
 function setCell(pid){const {d,t,pr}=A.sel;const before=L.rows.slice();L.rows=L.rows.filter(x=>!(x.d===d&&x.t===t&&x.pr===pr));if(pid)L.rows.push({d,t,pr,pid});A.sel=null;render();
-  run('lessonSet',[{d,t,pr,pid:pid||''}],r=>{L.rows=r.rows;NRG.setL(r.rows);render()},m=>{L.rows=before;render();toast('저장하지 못했어요 · '+m)})}
+  run('lessonSet',[{d,t,pr,pid:pid||''}],r=>{L.rows=lnorm(r.rows);NRG.setL(L.rows);render()},m=>{L.rows=before;render();toast('저장하지 못했어요 · '+m)})}
 document.addEventListener('click',ev=>{if(S.tab==='tt'&&ev.target.id==='l_close2'){A.sel=null;render()}});
 document.addEventListener('click',ev=>{if(S.tab!=='tt')return;const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.id==='l_retry'||b.id==='l_reload'){L=null;ERR='';load();render();return}

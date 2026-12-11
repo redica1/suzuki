@@ -3355,9 +3355,20 @@ function conRows(){const L=[];(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p
   L.push({id:p.id,key:p.name+'('+String(sb.acad).replace(/스즈키$/,'')+')',at:String(p.addAt||sb.createdAt||''),round:sb.round||'',acad:sb.acad,owner:sb.owner||'',name:p.name,inst:p.inst||i.inst||'',by:i.by||'',age:manAge(i.by),type,prog:i.prog||'',con:conCanon(i.concert),   /* 12-03 「오후」 · 「오후 음악회」 처럼 이름이 달라도 캠프 설정 음악회 이름 하나로 */
     song:i.other?'':(i.song||''),oc:i.other?(i.oc||''):'',ot:i.other?(i.ot||''):'',video:i.concert==='이브닝'?(i.video||''):'',dur:i.dur||'',status:p.status})}));return L}
 function conAll(){const m={};(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{m[p.id]={name:p.name,acad:sb.acad,status:p.status}}));return m}
+/* 12-11 사용자: 개회(오프닝) 음악회 연주 신청 — 선생님 화면 「개회 음악회」 탭이 접수 form.opn 에 저장 ({L:[{pid,sz,sg}],by,at}) */
+const OPN_SG=['멘델스존 3악장','바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린','4권 자이츠 2번 3악장','3권 사단조 가보트','2권 사냥꾼의 합창','1권 미뉴에트 2번','1권 주먹 쥐고 (작은별까지 연주함)','1권 작은별'];
+function opnRows(){const L=[];(S.D.subs||[]).forEach(sb=>{const o=sb.form&&sb.form.opn;if(!o)return;(o.L||[]).forEach(x=>{const p=(sb.ppl||[]).find(q=>q.id===x.pid);if(!p||p.status==='취소')return;const k=p.id.slice(sb.no.length+1),i=(sb.form.info||{})[k]||{};
+  L.push({acad:sb.acad,name:p.name,kind:p.type||p.kind||'',age:manAge(i.by),sz:x.sz||'',sg:x.sg||'',by:o.by||'',at:String(o.at||''),st:p.status})})});
+ return L.sort((a,b)=>(OPN_SG.indexOf(a.sg)-OPN_SG.indexOf(b.sg))||a.acad.localeCompare(b.acad,'ko')||a.name.localeCompare(b.name,'ko'))}
+function vOpnA(){const all=opnRows(),f=S.opnf||'',L=all.filter(x=>!f||x.sg===f),c={};all.forEach(x=>c[x.sg]=(c[x.sg]||0)+1);
+ const H=['곡','학원','연주자','구분','나이','사이즈','신청 교사','신청 일시'];
+ S.conTSV=[H,...L.map(x=>[x.sg,x.acad,x.name,x.kind,x.age,x.sz,x.by,x.at])].map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+ return `<div class="panel conflt"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>개회 음악회 연주 신청</b><div class="conchips" style="margin:0">${[['','전체',all.length],...OPN_SG.filter(s=>c[s]).map(s=>[s,s,c[s]])].map(([k,l,n])=>`<button class="cchip" type="button" data-opnf="${esc(k)}" aria-pressed="${f===k}">${esc(l)} <small>${n}</small></button>`).join('')}</div><span style="flex:1"></span><button class="btn small primary" type="button" id="conCopy">표 복사</button></div></div>
+ ${L.length?`<div class="mtblw conw"><table class="mtbl contbl"><thead><tr>${['곡','학원','연주자','구분','나이','사이즈','신청<br>교사','신청<br>일시'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${L.map(x=>`<tr><td class="l">${esc(x.sg)}</td><td>${esc(x.acad)}</td><td>${esc(x.name)}${x.st==='취소요청'?' <small class="hint">(취소 요청)</small>':''}</td><td>${esc(x.kind)}</td><td class="num">${esc(x.age||'-')}</td><td>${esc(x.sz)}</td><td>${esc(x.by)}</td><td class="num">${esc(x.at)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="panel"><p class="hint" style="margin:0">아직 신청이 없어요.</p></div>'}`}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-opnf]');if(!b||S.tab!=='con')return;S.opnf=b.dataset.opnf;render()});
 function vCon(){const sv=S.consv||'list';
-  const tabs=`<div class="row" style="gap:6px;margin-bottom:10px">${[['list','신청 목록'],['ord','음악회 연주 순서']].map(([k,l])=>`<button class="btn small ${sv===k?'primary':''}" type="button" data-consv="${k}">${l}</button>`).join('')}</div>`;
-  return tabs+(sv==='ord'?CORD.view():vConList())}
+  const tabs=`<div class="row" style="gap:6px;margin-bottom:10px">${[['list','신청 목록'],['opn','개회 신청'],['ord','음악회 연주 순서']].map(([k,l])=>`<button class="btn small ${sv===k?'primary':''}" type="button" data-consv="${k}">${l}</button>`).join('')}</div>`;
+  return tabs+(sv==='ord'?CORD.view():sv==='opn'?vOpnA():vConList())}
 function vConList(){const CL=conList();const f=CL.includes(S.conf)||S.conf==='없음'||S.conf==='all'?S.conf:CL[0],ins=S.coni||'';const all=conRows();   /* 11-16: 「음악회 신청」 — 캠프 설정 음악회 종류가 칩 · 표는 공통 표(정렬 · 찾기 · 너비) + 표 위 고정 */
   const L=all.filter(x=>(f==='all'||x.con===f)&&(!ins||x.inst===ins));
   const cnt=k=>k==='없음'?all.filter(x=>x.con===k).length:new Set(all.filter(x=>x.con===k).map(x=>x.id)).size;const INS=[...new Set(all.filter(x=>f==='all'||x.con===f).map(x=>x.inst).filter(Boolean))];

@@ -3394,19 +3394,20 @@ function vConList(){const CL=conList();const f=CL.includes(S.conf)||S.conf==='�
 const CORD=(()=>{
 let C=null,LOADING=false,ERR='',TIMER=null,DIRTY=false,SAVING=false,CHG=0;
 const A={pick:{},sel:{}};
-const hm=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+m};
+const hm=s=>{const m=String(s==null?'':s).match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:NaN};   /* 12-11 사용자: 시각 앞에 ' 가 붙어 와도 ('19:30) 셈 · NaN:NaN 막기 */
+const coTmFix=C0=>{(C0&&C0.concerts||[]).forEach(x=>['cs','ce','rs','re'].forEach(k=>{if(x[k]!=null&&x[k]!=='')x[k]=String(x[k]).replace(/^[\s'‘’`]+/,'').trim()}));return C0};
 const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 /* 11-28 초 단위 시각 · 길이 */
 const fs=n=>fmt(Math.floor(n/60))+(n%60?`<small>:${String(n%60).padStart(2,'0')}</small>`:'');
 const fsT=n=>fmt(Math.floor(n/60))+(n%60?':'+String(n%60).padStart(2,'0'):'');
 const dur=n=>{n=Math.max(0,Math.round(n));const m=Math.floor(n/60),s=n%60;return (m?m+'분':'')+(s?(m?' ':'')+s+'초':'')||'0분'};
 function run(fn,args,ok,fail){if(roBlock(fn)){fail&&fail(RO_MSG);return}google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{const m=(e&&e.message)||String(e);fail&&fail(m)})[fn](S.tok,...args)}
-function load(){LOADING=true;ERR='';run('conGet',[],r=>{LOADING=false;C=r;C.meta=C.meta||{};C.concerts.forEach(x=>{if(!C.order[x.id])C.order[x.id]=[]});if(prune())save();render()},m=>{LOADING=false;ERR=m;render()})}
+function load(){LOADING=true;ERR='';run('conGet',[],r=>{LOADING=false;C=coTmFix(r);C.meta=C.meta||{};C.concerts.forEach(x=>{if(!C.order[x.id])C.order[x.id]=[]});if(prune())save();render()},m=>{LOADING=false;ERR=m;render()})}
 /* 12-02 사용자: 음악회를 「오후」가 아닌 걸로 바꾼 사람(신청 안 함 · 이브닝 승인 등)은 순서에서 저절로 빠짐 (취소한 사람은 「취소 · 빼기」로 그대로 보임) */
 function prune(){if(!C||!S.D||!S.D.subs)return false;const RB={};conRows().forEach(x=>RB[x.id]=x);let n=0;const EO=coEveOk();Object.keys(C.order).forEach(id=>{const cx=C.concerts.find(y=>y.id===id);if(coIsEve(cx)&&!EO)return;const L=C.order[id]||[],K=L.filter(p=>!RB[p]||coFits(cx,RB[p],EO));if(K.length!==L.length){n+=L.length-K.length;C.order[id]=K;unlone(id)}});return n>0}
 function save(){CHG++;DIRTY=true;clearTimeout(TIMER);TIMER=setTimeout(flush,1200);stat()}
 function flush(){if(SAVING){setTimeout(flush,400);return}if(!DIRTY)return;SAVING=true;const sent=CHG;stat();
-  run('conSave',[{rev:C.rev,concerts:coWithRl(),order:C.order,meta:C.meta}],r=>{SAVING=false;if(r.conflict){toast(r.msg);C=r;C.meta=C.meta||{};DIRTY=false;render();return}C.rev=r.rev;DIRTY=CHG!==sent;if(DIRTY)TIMER=setTimeout(flush,600);stat()},m=>{SAVING=false;stat('저장 못 함');toast('저장하지 못했어요 · '+m)})}
+  run('conSave',[{rev:C.rev,concerts:coWithRl(),order:C.order,meta:C.meta}],r=>{SAVING=false;if(r.conflict){toast(r.msg);C=coTmFix(r);C.meta=C.meta||{};DIRTY=false;render();return}C.rev=r.rev;DIRTY=CHG!==sent;if(DIRTY)TIMER=setTimeout(flush,600);stat()},m=>{SAVING=false;stat('저장 못 함');toast('저장하지 못했어요 · '+m)})}
 /* 12-06 사용자: 리허설 순서(팀별 시각)를 같이 저장 → 전체 스케줄의 그 공연 리허설 칸에 나옴 */
 const coRsch=x=>x.rsch===0||x.rsch===1?!!x.rsch:/앙상블|ensemble|개회|오프닝|opening|환영|welcome/i.test(x.name||'');   /* 12-06 기본: 앙상블 · 개회만 켬 */
 function coWithRl(){let RB={};try{RB=rbOf()}catch(e){}return C.concerts.map(x=>{if(x.norh||!x.rs||!coRsch(x))return Object.assign({},x,{rl:[],rsch:coRsch(x)?1:0});let T;try{T=stagesOf(x,RB)}catch(e){return x}

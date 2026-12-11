@@ -2129,8 +2129,8 @@ document.addEventListener('click',function(e){
   if(b.id==='bLinkNo'){S.bLink=null;render();return}
   if(b.id==='bLinkStu'){var lo=(S.bank||[]).filter(function(x){return x['거래ID']===S.bLink})[0];if(!lo)return;var pl=bLsPlan(lo);if(!pl.P.length){toast('학생을 골라 주세요');return}
     if(!pl.ok){toast('회비를 안 낸 학생에게 나눌 금액이 맞지 않아요 ('+won(pl.amt)+' · '+pl.un.length+'명)');return}
-    var dt=String(lo['거래일시']).slice(0,10),nm=pl.P.map(function(p){return p.s['이름']||p.id}).join(', ');
-    if(!confirm(aName(lo['학원ID'])+' 학생회비 '+won(pl.amt)+'을 '+nm+' 학생과 이을까요?'+(pl.un.length?'\n회비를 안 낸 '+pl.un.length+'명은 '+pl.y+'년 회비 '+won(pl.per)+' (납부일 '+dt+') 「납부 · 확인」으로 넣어요.':'')+(pl.sum!==pl.amt?'\n입금액과 '+won(Math.abs(pl.amt-pl.sum))+' 차이가 나요.':'')))return;
+    var dt=String(lo['거래일시']).slice(0,10),stuNm=pl.P.map(function(p){return p.s['이름']||p.id}).join(', ');
+    if(!confirm(aName(lo['학원ID'])+' 학생회비 '+won(pl.amt)+'을 '+stuNm+' 학생과 이을까요?'+(pl.un.length?'\n회비를 안 낸 '+pl.un.length+'명은 '+pl.y+'년 회비 '+won(pl.per)+' (납부일 '+dt+') 「납부 · 확인」으로 넣어요.':'')+(pl.sum!==pl.amt?'\n입금액과 '+won(Math.abs(pl.amt-pl.sum))+' 차이가 나요.':'')))return;
     b.disabled=true;var tid=lo['거래ID'],keep=((S.bSplits||{})[tid]||[]).filter(function(x){return !(x['대상']==='학생'&&x['구분']==='학생회비')}).map(function(x){return {'대상':x['대상'],ID:x['ID'],'이름':x['이름'],'금액':x['금액'],'메모':x['메모'],'구분':x['구분']}});
     var lines=pl.P.map(function(p){return {'대상':'학생',ID:p.id,'이름':p.s['이름']||p.id,'금액':p.amt,'메모':pl.y+' 회비','구분':'학생회비'}});
     (pl.un.length?callS('duesBulk',lo['학원ID'],pl.y,dt,pl.per,pl.un,true):Promise.resolve({ok:true})).then(function(r){if(!r.ok){b.disabled=false;toast(r.msg);return}

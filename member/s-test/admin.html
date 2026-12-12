@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261212-142800 -->
+<!-- build: 20261213-013355 -->
 <html lang="ko"><head>
 <script>
 /* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
@@ -637,7 +637,7 @@ UI.docJpg=docJpg;
 var INSTS=['바이올린','첼로','비올라','플루트','피아노'];
 var T_INSTS=INSTS.concat(['지휘','기타']);
 var CHECKS=['확인 전','확인 필요','확인'];
-var TABS=[['home','메인'],['acad','학원정보'],['tch','교사정보'],['stu','학생정보'],['ext','관계자정보'],['req','승인 대기'],['pay','입금 신고'],['bank','통장'],['prog','입력 현황'],['ask','문의'],['prt','인쇄 요청'],['gm','공문'],['log','바뀐 기록'],['set','설정']];
+var TABS=[['home','메인'],['acad','학원정보'],['tch','교사정보'],['stu','학생정보'],['ext','관계자정보'],['req','승인 대기'],['pay','입금 신고'],['bank','통장'],['prog','입력 현황'],['ask','문의'],['prt','인쇄 요청'],['gm','공문'],['log','바뀐 기록'],['merge','중복 합치기'],['set','설정']];
 var S={sess:'',tab:'home',q:'',f:{},page:0,edit:null,sel:{},issue:'',D:null,test:false,busy:false,hist:[]};
 var A={},T={},ST={};
 
@@ -1808,6 +1808,41 @@ function reqCard(q){var info={};try{info=JSON.parse(q['내용']||'{}')}catch(x){
      :q['종류']==='이메일 확인'?'<div class="row"><button class="btn small primary" type="button" data-rq="'+q['요청ID']+'|승인|">승인 · 이 이메일로 계정 열기</button><input type="text" id="why_'+q['요청ID']+'" placeholder="반려 사유" style="flex:1;min-width:160px"><button class="btn small" type="button" data-rq="'+q['요청ID']+'|반려|">반려</button></div>'
      :'<div class="row"><span class="cap">교사정보에서 고친 뒤</span><button class="btn small primary" type="button" data-rq="'+q['요청ID']+'|처리|">처리 완료</button></div>')+'</div>'}
 
+/* ---------- 중복 합치기 (12-13 사용자): 같은 선생님이 두 번 들어간 기록을 하나로 ---------- */
+function mgDigits(p){return String(p||'').replace(/\D/g,'')}
+function mgLabel(t){return t['교사ID']+' '+t['이름']+' · '+tAcadTxt(t)+(t['휴대전화']?' · '+fmt(t['휴대전화']):'')}
+function mgPairs(){var by={},out=[];S.D.tch.forEach(function(t){if(t['상태']==='탈퇴')return;var p=mgDigits(t['휴대전화']);if(p.length>=9)(by['p'+p]=by['p'+p]||[]).push(t);var n=String(t['이름']||'').replace(/\s+/g,'').toLowerCase();if(n)(by['n'+n]=by['n'+n]||[]).push(t)});
+  var seen={};Object.keys(by).forEach(function(k){var L=by[k];if(L.length<2)return;var key=L.map(function(t){return t['교사ID']}).sort().join('|');if(seen[key])return;seen[key]=1;out.push({why:k.charAt(0)==='p'?'휴대전화 같음':'이름 같음',L:L})});return out}
+function mgRow(lab,f){var M=S.mg,k=T[M.keep],d=T[M.drop];var a=k?f(k):'',b=d?f(d):'';return '<tr><th class="l">'+lab+'</th><td>'+(a||'<span class="cap">-</span>')+'</td><td>'+(b||'<span class="cap">-</span>')+'</td></tr>'}
+function vMerge(){var M=S.mg=S.mg||{keep:'',drop:''},P=mgPairs(),k=T[M.keep],d=T[M.drop];
+  var opts=S.D.tch.filter(function(t){return t['상태']!=='탈퇴'}).map(function(t){return '<option value="'+esc(mgLabel(t))+'">'}).join('');
+  var pick=function(id,lab,v){return '<label class="f" style="flex:1;min-width:260px"><span>'+lab+'</span><input type="text" id="'+id+'" list="mgList" placeholder="이름 · 교사번호 · 전화로 찾기" value="'+esc(v&&T[v]?mgLabel(T[v]):'')+'"></label>'};
+  var cmp=k&&d?'<div class="panel"><h3>합치기 전에 확인</h3><div class="tbl"><table class="stt nosort"><thead><tr><th></th><th>남길 기록</th><th>합칠 기록 → 탈퇴 표시</th></tr></thead><tbody>'+
+    mgRow('교사번호',function(t){return esc(t['교사ID'])})+mgRow('이름',function(t){return nm(t)})+mgRow('영문 이름',function(t){return esc(t['영문이름'])})+
+    mgRow('소속 학원',function(t){return esc(tAcadTxt(t))})+mgRow('직급 · 전공',function(t){return esc([t['직급'],t['전공']].filter(Boolean).join(' · '))})+mgRow('회원 종류',function(t){return esc(kindLabel(t['회원구분']))})+
+    mgRow('휴대전화',function(t){return esc(fmt(t['휴대전화']))})+mgRow('이메일',function(t){return esc(t['이메일'])})+mgRow('계정',function(t){return accPill(t['교사ID'])})+
+    mgRow('회비',function(t){return duesLine(t['교사ID'])})+mgRow('협회 계약',function(t){return esc(t['계약체결']||'')})+
+    '</tbody></table></div>'+
+    '<div class="note" style="margin-top:10px">합치면 <b>'+nm(d)+'</b>('+esc(d['교사ID'])+')의 근무 학원 · 계정 · 회비 · 학생 담당 · 학원 대표 · 승인 요청 · 문의 · 참가이력 · 통장 나누기 · 정산 정보를 <b>'+nm(k)+'</b>('+esc(k['교사ID'])+')로 옮겨요.<br>'+
+    '<span class="cap">남길 기록의 빈 칸(이메일 · 영문 이름 등)은 합칠 기록 값으로 채워요 · 같은 해 회비가 둘 다 있으면 낸 쪽을 남겨요 · 합친 기록은 지우지 않고 「탈퇴」로 남겨요(바뀐 기록에도 남음)</span></div>'+
+    '<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" type="button" id="mgSwap">남길 쪽 바꾸기</button><button class="btn primary" type="button" id="mgGo">합치기</button></div><p class="err" id="mgErr"></p></div>':
+    '<div class="panel"><p class="cap">위에서 두 선생님을 고르면 여기에 나란히 보여요.</p></div>';
+  return '<div class="sec-h"><div><h2>중복 합치기</h2><p>같은 선생님이 두 번 들어갔을 때 하나로 합쳐요.</p></div></div>'+
+    '<div class="panel"><datalist id="mgList">'+opts+'</datalist><div class="row" style="gap:12px;align-items:flex-end">'+pick('mgK','남길 기록',M.keep)+pick('mgD','합칠 기록 (탈퇴로 바뀜)',M.drop)+'</div></div>'+cmp+
+    '<div class="panel"><h3>중복 같아 보이는 선생님 <span class="cap">'+P.length+'쌍 · 휴대전화나 이름이 같은 사람</span></h3>'+(P.length?'<div class="tbl"><table class="stt"><thead><tr><th>까닭</th><th class="l">선생님</th><th></th></tr></thead><tbody>'+
+      P.map(function(p){var ids=p.L.map(function(t){return t['교사ID']});return '<tr><td>'+p.why+'</td><td class="l">'+p.L.map(function(t){return '<div>'+esc(t['교사ID'])+' '+nm(t)+' <span class="cap">'+esc(tAcadTxt(t))+' · '+esc(fmt(t['휴대전화']))+'</span> '+accPill(t['교사ID'])+'</div>'}).join('')+'</td><td><button class="btn small" type="button" data-mgp="'+ids.slice(0,2).join('|')+'">고르기</button></td></tr>'}).join('')+
+      '</tbody></table></div>':'<p class="cap">없어요.</p>')+'</div>'}
+function mgFind(v){v=String(v||'').trim();var m=v.match(/^(T\d+)\b/i);if(m&&T[m[1].toUpperCase()])return m[1].toUpperCase();var L=S.D.tch.filter(function(t){return t['상태']!=='탈퇴'&&(t['이름']===v||mgDigits(t['휴대전화'])===mgDigits(v)&&mgDigits(v).length>=9)});return L.length===1?L[0]['교사ID']:''}
+document.addEventListener('change',function(e){var t=e.target;if(S.tab!=='merge'||!t||(t.id!=='mgK'&&t.id!=='mgD'))return;var id=mgFind(t.value);if(t.value&&!id){toast('선생님을 목록에서 골라 주세요');return}S.mg[t.id==='mgK'?'keep':'drop']=id;render()});
+document.addEventListener('click',function(e){if(S.tab!=='merge')return;var b=e.target.closest&&e.target.closest('button');if(!b)return;var M=S.mg;
+  if(b.dataset.mgp){var p=b.dataset.mgp.split('|');M.keep=p[0];M.drop=p[1];render();window.scrollTo(0,0);return}
+  if(b.id==='mgSwap'){var x=M.keep;M.keep=M.drop;M.drop=x;render();return}
+  if(b.id==='mgGo'){var k=T[M.keep],d=T[M.drop],er=document.getElementById('mgErr');if(!k||!d)return;if(M.keep===M.drop){er.textContent='같은 선생님을 두 번 골랐어요.';return}
+    if(!confirm(d['이름']+'('+d['교사ID']+') 기록을 '+k['이름']+'('+k['교사ID']+')로 합칠까요?\n합친 기록은 「탈퇴」로 남고, 옮긴 근무 · 계정 · 회비는 되돌리기 어려워요.'))return;
+    if(S.busy)return;S.busy=true;er.textContent='합치는 중…';b.disabled=true;
+    callS('mergeTch',M.keep,M.drop).then(function(r){S.busy=false;if(!r.ok){er.textContent=r.msg;b.disabled=false;return}
+      var n=r.n||{},w=Object.keys(n).filter(function(x){return n[x]}).map(function(x){return x+' '+n[x]}).join(' · ');
+      S.mg={keep:'',drop:''};toast(r.dropName+' → '+r.keepName+' 합쳤어요'+(w?' ('+w+')':''));load()})}});
 /* ---------- 기록 · 설정 ---------- */
 function vLog(){var L=S.logs;if(!L)return '<div class="panel"><span><span class="spin"></span> 불러오는 중…</span></div>';
   return '<div class="sec-h"><div><h2>바뀐 기록</h2><p>최근 300건. 시트 「기록」 탭에 모두 남아요.</p></div><button class="btn small" type="button" id="logRe">새로 고침</button></div><div class="panel"><div class="tbl"><table><thead><tr>'+L.h.map(function(x){return '<th>'+esc(x)+'</th>'}).join('')+'</tr></thead><tbody>'+
@@ -1906,7 +1941,7 @@ function render(){if(S.tab==='gm'&&window.UI&&UI.docEd&&UI.docEd.on())return;
   var need=S.D.acad.concat(S.D.tch).filter(function(o){return o['확인']==='확인 필요'}).length;
   tabs.innerHTML=TABS.map(function(t){return '<button role="tab" type="button" data-tab="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[1]+(t[0]==='home'&&need?'<span class="cnt">'+need+'</span>':'')+(t[0]==='req'&&S.D.reqN?'<span class="cnt">'+S.D.reqN+'</span>':'')+(t[0]==='pay'&&S.D.payN?'<span class="cnt">'+S.D.payN+'</span>':'')+(t[0]==='ask'&&S.D.bN?'<span class="cnt">'+S.D.bN+'</span>':'')+'</button>'}).join('');
   var keepT=S._rt===S.tab&&['bank','acad','tch','stu','ext'].indexOf(S.tab)>=0?[].map.call(app.querySelectorAll('.tbl'),function(e){return [e.scrollTop,e.scrollLeft]}):[],keepY=window.scrollY;
-  app.classList.toggle('bankz',S.tab==='bank');app.classList.toggle('gmz',S.tab==='gm');app.innerHTML=({home:vHome,acad:vAcads,tch:vTeachers,ext:vExt,stu:vStudents,req:vReq,pay:vPay,bank:vBank,prog:vProg,prt:vPrint,gm:vGm,ask:vAskA,log:vLog,set:vSet})[S.tab]();tipify(app);if(document.getElementById('pq_e_원장교사ID'))headFilter();
+  app.classList.toggle('bankz',S.tab==='bank');app.classList.toggle('gmz',S.tab==='gm');app.innerHTML=({home:vHome,acad:vAcads,tch:vTeachers,ext:vExt,stu:vStudents,req:vReq,pay:vPay,bank:vBank,prog:vProg,prt:vPrint,gm:vGm,ask:vAskA,log:vLog,merge:vMerge,set:vSet})[S.tab]();tipify(app);if(document.getElementById('pq_e_원장교사ID'))headFilter();
   if(keepT.length){[].forEach.call(app.querySelectorAll('.tbl'),function(e,i){if(keepT[i]){e.scrollTop=keepT[i][0];e.scrollLeft=keepT[i][1]}});window.scrollTo(0,keepY)}S._rt=S.tab;gnbH();bFloat();
   var i=TABS.map(function(t){return t[0]}).indexOf(S.tab);document.getElementById('prevBtn').disabled=i<=0;document.getElementById('nextBtn').disabled=i>=TABS.length-1;
   hSync();gmCampFrame();if(S.gm&&document.getElementById('gmPrev')){gmPrev();try{document.fonts.ready.then(function(){if(document.getElementById('gmPrev'))gmPrev()})}catch(x){}}

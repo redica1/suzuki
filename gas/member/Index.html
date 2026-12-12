@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: 20261129-221550 -->
+<!-- build: 20261212-181940 -->
 <html lang="ko"><head>
 <base target="_top">
 <meta charset="utf-8">
@@ -67,7 +67,7 @@ main.wrap{padding-top:20px;padding-bottom:80px;display:grid;gap:16px}
 .tile.warn .v{color:var(--rosin)}
 .bar{height:6px;background:var(--sunk);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
 .qbody{white-space:pre-wrap;word-break:break-word;margin:6px 0}.cmt{border-left:3px solid var(--line);padding:4px 10px;margin:6px 0}.cmt.adm{border-color:var(--accent);background:var(--sunk);border-radius:0 8px 8px 0}
-.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.qbox{position:relative;display:inline-block;width:min(240px,100%)}.qbox svg{position:absolute;left:11px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;pointer-events:none}.qbox input{width:100%;padding-left:36px}.ttabs{gap:6px}
 .acs{position:relative;display:block}.filters .acs{display:inline-block;width:200px}.acs input{width:100%;padding-right:28px}.acs input::-webkit-search-cancel-button{display:none}.acs::after{content:'\25BE';position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);font-size:14px}
 .acs ul{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 2px);max-height:260px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);min-width:200px}
 .acs li{padding:6px 8px;border-radius:6px;cursor:pointer}.acs li.on,.acs li:hover{background:var(--sunk)}.acs li.cur{font-weight:700}.acs li.none{color:var(--muted);cursor:default}
@@ -358,8 +358,9 @@ function acadEditor(){var a=S.edit.id==='new'?{'구분':'학원','상태':'운�
     (a['학원ID']?(a['구분']==='클래스'?'':docBoxA(a['학원ID']))+peopleBoxA(a['학원ID'],ts):'')+'<p class="err" id="edErr"></p></div>'}
 
 /* ---------- 교사 ---------- */
-function tchList(){var qq=q(),f=S.f,is=S.issue,dn=dupNames(S.D.tch);
+function tchList(noTv){var qq=q(),f=S.f,is=S.issue,dn=dupNames(S.D.tch),tv=noTv?'':f.tv;
   return S.D.tch.filter(function(t){
+    if(tv==='due'&&!tUnpaid(t))return false; if(tv==='acc'&&S.D.acc[t['교사ID']])return false;   /* 표 위 탭 (12-12): 회비 미납 · 계정 미가입 */
     if((t['회원구분']==='외부인')!==(f.kd==='외부인'))return false;   /* 외부인(관계자)은 「관계자정보」 탭에서 (10-31) */
     if(is==='t_need'&&t['확인']!=='확인 필요')return false; if(is==='t_tag'&&!t['구분글자'])return false; if(is==='t_dup'&&!(dn[t['이름']]>1))return false;
     if(is==='t_nophone'&&t['휴대전화'])return false; if(is==='t_noacad'&&tAcads(t).length)return false;
@@ -367,6 +368,9 @@ function tchList(){var qq=q(),f=S.f,is=S.issue,dn=dupNames(S.D.tch);
     if(f.ac&&tAcads(t).indexOf(f.ac)<0)return false; if(f.ins&&(f.ins==='-'?INSTS.indexOf(t['전공'])>=0:t['전공']!==f.ins))return false; if(f.ct&&(f.ct==='-'?t['계약체결']:t['계약체결']!==f.ct))return false; if(f.kd&&(f.kd==='-'?(t['회원구분']&&t['회원구분']!=='확인 전'):t['회원구분']!==f.kd))return false; if(f.pw&&t['회비납부방법']!==f.pw)return false; if(f.rl&&(f.rl==='-'?t['직급']:t['직급']!==f.rl))return false; if(f.cp&&(t['캠프교수']==='예')!==(f.cp==='예'))return false; if(f.fr&&(t['회비구분']==='면제')!==(f.fr==='예'))return false; if(f.ck&&t['확인']!==f.ck)return false;
     if(f.du){var d=duesOf('교사',t['교사ID'],'2026'),paid=d&&+d['부과']>0&&+d['납부']>=+d['부과'];if(f.du==='면제'?t['회비구분']!=='면제':f.du==='납부'?t['회비구분']==='면제'||!paid:t['회비구분']==='면제'||paid)return false}
     return true}).sort(function(x,y){return is==='t_dup'?x['이름'].localeCompare(y['이름'],'ko'):0})}
+function tUnpaid(t){if(t['회비구분']==='면제')return false;var d=duesOf('교사',t['교사ID'],'2026');return !(d&&+d['부과']>0&&+d['납부']>=+d['부과'])}
+function tchTabs(){var b=tchList(1),tv=S.f.tv||'',n=function(f){return b.filter(f).length};
+  return '<div class="row ttabs" role="group" aria-label="교사 보기">'+[['','전체',b.length],['due','회비 미납',n(tUnpaid)],['acc','계정 미가입',n(function(t){return !S.D.acc[t['교사ID']]})]].map(function(x){return '<button class="btn small'+(tv===x[0]?' primary':'')+'" type="button" data-ttv="'+x[0]+'" aria-pressed="'+(tv===x[0])+'">'+x[1]+' <span class="num">'+x[2]+'</span></button>'}).join('')+'</div>'}
 function acadOpts(first){var by=function(x,y){return x[1].localeCompare(y[1],'ko')};return [['',first]].concat(S.D.acad.filter(function(a){return !a['상태']||a['상태']==='운영'}).map(function(a){return [a['학원ID'],a['학원명']]}).sort(by)).concat(S.D.acad.filter(function(a){return a['상태']==='휴원'}).map(function(a){return [a['학원ID'],a['학원명']+' (휴원)']}).sort(by))}
 /* ---------- 관계자정보 (10-31): 회원관리 외부인(X0001) — 초빙교수 · 반주자 · 지휘자 · 통역 · 초청강사 · 스태프 ---------- */
 var EXT_ROLES=['초빙교수','반주자','지휘자','통역','초청강사','스태프','기타'];
@@ -411,10 +415,9 @@ function kindBox(t){var k=t['회원구분']||'확인 전',g=kGrp(k);var o=functi
     '<input type="hidden" id="e_회원구분" value="'+esc(k)+'"><p class="cap" id="kNote"'+(g==='회원'?' hidden':'')+'>회원이 아니면 연회비 면제로 저장돼요. 관계자는 「관계자정보」 탭으로 옮겨 가요.</p></div>'}
 function kindSync(){var g=document.getElementById('kGrp').value,sb=document.getElementById('kSub');sb.disabled=g!=='회원';sb.hidden=g!=='회원';document.getElementById('e_회원구분').value=g==='회원'?sb.value:g;var nt=document.getElementById('kNote');if(nt)nt.hidden=g==='회원';var xf=document.getElementById('extF');if(xf)xf.hidden=g!=='외부인'}
 function vTeachers(){var list=tchList(),per=50,page=list.slice(0,(S.page+1)*per);
-  return '<div class="sec-h"><div><h2>교사정보</h2><p>회원 구분(정식 교사 · 중급 연수 · 초급 연수)은 짐작하지 않고 「확인 전」으로 두었어요. 명단 자격은 원본 그대로예요.</p></div><button class="btn primary" type="button" data-new="tch">+ 교사 추가</button></div>'+
+  return '<div class="sec-h"><div><h2>교사정보</h2></div><button class="btn primary" type="button" data-new="tch">+ 교사 추가</button></div>'+
   (S.edit&&S.edit.kind==='tch'?tchEditor():'')+tchTiles(list)+issueBar()+
-  '<div class="panel"><div class="filters"><input type="search" id="q" value="'+esc(S.q)+'" placeholder="이름·전화·학원" style="width:min(220px,100%)">'+
-    sel('fac',acadOpts('학원 전체'),S.f.ac,'학원')+sel('fins',[['','전공 전체']].concat(T_INSTS,[['-','전공 없음']]),S.f.ins,'전공')+sel('frl',[['','직급 전체'],'원장','강사',['-','없음']],S.f.rl,'직급')+sel('fcp',[['','캠프교수 전체'],['예','캠프교수 예'],['아니오','캠프교수 아니오']],S.f.cp,'캠프교수')+sel('ffr',[['','회비면제 전체'],['예','회비면제 예'],['아니오','회비면제 아니오']],S.f.fr,'회비면제')+sel('fdu',[['','2026 회비 전체'],'납부','미납'],S.f.du,'회비')+sel('fpw',[['','납부 방법 전체'],'자동이체','직접입금','단체납부','면제'],S.f.pw,'납부 방법')+sel('fct',[['','협회 계약 전체'],['예','계약 체결'],['아니오','계약 안 함'],['-','계약 확인 전']],S.f.ct,'협회 계약')+sel('fkd',[['','회원 종류 전체'],['정식 교사','교사회원'],['중급 연수','연수교사 · 중급'],['초급 연수','연수교사 · 초급'],['-','확인 전'],'비회원','외국인'],S.f.kd,'회원 종류')+sel('fck',[['','확인 전체']].concat(CHECKS),S.f.ck,'확인')+'</div>'+bulkBar()+
+  '<div class="panel">'+tchTabs()+'<div class="filters"><label class="qbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" value="'+esc(S.q)+'" aria-label="찾기"></label>'+sel('fins',[['','전공 전체']].concat(T_INSTS,[['-','전공 없음']]),S.f.ins,'전공')+sel('frl',[['','직급 전체'],'원장','강사',['-','없음']],S.f.rl,'직급')+sel('ffr',[['','회비면제 전체'],['예','회비면제 예'],['아니오','회비면제 아니오']],S.f.fr,'회비면제')+sel('fdu',[['','2026 회비 전체'],'납부','미납'],S.f.du,'회비')+sel('fpw',[['','납부 방법 전체'],'자동이체','직접입금','단체납부','면제'],S.f.pw,'납부 방법')+sel('fct',[['','협회 계약 전체'],['예','계약 체결'],['아니오','계약 안 함'],['-','계약 확인 전']],S.f.ct,'협회 계약')+sel('fkd',[['','회원 종류 전체'],['정식 교사','교사회원'],['중급 연수','연수교사 · 중급'],['초급 연수','연수교사 · 초급'],['-','확인 전'],'비회원','외국인'],S.f.kd,'회원 종류')+sel('fck',[['','확인 전체']].concat(CHECKS),S.f.ck,'확인')+'</div>'+bulkBar()+
   '<div class="tbl"><table><thead><tr><th class="ck"><input type="checkbox" id="ckAll" aria-label="이 쪽 모두 선택"></th><th>번호</th><th>회원 종류</th><th>이름</th><th>소속 학원</th><th>직급</th><th>전공</th><th>휴대전화</th><th>2026 회비</th><th>계정</th><th>협회 계약</th></tr></thead><tbody>'+
   page.map(function(t){var id=t['교사ID'];return '<tr class="click '+(S.edit&&S.edit.id===id?'on':'')+'" data-edit="tch|'+id+'"><td class="ck"><input type="checkbox" data-ck="'+id+'" '+(S.sel[id]?'checked':'')+' aria-label="선택"></td><td class="num cap">'+id+'</td><td>'+kindPill(t['회원구분'])+'</td><td><b>'+nm(t)+'</b>'+needTip(t)+'</td><td>'+acadShort(t)+'</td><td>'+esc(t['직급']||'-')+'</td><td>'+esc(t['전공'])+'</td><td class="num">'+(fmt(t['휴대전화'])||'<span class="pill due">없음</span>')+'</td><td>'+duesState('교사',id,t)+'</td><td>'+accPill(id)+'</td><td>'+(t['계약체결']==='예'?'<span class="pill ok">체결</span>':'<span class="pill mute">미체결</span>')+'</td></tr>'}).join('')+
   '</tbody></table></div>'+pager(list.length,per)+'</div>'}
@@ -1239,6 +1242,7 @@ document.addEventListener('click',function(e){
   if(b.id==='logout'){S.sess='';S.D=null;try{sessionStorage.removeItem('mm-sess')}catch(x){}render();return}
   if(b.id==='reload'){toast('새로 불러오는 중…');load();return}
   if(d.issue){var p=d.issue.split('|');go(p[0]);S.issue=p[1];render();return}
+  if(b.dataset&&b.dataset.ttv!==undefined){S.f.tv=b.dataset.ttv;S.page=0;S.sel={};render();return}
   if(b.id==='clrIssue'){S.issue='';S.page=0;render();return}
   if(d.pg){S.page+=+d.pg;render();window.scrollTo(0,0);return}
   if(d.more){S.page++;render();return}
@@ -1436,7 +1440,7 @@ function softList(){var live=document.getElementById('q');if(!live){render();ret
   var tmp=document.createElement('div');tmp.innerHTML=html();var tq=tmp.querySelector('#q');if(!tq){render();return}
   var lp=live.closest('.panel'),tp=tq.closest('.panel'),lf=live.closest('.filters'),tf=tq.closest('.filters');
   Array.prototype.slice.call(lp.childNodes).forEach(function(n){if(n!==lf)lp.removeChild(n)});
-  Array.prototype.slice.call(tp.childNodes).forEach(function(n){if(n!==tf)lp.appendChild(n)})}
+  var aft=false;Array.prototype.slice.call(tp.childNodes).forEach(function(n){if(n===tf){aft=true;return}if(aft)lp.appendChild(n);else lp.insertBefore(n,lf)})}
 var qTimer=0;
 document.addEventListener('input',function(e){var el=e.target;
   if(el.id==='bspQ'){var qq=el.value.replace(/\s+/g,'');[].forEach.call(document.querySelectorAll('.bspg label'),function(l){l.style.display=!qq||String(l.dataset.nm).replace(/\s+/g,'').indexOf(qq)>=0?'':'none'});return}
@@ -1614,7 +1618,7 @@ document.addEventListener('keydown',function(e){var t=e.target;if(S.tab!=='prt'|
 </script>
 <style>table.prt th,table.prt td{text-align:left !important}table.prt th:first-child,table.prt td:first-child{text-align:center !important}table.prt th:nth-child(7),table.prt td:nth-child(7),table.prt th:nth-child(8),table.prt td:nth-child(8){text-align:center !important}table.prt td:nth-child(7) input,table.prt td:nth-child(8) input{text-align:center}table.prt tr.mutedrow td{color:var(--faint)}table.prt tr.mutedrow td b{color:var(--muted)}table.prt td{vertical-align:middle}table.prt td.padr{white-space:normal;min-width:220px;max-width:340px;line-height:1.4}</style>
 
-<div id="bldMark" hidden>빌드표시 20261129-221550 </div>
+<div id="bldMark" hidden>빌드표시 20261212-181940 </div>
 <script>(function(){var m=document.getElementById('bldMark');if(!m)return;var x=m.textContent.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);if(!x)return;var p=document.createElement('div');p.className='bldmark';p.textContent='빌드 '+x[1].slice(2)+'.'+x[2]+'.'+x[3]+' '+x[4]+':'+x[5];p.style.cssText='text-align:center;font-size:11px;color:#9aa5ab;padding:10px 0 24px';document.body.appendChild(p)})();
 /* 공문 편집: 칸을 고치면 모델만 바꾸고 미리보기만 다시 그림(글자 조합이 깨지지 않게) */
 function gmField(t){if(S.tab!=='gm'||!S.gm||S.gm['상태']==='발행')return false;var d=S.gm,c=d['내용'],ds=t.dataset||{};

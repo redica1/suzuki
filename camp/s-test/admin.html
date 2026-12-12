@@ -1165,7 +1165,8 @@ function rpBank(bill,paid){const B=S.bankSum,won0=v=>(+v||0).toLocaleString('ko-
   /* 12-03 사용자: 통장 밖 확인이 누구인지 — 입금 확인액보다 이 캠프 통장 입금에 덜 이어진 사람 */
   const LK=B.lk||{},DL=B.dl||{},OUT=[],CSH=[];let sDue=0,nDue=0;(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p.status==='취소')return;const pd=+p.paidAmt||0;if(!pd)return;const o=LK[p.id]||{a:0,mine:0};let g=pd-o.mine;
     /* 12-12 사용자 「3만원 · 55만원 두 번 냈어요」: 청구에 붙은 회비를 회원관리 통장에서 학생회비 · 교사회비 줄로 나눴으면 그만큼 이어진 것으로 (이 캠프 입금 줄 밖이면 카드 산수에서도 뺌) */
-    const dv=DL[p.id.slice(sb.no.length+1)];if(g>0&&dv&&+p.dues>0){let r=Math.min(g,+p.dues);const a=Math.min(r,dv.in||0);r-=a;const b=Math.min(r,dv.out||0);g-=a+b;if(b){sDue+=b;nDue++}}
+    const dk=p.id.slice(sb.no.length+1),dv=DL[(sb.form&&sb.form.link&&sb.form.link[dk])||dk];   /* 12-12 접수 사람 열쇠(x…) → 회원관리 학생 번호(S…)는 form.link */
+    if(g>0&&dv&&+p.dues>0){let r=Math.min(g,+p.dues);const a=Math.min(r,dv.in||0);r-=a;const b=Math.min(r,dv.out||0);g-=a+b;if(b){sDue+=b;nDue++}}
     if(g>0)(cashOf(p.id)?CSH:OUT).push({sb,p,pd,o,g})}));const sCash=CSH.reduce((t,x)=>t+x.g,0),outB=out-sCash-sDue;
   /* 12-09 사용자 「사람별로 나누면 입금 확인도 되게 · 내가 할 수 있게」: 회원관리 통장에서 사람별로 나눠졌는데(청구액만큼) 아직 입금 확인 전인 사람 → 한 번에 확인 */
   const RDY=[];(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p.status==='취소'||+p.paidAmt)return;const o=LK[p.id],due=pAmt(p);if(o&&o.mine>0&&due>0&&o.mine>=due&&o.d)RDY.push({sb,p,due,o})}));RDY.sort((a,b)=>String(a.sb.acad).localeCompare(String(b.sb.acad),'ko')||a.p.name.localeCompare(b.p.name,'ko'));S.bkRdy=RDY;

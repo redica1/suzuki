@@ -1426,13 +1426,14 @@ const ensNm=t=>String(t||'').replace(/<[^>]*>/g,' ').replace(/&[a-z]+;/g,' ').re
 function ensIsPg(x){return !!x&&ebTplK(x)==='con'&&/앙상블|ensemble/i.test((x.t||'')+' '+String(x.h||x.auto||'').slice(0,600))}
 function ensChk(x,ed){if(!ensIsPg(x))return '';const T=(S.EB&&S.EB.ensT)||[],txt=ensNm(x.h||x.auto||''),miss=T.filter(t=>!txt.includes(ensNm(t.n)));
   return `<div class="panel enschk ${miss.length?'warn':''}"><b>앙상블 팀 ${T.length}개</b> <span class="hint">접수의 앙상블 신청에서 · 이 쪽에 들어간 팀 ${T.length-miss.length}</span>${miss.length?`<div class="ensmiss">빠진 팀 ${miss.length}: ${miss.map(t=>`<span>${esc(t.n)} <small>(${esc(t.rep)})</small></span>`).join('')}</div>`:T.length?' <span class="pill">모든 팀이 들어가 있어요</span>':''}
-  ${ed&&T.length?`<div class="row" style="gap:6px;margin-top:6px"><button class="btn small${miss.length?' primary':''}" type="button" data-ensbuild="1">${S.ensSure===x.k?'정말 바꿀까요? 한 번 더 누르세요':'앙상블 팀으로 연주 순서 만들기'}</button><span class="hint">제목 · 일시 · 장소는 그대로 두고 연주 순서만 팀 순서대로 새로 써요</span></div>`:''}</div>`}
+  ${T.length&&/^con:/.test(x.k)?`<div class="row" style="gap:6px;margin-top:6px"><button class="btn small${miss.length?' primary':''}" type="button" data-ensgo="${esc(x.k.slice(4))}">연주 순서에서 팀 넣기 →</button><span class="hint">연주 순서 화면의 이 음악회로 가요 · 「＋ 앙상블 팀 불러오기」로 넣으면 책자에 따라와요</span></div>`:''}</div>`}
 function ensBuild(x){const T=(S.EB&&S.EB.ensT)||[];const tp=document.createElement('template');tp.innerHTML=x.h||x.auto||'<section class="bls con csum"><div class="eh"></div></section>';let sec=tp.content.querySelector('section.bls');if(!sec){sec=document.createElement('section');sec.className='bls con csum';tp.content.appendChild(sec)}
   {const K=[...sec.children],f=K.findIndex(ch=>ch.classList.contains('it'));K.forEach((ch,i)=>{if((f>=0&&i>=f)||(f<0&&/연주 순서가 아직/.test(ch.textContent||'')))ch.remove()})}   /* 제목 · 일시 · 장소(첫 곡 앞)는 그대로 · 첫 곡부터 뒤는 새로 */if(!sec.classList.contains('con'))sec.classList.add('con');
   const nm=r=>r[1]?(r[0]?r[0]+' - '+r[1]:r[1]):r[0];
   sec.insertAdjacentHTML('beforeend',T.map((t,i)=>{const s0=t.s[0]||['','',''],s1=t.s[1],ac=(t.a||[]).join(', ');
     return `<div class="it"><span class="no">${i+1}.</span><span class="ko">${esc(nm(s0))}</span><span class="ld"></span><span class="pp">${esc(t.n)}</span><span class="en">${esc(s0[2]||'')}</span><span class="pp2">${esc(ac)}</span>${s1?`<span></span><span class="ko">${esc(nm(s1))}</span><span></span><span></span><span class="en">${esc(s1[2]||'')}</span><span></span>`:''}</div>`}).join(''));
   return tp.innerHTML}
+document.addEventListener('click',e=>{if(S.tab!=='pmod')return;const g=e.target.closest('[data-ensgo]');if(!g)return;if(S.ebEd&&S.ebBuf!=null&&!confirm('고쳐 쓰는 내용이 지워져요. 연주 순서로 갈까요?'))return;S.ebEd=null;S.ebBuf=null;CORD.pick(g.dataset.ensgo);goTab('cord')});   /* 12-12 사용자: 앙상블 팀은 연주 순서에서 넣기 */
 document.addEventListener('click',e=>{if(S.tab!=='pmod')return;const b=e.target.closest('[data-ensbuild]');if(!b)return;const L=ebItems(),x=L.find(y=>y.k===S.pmK);if(!x)return;if(S.ensSure!==x.k){S.ensSure=x.k;render();setTimeout(()=>{if(S.ensSure===x.k){S.ensSure=null;render()}},4000);return}S.ensSure=null;
   ebSend([ebRow(x,{h:ensBuild(x),src:x.src||''})],[],null,()=>toast('앙상블 팀 '+((S.EB.ensT||[]).length)+'개로 연주 순서를 만들었어요'))});
 function cspKey(){const sd=S.pmSide;if(sd&&/^\d+$/.test(sd)){let n=0;try{const x=ebItems().find(y=>y.k===S.pmK);n=((x&&(x.h||x.auto))||'').match(/<section\b[^>]*class="(?![^"]*\bsp[lr]\b)[^"]*\bbls\b/g)||[];n=n.length}catch(e){}return n>=+sd&&n>1?S.pmK+'#'+sd:S.pmK}return S.pmK+(sd?'#'+sd:'')}   /* 12-06 사용자: 교수진 6p · 7p 줄 간격을 따로 — 장(1/2 · 2/2)마다 따로 저장, 없으면 쪽 공통 값 */   /* 12-03 장(1/2 · 2/2)으로 나눈 쪽은 여백을 쪽 하나로 */
@@ -3821,7 +3822,7 @@ document.addEventListener('change',ev=>{if(S.tab!=='cord'||!C)return;const el=ev
     C.order[id]=C.order[id].filter(p=>!s.ids.includes(p));(C.order[to]=C.order[to]||[]).push(...s.ids);s.ids.forEach(p=>{if(m.g[p]){mt.g[p]=m.g[p];delete m.g[p]}});if(m.m[s.key]!==undefined){mt.m[s.key]=m.m[s.key];delete m.m[s.key]}save();render();return}
   if(el.dataset.coput){const to=el.value;if(!to)return;(C.order[to]=C.order[to]||[]).push(el.dataset.coput);save();render();return}});
 document.addEventListener('keydown',ev=>{const el=ev.target;if(ev.key!=='Enter'||!el.dataset||!el.dataset.copin||ev.isComposing)return;ev.preventDefault();const b=document.querySelector(`[data-copadd="${CSS.escape(el.dataset.copin)}"]`);if(b)b.click()});
-return {view,flush};
+return {view,flush,pick:id=>{if(id)A.ci=id}};   /* 12-12 인쇄 → 연주 순서 그 음악회로 */
 })();
 
 /* ---------- 마스터클래스 순서 (11-05) ----------

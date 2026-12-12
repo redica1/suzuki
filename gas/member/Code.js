@@ -122,7 +122,7 @@ function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent
 
 function api(name, args) {
   const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tPoster, tPosterSave, tPosterCancel, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
-  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
+  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, mergeTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
     if (!fns[name]) throw new UserError('알 수 없는 요청이에요.');
@@ -259,6 +259,74 @@ function delTch(who, id) {
     { const D = tbl_('연회비'), L = D.v.map((r, k) => r[0] === '교사' && String(r[1]) === id && !(+r[4] > 0) ? k : -1).filter(k => k >= 0).sort((a, b) => b - a); L.forEach(k => D.sh.deleteRow(k + 2)); n.연회비 = L.length; }
     dirty_('교사'); log_(who.name, '교사', id, '삭제', name + ' · ' + Object.keys(n).filter(k => n[k]).map(k => k + ' ' + n[k]).join(' · '));
     return { ok2: true, name };
+  } finally { lock.releaseLock(); }
+}
+/** 12-13 사용자: 관리자 「중복 합치기」 — 같은 선생님이 두 번 들어간 기록을 하나로.
+ *  남길 기록(keep)에 합칠 기록(drop)의 근무 · 계정 · 요청 · 문의 · 담당 · 학원 대표 · 학생 담당 · 연회비 · 참가이력 · 학원비 · 통장 · 정산 정보를 옮김.
+ *  keep 칸이 비어 있으면 drop 값으로 채움. drop 줄은 지우지 않고 「탈퇴」 + 확인메모 「중복 → keep 로 합침」 */
+function mergeTch(who, keep, drop) {
+  keep = String(keep || ''); drop = String(drop || '');
+  if (!keep || !drop) fail('남길 선생님과 합칠 선생님을 골라 주세요.');
+  if (keep === drop) fail('같은 선생님을 두 번 골랐어요.');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const stamp = now_(), by = who.name, n = {};
+    const add = (k, x) => { if (x) n[k] = (n[k] || 0) + x; };
+    let T = tbl_('교사'); const ki = T.find('교사ID', keep), di = T.find('교사ID', drop);
+    if (ki < 0 || di < 0) fail('선생님을 찾지 못했어요. 새로 고침해 주세요.');
+    if (/^중복 → /.test(String(T.get(di, '확인메모') || ''))) fail(T.get(di, '이름') + ' 기록은 이미 합쳤어요.');
+    const kName = T.get(ki, '이름'), dName = T.get(di, '이름');
+    /* 1) 남길 기록의 빈 칸을 채움 */
+    const FILL = ['이메일', '영문이름', '성별', '휴대전화', '본인자격', '명단자격', '명단취득', '회비납부방법', '강사료대상', '계약체결', '계약일', '계약문서ID', '하는일', '소속기관', '전공'];
+    const up = {}; FILL.forEach(k => { if (T.h.indexOf(k) >= 0 && !String(T.get(ki, k) || '').trim() && String(T.get(di, k) || '').trim()) up[k] = T.get(di, k); });
+    if (/^[A-Za-z]/.test(dName) && !String(T.get(ki, '영문이름') || '').trim()) up['영문이름'] = dName;
+    up['메모'] = [T.get(ki, '메모'), '합침: ' + dName + '(' + drop + ') ' + stamp.slice(0, 10)].filter(Boolean).join(' · ').slice(0, 500);
+    T.set(ki, Object.assign(up, { '수정일': stamp, '수정자': by }));
+    n['빈 칸 채움'] = Object.keys(up).length - 1;
+    /* 2) 교사ID 칸만 있는 표: 그대로 옮김 */
+    const mv = (name, col) => { try { const R = tbl_(name), c = R.h.indexOf(col); if (c < 0) return 0; let m = 0;
+      R.v.forEach((r, i) => { if (String(r[c]) === drop) { R.sh.getRange(i + 2, c + 1).setValue(keep); r[c] = keep; m++; } }); if (m) dirty_(name); return m; } catch (e) { return 0; } };
+    ['근무이력', '계정', '요청', '문의', '인쇄요청', '학원비설정', '학원비월', '학원비정산', '학원비유지', '학원비새학생', '학원비출석', '학원비학생'].forEach(nm => add(nm, mv(nm, '교사ID')));
+    add('학생 담당', mv('학생', '담당교사ID'));
+    add('담당 이력', mv('담당', '교사ID'));
+    { const P = tbl_('사진'); if (P.find('교사ID', keep) < 0) add('사진', mv('사진', '교사ID')); }
+    /* 3) 근무: 같은 학원이 이미 있으면(지금 근무 중) drop 줄은 지움, 아니면 옮김 */
+    { const W = tbl_('근무'), c = col_(W), open = {}; W.v.forEach(r => { if (r[c['교사ID']] === keep && !r[c['종료']]) open[r[c['학원ID']]] = 1; });
+      const del = []; let m = 0;
+      W.v.forEach((r, i) => { if (r[c['교사ID']] !== drop) return; if (!r[c['종료']] && r[c['학원ID']] && open[r[c['학원ID']]]) del.push(i); else { W.set(i, { '교사ID': keep, '주근무': '', '수정일': stamp, '수정자': by }); m++; if (!r[c['종료']]) open[r[c['학원ID']]] = 1; } });
+      del.sort((a, b) => b - a).forEach(i => W.sh.deleteRow(i + 2)); if (del.length) dirty_('근무'); add('근무', m); }
+    /* 4) 학원 대표 · 공동대표 */
+    { const A = tbl_('학원'), c = col_(A); let m = 0;
+      A.v.forEach((r, i) => { const o = {};
+        if (r[c['원장교사ID']] === drop) { o['원장교사ID'] = keep; o['원장명'] = kName; }
+        if (c['공동원장ID'] != null) { const co = String(r[c['공동원장ID']] || '').split(/[,\s]+/).filter(Boolean); if (co.indexOf(drop) >= 0) o['공동원장ID'] = co.map(x => x === drop ? keep : x).filter((x, k, a) => a.indexOf(x) === k && x !== (o['원장교사ID'] || r[c['원장교사ID']])).join(', '); }
+        if (Object.keys(o).length) { A.set(i, Object.assign(o, { '수정일': stamp, '수정자': by })); m++; } });
+      add('학원 대표', m); }
+    /* 5) 연회비: 같은 해에 둘 다 있으면 낸 쪽을 남김 */
+    { const D = tbl_('연회비'), paid = r => +r[4] > 0, kRow = {}, del = []; let m = 0;
+      D.v.forEach((r, i) => { if (r[0] === '교사' && String(r[1]) === keep) kRow[r[2]] = i; });
+      D.v.forEach((r, i) => { if (r[0] !== '교사' || String(r[1]) !== drop) return; const k = kRow[r[2]];
+        if (k == null) { D.set(i, { 'ID': keep, '수정일': stamp, '수정자': by }); m++; return; }
+        if (paid(r) && !paid(D.v[k])) { del.push(k); D.set(i, { 'ID': keep, '수정일': stamp, '수정자': by }); m++; }
+        else if (paid(r) && paid(D.v[k])) { D.set(i, { 'ID': keep, '메모': [r[7], '합침 ' + drop].filter(Boolean).join(' · '), '수정일': stamp, '수정자': by }); m++; }
+        else del.push(i); });
+      del.sort((a, b) => b - a).forEach(i => D.sh.deleteRow(i + 2)); add('연회비', m); if (del.length) n['연회비 겹친 줄 지움'] = del.length; }
+    /* 6) 참가이력 (대상 교사) */
+    { const P = tbl_('참가이력'); let m = 0; P.v.forEach((r, i) => { if (P.get(i, '대상') === '교사' && String(P.get(i, 'ID')) === drop) { P.set(i, { 'ID': keep }); m++; } }); add('참가이력', m); }
+    /* 7) 정산 정보(별도 파일): 남길 쪽에 없을 때만 옮김 */
+    try { const P = payTbl_(), j = P.find('교사ID', drop); if (j >= 0 && P.find('교사ID', keep) < 0) { P.set(j, { '교사ID': keep }); add('정산 정보', 1); } } catch (e) { }
+    /* 8) 통장 · 통장상세 · 지급 (별도 파일) */
+    try { const B = bankTbl_(), c = B.c('교사ID'); let m = 0; if (c >= 0) B.v.forEach((r, i) => { if (r[c] === drop) { B.set(i, { '교사ID': keep }); m++; } }); add('통장', m); } catch (e) { }
+    try { const B = bankSheet_('통장상세', BANK_SPLIT_HEAD), cd = B.c('대상'), ci = B.c('ID'); let m = 0; B.v.forEach((r, i) => { if (r[cd] === '교사' && r[ci] === drop) { B.set(i, { 'ID': keep }); m++; } }); add('통장 나누기', m); } catch (e) { }
+    try { const B = bankSheet_('지급', BANK_PAY_HEAD), c = B.c('교사ID'); let m = 0; B.v.forEach((r, i) => { if (r[c] === drop) { B.set(i, { '교사ID': keep }); m++; } }); add('지급', m); } catch (e) { }
+    /* 9) 합친 기록은 탈퇴로 (지우지 않음) · 학원칸 다시 맞춤 */
+    T = tbl_('교사'); const d2 = T.find('교사ID', drop);
+    if (d2 >= 0) T.set(d2, { '상태': '탈퇴', '확인': '확인', '확인메모': ('중복 → ' + keep + ' 로 합침 · ' + stamp.slice(0, 10)).slice(0, 200), '이메일': '', '수정일': stamp, '수정자': by });
+    syncAcads_(keep); syncAcads_(drop);
+    dirty_('교사');
+    const what = Object.keys(n).filter(k => n[k]).map(k => k + ' ' + n[k]).join(' · ');
+    log_(by, '교사', keep, '중복 합치기', dName + '(' + drop + ') → ' + kName + '(' + keep + ')' + (what ? ' · ' + what : ''));
+    return { keep, drop, keepName: kName, dropName: dName, n };
   } finally { lock.releaseLock(); }
 }
 /** 관리자: 잘못 넣은 학생 지우기 (11-01). 회비를 낸 기록이나 행사 참가 이력이 있으면 지우지 않고 「퇴원」을 권함.

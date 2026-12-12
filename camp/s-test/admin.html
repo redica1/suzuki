@@ -3275,6 +3275,16 @@ document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.clo
 document.addEventListener('dragend',()=>{RDO=null;rdClr();document.querySelectorAll('.rdrag').forEach(x=>x.classList.remove('rdrag'))});
 document.addEventListener('dragover',e=>{if(!RDO)return;const t=e.target.closest&&e.target.closest('.rtile[data-rroom]');if(!t)return;e.preventDefault();try{e.dataTransfer.dropEffect='move'}catch(x){}if(!t.classList.contains('rdrop')){rdClr();t.classList.add('rdrop')}});
 document.addEventListener('drop',e=>{if(!RDO)return;const t=e.target.closest&&e.target.closest('.rtile[data-rroom]');const g=RDO;RDO=null;rdClr();if(!t)return;e.preventDefault();rdMove(g.no,g.i,t.dataset.rroom)});
+/* 12-12 사용자: STG에서 끌어 옮기기 시험용 예시 배정 — 빈 방 8곳에 학원 · 메모 「예시」 / 지우기는 메모 「예시」인 방만 비움 */
+function rdSeq(L,i,done){if(i>=L.length){done();return}run('roomSave',[L[i]],d=>{R=d;rdSeq(L,i+1,done)},m=>{toast('멈췄어요 · '+m);render()})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#r_demo,#r_demoX');if(!b||!R||!/[?&]test\b/i.test(location.search))return;
+  if(b.id==='r_demoX'){const L=R.rooms.filter(r=>r.memo==='예시').map(r=>rdX(r,[]));if(!L.length){toast('예시 배정이 없어요');return}b.disabled=true;toast('예시 '+L.length+'방 비우는 중…');rdSeq(L,0,()=>{render();toast('예시 '+L.length+'방을 비웠어요')});return}
+  const kd=(R.kinds||[]).find(k=>k==='클래스방')||(R.kinds||[]).find(k=>!/가족|교수/.test(k));if(!kd){toast('방종류가 없어요');return}
+  const AL=Object.values(acads()).filter(x=>x.n>1).sort((x,y)=>y.n-x.n).slice(0,8);
+  const E=R.rooms.filter(r=>!used(r)&&r.bld===A.bld&&(+r.cap||0)>=3).slice(0,8);
+  if(!AL.length||!E.length){toast('넣을 학원이나 빈 방이 없어요');return}
+  const L=E.slice(0,AL.length).map((r,i)=>{const n=Math.min(+r.cap-1,AL[i].n);return Object.assign(rdX(Object.assign({},r,{kind:kd,pw:'',pub:false,days:[]}),[{k:'acad',v:AL[i].a,n,a:'',days:[],tm:''}]),{memo:'예시'})});
+  b.disabled=true;toast('예시 '+L.length+'방 넣는 중…');rdSeq(L,0,()=>{render();toast('예시 '+L.length+'방을 넣었어요 · 학원 줄을 끌어 다른 방에 놓아 보세요')})});
 function rdX(r,occ){return occ.length?{no:r.no,type:r.type,kind:r.kind,cap:r.cap,pw:r.pw,memo:r.memo,pub:!!r.pub,days:r.days||[],occ,color:r.color||'',size:r.size||'',beds:r.beds,feat:r.feat||'',profOk:[]}:{no:r.no,occ:[],cap:r.cap,memo:r.memo,size:r.size||'',beds:r.beds,feat:r.feat||''}}
 function rdMove(fno,i,tno){if(!R||fno===tno)return;const f=R.rooms.find(x=>x.no===fno),t=R.rooms.find(x=>x.no===tno);if(!f||!t)return;
   const o=JSON.parse(JSON.stringify((f.occ||[])[i]||null));if(!o)return;const nm=o.v+(o.n&&o.k!=='name'?' '+o.n+'인':'');
@@ -3352,6 +3362,7 @@ function view(){
   return `<div class="act">${head}<div class="row"><div class="seg" role="group" aria-label="건물">${blds.map(b=>`<button type="button" data-rbld="${esc(b)}" aria-pressed="${A.bld===b}">${esc(b)}</button>`).join('')}</div>
     <div class="seg" role="group" aria-label="층"><button type="button" data-rfl="" aria-pressed="${!A.fl}">전체</button>${fls.map(f=>`<button type="button" data-rfl="${esc(f)}" aria-pressed="${A.fl===f}">${esc(f)}</button>`).join('')}</div>
     <div class="kflt">${[...R.kinds,'빈 방'].map(k=>`<label><input type="checkbox" data-kf="${esc(k)}" ${kfOn(k)?'checked':''}><span class="ksw" style="background:${k==='빈 방'?'transparent':kc(k)}"></span>${esc(k)} <small class="faint">${k==='빈 방'?L.filter(x=>!used(x)).length:L.filter(x=>used(x)&&x.kind===k).length}</small></label>`).join('')}</div></div>
+    ${/[?&]test\b/i.test(location.search)?`<div class="row" style="gap:6px;margin:6px 0"><button class="btn small" type="button" id="r_demo">예시 배정 넣기 (STG)</button><button class="btn small ghost" type="button" id="r_demoX">예시 배정 지우기</button><small class="hint">STG 시험용 · 이 건물 빈 방 8곳에 학원을 넣어요 (메모 「예시」)</small></div>`:''}
     ${A.ed?`<div class="rmodal" id="rmodal"><div class="rmodal-box" role="dialog" aria-modal="true">${editor()}</div></div>`:''}
     ${[...new Set(L.map(r=>r.fl))].map(f=>`<div class="floor"><span class="flab">${esc(A.bld)} ${esc(f)} · ${L.filter(r=>r.fl===f&&used(r)).length}/${L.filter(r=>r.fl===f).length}</span><div class="rgrid">${L.filter(r=>r.fl===f).map(tile).join('')}</div></div>`).join('')}</div>`}
 function save(clear){const e=A.ed;if(!e)return;edRead();

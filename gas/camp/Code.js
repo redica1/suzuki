@@ -1938,13 +1938,17 @@ function adminMap_() {
   const m = {};
   rows_(SH.P).forEach(r => {
     const id = String(r['참가자ID'] || ''); if (!id) return;
-    m[id] = { date: dstr_(r['[운영진] 입금확인일']), amt: +String(r['[운영진] 입금확인액'] || '').replace(/[^\d]/g, '') || 0, memo: String(r['[운영진] 메모'] || '') };
+    const v = { date: dstr_(r['[운영진] 입금확인일']), amt: +String(r['[운영진] 입금확인액'] || '').replace(/[^\d]/g, '') || 0, memo: String(r['[운영진] 메모'] || '') };
+    /* 12-12 사용자 (청담 이예서 · 이희서): 같은 참가자ID가 취소 줄 + 정상 줄 두 개면 정상 줄 · 입금 확인 있는 줄을 앞세움 (뒤 줄의 빈 칸이 덮지 않게) */
+    v._rk = (String(r['상태'] || '') !== '취소' ? 2 : 0) + (v.amt > 0 ? 1 : 0);
+    if (!m[id] || v._rk >= m[id]._rk) m[id] = v;
   });
   return m;
 }
 function applyAdmin_(sb, admin) {
+  const liveId = {}; (sb.ppl || []).forEach(p => { if (p.status !== '취소') liveId[p.id] = 1; });
   (sb.ppl || []).forEach(p => {
-    const a = admin[p.id];
+    const a = p.status === '취소' && liveId[p.id] ? null : admin[p.id];   /* 12-12: 다시 접수한 정상 줄이 있으면 옛 취소 줄엔 입금 확인을 붙이지 않음 (두 번 세지 않게) */
     if (a && a.amt > 0) {
       p.paidAmt = a.amt;
       const row = p.rep && p.rep.rows && p.rep.rows[p.id];
@@ -1986,7 +1990,9 @@ function writePeople_(sb, isNew) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SH.P);
   try { const hc = sh.getRange(1, P_HEAD.length); if (hc.getValue() !== P_HEAD[P_HEAD.length - 1]) hc.setValue(P_HEAD[P_HEAD.length - 1]).setFontWeight('bold'); } catch (e) {}
   const old = isNew === 'append' ? [] : rows_(SH.P).filter(r => String(r['접수번호']) === sb.no);
-  const keep = {}; old.forEach(r => keep[String(r['참가자ID'])] = ADMIN_COLS.map(k => r[k]));
+  const keep = {}, kr = {}; old.forEach(r => { const id = String(r['참가자ID']), v = ADMIN_COLS.map(k => r[k]), rk = (String(r['상태'] || '') !== '취소' ? 2 : 0) + (+String(v[1] || '').replace(/[^\d]/g, '') > 0 ? 1 : 0);
+    if (keep[id] === undefined || rk >= kr[id]) { keep[id] = v; kr[id] = rk; } });   /* 12-12: 같은 ID 두 줄이면 정상 줄 · 확인 있는 줄의 운영진 칸을 지킴 */
+  const liveId = {}; sb.ppl.forEach(p => { if (p.status !== '취소') liveId[p.id] = 1; });
   old.map(r => r._row).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
   const f = sb.form || {}, info = f.info || {};
   const rows = sb.ppl.map(p => {
@@ -2002,7 +2008,7 @@ function writePeople_(sb, isNew) {
       '신고 입금자명': r.name || '', '신고 입금일': r.date || '', '신고 금액': r.a || '', '신고 메모': p.rep && p.rep.memo || '',
       '오가는 방법': MOVES_[i.move] || ''
     };
-    const k = keep[p.id] || ['', '', ''];
+    const k = (p.status === '취소' && liveId[p.id] ? null : keep[p.id]) || ['', '', ''];
     ADMIN_COLS.forEach((c, j) => vals[c] = k[j]);
     return P_HEAD.map(h => vals[h] === undefined ? '' : vals[h]);
   });
@@ -4635,7 +4641,7 @@ function adminData(token) {
 }
 function setAdminCols_(pid, vals) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SH.P);
-  const r = rows_(SH.P).find(x => String(x['참가자ID']) === pid);
+  const R = rows_(SH.P).filter(x => String(x['참가자ID']) === pid), r = R.find(x => String(x['상태'] || '') !== '취소') || R[0];   /* 12-12: 같은 ID 두 줄이면 정상 줄에 */
   if (!r) throw new Error('참가자 줄을 찾지 못했어요: ' + pid);
   const c0 = P_HEAD.indexOf(ADMIN_COLS[0]) + 1;
   sh.getRange(r._row, c0, 1, 3).setValues([vals]);

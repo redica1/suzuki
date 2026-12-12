@@ -4553,7 +4553,11 @@ function adminBankSum(token) {
   /* 12-03 사용자: 「통장 밖 확인」이 누구인지 — 통장상세에서 캠프 사람별로 이어진 줄 (사람ID → 이어진 금액 · 이 캠프 입금 줄인지) */
   const tid = {}; tx.forEach(t => tid[t.id] = t); const lk = {};
   if (D && D.c('대상') >= 0) D.v.forEach(r => { if (r[D.c('대상')] !== '캠프') return; const p = String(r[D.c('ID')] || ''), t = r[D.c('거래ID')]; if (!p) return; const o = lk[p] = lk[p] || { a: 0, mine: 0 }; o.a += bankNum_(r[D.c('금액')]); if (tid[t]) { o.mine += bankNum_(r[D.c('금액')]); const d = String(tid[t].at || '').slice(0, 10); if (d && (!o.d || d > o.d)) o.d = d; } });   /* 12-09 사용자: 통장에 나눠진 입금일 (입금 확인을 한 번에) */
-  return { ok: true, pid, pname, tx, lk };
+  /* 12-12 사용자 「통장에서 이어짐이 58만원 · 3만원 55만원 두 번 냈어요」: 회비를 학생회비 · 교사회비 줄(대상 학생 · 교사)로 나눈 것도 사람별로 — 캠프 입금 기간의 입금만 · in = 이 캠프 입금 줄 안 · out = 다른 입금 줄 */
+  const bAt = {}; B.v.forEach(r => { bAt[r[B.c('거래ID')]] = String(r[B.c('거래일시')] || '').slice(0, 10); }); const dl = {};
+  if (D && D.c('대상') >= 0) D.v.forEach(r => { const g = r[D.c('대상')]; if (g !== '학생' && g !== '교사') return; const id = String(r[D.c('ID')] || ''), t = r[D.c('거래ID')], d = bAt[t] || ''; if (!id || !d || d < from || d > to) return;
+    const k = g === '교사' ? 't_' + id : id, o = dl[k] = dl[k] || { in: 0, out: 0 }; o[tid[t] ? 'in' : 'out'] += bankNum_(r[D.c('금액')]); });
+  return { ok: true, pid, pname, tx, lk, dl };
 }
 /** 입금 확인한 사람들을 그 통장 입금에 사람별 줄로 이음 (확인 취소면 그 사람 줄을 뺌) */
 function bankLinkCamp_(byTx, unlink, who) {

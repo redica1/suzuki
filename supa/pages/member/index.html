@@ -608,7 +608,7 @@ function infoEdit(m){var j=S.j;
     '<div class="two">'+btn('infoSave','저장')+'<button class="btn" type="button" id="infoNo">취소</button></div></div>'}
 function vMe(){var m=S.me;if(!m)return '<div class="card"><span><span class="spin"></span> 불러오는 중…</span></div>';var p=m.pay;
   return '<div class="card"><div class="spread"><h2>'+esc(m.name)+' 선생님'+(m.heads&&m.heads.length?' <span class="pill info" style="vertical-align:3px">'+(m.heads.some(function(h){return h.kind!=='클래스'})?'원장':'클래스 대표')+'</span>':'')+'</h2><button class="btn ghost small" type="button" id="logout">로그아웃</button></div>'+
-    '<div class="phbox"><div class="phimg">'+(m.photo?'<img src="'+esc(m.photo)+'" alt="내 사진">':'사진<br>없음')+'</div><div><b>사진</b><p class="hint">명찰에 쓰는 얼굴 사진이에요. 정면, 얼굴이 잘 보이는 사진이 좋아요. 10MB 아래 사진을 고르면 확대하고 끌어서 자를 수 있어요.</p><label class="btn small" for="phIn" style="display:inline-block;cursor:pointer">'+(S.phBusy?'<span class="spin"></span> 올리는 중…':m.photo?'사진 바꾸기':'사진 넣기')+'</label><input type="file" id="phIn" accept="image/*" hidden></div></div>'+
+    posterBanner()+'<div class="phbox"><div class="phimg">'+(m.photo?'<img src="'+esc(m.photo)+'" alt="내 사진">':'사진<br>없음')+'</div><div><b>사진</b><p class="hint">명찰에 쓰는 얼굴 사진이에요. 정면, 얼굴이 잘 보이는 사진이 좋아요. 10MB 아래 사진을 고르면 확대하고 끌어서 자를 수 있어요.</p><label class="btn small" for="phIn" style="display:inline-block;cursor:pointer">'+(S.phBusy?'<span class="spin"></span> 올리는 중…':m.photo?'사진 바꾸기':'사진 넣기')+'</label><input type="file" id="phIn" accept="image/*" hidden></div></div>'+
     (m.reqs&&m.reqs.length?'<div class="note warn">협회가 확인 중인 요청: '+esc(m.reqs.join(', '))+'</div>':'')+
     (S.infoEd?infoEdit(m):'<dl class="kv"><dt>이메일</dt><dd>'+esc(m.email)+'</dd><dt>휴대전화</dt><dd class="num">'+fmtPh(m.phone)+'</dd><dt>성별</dt><dd>'+(m.sex?esc(m.sex):'<span class="pill due">없음</span> <button class="btn small" type="button" id="infoEd2">넣기</button>')+'</dd>'+(m.ext?'<dt>구분</dt><dd><span class="pill info">관계자</span></dd><dt>악기</dt><dd>'+esc(m.inst||'-')+'</dd></dl>':'<dt>직급</dt><dd>'+esc(m.role||'-')+'</dd><dt>악기</dt><dd>'+esc(m.inst||'-')+'</dd><dt>회원 종류</dt><dd>'+(KINDS.indexOf(m.kind)>=0?'<span class="pill info">'+esc(kindLabel(m.kind))+'</span>':'<span class="pill due">확인 전</span>')+'</dd></dl>')+certLine(m)+'<button class="btn small block" type="button" id="infoEd">기본 정보 고치기</button>')+
     (m.heads&&m.heads.length?'<div class="lock" style="margin-top:8px"><h3>우리 학원 · 클래스</h3>'+m.heads.map(function(a){return '<div class="spread" style="margin:4px 0"><b>'+esc(a.name)+' <span class="hint">'+(a.kind==='클래스'?'클래스 대표':'원장')+'</span></b><button class="btn small primary" type="button" data-myac="'+esc(a.id)+'">'+(a.kind==='클래스'?'클래스':'학원')+' 관리</button></div>'}).join('')+'</div>':'')+
@@ -938,7 +938,7 @@ function workCard(m){var ws=m.works||[],cur=ws.filter(function(w){return !w.end}
     (past.length?'<h3 style="margin-top:10px">지난 소속 학원</h3><ul class="hist">'+past.map(li).join('')+'</ul>':'')+
     '</div>'}
 function payOut(p){var o={};Object.keys(p).forEach(function(k){if(k!=='rrn'&&k!=='rrnAg')o[k]=p[k]});return o}
-function curPay(){return S.v==='pay'||S.payEd?S.pay:S.j.pay}
+function curPay(){return S.v==='poster'?S.pa:S.v==='pay'||S.payEd?S.pay:S.j.pay}
 function blankPay(name){return {hzip:'',haddr:'',haddr2:'',same:false,zip:'',addr:'',addr2:'',bank:'',acct:'',holder:name||''}}
 function addrBlock(k,label,d,pre,ro){var R=ro?' readonly tabindex="-1" style="opacity:.75"':'';return '<div class="f">'+(label?'<span>'+label+' <span class="req">*</span></span>':'')+
   '<div class="row" style="flex-wrap:nowrap"><input type="text" id="z_'+k+'" value="'+esc(d[pre+'zip'])+'" class="num" style="width:96px;flex:none" placeholder="우편번호" inputmode="numeric" aria-label="우편번호" '+bad('a_'+k)+(ro?' readonly tabindex="-1"':'')+'><input type="text" id="a_'+k+'" value="'+esc(d[pre+'addr'])+'" placeholder="주소 검색을 눌러 주세요" aria-label="기본주소" '+bad('a_'+k)+R+'><button class="btn small" type="button" data-post="'+k+'" style="flex:none" '+(ro?'disabled':'')+'>주소 검색</button></div>'+
@@ -969,6 +969,37 @@ function checkPay(d,hasAcct){var e={};if(!d.haddr)e.a_h='「주소 검색」으�
 function openPost(){var k=S.postFor,w=document.getElementById('postWrap_'+k);if(!w)return;w.hidden=false;
   if(!window.daum||!daum.Postcode){w.innerHTML='<p class="hint" style="padding:12px">주소 검색을 불러오지 못했어요. 우편번호와 주소를 직접 넣어 주세요.</p>';w.style.height='auto';return}
   new daum.Postcode({width:'100%',height:'100%',oncomplete:function(r){if(k==='ac'){readAcForm();var f=S.myac.form;f.zip=r.zonecode;f.addr=r.roadAddress||r.jibunAddress;f.sido=sidoShort(r.sido)||f.sido;f.sigungu=r.sigungu||f.sigungu;delete S.err.a_ac;S.postFor='';render();var n2=document.getElementById('d_ac');if(n2)n2.focus();return}readPayIn();var d=curPay(),pre=k==='h'?'h':'';d[pre+'zip']=r.zonecode;d[pre+'addr']=r.roadAddress||r.jibunAddress;if(d.same&&pre==='h'){d.zip=d.hzip;d.addr=d.haddr}delete S.err['a_'+k];S.postFor='';render();var n=document.getElementById('d_'+k);if(n)n.focus()}}).embed(w)}
+/* 12-12 사용자: 포스터 추가 발송 신청 (?poster) — 회원 정보 「우편물 받을 주소」를 불러와 맞는지 묻고, 아니면 고쳐서(회원 정보에도 저장) 신청. 마감까지 모아 한 번에 보냄 */
+function loadPoster(quiet){return call('tPoster',[S.sess]).then(function(r){if(!r.ok){if(!quiet)S.pst={err:r.msg};if(S.v==='poster')render();return}S.pst=r;S.pa={zip:r.addr.zip,addr:r.addr.addr,addr2:r.addr.addr2};S.paEd=!r.addr.addr;S.paOk=false;S.paN=r.req?r.req.n:(S.paN||1);S.paM=r.req?String(r.req.memo||'').replace(/^선생님(: | 신청)?/,''):'';if(S.v==='poster'||S.v==='me')render()})}
+function pDue(d){var m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return '';var w=['일','월','화','수','목','금','토'][new Date(+m[1],+m[2]-1,+m[3]).getDay()];return (+m[2])+'월 '+(+m[3])+'일('+w+')'}
+function posterBanner(){var R=S.pst;if(!R||!R.ev||R.ev.closed)return '';return '<div class="note" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0"><div style="flex:1;min-width:180px"><b>포스터 추가 발송 신청</b><br><span class="hint">'+(R.req?'신청함 · '+R.req.n+'장':'')+(R.ev.due?(R.req?' · ':'')+pDue(R.ev.due)+'까지':'')+'</span></div><button class="btn small primary" type="button" id="toPoster">'+(R.req?'신청 보기':'신청하기')+'</button></div>'}
+function vPoster(){var R=S.pst;
+  if(!R)return '<div class="card"><h2>포스터 추가 발송 신청</h2><p class="hint"><span class="spin"></span> 불러오는 중…</p></div>';
+  if(R.err)return '<div class="card"><h2>포스터 추가 발송 신청</h2><p class="err">'+esc(R.err)+'</p></div>';
+  if(!R.ev)return '<div class="card"><h2>포스터 추가 발송 신청</h2><p>지금은 포스터 추가 신청을 받지 않아요.</p><button class="btn block" type="button" id="toMe">내 정보로</button></div>';
+  var ev=R.ev,d=S.pa||{},q=R.req,cl=ev.closed,a0=R.addr||{},same=a0.addr&&d.zip===a0.zip&&d.addr===a0.addr&&d.addr2===a0.addr2;
+  var adr='<p style="margin:4px 0 0;font-size:17px">'+(d.zip?'<span class="num">('+esc(d.zip)+')</span> ':'')+esc(d.addr)+' '+esc(d.addr2)+'</p>';
+  var h='<div class="card"><h2>포스터 추가 발송 신청</h2><p class="hint" style="margin-top:-4px">'+esc(ev.name)+'</p>'+
+    '<div class="note">'+(ev.due?'<b>'+pDue(ev.due)+'까지</b> 신청하신 분만 모아서 한 번에 우편으로 보내요. ':'신청하신 분만 모아서 한 번에 우편으로 보내요. ')+'인쇄소에 남은 수량에 따라 못 보내 드리거나 장수를 줄여 보낼 수 있어요.</div>'+
+    (cl?'<div class="note warn">신청이 마감됐어요.</div>':'')+(q?'<div class="note" style="background:#eef8f0;border-color:#bfe3c8">✓ 신청했어요 · 포스터 <b>'+q.n+'장</b>'+(cl?'':' · 아래에서 고칠 수 있어요')+'</div>':'');
+  h+='<div class="f"><span>받을 주소 <span class="opt">회원 정보 「우편물 받을 주소」</span></span>';
+  if(S.paEd&&!cl){h+='</div>'+addrBlock('m','',d,'')+'<p class="hint" style="margin-top:-6px">고친 주소는 회원 정보의 「우편물 받을 주소」에도 저장돼요 (다음 공문 · 포스터도 이 주소로 가요).</p>'+(a0.addr?'<button class="btn ghost small" type="button" id="paBack">원래 주소로</button>':'')}
+  else{h+=adr+'</div>'+(cl?'':S.paOk||q&&same?'<p class="hint">✓ 이 주소로 받아요 <button class="btn ghost small" type="button" id="paEd">주소 고치기</button></p>':'<div class="note"><b>이 주소로 받으면 될까요?</b><div class="row" style="gap:8px;margin-top:8px"><button class="btn small primary" type="button" id="paOk">네, 맞아요</button><button class="btn small" type="button" id="paEd">아니요, 고칠게요</button></div></div>')}
+  h+='<label class="f" for="paN">받을 장수<select id="paN" '+(cl?'disabled':'')+'>'+[1,2,3,4,5].map(function(n){return '<option value="'+n+'" '+(+S.paN===n?'selected':'')+'>'+n+'장</option>'}).join('')+'</select></label>'+
+    '<label class="f" for="paM">메모 <span class="opt">선택 · 받는 분 이름 · 연락처 등</span><input type="text" id="paM" maxlength="80" value="'+esc(S.paM||'')+'" '+(cl?'disabled':'')+'></label>'+msgBox()+
+    (cl?'':btn('paSend',q?'고친 내용으로 신청':'포스터 신청하기'))+(q&&!cl?'<button class="btn block ghost" type="button" id="paCancel">신청 취소</button>':'')+'<button class="btn block" type="button" id="toMe">내 정보로</button></div>';
+  return h}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#toPoster,#paOk,#paEd,#paBack,#paSend,#paCancel');if(!b)return;
+  var rd=function(){var n=document.getElementById('paN'),m=document.getElementById('paM');if(n)S.paN=+n.value||1;if(m)S.paM=m.value;if(S.paEd)readPayIn()};
+  if(b.id==='toPoster'){S.msg='';go('poster');if(!S.pst)loadPoster();return}
+  if(b.id==='paOk'){rd();S.paOk=true;S.msg='';render();return}
+  if(b.id==='paEd'){rd();S.paEd=true;S.paOk=false;render();var a=document.getElementById('d_m');if(a)a.focus();return}
+  if(b.id==='paBack'){rd();var a0=S.pst.addr;S.pa={zip:a0.zip,addr:a0.addr,addr2:a0.addr2};S.paEd=false;S.paOk=false;S.postFor='';delete S.err.a_m;render();return}
+  if(b.id==='paSend'){rd();var d=S.pa||{};if(!d.addr){S.err.a_m='「주소 검색」으로 받을 주소를 넣어 주세요.';render();return}delete S.err.a_m;
+    var a0=S.pst.addr||{},ch=d.zip!==a0.zip||d.addr!==a0.addr||d.addr2!==a0.addr2;if(!S.paEd&&!S.paOk&&!(S.pst.req&&!ch)){S.msg='받을 주소가 맞는지 먼저 골라 주세요 (「네, 맞아요」 또는 「아니요, 고칠게요」).';render();return}
+    run(function(){return call('tPosterSave',[S.sess,{n:S.paN,memo:S.paM,zip:d.zip,addr:d.addr,addr2:d.addr2}]).then(function(r){if(!r.ok){S.msg=r.msg;return}S.pst=r;S.pa={zip:r.addr.zip,addr:r.addr.addr,addr2:r.addr.addr2};S.paEd=false;S.paOk=true;S.postFor='';if(S.me&&S.me.pay){S.me.pay.zip=r.addr.zip;S.me.pay.addr=r.addr.addr;S.me.pay.addr2=r.addr.addr2}toast(ch?'신청했어요 · 우편물 받을 주소도 바꿨어요':'포스터 '+r.req.n+'장 신청했어요');window.scrollTo(0,0)})});return}
+  if(b.id==='paCancel'){if(!confirm('포스터 신청을 취소할까요?'))return;run(function(){return call('tPosterCancel',[S.sess]).then(function(r){if(!r.ok){S.msg=r.msg;return}S.pst=r;S.paOk=false;toast('신청을 취소했어요')})});return}
+});
 function vPay(){var m=S.me||{},p=m.pay||{};
   var d=S.pay||(S.pay={eng:m.eng||'',hzip:p.hzip||'',haddr:p.haddr||'',haddr2:p.haddr2||'',same:!p.addr||(p.addr===p.haddr&&p.addr2===p.haddr2),zip:p.zip||'',addr:p.addr||'',addr2:p.addr2||'',bank:p.bank||'',acct:'',holder:p.holder||m.name||''});
   return '<div class="card"><h2>정산 정보 고치기</h2>'+
@@ -1008,7 +1039,7 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='mpShow'){['mp0','mp1','mp2'].forEach(function(id){var x=document.getElementById(id);if(x)x.type=e.target.checked?'text':'password'})}});
 function render(){var h;
   document.getElementById('testband').hidden=!S.test;
-  h=({home:vHome,find:vFind,email:vEmail,code:vCode,confirm:vConfirm,done:vDone,login:vLogin,me:vMe,pay:vPay,ask:vAsk,mine:vMine,events:vEvents,myacad:vMyAcad,mystu:vMyStu})[S.v]();
+  h=({home:vHome,find:vFind,email:vEmail,code:vCode,confirm:vConfirm,done:vDone,login:vLogin,me:vMe,pay:vPay,ask:vAsk,mine:vMine,events:vEvents,myacad:vMyAcad,mystu:vMyStu,poster:vPoster})[S.v]();
   document.getElementById('app').innerHTML=h;
   (function(){var o=document.getElementById('mpwHost');if(S.mustPw&&S.sess){if(!o){o=document.createElement('div');o.id='mpwHost';o.innerHTML=vMustPw();document.body.appendChild(o);var f=document.getElementById(S.tmpPw?'mp1':'mp0');if(f)f.focus()}}else if(o)o.remove()})();
   try{stickCols()}catch(e){}
@@ -1034,7 +1065,7 @@ function vEvents(){var R=S.evs;
     (not.length?'<p class="hint" style="margin-top:12px">'+(R.ext?'회원 선생님만':'관계자만')+' 신청하는 행사: '+not.map(function(e){return esc(e.name)}).join(' · ')+'</p>':'')+'</div>'+
     '<div class="card"><h3>내 참가 기록</h3>'+(R.hist.length?'<ul class="hist">'+R.hist.map(function(h){return '<li><div class="spread"><b>'+esc(h.ev)+'</b><span class="pill'+(h.state==='참가'?' ok':'')+'">'+esc(h.state)+'</span></div><span class="hint">'+esc(h.period||h.year||'')+(h.role?' · '+esc(h.role):'')+'</span></li>'}).join('')+'</ul>':'<p class="hint">아직 기록이 없어요. 행사에 참가하면 여기에 쌓여요.</p>')+'</div>'}
 function loadMine(){return call('bMine',[S.sess]).then(function(r){if(r.ok){S.mine=r.list;if(S.v==='me'||S.v==='mine')render();else gnbAsk()}})}
-function loadMe(){loadMine();return call('tMe',[S.sess]).then(function(r){if(!r.ok){if(r.login){S.sess='';try{sessionStorage.removeItem('tm-sess')}catch(x){}S.v='login';S.msg=r.msg;render();return}toast(r.msg);return}S.me=r.me;if(r.mustPw)S.mustPw=true;render()})}
+function loadMe(){loadMine();if(S.v!=='poster')loadPoster(true);return call('tMe',[S.sess]).then(function(r){if(!r.ok){if(r.login){S.sess='';try{sessionStorage.removeItem('tm-sess')}catch(x){}S.v='login';S.msg=r.msg;render();return}toast(r.msg);return}S.me=r.me;if(r.mustPw)S.mustPw=true;render()})}
 function setSess(t){S.sess=t;try{sessionStorage.setItem('tm-sess',t)}catch(x){}}
 
 document.addEventListener('click',function(e){if(e.target.id==='sdClose2'){S.stuDet=null;S.msg='';render();return}if(e.target.id==='myClose2'){S.myDet=null;S.msg='';render();return}if(e.target.id==='tdClose2'){S.tchDet=null;S.asgSel={};S.msg='';render();return}if(e.target.id==='docClose2'){S.docModal=false;render();return}if(e.target.id==='acClose2'){S.myac.ed=false;S.err={};S.msg='';S.postFor='';render();return}var b=e.target.closest('button');if(!b)return;var d=b.dataset,v=function(id){var x=document.getElementById(id);return x?x.value:''};
@@ -1099,7 +1130,7 @@ document.addEventListener('click',function(e){if(e.target.id==='sdClose2'){S.stu
     var info=ext?{sex:j.sex,extRole:j.extRole,extRoleText:j.extRoleText,org:j.org,inst:j.inst}:{sex:j.sex,type:j.type,course:j.course,kind:j.type==='교사회원'||j.course==='중급'?'정식 교사':'초급 연수',works:j.noWork?[]:j.works,noWork:j.noWork,role:j.role,inst:j.inst,certs:Object.keys(j.certs).map(function(n){return {n:n,y:j.certs[n]}})};
     run(function(){return call('tCreate',[S.token,{pw:pw,agree:true,mode:ext?'ext':'',info:info,pay:payOut(j.pay),rrn:j.pay.rrn||'',rrnAgree:!!j.pay.rrnAg}]).then(function(r){if(!r.ok){S.msg=r.msg;return}S.state=r.state;if(r.sess){setSess(r.sess);call('tMe',[r.sess]).then(function(x){if(x.ok)S.me=x.me})}S.hist=[];S.v='done';S.pw1='';S.pw2='';S.j.pay.rrn='';S.j.pay.rrnAg=false;window.scrollTo(0,0)})});return}
   if(b.id==='doLogin'){var em=readEmail('le'),lp=v('lp');S.email=em;if(em&&em.indexOf('@')<0){S.msg='이메일 @ 뒤 주소를 골라 주세요.';render();return}svSet('t',em,lp);
-    run(function(){return call('tLogin',[em,lp]).then(function(r){if(!r.ok){S.msg=r.msg;return}setSess(r.sess);S.mustPw=!!r.mustPw;S.tmpPw=r.mustPw?lp:'';S.hist=[];S.v='me';S.me=null;loadMe()})});return}
+    run(function(){return call('tLogin',[em,lp]).then(function(r){if(!r.ok){S.msg=r.msg;return}setSess(r.sess);S.mustPw=!!r.mustPw;S.tmpPw=r.mustPw?lp:'';S.hist=[];S.v='me';S.me=null;loadMe();if(S.after==='poster'){S.after='';S.hist=['me'];S.v='poster';loadPoster()}})});return}
   if(b.id==='forgot'){S.fp={email:readEmail('le'),sent:false};S.msg='';render();return}
   if(b.id==='fpBack'){S.fp=null;S.msg='';render();return}
   if(b.id==='sendReset'){var em2=readEmail('fe2');if(!em2){S.msg='가입한 이메일을 넣어 주세요.';render();return}if(em2.indexOf('@')<0){S.msg='이메일 @ 뒤 주소를 골라 주세요.';render();return}
@@ -1482,8 +1513,8 @@ csMount();
 (function start(){try{S.sess=sessionStorage.getItem('tm-sess')||''}catch(x){}
   var go0=function(){call('tHello').then(function(h){if(h.ok){S.test=!!h.test;S.acads=h.acads||[];S.testNames=h.testNames||[];S.testCards=h.testCards||[]}
     if(S.v0==='ask'){S.v0='';S.ask=null;S.askDone=false;S.v='ask';render();if(S.sess)loadMe();return}
-    if(S.sess){S.v='me';render();loadMe()}else render();if(S.gd0){gdOpen(S.gd0);S.gd0=''}})};
-  try{google.script.url.getLocation(function(l){var pr=l&&l.parameter||{},a=pr.as;if(a)setSess(a);if('ask' in pr||pr.v==='ask'){S.v0='ask'}if(pr.guide!==undefined)S.gd0=pr.guide||'why';go0()})}catch(x){go0()}})();
+    if(S.v0==='poster'){S.v0='';S.after='poster';if(S.sess){S.after='';S.v='poster';S.hist=['me'];render();loadMe();loadPoster();return}S.v='login';render();return}if(S.sess){S.v='me';render();loadMe()}else render();if(S.gd0){gdOpen(S.gd0);S.gd0=''}})};
+  try{google.script.url.getLocation(function(l){var pr=l&&l.parameter||{},a=pr.as;if(a)setSess(a);if('ask' in pr||pr.v==='ask'){S.v0='ask'}if('poster' in pr||pr.v==='poster'){S.v0='poster'}if(pr.guide!==undefined)S.gd0=pr.guide||'why';go0()})}catch(x){go0()}})();
 </script>
 <script>try{window.top.postMessage('suzuki-ready','*')}catch(e){}</script>
 <div id="bldMark" hidden>빌드표시 20261201-162408 </div>

@@ -121,7 +121,7 @@ function doGet(e) {
 function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent(); }   // 공통 라이브러리(UiLib)처럼 자바스크립트 파일을 그대로 붙임
 
 function api(name, args) {
-  const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
+  const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tPoster, tPosterSave, tPosterCancel, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
   const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
@@ -2015,6 +2015,53 @@ function tSavePart(sess, part, d) {
     log_(u.email, '정산', u.tid, '선생님이 수정', { acct: '계좌 · 영문 이름', home: '집 주소', mail: '우편물 받을 주소' }[part]);
   } finally { lock.releaseLock(); }
   return tMe(sess);
+}
+/* ---------- 12-12 사용자: 포스터 추가 발송 신청 ----------
+ * 우편물 발송(인쇄행사) 중 상태가 「끝」이 아니고 메모에 「포스터 신청」이 있는 행사(가장 나중 것)로 받음. 마감 = 메모의 「마감 2026-12-15」(그날 밤까지).
+ * 신청 = 인쇄요청 표 「포스터」 장수(공문 장수는 그대로) · 받을 주소를 고치면 회원 정보 「우편물 받을 주소」(정산 표)도 같이 바꿈. 관리자는 우편물 발송 화면에서 장수 · 주소를 그대로 봄 */
+function posterEv_() {
+  const L = prtEvs_().filter(e => e.state !== '끝' && /포스터\s*신청/.test(String(e.memo || ''))), e = L[L.length - 1]; if (!e) return null;
+  const m = String(e.memo || '').match(/마감\s*(?:(\d{4})\s*[-.\/년]\s*)?(\d{1,2})\s*[-.\/월]\s*(\d{1,2})/);
+  const due = m ? (m[1] || now_().slice(0, 4)) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : '';
+  return { id: e.id, name: e.name, due, closed: !!due && now_().slice(0, 10) > due };
+}
+function tPoster(sess) {
+  const u = tsess_(sess), ev = posterEv_(), p = payRow_(u.tid) || {}, T = tbl_('교사'), i = T.find('교사ID', u.tid), c = col_(T), r = i >= 0 ? T.rowObj(i) : [], an = acadNames_();
+  const g = k => (r && c[k] != null ? r[c[k]] : '') || '', q = ev ? (prtReqs_(ev.id)[u.tid] || null) : null;
+  return { ev, me: { name: g('이름'), acads: [g('학원1'), g('학원2'), g('학원3')].filter(Boolean).map(id => an[id] || id) },
+    addr: { zip: String(p['우편번호'] || ''), addr: String(p['주소'] || ''), addr2: String(p['상세주소'] || '') }, req: q && q.p ? { n: q.p, memo: String(q.m || '') } : null };
+}
+function tPosterSave(sess, d) {
+  const u = tsess_(sess); d = d || {}; const ev = posterEv_();
+  if (!ev) fail('지금은 포스터 신청을 받지 않아요.'); if (ev.closed) fail('포스터 신청이 마감됐어요 (' + ev.due + ').');
+  const n = Math.round(+d.n || 0); if (n < 1 || n > 10) fail('받을 장수를 골라 주세요.');
+  const zip = digits_(d.zip).slice(0, 5), addr = String(d.addr || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120), addr2 = String(d.addr2 || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 80);
+  if (!addr) fail('받을 주소를 넣어 주세요. 「주소 검색」을 눌러요.');
+  const memo = String(d.memo || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 80);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const old = payRow_(u.tid) || {};
+    if (String(old['우편번호'] || '') !== zip || String(old['주소'] || '') !== addr || String(old['상세주소'] || '') !== addr2) {
+      const P = payTbl_(), j = P.find('교사ID', u.tid), row = { '우편번호': zip, '주소': addr, '상세주소': addr2, '수정일': now_() };
+      if (j < 0) P.append(Object.assign({ '교사ID': u.tid, '이메일': u.email }, row)); else P.set(j, row);
+      log_(u.email, '정산', u.tid, '선생님이 수정', '우편물 받을 주소 (포스터 신청)');
+    }
+    const R = tbl_('인쇄요청'), c = col_(R), k = R.v.findIndex(r => r[c['행사ID']] === ev.id && r[c['교사ID']] === u.tid);
+    const o = { '행사ID': ev.id, '교사ID': u.tid, '포스터': n, '메모': memo ? '선생님: ' + memo : '선생님 신청', '수정일': now_(), '수정자': '선생님' };
+    if (k >= 0) R.set(k, o); else R.append(Object.assign({ '공문': 0 }, o));
+    log_(u.email, '인쇄요청', ev.id, '포스터 신청', n + '장');
+  } finally { lock.releaseLock(); }
+  return tPoster(sess);
+}
+function tPosterCancel(sess) {
+  const u = tsess_(sess), ev = posterEv_(); if (!ev) fail('지금은 포스터 신청을 받지 않아요.'); if (ev.closed) fail('포스터 신청이 마감돼 취소할 수 없어요. 협회에 알려 주세요.');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const R = tbl_('인쇄요청'), c = col_(R), k = R.v.findIndex(r => r[c['행사ID']] === ev.id && r[c['교사ID']] === u.tid);
+    if (k >= 0) { if (+R.v[k][c['공문']] > 0) R.set(k, { '포스터': 0, '메모': '', '수정일': now_(), '수정자': '선생님' }); else { R.sh.deleteRow(k + 2); R.v.splice(k, 1); } }
+    log_(u.email, '인쇄요청', ev.id, '포스터 신청 취소', '');
+  } finally { lock.releaseLock(); }
+  return tPoster(sess);
 }
 /** 주민등록번호 — 관리자가 「강사료 대상」으로 표시한 선생님만 (강사료 원천징수용). 암호화해서 정산 파일에만 */
 /** 주민등록번호 검사 → 암호화 줄 (가입 때 · 내 정보 공통) */

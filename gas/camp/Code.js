@@ -4559,6 +4559,35 @@ function adminBankSum(token) {
     const k = g === '교사' ? 't_' + id : id, o = dl[k] = dl[k] || { in: 0, out: 0 }; o[tid[t] ? 'in' : 'out'] += bankNum_(r[D.c('금액')]); });
   return { ok: true, pid, pname, tx, lk, dl };
 }
+/* 12-12 사용자: 청구(참가비 + 레슨 + 회비 + 방)와 그 가운데 회비 몫 — 입금이 청구에서 회비를 뺀 것보다 많으면 넘는 만큼(회비까지)이 회비 */
+function campBill_(p) { return amt_(p); }
+function campDuesPart_(x) { const d = +x.dues || 0, a = +x.amt || 0; if (!(d > 0) || !(a > 0)) return 0; const b = +x.bill || 0; return Math.max(0, Math.min(d, a, b ? a - (b - d) : d)); }
+/** 12-12 사용자 「진행」: 예전에 캠프비와 회비를 한 줄(참가비)로 이은 사람 → 참가비 줄에서 회비만큼 떼어 회비 줄로. apply 없으면 미리보기만 */
+function adminBankDuesSplit(token, apply) {
+  const a = adm_(token); need_(a, 'rp'); const ss = bankBook_(); if (!ss) return { ok: false, msg: '회원관리 정산 파일을 못 열었어요' };
+  const D = bankTab_(ss, '통장상세'); if (!D) return { ok: false, msg: '통장상세 탭이 없어요' };
+  const c = k => D.c(k), rows = D.v.map(r => r.slice()), by = {}, mem = {};
+  rows.forEach((r, i) => { const g = r[c('대상')], id = String(r[c('ID')] || ''); if (g === '캠프') (by[id] = by[id] || []).push(i); else if ((g === '학생' || g === '교사') && /회비/.test(r[c('구분')] || '')) mem[(g === '교사' ? 't_' : '') + id] = 1; });
+  const list = []; const lock = apply ? lock_() : null;
+  try {
+    loadSubs_().forEach(sb => sb.ppl.forEach(p => { if (p.status === '취소' || !(+p.dues > 0) || !(+p.paidAmt > 0)) return; const I = by[p.id] || []; if (!I.length) return;
+      const k = String(p.id).slice(String(sb.no).length + 1); if (mem[lnk_(sb, k)] || mem[k]) return;
+      if (I.some(i => /회비$/.test(rows[i][c('구분')] || '') || /연회비 뺌/.test(rows[i][c('메모')] || ''))) return;
+      const sum = I.reduce((t, i) => t + bankNum_(rows[i][c('금액')]), 0), dp = campDuesPart_({ dues: p.dues, amt: sum, bill: amt_(p) }); if (!(dp > 0)) return;
+      const i0 = I.filter(i => rows[i][c('구분')] === '스즈키캠프 › 참가비').sort((x, y) => bankNum_(rows[y][c('금액')]) - bankNum_(rows[x][c('금액')]))[0]; if (i0 == null || bankNum_(rows[i0][c('금액')]) <= dp) return;
+      list.push({ no: sb.no, name: p.name, acad: sb.acad, tx: rows[i0][c('거래ID')], was: bankNum_(rows[i0][c('금액')]), dues: dp, tch: /교사|연수/.test(p.type || ''), i0, pid: p.id });
+    }));
+    if (apply && list.length) { const stamp = stamp_(), add = {};
+      list.forEach(x => { const r = rows[x.i0]; r[c('금액')] = String(x.was - x.dues); r[c('수정일')] = stamp; r[c('수정자')] = a.name + ' (회비 줄 나눔)';
+        const y = D.h.map(() => ''); const set = (k, v) => { if (c(k) >= 0) y[c(k)] = String(v); };
+        set('거래ID', x.tx); set('순번', (rows.filter(q => q[c('거래ID')] === x.tx).length + (add[x.tx] = (add[x.tx] || 0) + 1))); set('대상', '캠프'); set('ID', x.pid); set('이름', r[c('이름')]); set('금액', x.dues); set('메모', x.no + ' · 연회비'); set('수정일', stamp); set('수정자', a.name + ' (회비 줄 나눔)'); set('구분', x.tch ? '교사회비' : '학생회비');
+        (x.add = y); });
+      const out = []; rows.forEach((r, i) => { out.push(r); list.filter(x => x.i0 === i).forEach(x => out.push(x.add)); });
+      D.sh.getRange(2, 1, out.length, D.h.length).setNumberFormat('@').setValues(out);
+      log_('관리자 ' + a.name, '통장 회비 줄 나눔', list.length + '명 · ' + list.map(x => x.name + ' ' + x.dues).join(', ')); }
+  } finally { if (lock) lock.releaseLock(); }
+  return { ok: true, applied: !!apply, list: list.map(x => ({ no: x.no, name: x.name, acad: x.acad, was: x.was, dues: x.dues })) };
+}
 /** 입금 확인한 사람들을 그 통장 입금에 사람별 줄로 이음 (확인 취소면 그 사람 줄을 뺌) */
 function bankLinkCamp_(byTx, unlink, who) {
   const ss = bankBook_(); if (!ss) return { skip: true };
@@ -4568,7 +4597,9 @@ function bankLinkCamp_(byTx, unlink, who) {
   const keep = D.v.filter(r => { const t = r[D.c('거래ID')], id = r[D.c('ID')]; return !(r[D.c('대상')] === '캠프' && (drop[t + '|' + id] || drop['*|' + id])); });
   const mk = o => D.h.map(k => o[k] == null ? '' : String(o[k]));
   Object.keys(byTx).forEach(t => { let n = keep.filter(r => r[D.c('거래ID')] === t).length;
-    byTx[t].forEach(x => keep.push(mk({ '거래ID': t, '순번': ++n, '대상': '캠프', 'ID': x.pid, '이름': x.name, '금액': x.amt, '메모': x.no, '수정일': stamp, '수정자': who, '구분': '스즈키캠프 › 참가비' }))); });
+    byTx[t].forEach(x => { const dp = campDuesPart_(x);   /* 12-12 사용자 「인원수대로 나눌 때 캠프비와 회비를 구분해야죠」: 청구에 붙은 회비는 따로 줄 (회원관리 사람별 나누기와 같은 모양) */
+      keep.push(mk({ '거래ID': t, '순번': ++n, '대상': '캠프', 'ID': x.pid, '이름': x.name, '금액': x.amt - dp, '메모': x.no, '수정일': stamp, '수정자': who, '구분': '스즈키캠프 › 참가비' }));
+      if (dp > 0) keep.push(mk({ '거래ID': t, '순번': ++n, '대상': '캠프', 'ID': x.pid, '이름': x.name, '금액': dp, '메모': x.no + ' · 연회비', '수정일': stamp, '수정자': who, '구분': x.tch ? '교사회비' : '학생회비' })); }); });
   if (D.v.length) D.sh.getRange(2, 1, D.v.length, D.h.length).clearContent();
   if (keep.length) D.sh.getRange(2, 1, keep.length, D.h.length).setNumberFormat('@').setValues(keep);
   Object.keys(byTx).forEach(t => { const i = B.v.findIndex(r => r[B.c('거래ID')] === t); if (i < 0) return; const row = B.v[i].slice(), set = (k, v) => { const c = B.c(k); if (c >= 0) row[c] = v; };
@@ -4624,8 +4655,8 @@ function adminConfirm(token, items) {
     /* 통장 잇기: 고른 통장 입금에 사람별 줄로 (확인 취소면 그 사람 줄을 뺌) */
     const byTx = {}, un = [];
     if (items.some(it => it.tx || !(it.amt > 0))) {
-      const nm = {}; loadSubs_().forEach(sb => sb.ppl.forEach(p => nm[p.id] = { name: p.name, no: sb.no }));
-      items.forEach(it => { if (it.amt > 0 && it.tx) (byTx[it.tx] = byTx[it.tx] || []).push({ pid: it.pid, amt: it.repAmt || it.amt, name: (nm[it.pid] || {}).name || it.pid, no: (nm[it.pid] || {}).no || '' }); else if (!(it.amt > 0)) un.push(it.pid); });
+      const nm = {}; loadSubs_().forEach(sb => sb.ppl.forEach(p => nm[p.id] = { name: p.name, no: sb.no, dues: +p.dues || 0, bill: campBill_(p), tch: /교사|연수/.test(p.type || '') }));
+      items.forEach(it => { const q = nm[it.pid] || {}; if (it.amt > 0 && it.tx) (byTx[it.tx] = byTx[it.tx] || []).push({ pid: it.pid, amt: it.repAmt || it.amt, name: q.name || it.pid, no: q.no || '', dues: q.dues || 0, bill: q.bill || 0, tch: !!q.tch }); else if (!(it.amt > 0)) un.push(it.pid); });
       try { bankLinkCamp_(byTx, un, a.name); } catch (e) { log_('관리자 ' + a.name, '통장 잇기 실패', e.message); }
     }
     // 접수 탭 합계 다시 쓰기

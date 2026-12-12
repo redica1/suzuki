@@ -3477,11 +3477,17 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 /* 12-12 사용자: 개회 신청 표 엑셀 받기 (지금 고른 곡만) */
 document.addEventListener('click',ev=>{if(!(ev.target.closest&&ev.target.closest('#opnXls')))return;const f=S.opnf||'',L=opnRows().filter(x=>!f||x.sg===f);if(!L.length){toast('받을 신청이 없어요');return}csvDl([['곡','학원','연주자','구분','나이','사이즈','신청 교사','신청 일시'],...L.map(x=>[x.sg,x.acad,x.name,x.kind,x.age,x.sz,x.by,x.at])],'개회음악회_신청'+(f?'_'+f:''))});
 /* 12-12 사용자: 앙상블도 음악회 신청 안 버튼으로 (2단 메뉴에서는 빠짐 · 음악회 신청을 못 보는 담당자에게는 2단에 그대로) */
-function conSubTabs(sv){return `<div class="row" style="gap:6px;margin-bottom:10px">${[['list','오후음악회'],['opn','개회음악회'],['ens','앙상블']].filter(([k])=>k==='ens'?permOf('ens'):permOf('con')).map(([k,l])=>`<button class="btn small ${sv===k?'primary':''}" type="button" ${k==='ens'?'data-tab="ens"':`data-consv="${k}"`}>${l}</button>`).join('')}</div>`}
-function vCon(){const sv=S.consv==='opn'?'opn':'list';   /* 12-12 사용자: 메뉴 정리 — 음악회 신청 밑은 오후음악회 신청 · 개회음악회 앙상블 신청, 연주 순서는 스케줄관리 2단 메뉴(개인레슨 오른쪽)로 */
-  const tabs=conSubTabs(sv);
-  return tabs+(sv==='opn'?vOpnA():vConList())}
-function vConList(){const CL=conList();const f=CL.includes(S.conf)||S.conf==='없음'||S.conf==='all'?S.conf:CL[0],ins=S.coni||'';const all=conRows();   /* 11-16: 「음악회 신청」 — 캠프 설정 음악회 종류가 칩 · 표는 공통 표(정렬 · 찾기 · 너비) + 표 위 고정 */
+function conSubTabs(sv){   /* 12-12 사용자: 음악회 신청 밑 탭 = 캠프 설정 음악회 종류(오후음악회 · 이브닝 …) · 개회음악회 · 앙상블 | 신청 안 함 · 전체 — 탭마다 악기별로 */
+  const CL=conList(),A=permOf('con')&&S.D?conRows():[],cnt=k=>k==='all'?A.length:k==='없음'?A.filter(x=>x.con===k).length:new Set(A.filter(x=>x.con===k).map(x=>x.id)).size;
+  const B=(on,attr,l,n)=>`<button class="btn small ${on?'primary':''}" type="button" ${attr}>${l}${n!=null?` <small>${n}</small>`:''}</button>`;
+  const P=permOf('con')?CL.map(k=>B(sv===k,`data-consv="list" data-conf="${esc(k)}"`,k==='오후'?'오후음악회':esc(k),cnt(k))).join('')+B(sv==='opn','data-consv="opn"','개회음악회'):'';
+  const E=permOf('ens')?B(sv==='ens','data-tab="ens"','앙상블'):'';
+  const X=permOf('con')?`<span style="width:1px;align-self:stretch;background:var(--line);margin:0 4px"></span>`+[['없음','신청 안 함'],['all','전체']].map(([k,l])=>B(sv===k,`data-consv="list" data-conf="${k}"`,l,cnt(k))).join(''):'';
+  return `<div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">${P}${E}${X}</div>`}
+const conCur=()=>{const CL=conList();return CL.includes(S.conf)||S.conf==='없음'||S.conf==='all'?S.conf:CL[0]};
+function vCon(){const sv=S.consv==='opn'?'opn':'list';
+  return conSubTabs(sv==='opn'?'opn':conCur())+(sv==='opn'?vOpnA():vConList())}
+function vConList(){const CL=conList();const f=conCur(),ins=S.coni||'';const all=conRows();   /* 11-16: 「음악회 신청」 — 캠프 설정 음악회 종류가 칩 · 표는 공통 표(정렬 · 찾기 · 너비) + 표 위 고정 */
   const L=all.filter(x=>(f==='all'||x.con===f)&&(!ins||x.inst===ins));
   const cnt=k=>k==='없음'?all.filter(x=>x.con===k).length:new Set(all.filter(x=>x.con===k).map(x=>x.id)).size;const INS=[...new Set(all.filter(x=>f==='all'||x.con===f).map(x=>x.inst).filter(Boolean))];
   const H=['음악회','접수 일시','학원','접수 교사','참가자','악기','만 나이','진도','곡명 (목록)','작곡가 (그외 곡)','곡명 (원어)','오디션 영상'];
@@ -3489,7 +3495,7 @@ function vConList(){const CL=conList();const f=CL.includes(S.conf)||S.conf==='�
   S.conAllRows=[H,...all.filter(x=>x.con!=='없음').sort((a,b)=>CL.indexOf(a.con)-CL.indexOf(b.con)||a.acad.localeCompare(b.acad,'ko')||a.name.localeCompare(b.name,'ko')).map(x=>[x.con,x.at.slice(0,16),x.acad,x.owner,x.name+(x.status==='취소요청'?' (취소 요청)':''),x.inst,x.age,x.prog,x.song,x.oc,x.ot,x.video])];
   S.conTSV=[H,...rows].map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
   const L_=new Set([2,3,4,8,9,10,11]);
-  return `<div class="panel conflt"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>음악회 신청</b><div class="conchips" role="tablist" style="margin:0">${[...CL,'없음','all'].map(k=>`<button class="cchip" type="button" role="tab" data-conf="${esc(k)}" aria-pressed="${f===k}">${k==='all'?'전체':k==='없음'?'신청 안 함':esc(k)} <small>${k==='all'?all.length:cnt(k)}</small></button>`).join('')}</div>${INS.length>1?`<span style="width:1px;align-self:stretch;background:var(--line)"></span><div class="conchips" style="margin:0">${['',...INS].map(k=>`<button class="cchip sm" type="button" data-coni="${esc(k)}" aria-pressed="${ins===k}">${k?esc(k)+' '+all.filter(x=>(f==='all'||x.con===f)&&x.inst===k).length:'악기 전체'}</button>`).join('')}</div>`:''}<span style="flex:1"></span><span class="tfindslot"></span><button class="btn small primary" type="button" id="conXls">엑셀로 받기 (모든 음악회)</button></div></div>
+  return `<div class="panel conflt"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>${f==='all'?'전체':f==='없음'?'신청 안 함':f==='오후'?'오후음악회':esc(f)}</b>${INS.length?`<div class="conchips" style="margin:0">${['',...INS].map(k=>`<button class="cchip sm" type="button" data-coni="${esc(k)}" aria-pressed="${ins===k}">${k?esc(k)+' '+all.filter(x=>(f==='all'||x.con===f)&&x.inst===k).length:'악기 전체'}</button>`).join('')}</div>`:''}<span style="flex:1"></span><span class="tfindslot"></span><button class="btn small primary" type="button" id="conXls">엑셀로 받기 (모든 음악회)</button></div></div>
   ${L.length?`<div class="mtblw conw"><table class="mtbl contbl"><colgroup>${[7,7,9,7,7,5,5,7,14,10,13,9].map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${['음악회','접수<br>일시','학원','접수<br>교사','참가자','악기','나이','진도','곡명<br>(목록)','작곡가<br>(그외)','곡명<br>(원어)','오디션<br>영상'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,j)=>`<td${L_.has(j)?' class="l"':j===1||j===6?' class="num"':''}>${j===1&&/^\d{4}-\d\d-\d\d/.test(String(v))?`${esc(String(v).slice(2,10).replace(/-/g,'.'))}<br><small class="hint">${esc(String(v).slice(11,16))}</small>`:j===11&&/^https?:/i.test(String(v))?`<a href="${esc(v)}" target="_blank" rel="noopener">영상 열기</a>`:v===''||v==null?'<span class="hint">-</span>':esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="panel hint">해당하는 신청이 없어요.</div>'}`}
 /* ---------- 연주 순서 · 리허설 ---------- */
 const CORD=(()=>{
@@ -5067,7 +5073,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.pfsave){const L=S.pf.filter(p=>String(p.name).trim());const bad=L.find(p=>!p.inst)||L.find(p=>!p.lesson&&!p.mc&&!p.book)||L.find(p=>p.mc&&!+p.fee);
     if(bad){toast(bad.name+': '+(!bad.inst?'악기를 골라 주세요':!bad.lesson&&!bad.mc?'레슨 · 마스터클래스 · 책자(협회/초청) 중 하나는 골라 주세요':'마스터클래스 금액을 넣어 주세요'));return}
     const fin=()=>call('adminSaveProfs',[L],r=>{S.pf=null;if(S.EB)S.EB=null;setData(r);toast('교수진 '+L.filter(p=>p.on).length+'명을 저장했어요 · 접수 화면에 바로 반영돼요')},'저장하고 있어요…');if(Object.keys(S.pfLes||{}).length)pfLesSave(fin);else fin();return}
-  if(d.consv){S.consv=d.consv;if(S.tab!=='con')goTab('con');else render();return}
+  if(d.consv){S.consv=d.consv;if(d.conf!=null&&d.conf!==S.conf){S.conf=d.conf;S.coni=''}if(S.tab!=='con')goTab('con');else render();return}
   if(d.conf){S.conf=d.conf;render();return}
   if(d.coni!==undefined){S.coni=d.coni;render();return}
   if(b.id==='ntBanSave'){call('adminSetSetting',['공지',document.getElementById('ntBan').value.trim()],r=>{S.ntc.banner=r.val;render();toast('맨 위 띠를 저장했어요')});return}

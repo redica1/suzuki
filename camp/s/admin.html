@@ -1749,7 +1749,8 @@ function rmAcNav(subs){const N={};subs.forEach(sb=>sb.ppl.forEach(p=>{if(p.statu
   const q=String(S.rmAq||'').trim(),A=Object.keys(N).sort((a,b)=>sdAc(a).localeCompare(sdAc(b),'ko')),cur=(S.cf||{}).ac||'',tot=Object.values(N).reduce((t,n)=>t+n,0);
   const it=(a,l,n)=>`<button type="button" class="${a===cur?'on':''}" data-rmac="${esc(a)}" title="${esc(a||'전체')}"><span>${esc(l)}</span><small>${a&&LF[a]?`<b class="lf" title="아직 안 묶은 사람">남음 ${LF[a]}</b> · `:''}${n}명</small></button>`;
   return `<nav class="panel rmacl"><b class="rmach">학원 ${A.length}곳</b><input type="search" id="rmAq" value="${esc(S.rmAq||'')}" placeholder="학원 찾기 (초성도)" autocomplete="off">${it('','전체',tot)}${A.filter(a=>!q||qHit([a,sdAc(a)],q)).map(a=>it(a,sdAc(a),N[a])).join('')}</nav>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rmac]');if(!b)return;S.cf=S.cf||{};S.cf.ac=b.dataset.rmac;S.fgOnly='';render()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rmac]');if(!b)return;const nv=b.closest('.rmacl'),y=nv?nv.scrollTop:0;S.cf=S.cf||{};S.cf.ac=b.dataset.rmac;S.fgOnly='';render();
+  const keep=()=>{const n=document.querySelector('.rmacl');if(n)n.scrollTop=y};keep();requestAnimationFrame(keep)});   /* 12-12 사용자: 학원 누르면 학원 목록이 맨 위로 올라감 → 내린 자리 그대로 */
 document.addEventListener('input',e=>{if(e.target.id!=='rmAq')return;S.rmAq=e.target.value;const q=S.rmAq.trim(),nv=e.target.closest('nav');if(!nv)return;nv.querySelectorAll('[data-rmac]').forEach(b=>{if(!b.dataset.rmac)return;b.style.display=!q||qHit([b.dataset.rmac,b.textContent],q)?'':'none'})});
 /* 12-12 사용자: 남은 사람 모아보기 — 학원 안에서 못 묶은 사람(예: 걸포현 교사 2명)을 학원 상관없이 모아 한 방으로 묶음 (교사 1명 + 남자방 · 여자방 식) */
 function bdAcOf(id){if(S._bdaD!==S.D){S._bdaD=S.D;S._bda={};(S.D&&S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{S._bda[p.id]=sb.acad||''}))}return S._bda[id]||''}

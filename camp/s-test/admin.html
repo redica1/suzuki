@@ -3477,7 +3477,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 /* 12-12 사용자: 개회 신청 표 엑셀 받기 (지금 고른 곡만) */
 document.addEventListener('click',ev=>{if(!(ev.target.closest&&ev.target.closest('#opnXls')))return;const f=S.opnf||'',L=opnRows().filter(x=>!f||x.sg===f);if(!L.length){toast('받을 신청이 없어요');return}csvDl([['곡','학원','연주자','구분','나이','사이즈','신청 교사','신청 일시'],...L.map(x=>[x.sg,x.acad,x.name,x.kind,x.age,x.sz,x.by,x.at])],'개회음악회_신청'+(f?'_'+f:''))});
 /* 12-12 사용자: 앙상블도 음악회 신청 안 버튼으로 (2단 메뉴에서는 빠짐 · 음악회 신청을 못 보는 담당자에게는 2단에 그대로) */
-function conSubTabs(sv){return `<div class="row" style="gap:6px;margin-bottom:10px">${[['list','오후음악회 신청'],['opn','개회음악회 신청'],['ens','앙상블']].filter(([k])=>k==='ens'?permOf('ens'):permOf('con')).map(([k,l])=>`<button class="btn small ${sv===k?'primary':''}" type="button" ${k==='ens'?'data-tab="ens"':`data-consv="${k}"`}>${l}</button>`).join('')}</div>`}
+function conSubTabs(sv){return `<div class="row" style="gap:6px;margin-bottom:10px">${[['list','오후음악회'],['opn','개회음악회'],['ens','앙상블']].filter(([k])=>k==='ens'?permOf('ens'):permOf('con')).map(([k,l])=>`<button class="btn small ${sv===k?'primary':''}" type="button" ${k==='ens'?'data-tab="ens"':`data-consv="${k}"`}>${l}</button>`).join('')}</div>`}
 function vCon(){const sv=S.consv==='opn'?'opn':'list';   /* 12-12 사용자: 메뉴 정리 — 음악회 신청 밑은 오후음악회 신청 · 개회음악회 앙상블 신청, 연주 순서는 스케줄관리 2단 메뉴(개인레슨 오른쪽)로 */
   const tabs=conSubTabs(sv);
   return tabs+(sv==='opn'?vOpnA():vConList())}

@@ -3128,7 +3128,7 @@ function campSave(token, c, rev) {
   /* 거꾸로 (11-11): 캠프에서 공문을 저장하면 회원관리 공문 대장에 저절로 한 줄(구분 캠프 · 작성 중). 이미 있으면 제목 · 시행일 · 수신 · 참조만 맞춤 */
   let linkMsg = '';
   const cons = consNow_(prev.cons) || (c.cons ? consClean_(c.cons) : consClean_(prev.cons));
-  const aud = {}; cons.forEach(k => { const x = (c.aud && c.aud[k]) || audPick_(prev.aud, k) || audPick_(c.aud, k) || {}; aud[k] = { on: !!x.on, pre: !!x.on && !!x.pre, due: /^\d{4}-\d{2}-\d{2}$/.test(x.due || '') ? x.due : '' }; });
+  const aud = {}; cons.forEach(k => { const x = (c.aud && c.aud[k]) || audPick_(prev.aud, k) || audPick_(c.aud, k) || {}; aud[k] = { on: !!x.on, pre: !!x.on && !!x.pre, due: /^\d{4}-\d{2}-\d{2}$/.test(x.due || '') ? x.due : '', redue: /^\d{4}-\d{2}-\d{2}$/.test(x.redue || '') ? x.redue : '' }; });   /* 12-12 사용자: 「다시 내 주세요」 받는 마감일 */
   /* 11-28 뺀 참가자격: 관계자 · 해외 줄만 · 옛 화면(값 없음)이면 지금 값 그대로 */
   const hide = Array.isArray(c.hide) ? c.hide.filter((x, j, A) => HIDEABLE_.includes(x) && A.indexOf(x) === j) : (prev.hide || []);
   const nc = { meals, base: { id: String(b.id).trim(), name: String(b.name).trim(), start: b.start, end: b.end, place: String(b.place || '').trim(), open: b.open, close: b.close, famClose: /^\d{4}-\d{2}-\d{2}$/.test(b.famClose || '') ? b.famClose : '', cur, guest: b.guest !== false, staff: b.staff !== false, member: b.member !== false, intl: b.intl !== false }, rounds, fees, opt, refund, consent, doc, aud, cons, hide };
@@ -6185,7 +6185,7 @@ function audCfg_() {
   const c = camp_(), A = c.aud || {}, pub = String(setting_('음원 결과 공개') || '').split(',').map(x => x.trim()).filter(Boolean), o = {};
   const lastDay = c.base && c.base.start ? (() => { const d = new Date(c.base.start + 'T00:00:00'); d.setDate(d.getDate() - 1); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })() : '';
   const shut = preShut_(c);
-  camp_().cons.forEach(k => { const x = /오후/.test(k) ? {} : (A[k] || {}); o[k] = { on: !!x.on,   /* 오후 음악회는 음원 없음 (11-16) */ pre: false && !!x.on && !!x.pre && !shut,   /* 11-29 23:32 사용자: 「음원 먼저 내기」 없앰 (12/1 접수 때 신청서에서만 냄) · 이미 먼저 낸 줄은 접수 때 그대로 이어짐 */ due: x.due || '', end: x.due || lastDay, pub: pub.includes(k) }; });
+  camp_().cons.forEach(k => { const x = /오후/.test(k) ? {} : (A[k] || {}); o[k] = { on: !!x.on,   /* 오후 음악회는 음원 없음 (11-16) */ pre: false && !!x.on && !!x.pre && !shut,   /* 11-29 23:32 사용자: 「음원 먼저 내기」 없앰 (12/1 접수 때 신청서에서만 냄) · 이미 먼저 낸 줄은 접수 때 그대로 이어짐 */ due: x.due || '', end: x.due || lastDay, redue: x.redue || '', reShut: !!x.redue && today_() > x.redue, pub: pub.includes(k) }; });
   return o;
 }
 /** 11-29 캠프 접수 시작일(base.open, 없으면 1차 시작)이 되면 true — 「음원 먼저 내기」 닫고 낸 음원 잠금 */
@@ -6238,7 +6238,7 @@ function eveAudChk_(cur, sb) {
 /** 신청자 화면용: 참가자ID → [{at, url, st}] · 결과 공개 전이면 st = 「심사 중」 */
 function audMine_(subs) {
   const C = audCfg_(), M = {};
-  audAll_(subs, []).forEach(x => { if (x.none) { M[x.pid] = M[x.pid] || []; return; } (M[x.pid] = M[x.pid] || []).push(x.st === '비승인' && x.fb ? { at: x.at, url: x.url, first: !!x.first, st: '다시 내 주세요', fb: x.fb, con: x.con } : { at: x.at, url: x.url, first: !!x.first, st: C[x.con] && C[x.con].pub ? x.st : '심사 중' }); });   /* 12-01 비승인 + 사유 = 결과 공개 전이라도 바로 「다시 내 주세요」 */   /* 결과 공개 뒤: 접수한 선생님 · 직접 접수한 비회원 보호자가 봄 (11-04 사용자 확인) */
+  audAll_(subs, []).forEach(x => { if (x.none) { M[x.pid] = M[x.pid] || []; return; } (M[x.pid] = M[x.pid] || []).push(x.st === '비승인' && x.fb && !(C[x.con] && C[x.con].reShut) ? { at: x.at, url: x.url, first: !!x.first, st: '다시 내 주세요', fb: x.fb, con: x.con, redue: (C[x.con] || {}).redue || '' } : { at: x.at, url: x.url, first: !!x.first, st: C[x.con] && C[x.con].pub ? x.st : '심사 중' }); });   /* 12-01 비승인 + 사유 = 결과 공개 전이라도 바로 「다시 내 주세요」 */   /* 결과 공개 뒤: 접수한 선생님 · 직접 접수한 비회원 보호자가 봄 (11-04 사용자 확인) */
   return { cfg: C, today: today_(), list: M };
 }
 /* ===== 접수 전 「음원 먼저 내기」 (11-12): 회원 선생님이 우리 학원 학생(회원 명단)을 골라 음악회 · 곡 · 주소만 냄.
@@ -6339,7 +6339,7 @@ function audAdd(token, pid, url) {
     const p = sb.ppl.find(x => x.id === pid); if (!p || p.status !== '정상') throw new Error('참가 중인 사람에게만 음원을 넣을 수 있어요.');
     const i = (((sb.form || {}).info) || {})[pid.slice(sb.no.length + 1)] || {}, con = String(i.concert || ''), C = audCfg_()[con];
     if (!C || !C.on) throw new Error((con || '이') + ' 음악회는 음원을 받지 않아요.');
-    { const L0 = (audMine_([sb]).list || {})[pid] || []; if (L0.length && L0[L0.length - 1].st !== '다시 내 주세요') throw new Error('이미 낸 음원이 있어요. 바꾸려면 협회에 문의해 주세요.'); }   /* 12-01: 「다시 내 주세요」면 새 주소를 넣을 수 있음 */   /* 11-29 사용자: 한 학생 음원 하나 · 낸 뒤엔 못 바꿈 · 마감일은 안 봄 */
+    { const L0 = (audMine_([sb]).list || {})[pid] || []; if (L0.length && L0[L0.length - 1].st !== '다시 내 주세요') throw new Error(C.reShut ? '다시 내기 마감(' + C.redue + ')이 지났어요. 협회에 문의해 주세요.' : '이미 낸 음원이 있어요. 바꾸려면 협회에 문의해 주세요.'); }   /* 12-01: 「다시 내 주세요」면 새 주소를 넣을 수 있음 */   /* 11-29 사용자: 한 학생 음원 하나 · 낸 뒤엔 못 바꿈 · 마감일은 안 봄 */
     const R = audRows_().filter(r => r.pid === pid);
     if (R.some(r => r.url === url) || String(i.video || '').trim() === url) throw new Error('이미 넣은 주소예요.');
     if (R.length >= 10) throw new Error('한 사람에 음원은 10개까지 넣을 수 있어요.');

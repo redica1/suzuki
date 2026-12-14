@@ -1501,7 +1501,7 @@ function parentSub_(id, all, pr) {
     const kOf = p => String(p.id).slice(String(sb.no).length + 1), mine = p => { const i = info[kOf(p)] || {}; return i.pq ? i.pq === id : NM.has(nm(p.name)); };
     const live = sb.ppl.filter(p => p.status === '정상' || p.status === '취소요청'), own = pids ? live.filter(p => pids.includes(String(p.id))) : live.filter(mine);
     const ppl = (pids || own.length || sb.form.preq.length > 1 ? own : live).map(p => { const k = String(p.id).slice(String(sb.no).length + 1), i = info[k] || {}, fa = (C.fees[i.type || p.type] || [])[ari];
-      return { id: p.id, name: p.name, type: p.type || '', fee: fa != null && p.status === '정상' ? +fa || 0 : +p.fee || 0, afee: +p.fee || 0, lesson: +p.lesson || 0, dues: +p.dues || 0, room: +p.room || 0, les: +i.lessons || 0, mc: Array.isArray(i.mc) ? i.mc.length : 0, st: p.status }; });
+      return { id: p.id, name: p.name, type: p.type || '', fee: !pids && fa != null && p.status === '정상' ? +fa || 0 : +p.fee || 0, afee: +p.fee || 0, lesson: +p.lesson || 0, dues: +p.dues || 0, room: +p.room || 0, les: +i.lessons || 0, mc: Array.isArray(i.mc) ? i.mc.length : 0, st: p.status }; });
     const bx = parentBus_((pr && pr.d) || {}, ((acadBank_((pr && pr.acad) || sb.acad) || {}).bus) || {});   /* 11-25 학원 버스비도 학부모 낼 금액에 */
     return { no: sb.no, round: sb.round || '', ari, aRound: AR[ari].n, aTo: AR[ari].to, ppl, bus: bx.amt, busN: bx.n, busPend: bx.pend, total: ppl.reduce((t, p) => t + p.fee + p.lesson + p.dues + p.room, 0) + bx.amt, assoc: ppl.reduce((t, p) => t + p.afee + p.lesson + p.dues + p.room, 0) };
   } catch (e) { return null; }

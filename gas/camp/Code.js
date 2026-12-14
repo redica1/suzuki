@@ -1783,6 +1783,17 @@ function parentPayDo(token, id, i, ok, why) {
   log_(u.name, ok ? '학부모 입금 확인' : '학부모 입금 반려', r.acad + ' · ' + r.name);
   return { ok: true, preq: parentFor_(pqAcads_(u)) };
 }
+/* 12-14 학원(그 학원 선생님): 잘못 들어간 입금 줄 지우기 — 확인한 줄 · 학원이 넣은 줄도. 지운 것은 m.dels 에 남김 · 메일 없음 */
+function parentPayDel(token, id, i, at) {
+  const u = who_(token), r = parentRows_().find(x => x.id === String(id));
+  if (!r || !pqStaff_(u, r.acad)) throw new Error('학부모 입금은 그 학원 선생님만 지울 수 있어요.');
+  const lock = lock_(); let rp;
+  try { const m = r.m || {}, L = m.reps || []; rp = L[+i];
+    if (!rp || (at && String(rp.at || '') !== String(at))) throw new Error('그 입금 줄을 찾지 못했어요. 새로 열어 주세요.');
+    L.splice(+i, 1); m.reps = L; m.dels = (m.dels || []).concat([Object.assign({}, rp, { delBy: u.name, delAt: stamp_() })]).slice(-20); parentMoneySet_(r, m); } finally { lock.releaseLock(); }
+  log_(u.name, '학부모 입금 줄 지움', r.acad + ' · ' + r.name + ' · ' + (rp.nm || '') + ' · ' + (rp.date || '') + ' · ' + rp.amt + ' · ' + (rp.st || ''));
+  return { ok: true, preq: parentFor_(pqAcads_(u)) };
+}
 function parentCxDo(token, id, act, amt, note) {
   const u = who_(token), r = parentRows_().find(x => x.id === String(id));
   if (!r || !pqStaff_(u, r.acad)) throw new Error('학부모 신청은 그 학원 선생님만 처리할 수 있어요.');   /* 12-07 원장 → 그 학원 선생님 */

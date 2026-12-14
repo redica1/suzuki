@@ -958,7 +958,7 @@ function duesBox(kind,id,defDue,mk){var H=(duesOf(kind,id)||[]).slice().sort(fun
     fld('d_date','납부일',e['납부일'],{type:'date'})+fld('d_m','납부 방식',e['방식'],{sel:[['',''],'자동이체','직접입금','자동이체+직접입금','단체납부','기타']})+fld('d_memo','메모',e['메모'])+(kind==='학생'?fld('d_ms','회원 자격 시작',e['자격시작']||'',{type:'month',hint:'비우면 자동: 재원 중이면 앞 자격에 이어서, 처음이면 재원 시작 다음 달 (빨라도 2026-04)'}):'')+'</div>'+
     '<div class="row"><button class="btn small primary" type="button" data-dsave="'+kind+'|'+id+'">기록</button><span class="cap">같은 년도는 덮어써요</span></div>'+
     '<div class="tbl"><table><thead><tr><th>년도</th><th class="r">부과</th><th class="r">납부</th><th>납부일</th><th>방식</th>'+(kind==='학생'?'<th>회원 자격</th>':'')+'<th>메모</th><th></th></tr></thead><tbody>'+
-    (H.map(function(h){return '<tr><td class="num">'+esc(h['년도'])+'</td><td class="r num">'+won(h['부과'])+'</td><td class="r num">'+won(h['납부'])+'</td><td class="num">'+esc(h['납부일']||'-')+'</td><td>'+esc(h['방식']||'-')+'</td>'+(kind==='학생'?'<td class="num">'+esc(MT[h['년도']]?MT[h['년도']].start+' ~ '+MT[h['년도']].end+(h['자격시작']?' (직접)':''):'-')+'</td>':'')+'<td class="cap">'+esc(h['메모'])+'</td><td><button class="btn small ghost" type="button" data-dedit="'+kind+'|'+id+'|'+esc(h['년도'])+'">고치기</button><button class="btn small ghost" type="button" data-ddel="'+kind+'|'+id+'|'+esc(h['년도'])+'">삭제</button></td></tr>'}).join('')||'<tr><td colspan="7" class="cap">기록이 없어요.</td></tr>')+'</tbody></table></div></div>'}
+    (H.map(function(h){return '<tr><td class="num">'+esc(h['년도'])+'</td><td class="r num">'+won(h['부과'])+'</td><td class="r num">'+won(h['납부'])+'</td><td class="num">'+esc(h['납부일']||'-')+'</td><td>'+esc(h['방식']||'-')+'</td>'+(kind==='학생'?'<td class="num">'+esc(MT[h['년도']]?MT[h['년도']].start+' ~ '+MT[h['년도']].end+(h['자격시작']?' (직접)':''):'-')+'</td>':'')+'<td class="cap">'+esc(h['메모'])+'</td><td><button class="btn small ghost" type="button" data-dedit="'+kind+'|'+id+'|'+esc(h['년도'])+'">고치기</button><button class="btn small ghost" type="button" data-dudel="'+kind+'|'+id+'|'+esc(h['년도'])+'">삭제</button></td></tr>'}).join('')||'<tr><td colspan="7" class="cap">기록이 없어요.</td></tr>')+'</tbody></table></div></div>'}
 
 /* ---------- 학생 ---------- */
 function stuList(){var qq=q(),f=S.f,is=S.issue;
@@ -2050,7 +2050,7 @@ document.addEventListener('click',function(e){
     if(+rec['납부']>0&&!rec['납부일']){toast('납부일을 골라 주세요');return}
     callS('saveDues',rec).then(function(r){if(!r.ok){toast(r.msg);return}if(S.memT){delete S.memT[rec.ID]}S.D.duesRows=r.rows.map(function(x){return {'대상':x[0],ID:x[1],'년도':x[2],'부과':x[3],'납부':x[4],'납부일':x[5],'방식':x[6],'메모':x[7],'자격시작':x[10]||''}});S.dEdit=null;index();render();toast(rec['년도']+'년 연회비를 기록했어요')});return}
   if(d.dedit){var p3=d.dedit.split('|');S.dEdit=Object.assign({},duesOf(p3[0],p3[1],p3[2]));render();return}
-  if(d.ddel){var p4=d.ddel.split('|');if(!confirm(p4[2]+'년 기록을 지울까요?'))return;
+  if(d.dudel){var p4=d.dudel.split('|');if(!confirm(p4[2]+'년 기록을 지울까요?'))return;
     callS('delDues',p4[0],p4[1],p4[2]).then(function(r){if(!r.ok){toast(r.msg);return}if(S.memT){delete S.memT[p4[1]]}S.D.duesRows=r.rows.map(function(x){return {'대상':x[0],ID:x[1],'년도':x[2],'부과':x[3],'납부':x[4],'납부일':x[5],'방식':x[6],'메모':x[7]}});index();render();toast('지웠어요')});return}
   if(b.id==='logRe'){loadLogs();render();return}
   if(d.rs){S.f.rs=d.rs;render();return}

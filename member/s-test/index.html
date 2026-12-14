@@ -679,6 +679,12 @@ function remainCell(mm,pay){var w=pay==='신고'?' <span class="hint">· 확인 
 function remainIn(mm){var t=new Date(),now=new Date(t.getFullYear(),t.getMonth(),t.getDate()),end=new Date(+mm.end.slice(0,4),+mm.end.slice(5,7),1),st=new Date(+mm.start.slice(0,4),+mm.start.slice(5,7)-1,1),days=Math.round((end-now)/864e5);
   var tip=' title="자격 '+esc(memTxt(mm))+'"';if(days<=0)return '<b class="red"'+tip+'>만료</b>';var k=0;while(k<24){var x=new Date(now.getFullYear(),now.getMonth()+k+1,now.getDate());if(x>end)break;k++}
   return (k>=1?'<span'+tip+'>'+k+'개월</span>':'<b class="red"'+tip+'>'+days+'일</b>')+(st>now?' <span class="hint">('+(+mm.start.slice(5,7))+'월부터)</span>':'')}
+/* 12-14 사용자: 원장이 같은 이름 학생을 또 넣지 않게 — 새 줄 이름이 이 학원 학생과 같으면 확인 (김예니 S3158 · S3164) */
+function stuDupOk(rows){var L=(S.myac&&S.myac.data&&S.myac.data.students)||[],nz=function(s){return String(s||'').replace(/\s+/g,'')},msg=[];
+  (rows||[]).forEach(function(r){if(r.id||!nz(r.name))return;var hit=L.filter(function(s){return nz(s.name)===nz(r.name)});
+    if(hit.length)msg.push(String(r.name).trim()+' 학생이 이미 있어요:\n'+hit.map(function(s){return ' · '+s.id+' '+s.name+(s.tag||'')+' ('+[s.birth?s.birth+'년생':'',s.inst,s.state].filter(Boolean).join(' · ')+')'}).join('\n'))});
+  if(!msg.length)return true;
+  return confirm(msg.join('\n\n')+'\n\n같은 학생이면 「취소」를 누르고 그 학생 줄을 고쳐 주세요 (캠프에서 넣은 학생도 여기 있어요).\n다른 학생이 맞으면 「확인」을 눌러 새로 넣어요.')}
 function stuRowsFrom(L){return (L||[]).map(function(s){return {id:s.id,name:s.name,tag:s.tag,sex:s.sex||'',birth:s.birth,inst:s.inst,start:s.start,state:s.state||'재원',stateAt:s.stateAt||'',tid:s.tid||'',tid0:s.tid||'',tidFrom:'',check:s.check,due:s.due,paid:s.paid,paidAt:s.paidAt,mem:s.mem,pay:s.pay,dirty:false}})}
 function tutorOpts(T,inst,cur){var sn={};T=T.filter(function(t){if(!t.id||sn[t.id])return false;sn[t.id]=1;return true});var L=T.filter(function(t){return !inst||t.inst===inst});if(cur&&!L.some(function(t){return t.id===cur}))L=L.concat(T.filter(function(t){return t.id===cur}));if(!L.length&&inst)L=[];return L}
 function tutorSel(T,tn,r,i){var L=tutorOpts(T,r.inst,r.tid),nw=!r.id,ch=!nw&&r.tid!==r.tid0;
@@ -1202,12 +1208,12 @@ document.addEventListener('click',function(e){if(e.target.id==='sdClose2'){S.stu
   if(b.id==='stuAdd'){S.stuRows.push({id:'',name:'',birth:'',inst:'',start:'',state:'재원',stateAt:'',tid:'',due:'',paid:'',paidAt:'',dirty:true});render();var ins=document.querySelectorAll('[data-sf$="|name"]');if(ins.length)ins[ins.length-1].focus();return}
   if(d.srm){S.stuRows.splice(+d.srm,1);render();return}
   if(b.id==='stuUndo'){S.stuRows=stuRowsFrom(S.myac.data.students);S.err={};S.msg='';render();return}
-  if(b.id==='stuSaveAll'){var ch=S.stuRows.filter(function(r){return r.dirty});if(!ch.length){toast('바뀐 줄이 없어요');return}
+  if(b.id==='stuSaveAll'){var ch=S.stuRows.filter(function(r){return r.dirty});if(!ch.length){toast('바뀐 줄이 없어요');return}if(!stuDupOk(ch))return;
     var e8={};S.stuRows.forEach(function(r,i){if(r.dirty&&!r.id&&!String(r.name).trim())e8['sn'+i]=1;if(r.dirty&&r.state!=='재원'&&!r.stateAt)e8['sd'+i]=1;if(r.dirty&&!r.sex&&r.state!=='퇴원')e8['sx'+i]=1});if(Object.keys(e8).length){var ks8=Object.keys(e8);S.err=e8;S.msg=ks8.some(function(k){return k.indexOf('sn')===0})?'이름이 빈 줄이 있어요. 넣거나 「빼기」를 눌러 주세요.':ks8.some(function(k){return k.indexOf('sx')===0})?'성별을 골라 주세요. 고친 줄과 새 학생은 성별이 꼭 있어야 해요 (퇴원은 날짜만 넣으면 돼요).':'휴원 · 퇴원으로 바꾼 줄은 그 날짜를 넣어 주세요.';render();return}
     run(function(){return call('tSaveStus',[S.sess,S.myac.id,ch.map(function(r){return {id:r.id,name:r.name,sex:r.sex,birth:r.birth,inst:r.inst,start:r.start,state:r.state,stateAt:r.stateAt,tid:r.tid,tidFrom:r.id&&r.tid!==r.tid0?(r.tidFrom||todayYmd()):''}})]).then(function(r){if(!r.ok){S.msg=r.msg;return}S.myac.data=r;S.stuRows=stuRowsFrom(r.students);S.err={};toast('저장했어요 · 새로 '+r.saved.nNew+'명 · 고침 '+r.saved.nEdit+'명')})});return}
   if(d.stu){var st0=(S.myac.data.students||[]).filter(function(x){return x.id===d.stu})[0];if(st0){S.stuEd=JSON.parse(JSON.stringify(st0));S.err={};S.msg='';render()}return}
   if(b.id==='stuNo'){S.stuEd=null;S.err={};S.msg='';render();return}
-  if(b.id==='stuSave'){readStu();var se=S.stuEd;if(!se.name){S.err={sname:'학생 이름을 넣어 주세요.'};render();return}
+  if(b.id==='stuSave'){readStu();var se=S.stuEd;if(!se.name){S.err={sname:'학생 이름을 넣어 주세요.'};render();return}if(!stuDupOk([se]))return;
     run(function(){return call('tSaveStu',[S.sess,S.myac.id,se]).then(function(r){if(!r.ok){S.msg=r.msg;return}S.myac.data=r;S.stuEd=null;S.err={};toast('저장했어요. 협회가 확인해요')})});return}
   if(d.docview){b.disabled=true;call('tDocGet',[S.sess,S.myac.id,d.docview]).then(function(r){b.disabled=false;if(!r.ok){toast(r.msg);return}openB64(r.name,r.mime,r.b64)});return}
   if(b.id==='acEdit'||b.id==='acEdit2'){S.myac.ed=true;S.myac.form=acForm(S.myac.data.acad);S.err={};S.msg='';render();return}
@@ -1591,7 +1597,7 @@ document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&
     (nw?'':'<div class="sbot"><button type="button" class="lk" data-spx="det">회비 · 이력 보기</button><label><input type="checkbox" data-spx="outchk"> 퇴원 처리</label></div>');
    el.innerHTML='<div class="bg" data-spx="close"></div><div class="bd" role="dialog" aria-modal="true" aria-label="'+(nw?'학생 추가':esc(P.name))+'">'+h+'</div>'}
   function close(){el.remove();document.body.style.overflow=''}
-  function save(row,msg){busy=true;err='';draw();call('tSaveStus',[S.sess,S.myac.id,[row]]).then(function(x){busy=false;if(!x.ok){err=x.msg||'저장하지 못했어요';draw();return}S.myac.data=x;S.stuRows=stuRowsFrom(x.students);S.err={};S.msg='';close();render();toast(msg)},function(e){busy=false;err=(e&&e.message)||'저장하지 못했어요';draw()})}
+  function save(row,msg){if(!stuDupOk([row]))return;busy=true;err='';draw();call('tSaveStus',[S.sess,S.myac.id,[row]]).then(function(x){busy=false;if(!x.ok){err=x.msg||'저장하지 못했어요';draw();return}S.myac.data=x;S.stuRows=stuRowsFrom(x.students);S.err={};S.msg='';close();render();toast(msg)},function(e){busy=false;err=(e&&e.message)||'저장하지 못했어요';draw()})}
   el.addEventListener('click',function(e){var b=e.target.closest('[data-spi],[data-sps],[data-spt],[data-spx]');if(!b||busy)return;grab();var d=b.dataset;
    if(d.spi){P.inst=d.spi;if(P.tid){var t=(A.teachers||[]).filter(function(q){return q.id===P.tid&&!q.end})[0];if(!t||t.inst&&t.inst!==P.inst)P.tid=''}draw();return}
    if(d.sps){P.sex=d.sps;draw();return}

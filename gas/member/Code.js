@@ -1617,8 +1617,8 @@ const ymd2_ = v => { v = String(v || '').trim(); if (!v) return ''; if (/^\d{4}-
 /* 12-14 사용자: 예전 명단의 재원 시작(2025.3 · 4월 · 2025 처럼 적힌 것) 때문에 퇴원 · 저장이 막히던 것 고침.
    표의 날짜 칸은 그런 값을 빈칸으로 보여 주고 원래 값을 그대로 돌려보냄 → 그대로면(안 고쳤으면) 검사하지 않고 둠 */
 const stuStartOk_ = (v, old) => !v || v === String(old || '').trim() || /^\d{4}-\d{2}(-\d{2})?$/.test(v);
-/* 예전 모양 재원 시작을 이력 날짜로 쓸 때: 2025.3 · 2025-3 · 202503 → 2025-03, 알 수 없으면 '' (날짜 모름) */
-const stuStartYm_ = v => { v = String(v || '').trim(); if (/^\d{4}-\d{2}(-\d{2})?$/.test(v)) return v; const m = v.match(/^((?:19|20)\d{2})\s*[.\-/년]?\s*(\d{1,2})\s*월?$/); return m && +m[2] >= 1 && +m[2] <= 12 ? m[1] + '-' + String(m[2]).padStart(2, '0') : ''; };
+/* 예전 모양 재원 시작을 이력 날짜로 쓸 때: 2025.3 · 2025-3 · 202503 → 2025-03, 2022년 05월 02일 → 2022-05-02, 알 수 없으면 '' (날짜 모름) */
+const stuStartYm_ = v => { v = String(v || '').trim(); if (/^\d{4}-\d{2}(-\d{2})?$/.test(v)) return v; const m = v.match(/^((?:19|20)\d{2})\s*[.\-/년]?\s*(\d{1,2})\s*월?\s*(?:[.\-/]?\s*(\d{1,2})\s*일?)?\.?$/); if (!m || +m[2] < 1 || +m[2] > 12) return ''; const ym = m[1] + '-' + String(m[2]).padStart(2, '0'); return m[3] && +m[3] >= 1 && +m[3] <= 31 ? ym + '-' + String(m[3]).padStart(2, '0') : ym; };
 /** 상태 이력으로 학생 탭 상태 · 상태일 · 시작월을 맞춤 */
 function stuSyncState_(sid) {
   const L = statesOf_(sid), S2 = tbl_('학생'), i = S2.find('학생ID', sid); if (i < 0 || !L.length) return;

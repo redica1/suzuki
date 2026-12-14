@@ -1,4 +1,4 @@
-/* build: 20261201-162408 */
+/* build: 20261215-002110 */
 /**
  * 스즈키 회원관리 (앱스크립트 웹 앱) — 학원 · 교사 · 학생 · 연회비
  *
@@ -1546,6 +1546,11 @@ function stuWho_(u) { const T = tbl_('교사'), ti = T.find('교사ID', u.tid); 
 function stuRow_(aid, sid) { const S2 = tbl_('학생'), i = S2.find('학생ID', sid); if (i < 0 || S2.get(i, '학원ID') !== aid) fail('그 학생을 찾지 못했어요. 새로 고침해 주세요.'); return { S2, i }; }
 function stuFlag_(aid, sid, msg, who) { const { S2, i } = stuRow_(aid, sid); S2.set(i, { '확인': '확인 필요', '확인메모': [String(S2.get(i, '확인메모') || ''), msg].filter(Boolean).join(' · ').slice(0, 500), '수정일': now_(), '수정자': who }); }
 const ymd2_ = v => { v = String(v || '').trim(); if (!v) return ''; if (/^\d{4}-\d{2}$/.test(v)) return v; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v; fail('날짜는 2025-03 또는 2025-03-02 처럼 넣어 주세요.'); };
+/* 12-14 사용자: 예전 명단의 재원 시작(2025.3 · 4월 · 2025 처럼 적힌 것) 때문에 퇴원 · 저장이 막히던 것 고침.
+   표의 날짜 칸은 그런 값을 빈칸으로 보여 주고 원래 값을 그대로 돌려보냄 → 그대로면(안 고쳤으면) 검사하지 않고 둠 */
+const stuStartOk_ = (v, old) => !v || v === String(old || '').trim() || /^\d{4}-\d{2}(-\d{2})?$/.test(v);
+/* 예전 모양 재원 시작을 이력 날짜로 쓸 때: 2025.3 · 2025-3 · 202503 → 2025-03, 2022년 05월 02일 → 2022-05-02, 알 수 없으면 '' (날짜 모름) */
+const stuStartYm_ = v => { v = String(v || '').trim(); if (/^\d{4}-\d{2}(-\d{2})?$/.test(v)) return v; const m = v.match(/^((?:19|20)\d{2})\s*[.\-/년]?\s*(\d{1,2})\s*월?\s*(?:[.\-/]?\s*(\d{1,2})\s*일?)?\.?$/); if (!m || +m[2] < 1 || +m[2] > 12) return ''; const ym = m[1] + '-' + String(m[2]).padStart(2, '0'); return m[3] && +m[3] >= 1 && +m[3] <= 31 ? ym + '-' + String(m[3]).padStart(2, '0') : ym; };
 /** 상태 이력으로 학생 탭 상태 · 상태일 · 시작월을 맞춤 */
 function stuSyncState_(sid) {
   const L = statesOf_(sid), S2 = tbl_('학생'), i = S2.find('학생ID', sid); if (i < 0 || !L.length) return;
@@ -1558,12 +1563,13 @@ function stuSyncState_(sid) {
 function tSaveStus(sess, aid, rows) {
   const u = tsess_(sess); headOf_(u, aid); rows = (rows || []).slice(0, 400);
   const mine = tAcad(sess, aid).teachers.filter(t => !t.end).map(t => t.id), who = stuWho_(u), md = Utilities.formatDate(new Date(), 'Asia/Seoul', 'MM-dd'), today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  const S0 = tbl_('학생'), oldStart = sid => { const j = S0.find('학생ID', sid); return j >= 0 ? String(S0.get(j, '시작월') || '') : ''; };
   const clean = rows.map((st, k) => {
     const at = (k + 1) + '번째 줄' + (st.name ? '(' + String(st.name).trim() + ')' : '') + ': ';
     const name = String(st.name || '').trim().slice(0, 20); if (!st.id && !name) fail(at + '학생 이름을 넣어 주세요.');
     const birth = digits_(st.birth).slice(0, 4); if (birth && !/^(19|20)\d{2}$/.test(birth)) fail(at + '출생연도는 4자리로 넣어 주세요.');
     const sex = ['남', '여'].indexOf(String(st.sex || '')) >= 0 ? String(st.sex) : ''; if (!sex && st.state !== '퇴원') fail(at + '성별을 골라 주세요.');   /* 12-01 사용자: 퇴원은 퇴원 날짜만 있으면 됨 (성별 등 필수 아님) */
-    const start = String(st.start || '').trim(); if (start && !/^\d{4}-\d{2}(-\d{2})?$/.test(start)) fail(at + '재원 시작은 2024-03-02 처럼 넣어 주세요.');
+    const start = String(st.start || '').trim(); if (!stuStartOk_(start, st.id ? oldStart(st.id) : '')) fail(at + '재원 시작은 2024-03-02 처럼 넣어 주세요.');
     const state = STU_STATES.indexOf(st.state) >= 0 ? st.state : '재원'; let stateAt = String(st.stateAt || '').trim(); try { stateAt = ymd2_(stateAt); } catch (e) { fail(at + e.message); }
     if (state !== '재원' && !stateAt) fail(at + state + ' 날짜를 넣어 주세요.');
     return { at, id: st.id || '', name, sex, birth, inst: INSTS_.indexOf(st.inst) >= 0 ? st.inst : '', start, state, stateAt, tid: mine.indexOf(st.tid) >= 0 ? st.tid : '', tidFrom: String(st.tidFrom || '').trim() || today };
@@ -1587,7 +1593,7 @@ function tSaveStus(sess, aid, rows) {
       if (x.tid && x.tid !== g('담당교사ID')) { tutorSet_(aid, x.id, x.tid, x.tidFrom, who, x.at); diff.push('담당 → ' + x.tid + ' (' + x.tidFrom + '~)'); }
       const curState = STU_STATES.indexOf(g('상태')) >= 0 ? g('상태') : '재원';
       if (x.state !== curState || (x.state !== '재원' && x.stateAt !== g('상태일'))) {
-        if (!statesOf_(x.id).length) tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': x.id, '상태': '재원', '날짜': x.start || g('시작월') || '', '메모': '처음 기록(명단)', '수정일': now_(), '수정자': who });
+        if (!statesOf_(x.id).length) tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': x.id, '상태': '재원', '날짜': stuStartYm_(x.start || g('시작월')), '메모': '처음 기록(명단)', '수정일': now_(), '수정자': who });
         tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': x.id, '상태': x.state, '날짜': x.state === '재원' ? today : x.stateAt, '메모': '', '수정일': now_(), '수정자': who });
         stuSyncState_(x.id); diff.push('상태 ' + curState + ' → ' + x.state + (x.state === '재원' ? '' : '(' + x.stateAt + ')'));
       }
@@ -1698,7 +1704,7 @@ function tStuState(sess, aid, sid, state, date, memo) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const L = statesOf_(sid);
-    if (!L.length) { tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': '재원', '날짜': S2.get(i, '시작월') || '', '메모': '처음 기록(명단)', '수정일': now_(), '수정자': who }); if (S2.get(i, '상태') && S2.get(i, '상태') !== '재원') tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': S2.get(i, '상태'), '날짜': S2.get(i, '상태일') || '', '메모': '처음 기록(명단)', '수정일': now_(), '수정자': who }); }
+    if (!L.length) { tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': '재원', '날짜': stuStartYm_(S2.get(i, '시작월')), '메모': '처음 기록(명단)', '수정일': now_(), '수정자': who }); if (S2.get(i, '상태') && S2.get(i, '상태') !== '재원') tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': S2.get(i, '상태'), '날짜': S2.get(i, '상태일') || '', '메모': '처음 기록(명단)', '수정일': now_(), '수정자': who }); }
     const L2 = statesOf_(sid), last = L2[L2.length - 1];
     if (last && last['날짜'] && String(date) < String(last['날짜']).slice(0, String(date).length)) fail('앞 기록(' + last['상태'] + ' ' + last['날짜'] + ')보다 늦은 날짜를 넣어 주세요.');
     if (last && last['상태'] === state) fail('지금도 「' + state + '」이에요.');
@@ -1891,7 +1897,7 @@ function tSaveStu(sess, aid, st) {
   const u = tsess_(sess); headOf_(u, aid); st = st || {};
   const name = String(st.name || '').trim().slice(0, 20); if (!name) fail('학생 이름을 넣어 주세요.');
   const birth = digits_(st.birth).slice(0, 4); if (birth && !/^(19|20)\d{2}$/.test(birth)) fail('출생연도는 4자리로 넣어 주세요.');
-  const start = String(st.start || ''); if (start && !/^\d{4}-\d{2}(-\d{2})?$/.test(start)) fail('재원 시작은 2024-03-02 처럼 넣어 주세요.');
+  const start = String(st.start || '').trim(); if (!stuStartOk_(start, (() => { if (!st.id) return ''; const S0 = tbl_('학생'), j = S0.find('학생ID', st.id); return j >= 0 ? S0.get(j, '시작월') : ''; })())) fail('재원 시작은 2024-03-02 처럼 넣어 주세요.');
   const inst = INSTS_.indexOf(st.inst) >= 0 ? st.inst : ''; const state = st.state === '퇴원' ? '퇴원' : '재원';
   const mine = tAcad(sess, aid).teachers.map(t => t.id), tid = mine.indexOf(st.tid) >= 0 ? st.tid : '';
   const T = tbl_('교사'), ti = T.find('교사ID', u.tid), who = (ti >= 0 ? T.get(ti, '이름') : u.email) + ' (원장)';
@@ -3187,7 +3193,7 @@ function hkStuState(sess, slug, sid, state, date, ym) {
   if (['퇴원', '재원'].indexOf(state) < 0) fail('잘못된 요청이에요.'); date = String(date || today); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('날짜를 확인해 주세요.');
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    if (!statesOf_(sid).length) { const S2 = tbl_('학생'), i = S2.find('학생ID', sid); tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': '재원', '날짜': S2.get(i, '시작월') || '', '메모': '처음 기록(명단)', '수정일': now_(), '수정자': x.who }); }
+    if (!statesOf_(sid).length) { const S2 = tbl_('학생'), i = S2.find('학생ID', sid); tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': '재원', '날짜': stuStartYm_(S2.get(i, '시작월')), '메모': '처음 기록(명단)', '수정일': now_(), '수정자': x.who }); }
     const L = statesOf_(sid), last = L.length ? String(L[L.length - 1]['날짜'] || '') : '', d2 = state === '재원' ? (last > today ? last : today) : date;
     tbl_('재원이력').append({ '이력ID': rid_('H'), '학생ID': sid, '상태': state, '날짜': d2, '메모': '학원비에서', '수정일': now_(), '수정자': x.who });
     stuSyncState_(sid); stuFlag_(x.aid, sid, '학원비에서 ' + state + '(' + d2 + ')', x.who);

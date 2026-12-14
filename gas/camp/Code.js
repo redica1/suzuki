@@ -3559,8 +3559,8 @@ function progConcerts_(c, C, evs, nameOf, dayDate) {
     const MX = (((c.conmeta || {})[x.id]) || {}).x || {};
     /* 11-28 사용자: 프로그램북 번호 = 「함께 연주」로 묶은 무대 하나 (따로 연주하면 같은 곡이어도 번호가 따로) */
     const items = conStages_(live, (c.conmeta || {})[x.id]).map(st => { if (/^m:/.test(st.ids[0])) { const m = MX[st.ids[0]] || {}; return { man: 1, h: m.h ? 1 : 0, ko: String(m.ko || ''), en: String(m.en || ''), pp: String(m.pp || ''), tm: [m.nt ? '' : String(m.tm || ''), m.sac && m.ac ? String(m.ac) : ''].filter(Boolean).join(' · '),   /* 12-06 앙상블 팀 이름 · 함께하는 학원 넣기 고름 */ or: m.or ? 1 : 0, cond: m.or ? String(m.pp || m.cond || '') : '', mv: Array.isArray(m.mv) ? m.mv.map(String) : [], kp: ['', ''], P: [] }; }
-      const s = info[st.ids[0]], ko = songKo_(s.i) || '(곡 미정)';
-      return { ko, en: EN[ko] || (!s.i.other && (songMeta_()[String(s.i.song || '').trim()] || {}).en) || '', kp: songKoParts_(s.i), P: st.ids.map(pid => { const q = info[pid]; return { n: q.p.name, a: q.sb.acad, ins: q.p.inst || q.i.inst || '', g: String(q.p.age || '') }; }) }; });
+      const s = info[st.ids[0]], so = ((((c.conmeta || {})[x.id]) || {}).s || {})[st.ids[0]] || {}, ko0 = songKo_(s.i) || '(곡 미정)', ko = so.ko || ko0;   /* 12-15 학생마다 책자 곡명 */
+      return { ko, en: so.en || EN[ko] || EN[ko0] || (!s.i.other && (songMeta_()[String(s.i.song || '').trim()] || {}).en) || '', kp: so.ko ? ['', so.ko] : songKoParts_(s.i), P: st.ids.map(pid => { const q = info[pid]; return { n: q.p.name, a: q.sb.acad, ins: q.p.inst || q.i.inst || '', g: String(q.p.age || '') }; }) }; });
     const rows = [{ k: 'f', v: ['', C.base.name] }, { k: 't', v: ['', x.name] }];
     rows.push({ k: 'm', v: ['', '일시: ' + (dt ? `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일(${WD[dt.getDay()]}) ` : (c.days || [])[x.d] + ' ') + ampm(x.cs)] });
     rows.push({ k: 'm', v: ['', '장소: ' + (x.room || '') + (room && room[1] ? ' (' + room[1] + ')' : '')] });
@@ -6586,7 +6586,8 @@ function conSave(token, b) {
       const keys = new Set(conStages_(order[x.id], { g }).map(st => st.key));
       Object.keys(M.m || {}).forEach(k => { const v = M.m[k]; if (keys.has(k) && v !== '' && v != null && isFinite(+v)) m[k] = Math.max(0, Math.min(60, Math.round(+v * 2) / 2)); });
       const X = {}; order[x.id].filter(p => /^m:/.test(p)).forEach(p => { const v = (M.x || {})[p] || {}; X[p] = { h: v.h ? 1 : 0, ko: t(v.ko, 300), en: t(v.en, 300), pl: (Array.isArray(v.pl) ? v.pl : []).slice(0, 40).map(n => t(n, 60)).filter(Boolean), pi: (Array.isArray(v.pl) ? v.pl : []).slice(0, 40).map((n, i) => t(n, 60) ? t((Array.isArray(v.pi) ? v.pi : [])[i], 80) : null).filter(k => k !== null), si: v.si ? 1 : 0, sa: v.sa ? 1 : 0, pp: Array.isArray(v.pl) ? ((v.si || v.sa) && v.pp ? t(v.pp, 400) : (v.pl || []).slice(0, 40).map(n => t(n, 60)).filter(Boolean).join(' ').slice(0, 400)) : t(v.pp, 200),   /* 12-06 악기 · 나이 보이기면 화면이 만든 글 */ tm: t(v.tm, 200), ac: t(v.ac, 300), nt: v.nt ? 1 : 0, sac: v.sac ? 1 : 0, ens: t(v.ens, 40), or: v.or ? 1 : 0, ok: t(v.ok, 60), cond: t(v.cond, 120), mv: (Array.isArray(v.mv) ? v.mv : []).slice(0, 12).map(z => t(z, 200)).filter(Boolean), min: v.min === '' || v.min == null || !isFinite(+v.min) ? '' : Math.max(0, Math.min(60, Math.round(+v.min * 2) / 2)) }; });   /* 12-06 직접 넣은 줄 */
-      if (Object.keys(g).length || Object.keys(m).length || Object.keys(X).length) meta[x.id] = { g, m, x: X }; });
+      const SO = {}; order[x.id].filter(p => !/^m:/.test(p)).forEach(p => { const v = (M.s || {})[p] || {}, ko = t(v.ko, 200), en = t(v.en, 200); if (ko || en) SO[p] = { ko, en }; });   /* 12-15 사용자: 학생마다 책자 한글 · 원어 곡명 (비우면 신청 곡 · 곡 목록) */
+      if (Object.keys(g).length || Object.keys(m).length || Object.keys(X).length || Object.keys(SO).length) meta[x.id] = { g, m, x: X, s: SO }; });
     const put = (k, v) => { const s = JSON.stringify(v); if (s.length > 45000) throw new Error('내용이 너무 길어요.'); const r = rows_(SH.ACTCFG).find(x => String(x['항목']) === k); if (r) sh.cfg.getRange(r._row, 2).setValues([[s]]); else sh.cfg.appendRow([k, s]); };
     put('concerts', concerts); put('conorder', order); put('conmeta', meta); put('conrev', (+c.conrev || 0) + 1);
     // 보기용 시트

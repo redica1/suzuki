@@ -3554,10 +3554,13 @@ const coEn=(ko,r)=>{if(CEN&&CEN[ko]!=null)return CEN[ko];const so=r&&!r.oc&&!r.o
 function coSongCell(s,many){coEnLoad();const ed=permOf('con')==='편집'||permOf('subs')==='편집',r=s.R[0],pid=s.ids[0],id=A.ci,o=((MT(id).s||{})[pid])||{},k=coKo(r),e0=coEn(k,r);
   /* 12-15 사용자: 학생마다 책자 한글 · 원어 곡명 — 비우면 신청 곡(곡 목록 · 영어 곡명 목록) 그대로 · 무대(함께 연주)마다 하나 */
   /* 12-15 사용자: ✎ 없이 칸 두 개 — 곡명이 있으면 글자(눌러서 고치기), 없으면 빈 입력칸 */
-  const kv=o.ko||k,ev=o.en||e0,fld=(f,v,ph)=>{const key=esc(id+'|'+pid+'|'+f);if(!ed)return `<div${f==='en'?' class="faint"':''}>${esc(v)||'-'}</div>`;
+  /* 12-15 사용자: 함께 연주면 학생마다 한글 · 원어 두 칸씩 (2명이면 4칸) */
+  const fld=(pid,f,v,ph)=>{const key=esc(id+'|'+pid+'|'+f);if(!ed)return `<div${f==='en'?' class="faint"':''}>${esc(v)||'-'}</div>`;
     return v&&!(A.coEd===id+'|'+pid+'|'+f)?`<div class="cotx" data-coedit="${key}" title="눌러서 고치기 · 책자 ${ph}">${esc(v)}</div>`
       :`<input type="text" data-coso="${key}" data-cur="${esc(v)}" value="${esc(v)}" placeholder="${ph}" maxlength="200" title="책자 ${ph}">`};
-  return `<div class="cosg">${fld('ko',kv,'한글 곡명')}${fld('en',ev,'원어 곡명')}${o.ko||o.en?'<span class="pill info" style="font-size:11px">책자용으로 고침</span>':''}</div>`}
+  const one=z=>{const q=((MT(id).s||{})[z.id])||{},kz=coKo(z);return `${s.R.length>1?`<div class="faint" style="font-size:12px;margin-top:4px">${esc(z.name||'')}</div>`:''}${fld(z.id,'ko',q.ko||kz,'한글 곡명')}${fld(z.id,'en',q.en||coEn(kz,z),'원어 곡명')}`};
+  const L=s.R.length?s.R:[{id:pid}],fix=L.some(z=>{const q=((MT(id).s||{})[z.id])||{};return q.ko||q.en});
+  return `<div class="cosg">${L.map(one).join('')}${fix?'<span class="pill info" style="font-size:11px">책자용으로 고침</span>':''}</div>`}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-coedit]');if(!t)return;A.coEd=t.dataset.coedit;coKeep(render);const i=document.querySelector('[data-coso="'+CSS.escape(A.coEd)+'"]');if(i){i.focus();i.select()}});
 document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.coso==null)return;setTimeout(()=>{if(A.coEd===t.dataset.coso&&t.value.trim()===(t.dataset.cur||'').trim()){A.coEd=null;coKeep(render)}},0)});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.coso==null)return;const [id,pid,f]=t.dataset.coso.split('|'),m=MT(id);m.s=m.s||{};const o=m.s[pid]=Object.assign({},m.s[pid]||{});A.coEd=null;o[f]=t.value.trim();if(!o.ko&&!o.en)delete m.s[pid];save();toast('책자 곡명을 저장했어요 · 이 학생만');coKeep(render)});

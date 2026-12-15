@@ -1402,7 +1402,7 @@ function bundle_(acads, owner) {
   let audPre = {}; try { audPre = audPreMap_(acads); } catch (x) {}
   /* 중복 접수 막기용: 남의 접수 내용은 보내지 않고 「이미 접수된 사람」 번호만 (학생 = 내 학원들, 선생님 = 모든 학원) */
   const taken = []; all.forEach(sb => { if (vis.includes(sb)) return; sb.ppl.forEach(p => { if (p.status !== '정상' && p.status !== '취소요청') return; const k = String(p.id).slice(String(sb.no).length + 1); if (/^t_/.test(k) || acads.includes(sb.acad)) taken.push(k); }); });
-  const preq = parentFor_(acads.filter(a => a !== GUEST_ACAD && a !== STAFF_ACAD && a !== NOACAD)), pbank = acadBanks_(acads);
+  const preq = parentFor_(acads.filter(a => a !== GUEST_ACAD && a !== STAFF_ACAD && a !== NOACAD), heads), pbank = acadBanks_(acads);
   const ppilot = acads.filter(a => a !== GUEST_ACAD && a !== STAFF_ACAD && a !== NOACAD && parentOk_(a));
   let pqPre = ''; try { pqPre = regPre_(); } catch (x) {}   /* 11-27 접수 시작 전이면 학부모 신청 「접수에 담기」를 막음 */
   return { campAcads: campAcads_(all), allAcads: (() => { try { const L = guestAcads_(); JF_VIRT.forEach(v => { if (!L.includes(v)) L.push(v); }); return L; } catch (x) { return null; } })(), jfWait: (() => { try { return jfWaitFor_(owner); } catch (x) { return []; } })(), pqPre, pqEarly: pqPre ? earlyAcads_().filter(a => acads.includes(a)) : [], aud, audPre, preq, pbank, ppilot, plink: ppilot.reduce((o, x) => { o[x] = parentLink_(x); return o; }, {}), rosters, subs: vis, taken, teams: teams_(all), bank: bankInfo_(), today: today_(), profs, camp, myPay: (() => { try { const me = ts.filter(t => t.name === owner); return myPay_(me.length === 1 ? me[0].id : '', owner); } catch (x) { return null; } })() };
@@ -1798,7 +1798,7 @@ function parentPayDo(token, id, i, ok, why) {
   try { const m = r.m || {}, rp = (m.reps || [])[+i]; if (!rp) throw new Error('입금 신고를 찾지 못했어요.'); rp.st = ok ? '확인' : '반려'; rp.why = ok ? '' : String(why || '').slice(0, 100); rp.by = u.name; rp.byAt = stamp_(); parentMoneySet_(r, m); } finally { lock.releaseLock(); }
   try { const rp = (r.m.reps || [])[+i]; parentMail_(r, ok ? '학원이 입금을 확인했어요' : '입금 신고가 반려됐어요', [rp.date + ' · ' + rp.nm + ' · ' + (+rp.amt).toLocaleString('ko-KR') + '원', ok ? '' : '사유: ' + (rp.why || '-') + ' · 확인 후 다시 신고해 주세요.']); } catch (e) {}
   log_(u.name, ok ? '학부모 입금 확인' : '학부모 입금 반려', r.acad + ' · ' + r.name);
-  return { ok: true, preq: parentFor_(pqAcads_(u)) };
+  return { ok: true, preq: parentFor_(pqAcads_(u), u.heads || []) };
 }
 /* 12-14 학원(그 학원 선생님): 잘못 들어간 입금 줄 지우기 — 확인한 줄 · 학원이 넣은 줄도. 지운 것은 m.dels 에 남김 · 메일 없음 */
 function parentPayDel(token, id, i, at) {
@@ -1809,7 +1809,7 @@ function parentPayDel(token, id, i, at) {
     if (!rp || (at && String(rp.at || '') !== String(at))) throw new Error('그 입금 줄을 찾지 못했어요. 새로 열어 주세요.');
     L.splice(+i, 1); m.reps = L; m.dels = (m.dels || []).concat([Object.assign({}, rp, { delBy: u.name, delAt: stamp_() })]).slice(-20); parentMoneySet_(r, m); } finally { lock.releaseLock(); }
   log_(u.name, '학부모 입금 줄 지움', r.acad + ' · ' + r.name + ' · ' + (rp.nm || '') + ' · ' + (rp.date || '') + ' · ' + rp.amt + ' · ' + (rp.st || ''));
-  return { ok: true, preq: parentFor_(pqAcads_(u)) };
+  return { ok: true, preq: parentFor_(pqAcads_(u), u.heads || []) };
 }
 function parentCxDo(token, id, act, amt, note) {
   const u = who_(token), r = parentRows_().find(x => x.id === String(id));
@@ -1818,10 +1818,13 @@ function parentCxDo(token, id, act, amt, note) {
   try { const m = r.m || {}; if (!m.cx) throw new Error('취소 요청이 없어요.'); m.cx.st = act === '처리' ? '처리' : '반려'; m.cx.amt = Math.max(0, +String(amt || '').replace(/[^\d]/g, '') || 0); m.cx.note = String(note || '').slice(0, 200); m.cx.by = u.name; m.cx.byAt = stamp_(); parentMoneySet_(r, m, act === '처리' ? '취소' : ''); } finally { lock.releaseLock(); }
   try { const cx = r.m.cx; parentMail_(r, act === '처리' ? '취소 · 환불을 처리했어요' : '취소 요청이 반려됐어요', [act === '처리' ? '환불액: ' + (+cx.amt || 0).toLocaleString('ko-KR') + '원' + (cx.acct ? ' · 받으실 계좌 ' + cx.bank + ' ****' + String(cx.acct).replace(/\D/g, '').slice(-4) : '') : '참가는 그대로예요.', cx.note ? '학원 메모: ' + cx.note : '']); } catch (e) {}
   log_(u.name, act === '처리' ? '학부모 취소 · 환불 처리' : '학부모 취소 요청 반려', r.acad + ' · ' + r.name);
-  return { ok: true, preq: parentFor_(pqAcads_(u)) };
+  return { ok: true, preq: parentFor_(pqAcads_(u), u.heads || []) };
 }
 /* 선생님 화면에 보내는 학부모 신청 (그 학원 것만, 휴대전화는 그 학원 선생님에게만) */
-function parentFor_(acads) { try { acads = acads.filter(parentOk_); if (!acads.length) return []; const L = parentRows_().filter(r => acads.includes(r.acad) && r.st !== '삭제'); const all = L.length ? loadSubs_() : []; return L.map(r => ({ id: r.id, acad: r.acad, name: r.name, phone: r.phone.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'), d: r.d, at0: r.at0, at: r.at, st: r.st, by: r.by, byAt: r.byAt, m: r.m || {}, sub: parentSub_(r.id, all, r) })); } catch (e) { return []; } }
+/* 12-15 사용자: 학부모가 신청 없이 보낸 입금 알림(note)은 원장만 봄 — heads 를 주면 원장이 아닌 학원의 알림 줄은 뺌 */
+function parentFor_(acads, heads) { try { acads = acads.filter(parentOk_); if (!acads.length) return []; let L = parentRows_().filter(r => acads.includes(r.acad) && r.st !== '삭제');
+  if (Array.isArray(heads)) L = L.map(r => { if (heads.includes(r.acad)) return r; const reps = ((r.m && r.m.reps) || []).filter(x => !x.note); if (r.m && r.m.mk && r.m.mk.by === '학부모 알림' && !reps.length) return null; return Object.assign({}, r, { m: Object.assign({}, r.m || {}, { reps }) }); }).filter(Boolean);
+  const all = L.length ? loadSubs_() : []; return L.map(r => ({ id: r.id, acad: r.acad, name: r.name, phone: r.phone.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'), d: r.d, at0: r.at0, at: r.at, st: r.st, by: r.by, byAt: r.byAt, m: r.m || {}, sub: parentSub_(r.id, all, r) })); } catch (e) { return []; } }
 /* 11-24 관리자: 학부모 신청 보기 (보기만 · 휴대전화는 뒤 4자리) */
 function adminParentList(token) {
   see_(adm_(token), ['subs', 'fam']);
@@ -1848,7 +1851,7 @@ function parentEditHead(token, id, d, memo) {
   } finally { lock.releaseLock(); }
   try { const r2 = parentRows_().find(y => y.id === r.id); parentMail_(r2, '학원이 신청 내용을 고쳤어요', ['아이: ' + x.kids.map(k => k.name + '(' + k.inst + ', 만 ' + k.age + '세)').join(', '), x.fam.length ? '같이 가는 가족: ' + x.fam.map(f => f.name + '(' + f.type + ')').join(', ') : '', note ? '학원이 남긴 말: ' + note : '', '바꿀 게 있으면 신청서에서 고쳐 다시 보내 주세요.'].filter(Boolean)); } catch (e) {}
   log_(u.name, '학부모 신청 고침 (원장)', r.acad + ' · ' + r.name);
-  return { ok: true, preq: parentFor_(pqAcads_(u)) };
+  return { ok: true, preq: parentFor_(pqAcads_(u), u.heads || []) };
 }
 function parentDelHead(token, id, why) {
   const { u, r } = parentHeadRow_(token, id), w = String(why || '').replace(/[\r|]/g, ' ').trim().slice(0, 100);
@@ -1860,7 +1863,7 @@ function parentDelHead(token, id, why) {
   } finally { lock.releaseLock(); }
   try { parentMail_(r, '학원이 신청을 지웠어요', ['까닭: ' + w, '다시 신청하려면 신청서에서 고쳐 새로 보내 주세요.']); } catch (e) {}
   log_(u.name, '학부모 신청 삭제 (원장)', r.acad + ' · ' + r.name + ' · ' + w);
-  return { ok: true, preq: parentFor_(pqAcads_(u)) };
+  return { ok: true, preq: parentFor_(pqAcads_(u), u.heads || []) };
 }
 /* 11-25 원장: 입금 내역 PDF (① 학부모 → 학원 ② 학원 → 협회 캠프 신청) · A4 · 휴대전화 · 계좌 · 접수번호 없음 */
 function acadPayPdf(token, acad, o) {
@@ -1933,7 +1936,7 @@ function parentPayAdd(token, id, p) {
   try { const m = r.m || {}; m.reps = (m.reps || []).concat([{ at: stamp_(), nm, date, amt, st: '확인', by: u.name, byAt: stamp_(), head: 1 }]).slice(-20); parentMoneySet_(r, m); } finally { lock.releaseLock(); }
   try { parentMail_(r, '학원이 받은 돈을 넣었어요', [date + ' · ' + nm + ' · ' + amt.toLocaleString('ko-KR') + '원', '학원이 곧 캠프 접수를 해요.']); } catch (e) {}
   log_(u.name, '학부모 받은 돈 넣기', r.acad + ' · ' + r.name + ' · ' + amt);
-  return { ok: true, preq: parentFor_(u.acads || []) };
+  return { ok: true, preq: parentFor_(u.acads || [], u.heads || []) };
 }
 /* 12-14 사용자(마포): 학부모 신청 없이 선생님이 접수한 학생 — 학원이 받은 돈 넣기.
    학부모 신청 행을 새로 만듦(상태 담음 · m.src 학원 · m.pids 고른 참가자ID · 휴대전화 · 메일 없음) → 학부모 입금 · PDF · 관리자 입금 전체에 같이 셈 */
@@ -1963,7 +1966,58 @@ function parentPayDirect(token, acad, p) {
     sh.appendRow([id, acad, g || nm, '', JSON.stringify({ kids, me: { go: false }, fam: [], room: {} }), stamp_(), stamp_(), '담음', u.name, stamp_(), '', JSON.stringify(m), '']);
   } finally { lock.releaseLock(); }
   log_(u.name, '받은 돈 넣기 (학부모 신청 없이)', acad + ' · ' + (g || nm) + ' · ' + P.map(x => x.name).join(', ') + ' · ' + amt);
-  return { ok: true, id, preq: parentFor_(pqAcads_(u)) };
+  return { ok: true, id, preq: parentFor_(pqAcads_(u), u.heads || []) };
+}
+/* 12-15 사용자: 학부모 신청 없이 선생님이 접수한 학생의 학부모가 「학원 통장에 언제 · 누구 이름으로 · 얼마 냈어요」를 알림 (로그인 없음).
+   그 학원 접수 명단에 학생 이름이 있을 때만 받음 → 원장 「학부모 입금」에 「학원 확인 전」(확인 · 반려). 형제는 쉼표로 여러 명 (같은 접수에 있을 때) */
+function parentPayNote(acad, p) {
+  const C = camp_(); if (C.base.member === false) return { ok: false, msg: '지금은 학원 접수를 받지 않아요.' };
+  acad = String(acad || '').trim(); p = p || {};
+  if (!parentAcads_().includes(acad)) return { ok: false, msg: '다니는 학원을 목록에서 골라 주세요.' };
+  const kids = Array.from(new Set(String(p.kid || '').split(/[,，·\/]+/).map(s => s.replace(/\s+/g, '')).filter(Boolean))).slice(0, 6);
+  const g = String(p.g || '').replace(/[\r\n|]/g, ' ').trim().slice(0, 20), ph = String(p.ph || '').replace(/\D/g, '');
+  const nm = String(p.nm || '').trim().slice(0, 20), date = String(p.date || '').slice(0, 10), amt = Math.max(0, Math.min(50000000, +String(p.amt || '').replace(/[^\d]/g, '') || 0));
+  if (!kids.length) return { ok: false, msg: '학생 이름을 넣어 주세요.' };
+  if (!/^01\d{8,9}$/.test(ph)) return { ok: false, msg: '휴대전화를 확인해 주세요.' };
+  if (!nm) return { ok: false, msg: '입금자명을 넣어 주세요.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today_()) return { ok: false, msg: '입금일을 확인해 주세요.' };
+  if (!amt) return { ok: false, msg: '금액을 넣어 주세요.' };
+  const Ca = CacheService.getScriptCache(), ck = 'pnf_' + ph, nf = +(Ca.get(ck) || 0);
+  if (nf >= 10) return { ok: false, msg: '잠시 뒤 다시 해 주세요 (15분).' };
+  const miss = () => Ca.put(ck, String(nf + 1), 900);
+  const all = loadSubs_().filter(sb => sb.acad === acad), hits = [];
+  for (const k of kids) {
+    const H = []; all.forEach(sb => (sb.ppl || []).forEach(x => { if (x.status !== '취소' && x.kind === '학생' && String(x.name || '').replace(/\s+/g, '') === k) H.push({ sb, x }); }));
+    if (!H.length) { miss(); return { ok: false, msg: '「' + k + '」 학생이 ' + acad + ' 접수 명단에 없어요. 이름을 확인하거나 학원 선생님께 접수했는지 여쭤 주세요.' }; }
+    if (H.length > 1) return { ok: false, msg: '「' + k + '」 이름이 접수 명단에 둘 있어요. 학원 선생님께 직접 알려 주세요.' };
+    hits.push(H[0]);
+  }
+  const sb = hits[0].sb; if (hits.some(h => h.sb.no !== sb.no)) return { ok: false, msg: '형제가 서로 다른 접수에 있어요. 한 명씩 따로 알려 주세요.' };
+  const P = hits.map(h => h.x), R = parentRows_(), info = (sb.form && sb.form.info) || {}, kOf = x => String(x.id).slice(String(sb.no).length + 1);
+  const live = R.filter(r => r.acad === acad && r.st !== '삭제' && !(r.m && r.m.cx && (r.m.cx.st === '취소' || r.m.cx.st === '처리')));
+  let row = null;
+  for (const x of P) {
+    const i = info[kOf(x)] || {}, pq = i.pq && live.find(r => r.id === i.pq && !(r.m && r.m.src === '학원'));
+    if (pq) return { ok: false, msg: x.name + ' 학생은 학부모 신청으로 들어와 있어요. 위 「보호자 확인」으로 들어와 「입금 신고」를 해 주세요.' };
+    const h = live.find(r => r.m && r.m.src === '학원' && Array.isArray(r.m.pids) && r.m.pids.map(String).includes(String(x.id)));
+    if (h) { if (row && row.id !== h.id) return { ok: false, msg: '형제가 학원 입금 줄에 따로 있어요. 한 명씩 따로 알려 주세요.' }; row = h; }
+  }
+  const rep = { at: stamp_(), nm, date, amt, st: '신고', ph, g, note: 1 };
+  const lock = lock_(); let id;
+  try {
+    if (row) {
+      const r = parentRows_().find(x => x.id === row.id), m = r.m || {}, L = m.reps || [];
+      if (L.some(y => y.st === '신고' && y.nm === nm && y.date === date && +y.amt === amt)) return { ok: false, msg: '같은 입금 알림을 이미 보냈어요. 학원이 통장을 보고 확인해요.' };
+      m.pids = Array.from(new Set((m.pids || []).map(String).concat(P.map(x => String(x.id)))));
+      m.reps = L.concat([rep]).slice(-20); parentMoneySet_(r, m); id = r.id;
+    } else {
+      const sh = parentSheet_(), L = parentRows_(); id = 'P' + String(L.reduce((mx, r) => Math.max(mx, +r.id.slice(1) || 0), 0) + 1).padStart(4, '0');
+      const m = { src: '학원', pids: P.map(x => String(x.id)), no: sb.no, mk: { by: '학부모 알림', at: stamp_() }, reps: [rep] };
+      sh.appendRow([id, acad, g || nm, '', JSON.stringify({ kids: P.map(x => ({ name: x.name, inst: x.inst || '', age: '', go: '간다' })), me: { go: false }, fam: [], room: {} }), stamp_(), stamp_(), '담음', '', '', '', JSON.stringify(m), '']);
+    }
+  } finally { lock.releaseLock(); }
+  log_((g || nm) + '(' + ph.slice(-4) + ')', '학부모 입금 알림 (신청 없이)', acad + ' · ' + P.map(x => x.name).join(', ') + ' · ' + amt);
+  return { ok: true, id, kids: P.map(x => x.name), acad };
 }
 /* 12-14 학부모 신청 없이 넣은 줄에 같은 사람 몫 돈 더 넣기는 parentPayAdd 그대로 (메일은 이메일 없어 안 감) */
 function parentMark(token, id) {   /* 11-27부터 화면에서 안 부름 (담음은 접수를 낸 뒤 parentMarkMany_) · 옛 화면 캐시용으로 남김 */
@@ -1971,7 +2025,7 @@ function parentMark(token, id) {   /* 11-27부터 화면에서 안 부름 (담�
   if (!r || !(u.acads || []).includes(r.acad)) throw new Error('신청을 찾지 못했어요.');   /* 11-25 담기는 같은 학원 선생님 누구나 (입금 확인 · 취소 처리 · 고치기 · 삭제는 원장만) */
   const lock = lock_();
   try { parentSheet_().getRange(r._row, 8, 1, 3).setValues([['담음', u.name, stamp_()]]); } finally { lock.releaseLock(); }
-  return { ok: true, preq: parentFor_(u.acads || []) };
+  return { ok: true, preq: parentFor_(u.acads || [], u.heads || []) };
 }
 
 /* ---------------- 접수 읽고 쓰기 ---------------- */

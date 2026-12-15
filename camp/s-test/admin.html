@@ -1144,8 +1144,8 @@ function scCards(mf,cat){const L=scRows(mf,cat),sel=S.sc||'',n=f=>L.filter(f).le
   const insOf=g=>{const have=[...new Set(L.filter(x=>x.g===g).map(x=>x.ins))];return SC_I.filter(i=>have.includes(i)).concat(have.filter(i=>!SC_I.includes(i)).sort((a,b)=>a==='미정'?1:b==='미정'?-1:a.localeCompare(b,'ko')))};
   const line=(g,lab)=>{const c=n(x=>x.g===g);if(!c)return '';return `<div class="scg"><span class="gl">${lab}</span><div class="scr">${card(g,lab+' 전체',c,'',1)}${insOf(g).map(i=>card(g+':'+i,`<b>${esc(SC_A[i]||i)}</b>`,n(x=>x.key===g+':'+i))).join('')}</div></div>`};
   const nSub=new Set(L.map(x=>x.sb.no)).size,M=sel?L.filter(x=>scHit(x,sel)):L,bill=M.reduce((t,x)=>t+pAmt(x.p),0),paid=M.reduce((t,x)=>t+(+x.p.paidAmt||0),0),pc=bill?Math.min(100,Math.round(paid/bill*100)):0;
-  const lab=!sel?'전체 '+L.length+'명':(sel==='I'?'외국인':sel==='E'?'기타':sel==='T'?'교사 전체':sel==='S'?'학생 전체':(sel[0]==='T'?'교사 ':'학생 ')+sel.slice(2))+' '+M.length+'명';
-  return `<div class="scw"><div class="scg"><span class="gl"></span><div class="scr">${card('','전체',L.length,'',1)}${card('T','교사',n(x=>x.g==='T'),'',1)}${card('S','학생',n(x=>x.g==='S'),'',1)}${card('E','기타',n(x=>x.g==='E'),'',1)}${card('I','외국인',n(x=>x.fx),'해외 단체 · 해외 구분',1)}</div></div>${line('T','교사')}${line('S','학생')}</div>`}
+  const lab=!sel?'전체 '+L.length+'명':(sel==='I'?'해외':sel==='E'?'기타':sel==='T'?'교사 전체':sel==='S'?'학생 전체':(sel[0]==='T'?'교사 ':'학생 ')+sel.slice(2))+' '+M.length+'명';
+  return `<div class="scw"><div class="scg"><span class="gl"></span><div class="scr">${card('','전체',L.length,'',1)}${card('T','교사',n(x=>x.g==='T'),'',1)}${card('S','학생',n(x=>x.g==='S'),'',1)}${card('E','기타',n(x=>x.g==='E'),'',1)}${card('I','해외',n(x=>x.fx),'',1)}</div></div>${line('T','교사')}${line('S','학생')}</div>`}
 /* 12-02 사용자: 금액(총 청구 · 입금 확인 · 남은 청구)은 「입금」 탭 맨 위로 */
 /* 12-02 사용자: 금액 카드에 통장 입금(27W 캠프비로 체크된 입금) · 청구 − 통장 · 통장 − 입금 확인 · 접수 없는 입금 */
 const BANK_SHOW_FROM='2026-11-25';function bkHide(r){if(r&&r.tx)r.tx=r.tx.filter(x=>String(x.at||'').slice(0,10)>=BANK_SHOW_FROM);return r}

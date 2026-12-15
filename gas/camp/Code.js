@@ -1282,8 +1282,9 @@ function adminActList(token) {
   return { acads, noacad, guests };
 }
 function adminActAs(token, acad, tid, pid) {
-  const a = adm_(token); need_(a, 'subs'); acad = String(acad || '').trim();
-  if (pid) return adminEditAs_(a, String(pid));   /* 12-07 사용자: 접수 확인 표의 「수정」 → 그 사람 고치기 창 바로 */
+  const a = adm_(token); acad = String(acad || '').trim();
+  if (pid) { if (!a.sup && !(a.perms || {}).subs) throw new Error('접수 확인 메뉴 권한이 없어요. 총관리자에게 문의해 주세요.'); return adminEditAs_(a, String(pid)); }   /* 12-07 접수 확인 표의 「수정」 → 그 사람 고치기 창 바로 · 12-15 사용자: 관리자 로그인 되는 사람(「보기」 권한도) 모두 */
+  need_(a, 'subs');
   if (acad === GUEST_ACAD) {   /* 12-11 사용자: 비회원 접수 → 그 보호자로 열기 (접수 확인 「수정」과 같은 자리) */
     const ow = String(tid || '');
     if (!ow || !loadSubs_().some(sb => sb.acad === GUEST_ACAD && sb.owner === ow)) throw new Error('비회원 접수자를 골라 주세요.');

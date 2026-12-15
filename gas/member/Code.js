@@ -123,7 +123,7 @@ function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent
 
 function api(name, args) {
   const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tPoster, tPosterSave, tPosterCancel, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
-  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, mergeTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, gmCampPeople, gmSnap, gmSnapInfo, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
+  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, mergeTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, gmCampPeople, gmSnap, gmSnapInfo, gmTplSet, gmFromTpl, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
     if (!fns[name]) throw new UserError('알 수 없는 요청이에요.');
@@ -884,7 +884,28 @@ function importPayInfo(who, src) {
 /* 공문 종류 (11-11): 캠프 · 졸업연주 · 기타. 예전 값(일반 · 여름캠프 …)은 그대로 둠 */
 const GM_KINDS = ['캠프', '졸업연주', '대외', '기타', '일반', '여름캠프', '겨울캠프', '졸업연주 서울', '졸업연주 대구', '졸업연주 대전', '교사연수'];
 function gmRow_(r, h, full) { const o = {}; h.forEach((k, i) => { if (k !== '내용' || full) o[k] = r[i]; }); return o; }
-function gmList(who) { const T = tbl_('공문'); return { list: T.v.map(r => gmRow_(r, T.h, false)).sort((a, b) => String(b['수정일']).localeCompare(String(a['수정일']))), kinds: GM_KINDS }; }
+function gmList(who) { const T = tbl_('공문'); return { list: T.v.map(r => gmRow_(r, T.h, false)).sort((a, b) => String(b['수정일']).localeCompare(String(a['수정일']))), kinds: GM_KINDS, tpl: gmTplInfo_(T) }; }
+/* 12-15 학교 제출용 공문 양식 (반복 발행): 설정 「학교 공문 양식」 = 공문ID. 「+ 학교 공문」이 이 양식을 복사해 학교 · 학년반 · 이름 · 신청자 연결을 채움 */
+function gmTplInfo_(T) { const id = settings_()['학교 공문 양식'] || ''; if (!id) return null; const i = T.find('공문ID', id); return i < 0 ? null : { id, title: T.get(i, '제목'), ref: T.get(i, '참조'), no: T.get(i, '문서번호') }; }
+function gmTplSet(who, id) {
+  const T = tbl_('공문'); if (id) { const i = T.find('공문ID', id); if (i < 0) fail('공문을 찾지 못했어요.'); if (T.get(i, '구분') === '캠프') fail('캠프 공문은 학교 공문 양식으로 쓸 수 없어요.'); }
+  setSetting_('학교 공문 양식', String(id || '')); log_(who.name, '공문', String(id || ''), '학교 공문 양식', id ? '정함' : '해제'); return gmList(who);
+}
+function gmFromTpl(who, x) {
+  x = x || {}; const T = tbl_('공문'), info = gmTplInfo_(T); if (!info) fail('학교 공문 양식이 아직 없어요. 양식으로 쓸 공문을 열고 「학교 공문 양식으로 정하기」를 눌러 주세요.');
+  const t = v => String(v == null ? '' : v).trim().slice(0, 80), w = x.who || {}, school = t(x.school), cls = t(x.cls), nm = t(x.nm) || t(w.nm);
+  if (!w.no) fail('신청자(캠프 참가자)를 골라 주세요.'); if (!school) fail('학교 이름을 넣어 주세요.'); if (!nm) fail('학생 이름을 넣어 주세요.');
+  const g = gmGet(who, info.id).doc, who2 = Object.assign({}, w, { nm: t(w.nm) || nm }), stu = [school, cls, nm].filter(Boolean).join(' ');
+  const PH = /\{(학교|학년반|이름|참가자)\}/, fill = v => String(v == null ? '' : v).replace(/\{학교\}/g, school).replace(/\{학년반\}/g, cls).replace(/\{이름\}/g, nm).replace(/\{참가자\}/g, stu);
+  const c0 = g['내용'] || {}, all = [c0.intro || '', c0.ed || ''].concat((c0.sec || []).map(q => q.body || '')).join('\n'), usePH = PH.test(all);
+  const line = v => usePH ? fill(v) : String(v || '').replace(/^(\s*참가자\s*[:：]\s*).*$/gm, '$1' + stu);
+  const c = Object.assign({}, c0, { campSnap: undefined, who: who2, intro: line(c0.intro), sec: (c0.sec || []).map(q => Object.assign({}, q, { body: line(q.body) })) });
+  if (c0.ed) c.ed = usePH ? fill(c0.ed) : String(c0.ed).replace(/(참가자\s*[:：]\s*)[^<]*/g, '$1' + stu.replace(/[<>&]/g, ' '));
+  const recv = PH.test(g['수신'] || '') ? fill(g['수신']) : school, title = fill(String(g['제목'] || '').replace(/\s*\((변경|사본)\)\s*$/, ''));
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); let nid;
+  try { nid = nextId_(T, '공문ID', 'G'); T.append({ '공문ID': nid, '구분': g['구분'], '행사': g['행사'], '제목': title, '문서번호': '', '시행일': '', '수신': recv, '참조': x.ref != null && String(x.ref).trim() ? t(x.ref) : fill(g['참조']), '상태': '작성 중', '내용': JSON.stringify(gmClean_(c)), '수정일': now_(), '수정자': who.name }); log_(who.name, '공문', nid, '학교 공문 만듦', info.id + ' → ' + stu); } finally { lock.releaseLock(); }
+  return Object.assign(gmGet(who, nid), gmList(who));
+}
 function gmGet(who, id) { const T = tbl_('공문'), i = T.find('공문ID', id); if (i < 0) fail('공문을 찾지 못했어요.'); const o = gmRow_(T.v[i], T.h, true); let d = {}; try { d = JSON.parse(o['내용'] || '{}'); } catch (e) { } o['내용'] = d; return { doc: o }; }
 function gmClean_(d) {
   d = d || {}; const s = v => String(v == null ? '' : v);

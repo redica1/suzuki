@@ -63,6 +63,7 @@ const HEAD = {
   '설정': ['항목', '값', '설명'],
   '기록': ['일시', '누가', '표', 'ID', '동작', '내용'],
   '참가이력': ['이력ID', '대상', 'ID', '행사', '년도', '기간', '역할', '상태', '메모', '수정일', '수정자'],   // 행사 참여 기록 (10-28): 캠프·졸업연주 등이 끝나면 여기에 모음
+  '공문요청': ['요청ID', '요청일', '캠프ID', '접수번호', '참가자ID', '참가자', '학원', '요청자', '학교', '학년반', '공문이름', '메모', '상태', '반려사유', '공문ID', '처리일', '처리자'],   // 12-15 신청자가 캠프 「내 접수」에서 낸 참가 공문 신청 (상태 신청 · 검토중 · 반려 · 발행완료 · 취소)
   '공문받기': ['공문ID', '문서번호', '캠프ID', '접수번호', '참가자ID', '이름', '학원', '제목', '파일', '저장일', '저장자'],   // 12-15 신청자 다운로드: 발행한 공문(캠프 참가자에 연결)의 완성 화면. 캠프 「내 접수」가 읽음
   '공문그림': ['그림ID', '이름', '종류', '데이터', '저장일', '저장자'],   // 공문 그림 (12-06): 로고 · 직인 · 그림, 데이터 = data URL
   '공문': ['공문ID', '구분', '행사', '제목', '문서번호', '시행일', '수신', '참조', '상태', '내용', '발행일', '발행자', '수정일', '수정자'],   // 공문 대장 (11-10): 상태 = 작성 중 · 발행. 발행하면 문서번호를 매기고 내용을 고정
@@ -123,7 +124,7 @@ function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent
 
 function api(name, args) {
   const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tPoster, tPosterSave, tPosterCancel, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
-  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, mergeTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, gmCampPeople, gmSnap, gmSnapInfo, gmTplSet, gmFromTpl, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
+  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, mergeTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, gmCampPeople, gmSnap, gmSnapInfo, gmTplSet, gmFromTpl, gmReqs, gmReqSet, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
     if (!fns[name]) throw new UserError('알 수 없는 요청이에요.');
@@ -894,6 +895,7 @@ function gmTplSet(who, id) {
 function gmFromTpl(who, x) {
   x = x || {}; const T = tbl_('공문'), info = gmTplInfo_(T); if (!info) fail('학교 공문 양식이 아직 없어요. 양식으로 쓸 공문을 열고 「학교 공문 양식으로 정하기」를 눌러 주세요.');
   const t = v => String(v == null ? '' : v).trim().slice(0, 80), w = x.who || {}, school = t(x.school), cls = t(x.cls), nm = t(x.nm) || t(w.nm);
+  if (x.req && !w.no) { const R = tbl_('공문요청'), k = R.find('요청ID', x.req); if (k >= 0) { const g2 = n => R.get(k, n); Object.assign(w, { camp: g2('캠프ID'), no: g2('접수번호'), pid: g2('참가자ID'), nm: g2('참가자'), acad: g2('학원'), by: g2('요청자') }); } }
   if (!w.no) fail('신청자(캠프 참가자)를 골라 주세요.'); if (!school) fail('학교 이름을 넣어 주세요.'); if (!nm) fail('학생 이름을 넣어 주세요.');
   const g = gmGet(who, info.id).doc, who2 = Object.assign({}, w, { nm: t(w.nm) || nm }), stu = [school, cls, nm].filter(Boolean).join(' ');
   const PH = /\{(학교|학년반|이름|참가자)\}/, fill = v => String(v == null ? '' : v).replace(/\{학교\}/g, school).replace(/\{학년반\}/g, cls).replace(/\{이름\}/g, nm).replace(/\{참가자\}/g, stu);
@@ -903,7 +905,8 @@ function gmFromTpl(who, x) {
   if (c0.ed) c.ed = usePH ? fill(c0.ed) : String(c0.ed).replace(/(참가자\s*[:：]\s*)[^<]*/g, '$1' + stu.replace(/[<>&]/g, ' '));
   const recv = PH.test(g['수신'] || '') ? fill(g['수신']) : school, title = fill(String(g['제목'] || '').replace(/\s*\((변경|사본)\)\s*$/, ''));
   const lock = LockService.getScriptLock(); lock.waitLock(20000); let nid;
-  try { nid = nextId_(T, '공문ID', 'G'); T.append({ '공문ID': nid, '구분': g['구분'], '행사': g['행사'], '제목': title, '문서번호': '', '시행일': '', '수신': recv, '참조': x.ref != null && String(x.ref).trim() ? t(x.ref) : fill(g['참조']), '상태': '작성 중', '내용': JSON.stringify(gmClean_(c)), '수정일': now_(), '수정자': who.name }); log_(who.name, '공문', nid, '학교 공문 만듦', info.id + ' → ' + stu); } finally { lock.releaseLock(); }
+  try { nid = nextId_(T, '공문ID', 'G'); T.append({ '공문ID': nid, '구분': g['구분'], '행사': g['행사'], '제목': title, '문서번호': '', '시행일': '', '수신': recv, '참조': x.ref != null && String(x.ref).trim() ? t(x.ref) : fill(g['참조']), '상태': '작성 중', '내용': JSON.stringify(gmClean_(c)), '수정일': now_(), '수정자': who.name }); log_(who.name, '공문', nid, '학교 공문 만듦', info.id + ' → ' + stu);
+    if (x.req) { const R = tbl_('공문요청'), k = R.find('요청ID', x.req); if (k >= 0) R.set(k, { '상태': '검토중', '공문ID': nid, '반려사유': '', '처리일': now_(), '처리자': who.name }); } } finally { lock.releaseLock(); }
   return Object.assign(gmGet(who, nid), gmList(who));
 }
 function gmGet(who, id) { const T = tbl_('공문'), i = T.find('공문ID', id); if (i < 0) fail('공문을 찾지 못했어요.'); const o = gmRow_(T.v[i], T.h, true); let d = {}; try { d = JSON.parse(o['내용'] || '{}'); } catch (e) { } o['내용'] = d; return { doc: o }; }
@@ -1003,8 +1006,17 @@ function gmSnap(who, id, html) {
   let ct = {}; try { ct = JSON.parse(G.get(i, '내용') || '{}'); } catch (e) { } const w = ct.who; if (!w || !w.no) fail('신청자(캠프 참가자)가 연결돼 있지 않아요.');
   const T = tbl_('공문받기'), row = { '공문ID': id, '문서번호': G.get(i, '문서번호'), '캠프ID': w.camp || '', '접수번호': w.no, '참가자ID': w.pid || '', '이름': w.nm, '학원': w.acad || '', '제목': G.get(i, '제목'), '파일': html, '저장일': now_(), '저장자': who.name };
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try { const j = T.find('공문ID', id); if (j >= 0) T.set(j, row); else T.append(row); log_(who.name, '공문', id, '신청자 받기 열기', w.no + ' · ' + w.nm); } finally { lock.releaseLock(); }
+  try { const j = T.find('공문ID', id); if (j >= 0) T.set(j, row); else T.append(row); log_(who.name, '공문', id, '신청자 받기 열기', w.no + ' · ' + w.nm);
+    gmReqMark_(id, '발행완료', who); } finally { lock.releaseLock(); }
   return { snap: gmSnapOf_(id) };
+}
+/* 12-15 참가 공문 신청 (캠프 「내 접수」에서 신청자가 냄) */
+function gmReqMark_(gid, st, who) { try { const R = tbl_('공문요청'), c = R.h.indexOf('공문ID'); R.v.forEach((r, k) => { if (String(r[c]) === String(gid) && R.get(k, '상태') !== '취소') R.set(k, st === '신청' ? { '상태': '신청', '공문ID': '', '처리일': now_(), '처리자': who.name } : { '상태': st, '처리일': now_(), '처리자': who.name }); }); } catch (e) { } }
+function gmReqs(who) { const R = tbl_('공문요청'); return { reqs: R.v.map((r, k) => { const o = {}; R.h.forEach((h, j) => o[h] = r[j]); return o; }).filter(o => o['요청ID'] && o['상태'] !== '취소').reverse() }; }
+function gmReqSet(who, id, st, why) {
+  if (['신청', '검토중', '반려'].indexOf(st) < 0) fail('상태를 확인해 주세요.'); const R = tbl_('공문요청'), k = R.find('요청ID', id); if (k < 0) fail('그 신청을 찾지 못했어요.');
+  if (R.get(k, '상태') === '발행완료') fail('이미 발행한 신청이에요.'); if (st === '반려' && !String(why || '').trim()) fail('반려 사유를 넣어 주세요.');
+  R.set(k, { '상태': st, '반려사유': st === '반려' ? String(why).trim().slice(0, 200) : '', '처리일': now_(), '처리자': who.name }); log_(who.name, '공문요청', id, st, String(why || '')); return gmReqs(who);
 }
 function gmSnapOf_(id) { try { const T = tbl_('공문받기'), j = T.find('공문ID', id); return j >= 0 ? { at: T.get(j, '저장일'), no: T.get(j, '접수번호'), nm: T.get(j, '이름') } : null; } catch (e) { return null; } }
 function gmSnapInfo(who, id) { return { snap: gmSnapOf_(id) }; }
@@ -1077,6 +1089,7 @@ function gmDel(who, id, conf) {
   if (T.get(i, '구분') === '캠프') { try { const cd = gmCamp(who); if (cd.camp && (cd.camp.doc || {}).gm === id) gmCampDocSet_({ gm: '' }); } catch (e) { } }
   T.sh.deleteRow(i + 2); log_(who.name, '공문', id, '지움', T.get(i, '제목'));
   try { const R = tbl_('공문받기'), j = R.find('공문ID', id); if (j >= 0) { R.sh.deleteRow(j + 2); dirty_('공문받기'); } } catch (e) { }   /* 12-15 지운 공문은 신청자 화면에서도 빠짐 */
+  gmReqMark_(id, '신청', who);   /* 그 공문으로 처리하던 신청은 다시 「신청」으로 */
   return gmList(who);
 }
 function readSrc_(ss, tab, mark, cols) {

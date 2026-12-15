@@ -5370,17 +5370,53 @@ function mineMail(token, email) {
   C.put(ck, String(k + 1), 21600); log_(u.name, '내 접수 메일', n + '명');
   return { ok: true, n, sent: !!r };
 }
-/* 12-15 학교 제출용 공문: 회원관리 관리자가 참가자에 연결해 발행한 공문(회원관리 시트 「공문받기」)을 그 접수를 낸 선생님 · 원장 · 보호자가 「내 접수」에서 받음 */
-function gmDocsOf_(u) {
-  const mid = memberSheetId_(); if (!mid) return [];
-  let sh; try { sh = SpreadsheetApp.openById(mid).getSheetByName('공문받기'); } catch (e) { return []; } if (!sh || sh.getLastRow() < 2) return [];
-  const subs = {}; loadSubs_().forEach(sb => { if (canEdit_(u, sb)) subs[sb.no] = sb; });
-  const v = sh.getDataRange().getDisplayValues(), h = v.shift().map(String), c = k => h.indexOf(k);
-  return v.map(r => ({ id: r[c('공문ID')], docNo: r[c('문서번호')], no: r[c('접수번호')], pid: r[c('참가자ID')], nm: r[c('이름')], title: r[c('제목')], at: r[c('저장일')], _f: r[c('파일')] }))
-    .filter(x => { const sb = subs[x.no]; return sb && x.id && (sb.ppl || []).some(p => p.status !== '취소' && (p.id === x.pid || p.name === x.nm)); });
+/* 12-15 학교 제출용 (참가) 공문: 신청자가 「내 접수」에서 신청(회원관리 시트 「공문요청」) → 관리자가 검토 · 발행 → 완성 화면(「공문받기」)을 신청자가 받기.
+   관리자가 직접 만든 공문도 같은 상자에 「발행 완료」로 보임. 그 학생의 접수를 낸 선생님 · 같은 학원 원장 · 보호자(비회원)만 */
+const GMR_HEAD = ['요청ID', '요청일', '캠프ID', '접수번호', '참가자ID', '참가자', '학원', '요청자', '학교', '학년반', '공문이름', '메모', '상태', '반려사유', '공문ID', '처리일', '처리자'];
+function gmMine_(u) { const subs = {}; loadSubs_().forEach(sb => { if (canEdit_(u, sb)) subs[sb.no] = sb; }); return { subs, ok: (no, pid, nm) => { const sb = subs[no]; return !!sb && (sb.ppl || []).some(p => p.status !== '취소' && ((pid && p.id === pid) || p.name === nm)); } }; }
+function gmMemberSs_() { const mid = memberSheetId_(); if (!mid) return null; try { return SpreadsheetApp.openById(mid); } catch (e) { return null; } }
+function gmRows_(sh) { if (!sh || sh.getLastRow() < 2) return []; const v = sh.getDataRange().getDisplayValues(), h = v.shift().map(String); return v.map((r, i) => { const o = { _row: i + 2 }; h.forEach((k, j) => o[k] = r[j]); return o; }); }
+function gmDocsOf_(u, M, ss) {
+  M = M || gmMine_(u); ss = ss || gmMemberSs_(); if (!ss) return [];
+  return gmRows_(ss.getSheetByName('공문받기')).map(r => ({ id: r['공문ID'], docNo: r['문서번호'], no: r['접수번호'], pid: r['참가자ID'], nm: r['이름'], title: r['제목'], at: r['저장일'], _f: r['파일'] })).filter(x => x.id && M.ok(x.no, x.pid, x.nm));
 }
-function myGmDocs(token) { const u = who_(token); return { ok: true, list: gmDocsOf_(u).map(x => { const o = Object.assign({}, x); delete o._f; return o; }) }; }
+function gmReqsOf_(u, M, ss) {
+  M = M || gmMine_(u); ss = ss || gmMemberSs_(); if (!ss) return [];
+  return gmRows_(ss.getSheetByName('공문요청')).filter(r => r['요청ID'] && r['상태'] !== '취소' && M.ok(r['접수번호'], r['참가자ID'], r['참가자']))
+    .map(r => ({ id: r['요청ID'], at: r['요청일'], no: r['접수번호'], pid: r['참가자ID'], nm: r['참가자'], school: r['학교'], cls: r['학년반'], name: r['공문이름'], memo: r['메모'], st: r['상태'] || '신청', why: r['반려사유'], gid: r['공문ID'], by: r['요청자'] })).reverse();
+}
+function myGmDocs(token) {
+  const u = who_(token), M = gmMine_(u), ss = gmMemberSs_();
+  const ppl = []; Object.values(M.subs).forEach(sb => (sb.ppl || []).forEach(p => { if (p.status !== '취소' && p.kind !== '가족') ppl.push({ no: sb.no, pid: p.id, nm: p.name, acad: sb.acad, kind: p.kind || '' }); }));
+  return { ok: true, list: gmDocsOf_(u, M, ss).map(x => { const o = Object.assign({}, x); delete o._f; return o; }), reqs: gmReqsOf_(u, M, ss), ppl: ppl.sort((a, b) => String(a.nm).localeCompare(String(b.nm), 'ko')), on: !!ss };
+}
 function myGmDoc(token, id) { const u = who_(token), x = gmDocsOf_(u).find(d => d.id === String(id || '')); if (!x) return { ok: false, msg: '그 공문을 찾지 못했어요. 화면을 새로 고쳐 주세요.' }; log_(u.name, '공문 받기', x.docNo + ' · ' + x.nm); return { ok: true, title: x.title, html: x._f }; }
+function myGmReq(token, x) {
+  const u = who_(token); x = x || {}; const t = (v, n) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, n || 60);
+  const no = t(x.no), pid = t(x.pid), school = t(x.school, 60), cls = t(x.cls, 30), name = t(x.name, 60), memo = t(x.memo, 200);
+  if (!school) return { ok: false, msg: '학교 이름을 넣어 주세요.' }; if (!name) return { ok: false, msg: '공문에 나갈 학생 이름을 넣어 주세요.' };
+  const M = gmMine_(u), sb = M.subs[no], p = sb && (sb.ppl || []).find(q => q.id === pid && q.status !== '취소');
+  if (!p) return { ok: false, msg: '그 학생을 내 접수에서 찾지 못했어요. 화면을 새로 고쳐 주세요.' };
+  const ss = gmMemberSs_(); if (!ss) return { ok: false, msg: '지금은 공문 신청을 받을 수 없어요. 협회에 문의해 주세요.' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    let sh = ss.getSheetByName('공문요청'); if (!sh) { sh = ss.insertSheet('공문요청'); sh.appendRow(GMR_HEAD); }
+    const R = gmRows_(sh); if (R.some(r => r['참가자ID'] === pid && r['접수번호'] === no && (r['상태'] === '신청' || r['상태'] === '검토중'))) return { ok: false, msg: p.name + ' 학생은 이미 신청돼 있어요. 협회가 확인하는 중이에요.' };
+    const n = R.reduce((m, r) => Math.max(m, +String(r['요청ID']).replace(/\D/g, '') || 0), 0) + 1, id = 'R' + String(n).padStart(4, '0');
+    const o = { '요청ID': id, '요청일': stamp_(), '캠프ID': (() => { try { const c = camp_(); return (c.base && c.base.id) || c.id || ''; } catch (e) { return ''; } })(), '접수번호': no, '참가자ID': pid, '참가자': p.name, '학원': sb.acad, '요청자': u.name, '학교': school, '학년반': cls, '공문이름': name, '메모': memo, '상태': '신청' };
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(String); sh.appendRow(h.map(k => o[k] == null ? '' : String(o[k])));
+    log_(u.name, '참가 공문 신청', id + ' · ' + p.name + ' · ' + school);
+  } finally { lock.releaseLock(); }
+  return myGmDocs(token);
+}
+function myGmReqCancel(token, id) {
+  const u = who_(token), ss = gmMemberSs_(); if (!ss) return { ok: false, msg: '지금은 처리할 수 없어요.' };
+  const sh = ss.getSheetByName('공문요청'), M = gmMine_(u), r = gmRows_(sh).find(q => q['요청ID'] === String(id || ''));
+  if (!r || !M.ok(r['접수번호'], r['참가자ID'], r['참가자'])) return { ok: false, msg: '그 신청을 찾지 못했어요.' };
+  if (r['상태'] !== '신청' && r['상태'] !== '반려') return { ok: false, msg: '협회가 이미 검토하고 있어서 취소할 수 없어요. 협회에 문의해 주세요.' };
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(String); sh.getRange(r._row, h.indexOf('상태') + 1).setValue('취소');
+  log_(u.name, '참가 공문 신청 취소', r['요청ID'] + ' · ' + r['참가자']); return myGmDocs(token);
+}
 function myIssues(token) { const u = who_(token); return { ok: true, mine: myIssues_(u) }; }
 /* ---- 해외 게시판 (11-15 사용자: 외국인 전용 · 이름과 이메일만 적어도 글 쓰기) — 「문의」 시트에 화면 「해외 게시판」으로 쌓임, 답하면 그 이메일로 영어 메일 ---- */
 const intlMail = e => String(e || '').trim().toLowerCase();

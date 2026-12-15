@@ -5417,6 +5417,23 @@ function myGmReqCancel(token, id) {
   const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(String); sh.getRange(r._row, h.indexOf('상태') + 1).setValue('취소');
   log_(u.name, '참가 공문 신청 취소', r['요청ID'] + ' · ' + r['참가자']); return myGmDocs(token);
 }
+/** 12-16 사용자 「공문 수정 기능도 필요」: 아직 「신청 중」인 참가 공문 신청의 학교 · 학년반 · 공문 이름 · 메모 고치기 (검토 시작 뒤엔 협회에 문의) */
+function myGmReqEdit(token, id, x) {
+  const u = who_(token); x = x || {}; const t = (v, n) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, n || 60);
+  const school = t(x.school, 60), cls = t(x.cls, 30), name = t(x.name, 60), memo = t(x.memo, 200);
+  if (!school) return { ok: false, msg: '학교 이름을 넣어 주세요.' }; if (!name) return { ok: false, msg: '공문에 나갈 학생 이름을 넣어 주세요.' };
+  const ss = gmMemberSs_(); if (!ss) return { ok: false, msg: '지금은 처리할 수 없어요.' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = ss.getSheetByName('공문요청'), M = gmMine_(u), r = gmRows_(sh).find(q => q['요청ID'] === String(id || ''));
+    if (!r || r['상태'] === '취소' || !M.ok(r['접수번호'], r['참가자ID'], r['참가자'])) return { ok: false, msg: '그 신청을 찾지 못했어요. 화면을 새로 고쳐 주세요.' };
+    if (r['상태'] !== '신청') return { ok: false, msg: '협회가 이미 검토하고 있어서 고칠 수 없어요. 협회에 문의해 주세요.' };
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(String), v = { '학교': school, '학년반': cls, '공문이름': name, '메모': memo };
+    Object.keys(v).forEach(k => { const c = h.indexOf(k); if (c >= 0) sh.getRange(r._row, c + 1).setValue(v[k]); });
+    log_(u.name, '참가 공문 신청 고침', r['요청ID'] + ' · ' + r['참가자'] + ' · ' + school);
+  } finally { lock.releaseLock(); }
+  return myGmDocs(token);
+}
 function myIssues(token) { const u = who_(token); return { ok: true, mine: myIssues_(u) }; }
 /* ---- 해외 게시판 (11-15 사용자: 외국인 전용 · 이름과 이메일만 적어도 글 쓰기) — 「문의」 시트에 화면 「해외 게시판」으로 쌓임, 답하면 그 이메일로 영어 메일 ---- */
 const intlMail = e => String(e || '').trim().toLowerCase();

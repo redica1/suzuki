@@ -4954,7 +4954,8 @@ function adminRefund(token, row, action, date, memo, amt) {
     const set = (k, v) => sh.getRange(row, h.indexOf(k) + 1).setValues([[v]]);
     const st = String(r['처리'] || '요청');
     if (action === '접수' && st !== '요청') throw new Error('이미 처리한 요청이에요. 새로 불러와 주세요.');
-    if (action === '완료' && st !== '환불 예정') throw new Error('먼저 「환불 접수」를 해 주세요.');
+    if (action === '완료' && !['요청', '환불 예정'].includes(st)) throw new Error('이미 처리한 요청이에요. 새로 불러와 주세요.');   // 12-15 사용자: 접수 대기에서 바로 「환불 완료」(취소 접수 + 송금 한 번에)
+    const quick = action === '완료' && st === '요청';
     if (action === '반려' && !['요청', '환불 예정'].includes(st)) throw new Error('이미 끝난 요청이에요.');
     const money = (amt !== undefined && amt !== '') ? +amt || 0 : +r['환불 예정액'] || 0;
     const ov = String(r['사유']) === '차액 환불';
@@ -4962,6 +4963,7 @@ function adminRefund(token, row, action, date, memo, amt) {
     set('처리', newSt); set('메모', memo || String(r['메모'] || ''));
     if (action === '접수') { set('접수일', today_()); set('환불 예정액', money); set('처리일', money > 0 ? '' : today_()); }
     else set('처리일', action === '완료' ? date : today_());
+    if (quick) { set('접수일', today_()); set('환불 예정액', money); }
     const ids = String(r['참가자ID'] || '').split(',').filter(Boolean);
     const all = loadSubs_(); const sb = all.find(x => x.no === String(r['접수번호']));
     if (sb && ov) {
@@ -4984,12 +4986,12 @@ function adminRefund(token, row, action, date, memo, amt) {
         const hit = ids.length ? ids.includes(p.id) : String(r['참가자']).split(', ').includes(p.name) && p.status === '취소요청';
         if (!hit) return;
         if (action === '접수') { p.status = '취소'; p.refund = { amt: money, okAt: today_(), date: '' }; }
-        else if (action === '완료') { p.status = '취소'; p.refund = Object.assign({}, p.refund || {}, { amt: money, date }); }
+        else if (action === '완료') { p.status = '취소'; p.refund = Object.assign({ okAt: today_() }, p.refund || {}, { amt: money, date }); }
         else { p.status = '정상'; delete p.refund; p.cxRejected = stamp_(); p.cxWhy = memo || ''; }
       });
       writeSub_(sb, false); writeTeams_(all);
     }
-    log_('관리자 ' + a.name, { 접수: money > 0 ? '환불 접수' : '취소 확정', 완료: '환불 완료(송금)', 반려: '환불 요청 반려' }[action], String(r['접수번호']) + ' · ' + r['참가자'] + ' · ' + money + (date ? ' · ' + date : ''));
+    log_('관리자 ' + a.name, { 접수: money > 0 ? '취소 접수' : '취소 확정', 완료: quick ? '취소 접수 + 환불 완료(송금)' : '환불 완료(송금)', 반려: '환불 요청 반려' }[action], String(r['접수번호']) + ' · ' + r['참가자'] + ' · ' + money + (date ? ' · ' + date : ''));
   } finally { lock.releaseLock(); }
   return adminData(token);
 }

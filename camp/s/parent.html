@@ -312,7 +312,29 @@ function vStep1(){var I=S.I;if(!I.open)return '<div class="card"><h2>지금은 �
     '<label class="f">이메일 <span class="opt">신청 · 금액 · 입금 · 취소 소식을 메일로 보내 드려요</span><input type="email" id="pe" data-esplit value="'+esc(S.em)+'" autocomplete="email" inputmode="email" maxlength="80"></label>'+
     '<label class="f">비밀번호 숫자 4자리<input type="password" id="pw" value="'+esc(S.pw)+'" inputmode="numeric" maxlength="4" autocomplete="off" style="max-width:160px;letter-spacing:.3em"></label>'+
     '<label class="ck" style="margin:4px 0 14px"><input type="checkbox" id="sv" '+(S.sv?'checked':'')+'><span>이 기기에 저장 <span class="opt">내 휴대폰이면 다음에 바로 들어와요 · 같이 쓰는 기기면 끄세요</span></span></label>'+
-    (S.err?'<p class="err">'+esc(S.err)+'</p>':'')+'<button class="btn primary wide" type="button" id="go1">확인</button></div>'+tlP()}
+    (S.err?'<p class="err">'+esc(S.err)+'</p>':'')+'<button class="btn primary wide" type="button" id="go1">확인</button></div>'+pnCard()+tlP()}
+/* 12-15 사용자: 학부모 신청 없이 학원 선생님이 접수한 학생 — 학원 통장에 낸 돈 알리기 (로그인 없음 · 원장만 봄) */
+function pnCard(){var Z=S.pz||(S.pz={a:S.lockA||S.ac||'',k:'',g:'',p:'',n:'',d:today(),m:''}),L=(S.I&&S.I.acads)||[];
+  if(!S.pzOpen)return '<div class="card" id="pnote"><h3 style="margin:0 0 4px">신청서 없이 선생님이 접수해 주셨나요?</h3><p class="hint" style="margin:0 0 10px">학원 통장에 캠프비를 냈다면 여기서 원장님께 알려 주세요. 로그인은 필요 없어요.</p><button class="btn wide" type="button" id="pzOpen">입금 알리기</button></div>';
+  if(S.pzDone)return '<div class="card" id="pnote"><h3 style="margin:0 0 6px">원장님께 알렸어요</h3><p class="hint" style="margin:0 0 10px">'+esc(S.pzDone)+'<br>원장님이 통장을 보고 확인해요.</p><button class="btn wide" type="button" id="pzMore">한 번 더 알리기</button></div>';
+  var f=function(lb,id,v,ex){return '<label class="f">'+lb+'<input type="text" id="'+id+'" value="'+esc(v)+'" '+(ex||'')+'></label>'};
+  return '<div class="card" id="pnote"><h3 style="margin:0 0 4px">입금 알리기</h3><p class="hint" style="margin:0 0 12px">학원 선생님이 접수한 학생만 알릴 수 있어요. 형제는 이름을 쉼표로 이어 써 주세요 (예: 조서연, 조서준).</p>'+
+    '<label class="f">다니는 학원<select id="pzA" class="sel"'+(S.lockA?' disabled':'')+'><option value="">학원 고르기</option>'+L.map(function(a){return '<option'+(Z.a===a?' selected':'')+'>'+esc(a)+'</option>'}).join('')+'</select></label>'+
+    f('학생 이름','pzK',Z.k,'maxlength="40" autocomplete="off"')+f('보호자 이름','pzG',Z.g,'maxlength="20" autocomplete="name"')+
+    f('휴대전화','pzP',Z.p,'inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="tel"')+
+    f('입금자명 <span class="opt">통장에 찍힌 이름</span>','pzN',Z.n,'maxlength="20"')+
+    '<label class="f">입금일<input type="date" id="pzD" value="'+esc(Z.d)+'" max="'+today()+'" style="max-width:200px"></label>'+
+    f('금액','pzM',Z.m,'inputmode="numeric" maxlength="12" placeholder="0" style="max-width:200px"')+
+    (S.pzErr?'<p class="err">'+esc(S.pzErr)+'</p>':'')+'<div class="row" style="gap:8px"><button class="btn primary" type="button" id="pzGo" style="flex:1">원장님께 알리기</button><button class="btn" type="button" id="pzX">닫기</button></div></div>'}
+function pzRead(){var Z=S.pz,g=function(i){var e=document.getElementById(i);return e?e.value:''};Z.a=S.lockA||g('pzA');Z.k=g('pzK');Z.g=g('pzG');Z.p=g('pzP');Z.n=g('pzN');Z.d=g('pzD');Z.m=g('pzM');return Z}
+document.addEventListener('input',function(e){var t=e.target;if(t.id==='pzM'){var v=t.value.replace(/\D/g,'').slice(0,9);t.value=v?(+v).toLocaleString('ko-KR'):''}if(t.id==='pzP'){var p=t.value.replace(/\D/g,'').slice(0,11);t.value=p.length>7?p.replace(/(\d{3})(\d{4})(\d{0,4})/,'$1-$2-$3'):p.length>3?p.replace(/(\d{3})(\d{0,4})/,'$1-$2'):p}});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;
+  if(b.id==='pzOpen'){S.pzOpen=true;S.pzErr='';render();var c=document.getElementById('pnote');if(c)c.scrollIntoView({block:'start'});return}
+  if(b.id==='pzX'){pzRead();S.pzOpen=false;S.pzErr='';render();return}
+  if(b.id==='pzMore'){S.pzDone='';S.pz.m='';S.pz.d=today();render();return}
+  if(b.id==='pzGo'){var Z=pzRead(),er=!Z.a?'다니는 학원을 골라 주세요.':!Z.k.trim()?'학생 이름을 넣어 주세요.':!/^01\d{8,9}$/.test(Z.p.replace(/\D/g,''))?'휴대전화를 확인해 주세요.':!Z.n.trim()?'입금자명을 넣어 주세요.':!Z.d?'입금일을 골라 주세요.':!(+Z.m.replace(/\D/g,''))?'금액을 넣어 주세요.':'';
+    if(er){S.pzErr=er;render();toast(er);return}
+    busy(true);google.script.run.withSuccessHandler(function(r){busy(false);if(!r||r.ok===false){S.pzErr=(r&&r.msg)||'다시 해 주세요';render();toast(S.pzErr);return}S.pzErr='';S.pzDone=r.acad+' · '+(r.kids||[]).join(', ')+' · '+Z.d.replace(/-/g,'.')+' · '+Z.n.trim()+' · '+(+Z.m.replace(/\D/g,'')).toLocaleString('ko-KR')+'원';render()}).withFailureHandler(function(x){busy(false);S.pzErr=(x&&x.message)||String(x);render();toast(S.pzErr)}).parentPayNote(Z.a,{kid:Z.k,g:Z.g,ph:Z.p,nm:Z.n,date:Z.d,amt:Z.m});return}});
 /* 11-26 STG 시험 보호자: 학원마다 한 명 · 누르면 그 학원 신청서로 (STG에서만) */
 var TLP=[['마포스즈키','마포','01090001001'],['미사스즈키','미사','01090001002'],['청담스즈키','청담','01090001003'],['길음스즈키','길음','01090001004'],['갈매스즈키','갈매','01090001005']];
 function tlP(){if(!(S.I&&S.I.stg))return '';var on=S.I.acads||[];return '<div class="card" style="border:2px dashed #c2410c"><h3 style="color:#c2410c">STG 시험 보호자로 바로 들어가기</h3><p class="hint" style="margin:0 0 10px">테스트(STG)에서만 보여요 · 학원마다 시험 보호자 한 명 · 누르면 그 학원 신청서로 가요</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">'+TLP.map(function(x,i){var ok=on.indexOf(x[0])>=0;return '<button type="button" data-tlp="'+i+'"'+(ok?'':' disabled')+' style="display:grid;gap:3px;text-align:left;font:inherit;color:inherit;background:transparent;border:1px dashed #c2410c;border-radius:12px;padding:12px;cursor:pointer'+(ok?'':';opacity:.5')+'"><b>'+esc(x[1])+' 시험 보호자</b><span class="hint">'+esc(x[0])+(ok?'':' · 학부모 신청 꺼짐')+'</span><span class="hint">'+x[2].replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3')+'</span></button>'}).join('')+'</div></div>'}
@@ -405,7 +427,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
     S.agree=document.getElementById('ag').checked;if(!S.agree){S.err='맨 아래 동의에 체크해 주세요.';render();toast(S.err);return}
     var c={};S.I.consent.forEach(function(x){c[x.id]=true});
     d.kids.forEach(function(k){k.mc=[]});run('parentSubmit',[S.nm,S.ph,S.ac,c,d,S.pw,S.em],function(r){S.err='';setReq(r.req);render();window.scrollTo(0,0);toast('학원 선생님께 보냈어요')});return}});
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&S.step!==2&&e.target&&e.target.tagName==='INPUT'){e.preventDefault();go1()}});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&S.step!==2&&e.target&&e.target.tagName==='INPUT'){e.preventDefault();if(e.target.closest&&e.target.closest('#pnote'))return;go1()}});
 /* 이메일 아이디 @ 주소 고르기 (UiLib 과 같은 코드) */
 const UI_DOMAINS=['naver.com','gmail.com','daum.net','hanmail.net','kakao.com','nate.com','icloud.com','hotmail.com'];
 function uiEsplit(el){if(el.dataset.esdone)return;el.dataset.esdone='1';const D=UI_DOMAINS,w=document.createElement('span');w.className='esplit';

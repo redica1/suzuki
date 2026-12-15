@@ -63,6 +63,7 @@ const HEAD = {
   '설정': ['항목', '값', '설명'],
   '기록': ['일시', '누가', '표', 'ID', '동작', '내용'],
   '참가이력': ['이력ID', '대상', 'ID', '행사', '년도', '기간', '역할', '상태', '메모', '수정일', '수정자'],   // 행사 참여 기록 (10-28): 캠프·졸업연주 등이 끝나면 여기에 모음
+  '공문받기': ['공문ID', '문서번호', '캠프ID', '접수번호', '참가자ID', '이름', '학원', '제목', '파일', '저장일', '저장자'],   // 12-15 신청자 다운로드: 발행한 공문(캠프 참가자에 연결)의 완성 화면. 캠프 「내 접수」가 읽음
   '공문그림': ['그림ID', '이름', '종류', '데이터', '저장일', '저장자'],   // 공문 그림 (12-06): 로고 · 직인 · 그림, 데이터 = data URL
   '공문': ['공문ID', '구분', '행사', '제목', '문서번호', '시행일', '수신', '참조', '상태', '내용', '발행일', '발행자', '수정일', '수정자'],   // 공문 대장 (11-10): 상태 = 작성 중 · 발행. 발행하면 문서번호를 매기고 내용을 고정
   '문의': ['문의ID', '작성일', '교사ID', '이름', '휴대전화', '이메일', '분류', '제목', '내용', '상태', '처리일', '처리자', '수정일'],   // 문의·요청 게시판 (10-28): 상태 = 접수 · 처리중 · 완료
@@ -122,7 +123,7 @@ function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent
 
 function api(name, args) {
   const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
-  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
+  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual , gmCampPeople, gmSnap, gmSnapInfo };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
     if (!fns[name]) throw new UserError('알 수 없는 요청이에요.');
@@ -825,6 +826,7 @@ function gmClean_(d) {
   if (!o.ed) delete o.ed;
   if (/^(nm|ns|nr|mg|bt)$/.test(d.ff || '')) o.ff = d.ff;
   gmImgClean_(d, o);
+  { const w = d.who || {}, t = v => String(v == null ? '' : v).slice(0, 60); if (w.no && w.nm) o.who = { camp: t(w.camp), no: t(w.no), pid: t(w.pid), nm: t(w.nm), acad: t(w.acad), by: t(w.by) }; }   /* 12-15 신청자 연결 (캠프 참가자 → 발행 뒤 「내 접수」에서 받기) */
   if (JSON.stringify(o).length > 45000) fail('공문 내용이 너무 길어요. 항목을 나눠 주세요.'); return o;
 }
 /* 공문 그림 · 대외 공문 칸 (12-06): 로고 lgi · lx · ly, 직인 seal · sgi · sw · sx · sy, 맨 위 협회 정보 hd · hda(주소) · hdt(전화) · hdp(회장) · hde(이메일) · hdw(홈페이지), 제목을 참조 밑에 tline */
@@ -889,11 +891,34 @@ function gmIssue(who, id, opt) {
 }
 function gmCopy(who, id) {
   const g = gmGet(who, id).doc, T = tbl_('공문'), nid = nextId_(T, '공문ID', 'G');
-  T.append({ '공문ID': nid, '구분': g['구분'], '행사': g['행사'], '제목': g['제목'] + (g['상태'] === '발행' ? ' (변경)' : ' (사본)'), '문서번호': '', '시행일': '', '수신': g['수신'], '참조': g['참조'], '상태': '작성 중', '내용': JSON.stringify(Object.assign({}, g['내용'], { campSnap: undefined }) || {}), '수정일': now_(), '수정자': who.name });
+  T.append({ '공문ID': nid, '구분': g['구분'], '행사': g['행사'], '제목': g['제목'] + (g['상태'] === '발행' ? ' (변경)' : ' (사본)'), '문서번호': '', '시행일': '', '수신': g['수신'], '참조': g['참조'], '상태': '작성 중', '내용': JSON.stringify(Object.assign({}, g['내용'], { campSnap: undefined, who: undefined }) || {}), '수정일': now_(), '수정자': who.name });
   if (g['구분'] === '캠프' && (g['내용'] || {}).camp) { const ti = T.find('공문ID', nid); T.set(ti, { '내용': JSON.stringify({ camp: g['내용'].camp }) }); try { gmCampDocSet_({ gm: nid, no: '' }); } catch (e) { } }
   log_(who.name, '공문', nid, '복사', id + ' → ' + nid);
   return Object.assign(gmGet(who, nid), gmList(who));
 }
+/* 12-15 학교 제출용 공문: 관리자가 캠프 참가자에 연결 → 발행 → 완성 화면을 「공문받기」에 → 신청자가 캠프 「내 접수」에서 받기 */
+function gmCampPeople(who, q) {
+  q = String(q || '').replace(/\s/g, ''); if (q.length < 1) return { list: [] };
+  const id = settings_()['캠프 시트']; if (!id) fail('회원관리 설정 「캠프 시트」가 비어 있어요.');
+  let ss; try { ss = SpreadsheetApp.openById(id); } catch (e) { fail('캠프 접수 시트를 열 수 없어요.'); }
+  const sh = ss.getSheetByName('참가자'); if (!sh) return { list: [] };
+  const v = sh.getDataRange().getDisplayValues(), h = (v.shift() || []).map(String), c = k => h.indexOf(k);
+  let camp = ''; try { const b = ss.getSheetByName('캠프설정').getDataRange().getDisplayValues().find(r => String(r[0]) === '기본'); camp = JSON.parse(b[1]).id || ''; } catch (e) { }
+  const L = v.filter(r => String(r[c('이름')]).replace(/\s/g, '').indexOf(q) >= 0 && String(r[c('상태')]) !== '취소' && r[c('접수번호')])
+    .slice(0, 40).map(r => ({ camp, no: r[c('접수번호')], pid: r[c('참가자ID')], nm: r[c('이름')], acad: r[c('학원')], by: r[c('접수 교사')], kind: r[c('구분')] }));
+  return { list: L };
+}
+function gmSnap(who, id, html) {
+  html = String(html || ''); if (html.length < 200 || html.length > 900000 || !/^<!doctype html>/i.test(html)) fail('공문 화면을 만들지 못했어요.');
+  const G = tbl_('공문'), i = G.find('공문ID', id); if (i < 0) fail('공문을 찾지 못했어요.'); if (G.get(i, '상태') !== '발행') fail('발행한 공문만 신청자에게 열 수 있어요.');
+  let ct = {}; try { ct = JSON.parse(G.get(i, '내용') || '{}'); } catch (e) { } const w = ct.who; if (!w || !w.no) fail('신청자(캠프 참가자)가 연결돼 있지 않아요.');
+  const T = tbl_('공문받기'), row = { '공문ID': id, '문서번호': G.get(i, '문서번호'), '캠프ID': w.camp || '', '접수번호': w.no, '참가자ID': w.pid || '', '이름': w.nm, '학원': w.acad || '', '제목': G.get(i, '제목'), '파일': html, '저장일': now_(), '저장자': who.name };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { const j = T.find('공문ID', id); if (j >= 0) T.set(j, row); else T.append(row); log_(who.name, '공문', id, '신청자 받기 열기', w.no + ' · ' + w.nm); } finally { lock.releaseLock(); }
+  return { snap: gmSnapOf_(id) };
+}
+function gmSnapOf_(id) { try { const T = tbl_('공문받기'), j = T.find('공문ID', id); return j >= 0 ? { at: T.get(j, '저장일'), no: T.get(j, '접수번호'), nm: T.get(j, '이름') } : null; } catch (e) { return null; } }
+function gmSnapInfo(who, id) { return { snap: gmSnapOf_(id) }; }
 /* 공문 「쓸 곳」 = 통장 › 프로젝트 (캠프 · 졸업연주 · 교사연수 …). 캠프는 연결된 캠프 시트의 설정을 불러와 {기간} [[참가비표]] 등을 채움 (숫자는 캠프 설정에서만 고침) */
 function gmProjects(who) {
   let L = []; try { L = bankSheet_('프로젝트', BANK_PROJ_HEAD).objs().filter(r => r['사용'] !== '안씀').map(r => ({ id: r['프로젝트ID'], name: r['이름'], biz: r['사업'] || '', camp: r['캠프ID'] || '', start: r['시작일'] || '' })); } catch (e) { }
@@ -961,7 +986,9 @@ function gmDel(who, id, conf) {
   /* 12-06: 발행한 공문도 지움 — 문서번호를 그대로 넣어야 함 */
   if (T.get(i, '상태') === '발행' && String(conf || '').trim() !== String(T.get(i, '문서번호') || '').trim()) fail('문서번호가 달라서 지우지 않았어요.');
   if (T.get(i, '구분') === '캠프') { try { const cd = gmCamp(who); if (cd.camp && (cd.camp.doc || {}).gm === id) gmCampDocSet_({ gm: '' }); } catch (e) { } }
-  T.sh.deleteRow(i + 2); log_(who.name, '공문', id, '지움', T.get(i, '제목')); return gmList(who);
+  T.sh.deleteRow(i + 2); log_(who.name, '공문', id, '지움', T.get(i, '제목'));
+  try { const R = tbl_('공문받기'), j = R.find('공문ID', id); if (j >= 0) { R.sh.deleteRow(j + 2); dirty_('공문받기'); } } catch (e) { }   /* 12-15 지운 공문은 신청자 화면에서도 빠짐 */
+  return gmList(who);
 }
 function readSrc_(ss, tab, mark, cols) {
   const sh = ss.getSheetByName(tab); if (!sh) fail('원본에 「' + tab + '」 탭이 없어요.');

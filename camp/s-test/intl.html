@@ -246,7 +246,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 });
 /* 11-29 사람 칸 제목(글 + 작은 안내)을 한 묶음(.cap)으로 · 높이를 같게 해서 입력 상자 위쪽이 한 줄로 맞게 */
 function capWrap(){document.querySelectorAll('.person .grid>label:not(.mcl)').forEach(function(l){var c=document.createElement('span');c.className='cap';while(l.firstChild&&!(l.firstChild.nodeType===1&&/^(INPUT|SELECT|TEXTAREA)$/.test(l.firstChild.tagName)))c.appendChild(l.firstChild);l.insertBefore(c,l.firstChild)})}
-function render(){document.getElementById('app').innerHTML=S.D?vMain():vLogin();capWrap();   /* 11-28 캠프 설정에서 뺀 참가자격은 「+ 추가」 버튼을 숨김 */
+function render(){document.getElementById('app').innerHTML=(S.D&&S.adm?'<div class="note" style="margin-bottom:14px;border:1px solid #e0b84a"><b>관리자 '+esc(S.adm)+'</b> 님이 이 단체 화면을 대신 열었어요. 고친 뒤 아래 「Save」를 눌러야 저장돼요 · 기록은 관리자 이름으로 남아요.</div>':'')+(S.D?vMain():vLogin());capWrap();   /* 12-15 관리자 「수정」으로 연 화면 띠 */   /* 11-28 캠프 설정에서 뺀 참가자격은 「+ 추가」 버튼을 숨김 */
   if(S.D&&(S.D.hide||[]).length)document.querySelectorAll('[data-add]').forEach(function(b){if(S.D.hide.indexOf(b.dataset.add)>=0)b.remove()})}
 document.addEventListener('input',function(e){var t=e.target;if(t.dataset&&t.dataset.f==='dur'){var dv=t.value.replace(/\D/g,'').slice(0,2);if(dv!==t.value)t.value=dv}if(t.dataset&&t.dataset.age!==undefined){var q=S.list[+t.dataset.age],v=t.value.replace(/\D/g,'').slice(0,2);if(v!==t.value)t.value=v;q.by=v===''?'':String(thisYear()-(+v));var h=document.getElementById('byh_'+t.dataset.age);if(h)h.textContent=byHint(q.by);S.dirty=true;var sb=document.getElementById('save');if(sb)sb.disabled=false;return}if(t.dataset&&t.dataset.f!==undefined){var p=S.list[+t.dataset.i];p[t.dataset.f]=t.value;S.dirty=true;var b=document.getElementById('save');if(b)b.disabled=false}});
 var audFix=function(u){u=String(u==null?'':u).trim();return /^((((www|m|music)\.)?(youtube\.com|youtu\.be)|(drive|docs)\.google\.com)\/)/i.test(u)?'https:\/\/'+u:u};   /* 12-02 사용자: https 없이 붙여 넣은 유튜브 · 드라이브 주소 → 앞에 https 붙임 */
@@ -268,7 +268,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
   if(b.id==='ngo'){var v=function(id){return document.getElementById(id).value.trim()},ag=document.getElementById('ag').checked;if(!ag){S.err='Please agree to the collection and use of personal information.';render();return}
     run('intlSignup',[{name:v('ng'),country:v('nc'),lead:v('nl'),email:v('ne')},true],function(r){S.tok=r.token;S.newCode=r.code||'';S.mode='';setD(r);render()});return}
   if(b.id==='tgo'){run('intlTestLogin',[],function(r){S.tok=r.token;setD(r);render()});return}
-  if(b.id==='out'){if(S.dirty&&!confirm('You have unsaved changes. Sign out anyway?'))return;S.tok='';S.view='';S.D=null;S.err='';S.newCode='';render();return}
+  if(b.id==='out'){if(S.dirty&&!confirm('You have unsaved changes. Sign out anyway?'))return;S.tok='';S.adm='';S.view='';S.D=null;S.err='';S.newCode='';render();return}
   if(b.id==='radd'){if(!S.list.length){toast('Add participants first.');return}S.rEd={name:'',isNew:true};render();return}   /* 11-29 사용자: 한국처럼 ① 대표 → ② 가족 */
   if(b.id==='rcancel'){var E0=S.rEd;if(E0&&E0.isNew&&E0.name){var ck=E0.name.toLowerCase();S.list.forEach(function(p){if(String(p.room||'').trim().toLowerCase()===ck)p.room=''})}S.rEd=null;render();return}
   if(b.id==='rdone'){S.rEd=null;render();return}
@@ -297,6 +297,9 @@ function noInst(e){var t=e.target;if(!t||!t.dataset||t.dataset.noinst===undefine
 document.addEventListener('mousedown',noInst,true);document.addEventListener('touchstart',function(e){if(e.target&&e.target.dataset&&e.target.dataset.noinst!==undefined)noInst(e)},{capture:true,passive:false});document.addEventListener('focusin',noInst,true);
 window.addEventListener('beforeunload',function(e){if(S.dirty){e.preventDefault();e.returnValue=''}});
 render();
+/* 12-15 사용자: 관리자 접수 확인 「✎ 수정」 → 주소 ?ia=열쇠 (5분 안 한 번) → 그 단체로 들어가 그 사람 칸으로 */
+(function(){var m=location.search.match(/[?&]ia=([\w-]{20,})/);if(!m)return;try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])ia=[\w-]+&?/,'$1').replace(/[?&]$/,''))}catch(x){}
+  run('intlAdminOpen',[m[1]],function(r){S.tok=r.token;S.adm=r.admin||'';S.view='';setD(r);render();var i=-1;S.list.forEach(function(p,j){if(p.key===r.ed)i=j});var el=i>=0&&document.getElementById('pc'+i);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.style.boxShadow='0 0 0 3px #e0b84a'}})})();
 google.script.run.withSuccessHandler(function(r){if(r&&r.test){S.test=true;if(!S.D)render()}}).intlTestInfo();
 </script>
 </body></html>

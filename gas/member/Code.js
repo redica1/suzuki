@@ -885,17 +885,23 @@ function importPayInfo(who, src) {
 /* 공문 종류 (11-11): 캠프 · 졸업연주 · 기타. 예전 값(일반 · 여름캠프 …)은 그대로 둠 */
 const GM_KINDS = ['캠프', '졸업연주', '대외', '기타', '일반', '여름캠프', '겨울캠프', '졸업연주 서울', '졸업연주 대구', '졸업연주 대전', '교사연수'];
 function gmRow_(r, h, full) { const o = {}; h.forEach((k, i) => { if (k !== '내용' || full) o[k] = r[i]; }); return o; }
-function gmList(who) { const T = tbl_('공문'); return { list: T.v.map(r => gmRow_(r, T.h, false)).sort((a, b) => String(b['수정일']).localeCompare(String(a['수정일']))), kinds: GM_KINDS, tpl: gmTplInfo_(T) }; }
+function gmList(who) { const T = tbl_('공문'); return { list: T.v.map(r => gmRow_(r, T.h, false)).sort((a, b) => String(b['수정일']).localeCompare(String(a['수정일']))), kinds: GM_KINDS, tpl: gmTplInfo_(T), tpls: gmTpls_(T) }; }
 /* 12-15 학교 제출용 공문 양식 (반복 발행): 설정 「학교 공문 양식」 = 공문ID. 「+ 학교 공문」이 이 양식을 복사해 학교 · 학년반 · 이름 · 신청자 연결을 채움 */
-function gmTplInfo_(T) { const id = settings_()['학교 공문 양식'] || ''; if (!id) return null; const i = T.find('공문ID', id); return i < 0 ? null : { id, title: T.get(i, '제목'), ref: T.get(i, '참조'), no: T.get(i, '문서번호') }; }
-function gmTplSet(who, id) {
-  const T = tbl_('공문'); if (id) { const i = T.find('공문ID', id); if (i < 0) fail('공문을 찾지 못했어요.'); if (T.get(i, '구분') === '캠프') fail('캠프 공문은 학교 공문 양식으로 쓸 수 없어요.'); }
-  setSetting_('학교 공문 양식', String(id || '')); log_(who.name, '공문', String(id || ''), '학교 공문 양식', id ? '정함' : '해제'); return gmList(who);
+/* 12-15 양식은 캠프마다: 설정 「학교 공문 양식」 = {"27W":"G0005", ...} (예전 공문ID 한 개 = 모든 캠프) */
+function gmTplMap_() { const v = String(settings_()['학교 공문 양식'] || '').trim(); if (!v) return {}; if (v.charAt(0) === '{') { try { const m = JSON.parse(v); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } } return { '*': v }; }
+function gmTplOne_(T, id, camp) { const i = T.find('공문ID', id); return i < 0 ? null : { id, camp, title: T.get(i, '제목'), ref: T.get(i, '참조'), no: T.get(i, '문서번호') }; }
+function gmTplInfo_(T, camp) { const m = gmTplMap_(), id = (camp && m[camp]) || m['*'] || (camp ? '' : Object.keys(m).map(k => m[k])[0]) || ''; return id ? gmTplOne_(T, id, camp && m[camp] ? camp : '*') : null; }
+function gmTpls_(T) { const m = gmTplMap_(); return Object.keys(m).map(k => gmTplOne_(T, m[k], k)).filter(Boolean); }
+function gmTplSet(who, id, camp) {
+  const T = tbl_('공문'); camp = String(camp || '').trim().toUpperCase().slice(0, 10); if (id) { const i = T.find('공문ID', id); if (i < 0) fail('공문을 찾지 못했어요.'); if (T.get(i, '구분') === '캠프') fail('캠프 공문은 학교 공문 양식으로 쓸 수 없어요.'); if (!camp) fail('어느 캠프 양식인지 골라 주세요.'); }
+  const m = gmTplMap_(); if (id) m[camp] = String(id); else Object.keys(m).forEach(k => { if (camp ? k === camp : true) delete m[k]; });
+  setSetting_('학교 공문 양식', Object.keys(m).length ? JSON.stringify(m) : ''); log_(who.name, '공문', String(id || ''), '학교 공문 양식', (id ? '정함 ' : '해제 ') + (camp || '전체')); return gmList(who);
 }
 function gmFromTpl(who, x) {
-  x = x || {}; const T = tbl_('공문'), info = gmTplInfo_(T); if (!info) fail('학교 공문 양식이 아직 없어요. 양식으로 쓸 공문을 열고 「학교 공문 양식으로 정하기」를 눌러 주세요.');
+  x = x || {}; const T = tbl_('공문');
   const t = v => String(v == null ? '' : v).trim().slice(0, 80), w = x.who || {}, school = t(x.school), cls = t(x.cls), nm = t(x.nm) || t(w.nm);
   if (x.req && !w.no) { const R = tbl_('공문요청'), k = R.find('요청ID', x.req); if (k >= 0) { const g2 = n => R.get(k, n); Object.assign(w, { camp: g2('캠프ID'), no: g2('접수번호'), pid: g2('참가자ID'), nm: g2('참가자'), acad: g2('학원'), by: g2('요청자') }); } }
+  const info = gmTplInfo_(T, String(w.camp || '').toUpperCase()); if (!info) fail((w.camp ? w.camp + ' ' : '') + '캠프의 학교 공문 양식이 아직 없어요. 양식으로 쓸 공문을 열고 「학교 공문 양식으로 정하기」에서 캠프를 골라 주세요.');
   if (!w.no) fail('신청자(캠프 참가자)를 골라 주세요.'); if (!school) fail('학교 이름을 넣어 주세요.'); if (!nm) fail('학생 이름을 넣어 주세요.');
   const g = gmGet(who, info.id).doc, who2 = Object.assign({}, w, { nm: t(w.nm) || nm }), stu = [school, cls, nm].filter(Boolean).join(' ');
   const PH = /\{(학교|학년반|이름|참가자)\}/, fill = v => String(v == null ? '' : v).replace(/\{학교\}/g, school).replace(/\{학년반\}/g, cls).replace(/\{이름\}/g, nm).replace(/\{참가자\}/g, stu);

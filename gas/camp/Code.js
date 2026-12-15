@@ -883,6 +883,14 @@ function intlData_(gid) {
 function intlTest_() { const v = String(setting_('해외 테스트 로그인') || '').trim(), m = v.match(/^(\S+@\S+)\s*\/\s*(\S+)$/); return m ? { email: m[1], code: m[2] } : null; }
 function intlTestInfo() { const t = intlTest_(); return { ok: true, test: !!t }; }
 function intlTestLogin() { const t = intlTest_(); if (!t) return { ok: false, msg: 'Test sign-in is off.' }; return intlLogin(t.email, t.code, true); }
+/* 12-15 관리자가 접수 확인 「수정」으로 연 해외 단체 화면: 열쇠(5분 · 한 번) → 그 단체 로그인 토큰 · 기록은 「관리자 ○○」 */
+function intlAdminOpen(key) {
+  const Ca = CacheService.getScriptCache(), v = Ca.get('ia_' + String(key || ''));
+  if (!v) return { ok: false, msg: '열기 시간이 지났어요. 관리자 화면에서 「수정」을 다시 눌러 주세요.' };
+  Ca.remove('ia_' + key); const o = JSON.parse(v), token = Utilities.getUuid();
+  Ca.put('intl_' + token, JSON.stringify({ id: o.id, admin: o.by }), 21600);
+  return Object.assign({ ok: true, token, admin: o.by, ed: o.ed || '' }, intlData_(o.id));
+}
 function intlData(token) { const u = intlWho_(token); return Object.assign({ ok: true }, intlData_(u.id)); }
 /** 대표: 명단 저장 (전체를 보냄). 지운 사람은 입금 확인 전이면 「취소」, 확인된 사람은 지울 수 없음 */
 function intlSave(token, list) {
@@ -942,7 +950,7 @@ function intlSave(token, list) {
       p.status = '취소'; p.cxAt = at; });
     sb.rev = (+sb.rev || 0) + 1; recalc_(sb); mcCapChk_(all, [sb]);
     writeSub_(sb, isNew); if (isNew) all.push(sb);
-    log_('해외 ' + g.name, isNew ? '새 접수' : '명단 저장', sb.no + ' · ' + sb.ppl.filter(p => p.status === '정상').length + '명');
+    log_(u.admin ? '관리자 ' + u.admin : '해외 ' + g.name, isNew ? '새 접수' : '명단 저장', sb.no + ' · ' + sb.ppl.filter(p => p.status === '정상').length + '명');
   } finally { lock.releaseLock(); }
   return Object.assign({ ok: true }, intlData_(g.id));
 }
@@ -1274,8 +1282,9 @@ function adminActList(token) {
   return { acads, noacad, guests };
 }
 function adminActAs(token, acad, tid, pid) {
-  const a = adm_(token); need_(a, 'subs'); acad = String(acad || '').trim();
-  if (pid) return adminEditAs_(a, String(pid));   /* 12-07 사용자: 접수 확인 표의 「수정」 → 그 사람 고치기 창 바로 */
+  const a = adm_(token); acad = String(acad || '').trim();
+  if (pid) { if (!a.sup && !(a.perms || {}).subs) throw new Error('접수 확인 메뉴 권한이 없어요. 총관리자에게 문의해 주세요.'); return adminEditAs_(a, String(pid)); }   /* 12-07 접수 확인 표의 「수정」 → 그 사람 고치기 창 바로 · 12-15 사용자: 관리자 로그인 되는 사람(「보기」 권한도) 모두 */
+  need_(a, 'subs');
   if (acad === GUEST_ACAD) {   /* 12-11 사용자: 비회원 접수 → 그 보호자로 열기 (접수 확인 「수정」과 같은 자리) */
     const ow = String(tid || '');
     if (!ow || !loadSubs_().some(sb => sb.acad === GUEST_ACAD && sb.owner === ow)) throw new Error('비회원 접수자를 골라 주세요.');
@@ -1300,8 +1309,14 @@ function adminEditAs_(a, pid) {
   const sb = loadSubs_().find(x => pid.indexOf(x.no + '_') === 0 && x.ppl.some(p => p.id === pid));
   if (!sb) throw new Error('그 사람을 찾지 못했어요. 새로 불러와 주세요.');
   const p = sb.ppl.find(q => q.id === pid);
-  if (/^해외 · /.test(sb.acad) || sb.intl) throw new Error('해외 접수는 「해외」 목록에서 고쳐 주세요.');
   if (p.status === '취소') throw new Error(p.name + '은(는) 취소된 사람이라 고칠 수 없어요.');
+  if (/^해외 · /.test(sb.acad) || sb.intl) {   /* 12-15 사용자: 외국인(해외 단체)도 「수정」 → 그 단체 영어 화면(intl.html)을 관리자가 열고 그 사람 칸으로 */
+    const g = intlGroups_().find(x => x.id === String(sb.intlId || '')) || intlGroups_().find(x => intlAcad_(x) === sb.acad);
+    if (!g) throw new Error('이 해외 접수의 단체를 찾지 못했어요. 「해외」 목록을 확인해 주세요.');
+    const key = Utilities.getUuid(); CacheService.getScriptCache().put('ia_' + key, JSON.stringify({ id: g.id, by: a.name, ed: pid.slice(sb.no.length + 1) }), 300);
+    log_('관리자 ' + a.name, '접수 확인에서 수정 열기', sb.acad + ' ' + sb.no + ' · ' + p.name);
+    return { ok: true, key, intl: 1 };
+  }
   let o;
   if (sb.acad === GUEST_ACAD) {
     const g = rows_(GUEST_SH).find(r => String(r['접수자']) === sb.owner), ph = g ? String(g['휴대전화'] || '').replace(/\D/g, '') : '';

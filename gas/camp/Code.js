@@ -1534,6 +1534,20 @@ function parentCancel(name, phone, acad, pin, x) {
   log_(c.nm + '(' + c.ph.slice(-4) + ')', x.undo ? '학부모 취소 요청 거둠' : now ? '학부모 신청 취소' : '학부모 취소 · 환불 요청', c.ac);
   return { ok: true, req: parentOut_(out) };
 }
+/* 12-15 학원: 잘못 들어간 학부모 입금 줄 지우기 (확인한 줄 · 학원이 넣은 줄 · 반려 줄) — 화면 「지우기」(data-hapdel). at 이 맞는 줄만 지워서 순서가 바뀌어도 다른 줄을 지우지 않아요 */
+function parentPayDel(token, id, i, at) {
+  const u = who_(token), r = parentRows_().find(x => x.id === String(id));
+  if (!r || !(u.heads || []).includes(r.acad)) throw new Error('학부모 신청은 그 학원 원장님만 처리할 수 있어요.');
+  const lock = lock_(); let rp;
+  try {
+    const m = r.m || {}, L = m.reps || [];
+    let k = +i; if (at && (!L[k] || String(L[k].at || '') !== String(at))) k = L.findIndex(x => String(x.at || '') === String(at));
+    if (k < 0 || !L[k]) throw new Error('지울 입금 줄을 찾지 못했어요. 새로고침 후 다시 해 주세요.');
+    rp = L.splice(k, 1)[0]; m.reps = L; parentMoneySet_(r, m);
+  } finally { lock.releaseLock(); }
+  log_(u.name, '학부모 입금 줄 지움', r.acad + ' · ' + r.name + ' · ' + (rp.date || '') + ' · ' + (rp.nm || '') + ' · ' + (+rp.amt || 0));
+  return { ok: true, preq: parentFor_(u.heads || []) };
+}
 /* 학원(그 학원 선생님 · 원장): 입금 확인 · 반려, 취소 · 환불 처리 · 반려 */
 function parentPayDo(token, id, i, ok, why) {
   const u = who_(token), r = parentRows_().find(x => x.id === String(id));

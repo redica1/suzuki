@@ -1279,8 +1279,9 @@ function adminActList(token) {
   return { acads, noacad };
 }
 function adminActAs(token, acad, tid, pid) {
-  const a = adm_(token); need_(a, 'subs'); acad = String(acad || '').trim();
-  if (pid) return adminEditAs_(a, String(pid));   /* 12-07 사용자: 접수 확인 표의 「수정」 → 그 사람 고치기 창 바로 */
+  const a = adm_(token); acad = String(acad || '').trim();
+  if (pid) { if (!a.sup && !(a.perms || {}).subs) throw new Error('접수 확인 메뉴 권한이 없어요. 총관리자에게 문의해 주세요.'); return adminEditAs_(a, String(pid)); }   /* 12-15 사용자: 관리자 로그인 되는 사람(접수 확인을 볼 수 있으면 「보기」라도) 모두 「수정」 가능 */
+  need_(a, 'subs');   /* 12-07 사용자: 접수 확인 표의 「수정」 → 그 사람 고치기 창 바로 */
   if (!acad || acad === GUEST_ACAD || acad === STAFF_ACAD) throw new Error('학원을 골라 주세요.');
   let o = { acad, by: a.name };
   if (acad === NOACAD) {   /* 소속 없음은 선생님 본인 접수만 → 그 선생님으로 열기 */

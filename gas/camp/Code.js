@@ -5368,6 +5368,17 @@ function mineMail(token, email) {
   C.put(ck, String(k + 1), 21600); log_(u.name, '내 접수 메일', n + '명');
   return { ok: true, n, sent: !!r };
 }
+/* 12-15 학교 제출용 공문: 회원관리 관리자가 참가자에 연결해 발행한 공문(회원관리 시트 「공문받기」)을 그 접수를 낸 선생님 · 원장 · 보호자가 「내 접수」에서 받음 */
+function gmDocsOf_(u) {
+  const mid = memberSheetId_(); if (!mid) return [];
+  let sh; try { sh = SpreadsheetApp.openById(mid).getSheetByName('공문받기'); } catch (e) { return []; } if (!sh || sh.getLastRow() < 2) return [];
+  const subs = {}; loadSubs_().forEach(sb => { if (canEdit_(u, sb)) subs[sb.no] = sb; });
+  const v = sh.getDataRange().getDisplayValues(), h = v.shift().map(String), c = k => h.indexOf(k);
+  return v.map(r => ({ id: r[c('공문ID')], docNo: r[c('문서번호')], no: r[c('접수번호')], pid: r[c('참가자ID')], nm: r[c('이름')], title: r[c('제목')], at: r[c('저장일')], _f: r[c('파일')] }))
+    .filter(x => { const sb = subs[x.no]; return sb && x.id && (sb.ppl || []).some(p => p.status !== '취소' && (p.id === x.pid || p.name === x.nm)); });
+}
+function myGmDocs(token) { const u = who_(token); return { ok: true, list: gmDocsOf_(u).map(x => { const o = Object.assign({}, x); delete o._f; return o; }) }; }
+function myGmDoc(token, id) { const u = who_(token), x = gmDocsOf_(u).find(d => d.id === String(id || '')); if (!x) return { ok: false, msg: '그 공문을 찾지 못했어요. 화면을 새로 고쳐 주세요.' }; log_(u.name, '공문 받기', x.docNo + ' · ' + x.nm); return { ok: true, title: x.title, html: x._f }; }
 function myIssues(token) { const u = who_(token); return { ok: true, mine: myIssues_(u) }; }
 /* ---- 해외 게시판 (11-15 사용자: 외국인 전용 · 이름과 이메일만 적어도 글 쓰기) — 「문의」 시트에 화면 「해외 게시판」으로 쌓임, 답하면 그 이메일로 영어 메일 ---- */
 const intlMail = e => String(e || '').trim().toLowerCase();

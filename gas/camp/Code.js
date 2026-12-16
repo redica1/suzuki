@@ -5208,7 +5208,7 @@ function issSheet_() {
 /* 12-01 사용자: 답글을 덮어쓰지 않고 시간순으로 쌓음 (예전 답변 한 개는 첫 답글로) */
 function issRps_(r) { let L = []; try { L = JSON.parse(String(r['답글들'] || '[]')); } catch (e) { L = []; } if (!Array.isArray(L)) L = [];
   if (!L.length && String(r['답변'] || '').trim()) L = [{ k: 'a', by: String(r['처리자'] || '운영진'), at: dstr_(r['처리일']) || '', text: String(r['답변']), old: 1 }];
-  return L.filter(x => x && x.text).map(x => ({ k: x.k === 't' ? 't' : 'a', by: String(x.by || ''), at: String(x.at || ''), text: String(x.text), old: x.old ? 1 : 0 })); }
+  return L.filter(x => x && x.text).map(x => Object.assign({ k: x.k === 't' ? 't' : 'a', by: String(x.by || ''), at: String(x.at || ''), text: String(x.text), old: x.old ? 1 : 0 }, x.ed ? { ed: String(x.ed), eb: String(x.eb || '') } : {})); }   /* 12-16 ed · eb = 관리자가 고친 때 · 사람 */
 function issPush_(sh, row, r, rp) { const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf('답글들'); if (c < 0) return;
   const L = issRps_(r).map(x => { const o = Object.assign({}, x); if (!o.old) delete o.old; return o; }).concat([rp]).slice(-60); sh.getRange(row, c + 1).setValues([[JSON.stringify(L)]]); }
 function issues_() {
@@ -5465,6 +5465,24 @@ function adminSetIssue(token, row, state, reply, cat, where) {   /* 12-16 where 
     const em = intlMail(r['이메일']);
     if (em && isNew) sendMail_({ kind: '해외 게시판 답', to: em, name: 'Suzuki Association of Korea', subject: '[Suzuki Winter Music Camp] Reply to your question ' + r['번호'],
       body: 'Dear ' + r['이름'] + ',\n\nYour question:\n' + String(r['내용'] || '') + '\n\nOur reply:\n' + rp + '\n\nYou can also see it at https:\/\/app.suzukimusickorea.org/camp/intl.html (Questions › My questions) with the same name and email.\n\nKorea Suzuki Music Association' });
+  } finally { lock.releaseLock(); }
+  return adminData(token);
+}
+
+/** 12-16 사용자: 관리자가 단 답글 고치기 (i = 답글들 순서, 관리자 답글만) */
+function adminEditReply(token, row, i, text) {
+  const a = adm_(token); need_(a, ['q', 'room']);
+  text = String(text || '').trim(); if (!text) throw new Error('답글을 적어 주세요.'); if (text.length > 2000) throw new Error('2000자까지 적을 수 있어요.');
+  const lock = lock_();
+  try {
+    const sh = issSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf('답글들');
+    const r = rows_(ISS).find(x => x._row === row); if (!r || c < 0) throw new Error('글을 찾지 못했어요. 새로 불러와 주세요.');
+    const L = issRps_(r), p = L[+i]; if (!p || p.k !== 'a') throw new Error('고칠 답글을 찾지 못했어요. 새로 불러와 주세요.');
+    if (p.text === text) return adminData(token);
+    const was = p.text; p.text = text; p.ed = stamp_().slice(0, 16); p.eb = a.name;
+    sh.getRange(row, c + 1).setValues([[JSON.stringify(L.map(x => { const o = Object.assign({}, x); if (!o.old) delete o.old; return o; }))]]);
+    const lastA = L.map((x, j) => x.k === 'a' ? j : -1).filter(j => j >= 0).pop(); if (lastA === +i && h.indexOf('답변') >= 0) sh.getRange(row, h.indexOf('답변') + 1).setValues([[text]]);
+    log_('관리자 ' + a.name, '문의 답글 고침', String(r['번호']) + ' · ' + was.slice(0, 60) + ' → ' + text.slice(0, 60));
   } finally { lock.releaseLock(); }
   return adminData(token);
 }

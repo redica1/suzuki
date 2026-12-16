@@ -6392,7 +6392,7 @@ function eveAudChk_(cur, sb) {
     if (p.status === '취소') return;
     const k = p.id.slice(sb.no.length + 1), i = info[k] || {}, con = String(i.concert || '');
     const v = String(i.video || '').trim(), ov = String((oi[k] || {}).video || '').trim();
-    if (cur && ov && v !== ov && cur.ppl.some(c => c.id === p.id)) throw new Error(p.name + ': 낸 음원은 바꿀 수 없어요. 바꾸려면 협회에 문의해 주세요.');   /* 11-29 사용자 */
+    if (cur && ov && v !== ov && (v || String((oi[k] || {}).concert || '') === con) && cur.ppl.some(c => c.id === p.id)) throw new Error(p.name + ': 낸 음원은 바꿀 수 없어요. 바꾸려면 협회에 문의해 주세요.');   /* 11-29 사용자 · 12-16: 다른 음악회로 옮기면(이브닝 탈락 → 오후) 음원 칸이 비어 와도 막지 않음 */
     if (v && rows().some(r => !r.pid && r.sid && r.acad === sb.acad && (r.sid === k || nmz(r.name) === nmz(p.name)) && r.url !== v)) throw new Error(p.name + ': 「음원 먼저 내기」로 낸 음원이 있어요. 바꾸려면 협회에 문의해 주세요.');
     if (v && v !== ov && !audUrlOk_(v)) throw new Error(p.name + ': 음원은 유튜브 또는 구글 드라이브 주소만 넣을 수 있어요.');   /* 새로 넣거나 바꾼 주소만 */
     if (!/이브닝/.test(con) || !C[con] || !C[con].on || v) return;

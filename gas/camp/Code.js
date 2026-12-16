@@ -5063,6 +5063,8 @@ function issues_() {
     rps: issRps_(r), seen: String(r['읽음'] || '') })).map(x => Object.assign(x, { need: !x.rps.length || x.rps[x.rps.length - 1].k === 't' }));
 }
 /* 안 되는 것 알리기 · 게시판 글 저절로 분류 (11-16 사용자). 낱말 + 화면 기준 · 관리자가 바꿀 수 있음 */
+const ISS_WHERE = ['접수가 안 돼요', '방 요청', '입금 · 취소 · 환불', '앙상블 · 레슨 · 시간표', '질문'];   /* 12-16 접수 화면 게시판 「어떤 글인가요」(Q_W) — 관리자가 바꿀 수 있음 */
+const ISS_W2CAT = { '방 요청': '가족방 · 숙소', '입금 · 취소 · 환불': '입금 · 금액', '앙상블 · 레슨 · 시간표': '레슨', '접수가 안 돼요': '화면 오류' };
 const ISS_CATS = ['로그인', '명단 · 학생', '가족방 · 숙소', '레슨', '음악회 · 곡', '입금 · 금액', '화면 오류', '기타'];
 function issCat_(text, where, env) {
   const t = String(text || '') + ' ' + String(where || ''), e = String(env || '');
@@ -5216,7 +5218,7 @@ function intlAsk(d) {
 }
 function intlMine(name, email) { return { ok: true, mine: intlMine_(name, email) }; }
 /** 관리자: 상태·답변 */
-function adminSetIssue(token, row, state, reply, cat) {
+function adminSetIssue(token, row, state, reply, cat, where) {   /* 12-16 where = 글쓴이가 고른 글 종류(「화면」 칸) 관리자가 바꾸기 */
   const a = adm_(token); need_(a, ['q', 'room']);   // 가족방 요청 글은 방 배정 담당도 답할 수 있음
   if (!ISS_STATES.includes(state)) throw new Error('상태를 골라 주세요.');
   const lock = lock_();
@@ -5224,11 +5226,15 @@ function adminSetIssue(token, row, state, reply, cat) {
     const sh = issSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     const r = rows_(ISS).find(x => x._row === row); if (!r) throw new Error('글을 찾지 못했어요. 새로 불러와 주세요.');
     const set = (k, v) => sh.getRange(row, h.indexOf(k) + 1).setValues([[v]]);
-    if (cat !== undefined && ISS_CATS.includes(cat) && h.indexOf('분류') >= 0) set('분류', cat);
+    const oldW = String(r['화면'] || ''), oldCat = String(r['분류'] || '') || issCat_(r['내용'], r['화면'], r['환경']);
+    const wCh = where != null && ISS_WHERE.includes(where) && where !== oldW && h.indexOf('화면') >= 0;
+    if (wCh) set('화면', where);
+    if (wCh && (!ISS_CATS.includes(cat) || cat === oldCat) && ISS_W2CAT[where] && h.indexOf('분류') >= 0) set('분류', ISS_W2CAT[where]);   /* 종류만 바꾸면 분류도 따라감 */
+    else if (cat != null && ISS_CATS.includes(cat) && h.indexOf('분류') >= 0) set('분류', cat);
     const rp = String(reply || '').trim().slice(0, 2000), old = issRps_(r), lastA = old.filter(x => x.k === 'a').slice(-1)[0];
     const isNew = rp && !(lastA && lastA.text.trim() === rp);   /* 예전 화면이 지난 답을 그대로 보내도 겹쳐 쌓이지 않게 */
     set('상태', state); if (isNew) { issPush_(sh, row, r, { k: 'a', by: a.name, at: stamp_().slice(0, 16), text: rp }); set('답변', rp); } set('처리일', state === '미해결' ? '' : today_()); set('처리자', a.name);
-    log_('관리자 ' + a.name, '문의 ' + state + (isNew ? ' · 답글' : ''), String(r['번호']));
+    log_('관리자 ' + a.name, '문의 ' + state + (isNew ? ' · 답글' : '') + (wCh ? ' · 종류 ' + oldW + ' → ' + where : ''), String(r['번호']));
     /* 해외 게시판 글에 답하면 그 이메일로 알림 (새 답글일 때만) */
     const em = intlMail(r['이메일']);
     if (em && isNew) sendMail_({ kind: '해외 게시판 답', to: em, name: 'Suzuki Association of Korea', subject: '[Suzuki Winter Music Camp] Reply to your question ' + r['번호'],

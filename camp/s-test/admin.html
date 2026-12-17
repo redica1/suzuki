@@ -2325,7 +2325,7 @@ const capOf=(d,room)=>+(((D.rooms[d]||[]).find(r=>r[0]===room)||[])[2])||0;
 const noPpl=e=>!e.ppl.length&&e.title!=='마스터클래스';
 /* 12-03 사용자: 공연 = 빨강 계열(오후음악회 · 이브닝 · 환영 · 폐회 같은 전체 음악회), 교육 = 파랑 계열(그룹레슨 · 개인레슨 · 그 밖) */
 function kCls(e){const t=String(e.title||'')+' '+String(e.sub||'');if(e.cat==='공연')return /오후|afternoon/i.test(t)?'k-aft':/이브닝|evening|트와일라잇|twilight/i.test(t)?'k-eve':'k-all';if(e.cat==='레슨')return /그룹/.test(t)?'k-grp':/개인\s*레슨|private/i.test(t)?'k-pri':'k-edu';return 'k-work'}
-function cellEv(e){const tt=tgTxt(e.tg);const first=[...(tt?[`<span class="tgline">${esc(tt)}</span>`]:[]),...e.desc.slice(0,tt?1:2).map(esc)].join('<br>');
+function cellEv(e){const tt=tgTxt(e.tg),br=x=>esc(x).replace(/\s*·\s*/g,'<br>');const first=[...(tt?[`<span class="tgline">${br(tt)}</span>`]:[]),...e.desc.slice(0,tt?1:2).map(br)].join('<br>');   /* 12-17 사용자: 일정 칸 가운데 점(·)은 줄바꿈 (악기 나눔 「/」은 그대로) */
   return `<div class="ev ${TCLS_C[e.cat]||''} ${kCls(e)} ${e.cat==='공연'&&e.stage&&e.stage!=='본공연'?'stg2':''} ${A.sel===e.id?'on':''}" data-aev="${e.id}" style="${noPpl(e)?'border-style:dashed;opacity:.85':''}"><div class="evh"><b>${evLabel(e)}</b><span class="num tm">${e.s}~${e.e}</span></div>${first?`<small>${first}</small>`:''}${noPpl(e)?'<small class="faint">교사 미정</small>':chipsByRole(e)}</div>`}
 /* 12-01 사용자: 마스터클래스 세션(스케줄관리 › 마스터클래스)을 프로그램표에 읽기 전용 칸으로 */
 function mcEvs(d){return (D.mcs||[]).filter(x=>x.d===d).map((x,k)=>({id:'mc:'+d+':'+k,mc:1,d,s:x.s,e:x.e,room:x.room,title:'마스터클래스',prof:x.prof,n:x.n,ppl:[],desc:[],tg:[],cat:'공연'}))}

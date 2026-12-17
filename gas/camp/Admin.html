@@ -1835,7 +1835,7 @@ function confOf(e,id,skip,at,role){const d=at?at.d:e.d,s1=at?at.s:e.s,e1=at?at.e
 /* 교수님 개인레슨(30분 칸)과 겹치는지 */
 function lesAt(id,d,s1,e1){const nm=NAME(id);return (D.lessons||[]).find(x=>x.d===d&&x.pr===nm&&mins(x.t)<mins(e1)&&mins(s1)<mins(x.t)+30)}
 function candRows(e){const q=A.pq.trim();   /* 12-03 큰 창: 이 일정 사람도 보임 (other = 이 일정에서 맡은 다른 역할 · 연수생 · Orch 보조만 겹쳐 넣기) */
-  return P().filter(p=>!gone(p.id)&&(!q||p.n.includes(q)||(p.acad||'').includes(q)||(p.inst||'').includes(q)))
+  return P().filter(p=>!gone(p.id)&&(!q||p.n.toLowerCase().includes(q.toLowerCase())||(p.acad||'').includes(q)||(p.inst||'').includes(q)||(p.kind||'').includes(q)))   /* 12-17 「교수」로 찾으면 접수한 교수(해외 교사로 접수한 Jeffrey 등, 소속이 학원)도 */
     .map(p=>{const x=ST.st[p.id]||{total:0,roles:{},cats:{},days:D.days.map(()=>0)};const busy=D.events.some(o=>o.id!==e.id&&o.d===e.d&&o.ppl.some(z=>z.n===p.id)&&mins(o.s)<mins(e.e)&&mins(e.s)<mins(o.e))||!!lesAt(p.id,e.d,e.s,e.e);const off=offHit(A.unav[p.id],e.d,mins(e.s),mins(e.e));const soft=busy&&FREE(p.id);const other=e.ppl.filter(z=>z.n===p.id&&z.r!==A.addR).map(z=>z.r);return {p,x,busy:busy&&!soft,soft,off,other}})
     .sort((a,b)=>(a.busy||a.off)-(b.busy||b.off)||a.x.total-b.x.total||a.p.n.localeCompare(b.p.n,'ko'))}
 function candLiEd(e){const cand=candRows(e),inR=new Set(e.ppl.filter(p=>p.r===A.addR).map(p=>p.n));return `${cand.slice(0,80).map(({p,x,busy,soft,off,other})=>{const on=inR.has(p.id),dis=(busy||off||(other.length&&!FREE(p.id)))&&!on;

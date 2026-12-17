@@ -2395,7 +2395,13 @@ function schPrnPrev(){const day=A.day;
     const h=x&&x.on?ebPg(x):ebSched(Dd);
     const st=!x?['bad','책자에 이 날짜 자동 시간표가 아직 없어요 — 아래는 들어가면 나올 모양이에요 (인쇄물 › ＋ 쪽 추가 › 데이터에서 불러오기)']:!x.on?['bad','책자에서 이 날짜 시간표 쪽이 꺼져 있어요 — 아래는 켜면 나올 모양이에요']:!x.h?['ok','자동 — 프로그램표와 연동돼요. 여기서 고치면 책자도 같이 바뀌어요']:x.src&&x.src!==x.hash?['bad','원본 바뀜 — 책자 쪽을 손으로 고친 뒤 프로그램표가 바뀌었어요. 아래는 책자에 지금 들어 있는 모양이에요']:['due','고쳐 씀 — 책자 쪽을 손으로 고쳐서 프로그램표를 바꿔도 책자는 그대로예요'];
     try{ebFonts();ebFsApply()}catch(e){}
-    const bg=modal(`${D.days[day]} 인쇄 미리보기`,`<p style="margin:0 0 8px"><span class="pill ${st[0]}">${esc(st[1])}</span></p><div class="ebprev"><div class="ebc" style="--ebz:.62">${h}</div></div>`);const b=bg.querySelector('.askbox');if(b)b.style.width='min(1100px,96vw)'};
+    const bg=modal(`${D.days[day]} 인쇄 미리보기`,`<div class="row" style="gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 8px"><span class="pill ${st[0]}">${esc(st[1])}</span><span class="row" style="gap:4px;align-items:center"><button class="btn small" type="button" data-spz="-" title="작게">−</button><b data-spzv style="min-width:46px;text-align:center;font-size:14px"></b><button class="btn small" type="button" data-spz="+" title="크게">＋</button><button class="btn small" type="button" data-spz="fit" title="창 폭에 꽉 차게">폭 맞춤</button></span></div><div class="ebprev"><div class="ebc" style="--ebz:1">${h}</div></div>`);const b=bg.querySelector('.askbox');if(b)b.style.width='min(1300px,96vw)';
+    /* 12-17 사용자: 인쇄 미리보기 너무 작아요 → 처음엔 창 폭에 맞춤 · − ＋ 로 조절 (이 브라우저에 기억) */
+    const sc=b&&b.lastElementChild;if(sc)sc.style.maxHeight='82vh';const c=bg.querySelector('.ebc'),pv=bg.querySelector('.ebprev'),zv=bg.querySelector('[data-spzv]');let z=1;
+    const setZ=v=>{z=Math.max(.4,Math.min(2.5,Math.round(v*100)/100));c.style.setProperty('--ebz',z);zv.textContent=Math.round(z*100)+'%'};
+    const fitZ=()=>{c.style.setProperty('--ebz',1);const sec=c.firstElementChild,w=sec?sec.getBoundingClientRect().width:0;return w?(pv.clientWidth-40)/w:1};
+    let z0=0;try{z0=+localStorage.getItem('campSchPrevZ')||0}catch(e){}setZ(z0||fitZ());
+    bg.addEventListener('click',e=>{const t=e.target.closest('[data-spz]');if(!t)return;const v=t.dataset.spz;if(v==='fit'){setZ(fitZ());try{localStorage.removeItem('campSchPrevZ')}catch(x){}return}setZ(z+(v==='+'?.1:-.1));try{localStorage.setItem('campSchPrevZ',z)}catch(x){}})};
   const get=()=>call('bookData',[],r=>{S.EB=r;show()},'책자 모양을 불러오고 있어요…');
   if(DIRTY||SAVING)flush(get);else get()}
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('#a_prnPrev'))schPrnPrev()});

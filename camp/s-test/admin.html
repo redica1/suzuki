@@ -392,10 +392,10 @@ body.pmside .pmlay.pm3{grid-template-columns:260px minmax(0,1fr) 320px!important
 @media(max-width:600px){.lmo{top:auto;bottom:0;left:0;transform:none;width:100vw;max-height:92vh;border-radius:16px 16px 0 0}.lrow{grid-template-columns:minmax(0,1fr) auto}.lrow .pf{grid-column:1/-1;display:flex;gap:12px}}
 .mtbl.nrgc th,.mtbl.nrgc td,.mtbl.nrgc td.l,.mtbl.nrgc td.num{text-align:center}
 .act .chips2{display:flex;flex-wrap:wrap;gap:3px}
-.act .rgls{display:grid;gap:2px;margin-top:3px}.act .rgl{font-size:14px;line-height:1.55}.act .rgl .rl{font-size:12px;font-weight:600;border-radius:999px;padding:0 5px;background:var(--sunk);color:var(--muted);margin-right:2px}.act .pnm{all:unset;cursor:pointer;border-radius:3px}.act .pnm:hover{text-decoration:underline;color:var(--accent)}.act .pnm:focus-visible{outline:2px solid var(--accent)}.act .pnm.bad{color:var(--bad);font-weight:600}.act .pnm.gone{color:var(--faint);text-decoration:line-through}.act .pnm.swapping{outline:2px dashed var(--rosin);outline-offset:1px}.act .rgl .cm{color:var(--faint)}.act .tt td .rgl button.pnm{display:inline;width:auto;height:auto;padding:0 1px;line-height:inherit;overflow:visible;box-sizing:content-box}.act .tt td .rgl button.pnm:hover{background:none}
+.act .rgls{display:grid;gap:2px;margin-top:3px}.act .rgl{font-size:14px;line-height:1.55}.act .rgl .rl{font-size:12px;font-weight:800;border-radius:999px;padding:0 5px;background:var(--sunk);color:var(--muted);margin-right:2px}.act .pnm{all:unset;cursor:pointer;border-radius:3px}.act .pnm:hover{text-decoration:underline;color:var(--accent)}.act .pnm:focus-visible{outline:2px solid var(--accent)}.act .pnm.bad{color:var(--bad);font-weight:600}.act .pnm.gone{color:var(--faint);text-decoration:line-through}.act .pnm.swapping{outline:2px dashed var(--rosin);outline-offset:1px}.act .rgl .cm{color:var(--faint)}.act .tt td .rgl button.pnm{display:inline;width:auto;height:auto;padding:0 1px;line-height:inherit;overflow:visible;box-sizing:content-box}.act .tt td .rgl button.pnm:hover{background:none}
 .act .rgl .rl.r-수업{background:var(--accent);color:var(--accent-ink)}.act .rgl .rl.r-보조{background:var(--accent-soft);color:var(--accent)}.act .rgl .rl.r-지휘,.act .rgl .rl.r-사회{background:var(--rosin-soft);color:var(--rosin)}
 .act .pchip{all:unset;cursor:pointer;display:inline-flex;gap:3px;align-items:center;font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:0 7px 0 2px;background:var(--bg);line-height:1.7}
-.act .pchip .rl{font-size:12px;font-weight:600;border-radius:999px;padding:0 5px;background:var(--sunk);color:var(--muted)}
+.act .pchip .rl{font-size:12px;font-weight:800;border-radius:999px;padding:0 5px;background:var(--sunk);color:var(--muted)}
 .act .pchip.r-수업 .rl{background:var(--accent);color:var(--accent-ink)}
 .act .pchip.r-보조 .rl{background:var(--accent-soft);color:var(--accent)}
 .act .pchip.r-지휘 .rl, .act .pchip.r-사회 .rl{background:var(--rosin-soft);color:var(--rosin)}
@@ -1444,7 +1444,7 @@ const CP_STY=[['title','제목',1,120],['tg','대상',1,100],['sub','세부',0,1
 const CP_LAB={title:'제목',tg:'대상',tgd:'대상 설명',sub:'세부',d:'설명',en:'영어 줄'};
 S.cpInfoC=S.cpInfoC||{};S.cpDraft=S.cpDraft||{};
 function cpLab(q){return q[0].startsWith('r:')?q[3]||q[0].slice(2):q[0]==='memo'?'메모 줄':CP_LAB[q[1]]||q[1]}
-function cpVal(q){return q[1]==='a'&&q[0].startsWith('r:')&&q[2]===(q[4]||[]).join(', ')?'('+(q[4]||[]).join(' / ')+')':q[2]}
+function cpVal(q){return q[1]==='a'&&q[0].startsWith('r:')&&q[2]===(q[4]||[]).join(', ')?(((D&&D.roleShort)||{})[q[3]]||RLB(q[3]))+' '+(q[4]||[]).join(' / '):q[2]}   /* 12-17 사용자: 인쇄에도 역할 이름 */
 function cpState(eid){const I=S.cpInfoC[eid];const d=S.cpDraft[eid];return d||{po:(I&&I.po)||[],pord:(I&&I.pord)||[],psty:JSON.parse(JSON.stringify((I&&I.psty)||{}))}}
 function cpOrder(I,st){const P=st.pord||[],pos=k=>{const i=P.indexOf(k);return i<0?1e3:i};return I.Q.map((q,i)=>[q,i]).sort((a,b)=>(pos(a[0][0])-pos(b[0][0]))||(a[1]-b[1])).map(([q])=>q)}
 function cpCellHtml(I,st,tm){const T=ebSet(),off=new Set(st.po||[]);let h=tm?`<div class="${EB_XC.tm||'s1'}"${ebXSty('tm')}>${esc(tm)}</div>`:'';cpOrder(I,st).filter(q=>!off.has(q[0])&&(q[1]!=='en'||T.sen!==false)).forEach(q=>{h+=`<div class="${EB_XC[q[1]]||'s3'}"${ebXSty(q[1],(st.psty||{})[q[0]])}>${esc(cpVal(q))}</div>`});return h}

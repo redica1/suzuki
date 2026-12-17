@@ -2368,7 +2368,7 @@ function addPeople(e,ids,role){const have=new Set(e.ppl.map(p=>p.n));let n=0;con
   ids.forEach(id=>{if(e.ppl.some(z=>z.n===id&&z.r===role))return;if(have.has(id)&&!FREE(id))return;const c=confOf(e,id,null,null,role);if(c){warn.push(LB(id)+' — '+c);return}e.ppl.push({n:id,r:role});have.add(id);n++;{const ov=ovTxt(e,{n:id,r:role});if(ov)ovw.push(LB(id)+' — '+ov)}});
   if(n)logIt(`넣음 (${role}): ${ids.map(LB).join(', ')} → ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`);return {n,warn,ovw}}
 function editor(){
-  const e=A.sel&&evById(A.sel); if(!e) return '';
+  const e=A.sel&&evById(A.sel); if(!e) return '';if(!A.edSnap||A.edSnap.id!==e.id)A.edSnap={id:e.id,j:JSON.stringify(e)};   /* 12-17 연 때 모습 (닫으면 되돌림) */
   const rooms=D.rooms[e.d]||[];
   const tsel=(id,v)=>hmIn(id,v,id==='a_edS'?'시작':'끝');
   /* 12-03 사용자: 일정 「＋」 → 큰 창 · 공연 · 업무 4열(기본 · 역할 · 사람 · 인쇄), 교육 5열(+ 대상) · 휴대폰은 탭 */
@@ -2494,7 +2494,15 @@ function readEditor(e){const g=id=>document.getElementById(id);if(!g('a_edT'))re
   const s=hmVal('a_edS'),en=hmVal('a_edE'); if(s&&en&&mins(en)>mins(s)){if(s!==e.s||en!==e.e||nd!==e.d){const bad=e.ppl.map(p=>[p,confOf(e,p.n,[],{d:nd,s,e:en},p.r)]).filter(x=>x[1]);if(bad.length){toast('시간을 바꿀 수 없어요 · '+bad.map(([p,c])=>LB(p.n)+': '+c).join(' / '));return}}if(nd!==e.d){e.d=nd;const rm=D.rooms[nd]||[];if(!rm.some(r=>r[0]===e.room))e.room=(rm[0]||[''])[0]}e.s=s;e.e=en}else if(s&&en)toast('끝나는 시간이 시작보다 늦어야 해요');
   const rc=e.room?D.events.find(o=>o.id!==e.id&&o.d===e.d&&o.room===e.room&&mins(o.s)<mins(e.e)&&mins(e.s)<mins(o.e)):null;if(rc)toast(`${e.room}에 「${rc.title}」 ${rc.s}~${rc.e}가 이미 있어요 · 같은 시간에 겹쳐요`);}
 
-document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id==='a_edClose2'){A.sel=null;render();return}
+/* 12-17 사용자: 일정 창은 「저장」을 눌러야 저장 — 그냥 닫으면 연 때로 되돌림 (바꾼 게 있으면 묻고) · 새로 넣고 저장 안 한 일정은 빠짐 */
+function edClose(){const e=A.sel&&evById(A.sel),s=A.edSnap,done=()=>{A.sel=null;A.edSnap=null;A.edNew=null;A.cp=null};
+  if(!e||!s||s.id!==e.id||RO()){done();render();return}
+  readEditor(e);const nz=o=>JSON.stringify(o,(k,v)=>k==='type'||v===''||v==null||(Array.isArray(v)&&!v.length)||(v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).some(x=>{const y=v[x];return !(y===''||y==null||(Array.isArray(y)&&!y.length)||(y&&typeof y==='object'&&!Array.isArray(y)&&!Object.keys(y).length))}))?undefined:v);   /* 빈 칸 · 빈 목록은 같은 걸로 */
+  const nz3=o=>nz(JSON.parse(nz(JSON.parse(nz(o))||'{}'))||'{}'),neu=A.edNew===e.id,chg=nz3(e)!==nz3(JSON.parse(s.j));
+  const back=()=>{const i=D.events.indexOf(e);if(i>=0){if(neu)D.events.splice(i,1);else D.events[i]=JSON.parse(s.j)}done();refresh()};
+  if(!chg){if(neu)back();else{done();render()}return}
+  ask('저장하지 않고 닫을까요?',neu?'새로 넣은 이 일정은 저장되지 않고 빠져요.':'이 창에서 바꾼 내용이 저장되지 않고 연 때 그대로 돌아가요.',back,'저장 안 하고 닫기')}
+document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id==='a_edClose2'){edClose();return}
   const b=ev.target.closest('button,[data-aev]'); if(!b) return; const d=b.dataset;
   if(d.atab){A.tab=d.atab;A.sel=null;if(['prev','tch','ocm'].includes(d.atab)){A.pv=null;A.pvErr=''}render();return}
   if(d.apv!==undefined){A.pvT=/^\d+$/.test(d.apv)?+d.apv:d.apv;render();return}
@@ -2520,14 +2528,14 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
     ask('다른 날짜에 복사할까요?',`${D.days[dd]}의 시간 줄 ${T.length}개(${T.join(', ')})를 다른 ${D.days.length-1}개 날짜에도 넣어요. 다른 날에 이미 있는 줄 · 일정은 그대로 두고, 필요 없는 줄은 날짜마다 「줄 빼기」로 빼면 돼요.`,()=>{D.rows=D.rows||{};let n=0;D.days.forEach((x,i)=>{if(i===dd)return;const L=D.rows[i]=D.rows[i]||[];T.forEach(t=>{if(!L.includes(t)&&!D.events.some(e=>e.d===i&&e.s===t)){L.push(t);n++}})});logIt(`시간 줄 복사: ${D.days[dd]} → 다른 날짜 (${n}줄)`);refresh();toast(n?`다른 날짜에 ${n}줄 넣었어요`:'다른 날짜에 이미 다 있어요')},'복사');return}
   if(d.arowdel){const L=(D.rows||{})[A.day]||[];const i=L.indexOf(d.arowdel);if(i>=0)L.splice(i,1);refresh();toast(`${d.arowdel} 줄을 뺐어요`);return}
   if(d.anew){const [dd,room,t]=d.anew.split('|');const id='n'+Date.now();{const k0=kindsOf('공연')[0]||D.kinds[0]||{n:'새 일정',c:'공연'};   /* 12-03 새 일정 = 공연 */D.events.push({id,d:+dd,room,s:t,e:hhmm(mins(t)+50),title:k0.n,sub:'',stage:k0.c==='공연'?(D.stages[0]||''):'',desc:[],cat:k0.c,type:k0.c,ppl:[]})}
-    logIt(`새 일정: ${D.days[+dd]} ${t} ${room}`);A.edTab=0;A.sel=id;refresh();setTimeout(()=>{const k=document.getElementById('a_edK');if(k)k.focus()});return}
-  if(b.id==='a_edClose'){A.sel=null;render();return}
+    logIt(`새 일정: ${D.days[+dd]} ${t} ${room}`);A.edTab=0;A.sel=id;A.edNew=id;A.edSnap=null;refresh();setTimeout(()=>{const k=document.getElementById('a_edK');if(k)k.focus()});return}
+  if(b.id==='a_edClose'){edClose();return}
   if(d.aedtab!=null){const e=evById(A.sel);if(e)readEditor(e);A.edTab=+d.aedtab;render();return}
   if(d.arole!=null){const e=evById(A.sel);if(e)readEditor(e);A.addR=d.arole;A.names='';A.namesMsg='';render();return}
   if(b.id==='a_agOpen'){const e=evById(A.sel);if(e){readEditor(e);A.agOpen=e.id;render();const q=document.getElementById('a_agLo');if(q)q.focus()}return}
-  if(b.id==='a_edSave'){const e=evById(A.sel);readEditor(e);logIt(`고침: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`);refresh();toast('저장했어요');return}
+  if(b.id==='a_edSave'){const e=evById(A.sel);readEditor(e);logIt(`고침: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`);A.edSnap={id:e.id,j:JSON.stringify(e)};A.edNew=null;refresh();toast('저장했어요');return}
   if(b.id==='a_edDel'){const e=evById(A.sel);if(!b.dataset.sure){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}
-    D.events.splice(D.events.indexOf(e),1);logIt(`지움: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」${e.ppl.length?' ('+e.ppl.map(p=>LB(p.n)).join(', ')+')':''}`);A.sel=null;refresh();toast('일정을 지웠어요');return}
+    D.events.splice(D.events.indexOf(e),1);logIt(`지움: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」${e.ppl.length?' ('+e.ppl.map(p=>LB(p.n)).join(', ')+')':''}`);A.sel=null;A.edSnap=null;A.edNew=null;refresh();toast('일정을 지웠어요');return}
   if(b.id==='a_cpOpen'){const e=evById(A.sel);readEditor(e);A.cp=e.id;A.cpD=e.d;A.cpS=e.s;A.cpE=e.e;A.cpR=e.room;A.cpP=true;render();return}
   if(b.id==='a_cpX'){A.cp=null;render();return}
   if(b.id==='a_cpGo'){const e=evById(A.sel);readEditor(e);const dd=+document.getElementById('a_cpD').value,s1=hmVal('a_cpS'),e1=hmVal('a_cpE'),room=document.getElementById('a_cpR').value,withP=document.getElementById('a_cpP').checked;
@@ -2616,7 +2624,7 @@ document.addEventListener('change',e=>{if(!ACTON()||!D)return;const el=e.target;
   if(el.id==='a_trainee'){A.trainee=el.checked;render();return}
   if(el.id==='a_wall'){A.wall=el.checked;render();return}
   if(el.id==='a_whoSel'){A.who=el.value;render();return}});
-document.addEventListener('keydown',e=>{if(!ACTON()||!D)return;if(e.target&&e.target.id==='a_reqIn'){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();reqSave()}else if(e.key==='Escape'){A.reqEd=null;render()}return}if(e.key==='Escape'&&(A.swap||A.sel)){A.swap=null;A.sel=null;render()}});
+document.addEventListener('keydown',e=>{if(!ACTON()||!D)return;if(e.target&&e.target.id==='a_reqIn'){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();reqSave()}else if(e.key==='Escape'){A.reqEd=null;render()}return}if(e.key==='Escape'&&(A.swap||A.sel)){if(document.querySelector('.askbg'))return;if(A.sel&&!A.swap){edClose();return}A.swap=null;A.sel=null;render()}});
 
 /* ---------- 날짜 · 장소 ---------- */
 document.addEventListener('input',e=>{const el=e.target;if(RT&&el.classList&&el.classList.contains('a_rtin')){const r=RT[+el.dataset.r];if(r)r[el.dataset.f]=el.value.trim()}});

@@ -107,6 +107,8 @@
   if (/[?&]old\b/.test(location.search)) { APP += (APP.indexOf('?') < 0 ? '?' : '&') + 'page=old'; document.getElementById('direct').href = APP; }   /* 11-23 옛 접수 화면 (새 화면 메인 전환 뒤) */
   if (AS) { APP += '&as=' + AS; document.getElementById('direct').href = APP; }
   if (EXTRA) { APP += (APP.indexOf('?') < 0 ? '?' : '&') + EXTRA; document.getElementById('direct').href = APP; }
+  var BKC = (location.search.match(/[?&]bk=(\w{6,40})/) || [])[1];   /* 12-17 묶음방 비밀 링크 코드 → 접수 화면으로 넘김 */
+  if (BKC) { APP += (APP.indexOf('?') < 0 ? '?' : '&') + 'bk=' + BKC; document.getElementById('direct').href = APP; }
   /* STG 시험 체크에서 오면 ?test&tl=시험 선생님&go=화면 → 그 선생님으로 바로 들어가 그 화면으로 (11-15) */
   if (/[?&]test\b/i.test(location.search)) { var TL = (location.search.match(/[?&]tl=([^&#]*)/) || [])[1], GO = (location.search.match(/[?&]go=([a-z]+)/) || [])[1];
     if (TL || GO) { APP += (APP.indexOf('?') < 0 ? '?' : '&') + [TL ? 'tl=' + TL : '', GO ? 'go=' + GO : ''].filter(Boolean).join('&'); document.getElementById('direct').href = APP; } }

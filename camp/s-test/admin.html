@@ -2926,13 +2926,13 @@ const sh0=a=>String(a||'').replace(/스즈키$/,'');
 const at=(d,t,pr)=>L.rows.find(x=>x.d===d&&x.t===t&&x.pr===pr);
 const lessonsOf=id=>L.rows.filter(x=>x.pid===id);
 const pname=id=>((L.people||[]).find(p=>p.id===id)||{n:String(id).replace(/^[CP]:/,'')}).n;
-function grpAt(d,t,pr){const s=mins(t),e=s+30;{const OL=(L.off||{})[String(pr).replace(/\s+/g,'').toLowerCase()];if(offHit(OL,d,s,e))return {off:1,title:offTxt(OL,d),room:'교사 일정에서 체크'}}   /* 12-06 사용자: 교사별 횟수 「못 오는 날」 → 그날 칸 모두 막음 */
+function grpAt(d,t,pr){const s=mins(t),e=s+30;{const OL=(L.off||{})[String(pr).replace(/\s+/g,'').toLowerCase()];if(offHit(OL,d,s,e))return {off:1,title:offTxt(OL,d).replace('못 오는 날','부재').replace('못 옴','부재'),room:''}}   /* 12-17 사용자: 짧게 「부재」 · 「교사 일정에서 체크」 뺌 */   /* 12-06 사용자: 교사별 횟수 「못 오는 날」 → 그날 칸 모두 막음 */
   return (L.acts||[]).find(x=>x.d===d&&mins(x.s)<e&&s<mins(x.e)&&(x.ppl||[]).some(p=>pname(p.n)===pr))}
 function cell(d,t,pr){if(LUNCH.has(t))return '<td class="lunch">점심</td>';
   const x=at(d,t,pr),s=x&&stuOf(x.pid),ga=grpAt(d,t,pr);const dup=x&&L.rows.some(y=>y!==x&&y.d===d&&y.t===t&&y.pid===x.pid);
   const sel=A.sel&&A.sel.d===d&&A.sel.t===t&&A.sel.pr===pr;
   const gn=x&&!s?(GONE[x.pid]||{name:'(명단에 없음)',acad:''}):null;
-  return `<td class="${x?'fill':'empty'} ${gn?'gonec':''} ${sel?'sel':''} ${(x&&ga&&!gn)||dup?'conflict':''} ${ga?'grp':''}" ${ga?`title="${esc(ga.title)} · ${esc(ga.room)}"`:gn?'title="취소한 학생 · 칸을 눌러 다른 학생을 넣거나 비워 주세요"':''}><button type="button" data-lcell="${d}|${t}|${esc(pr)}">${gn?`<b>${esc(gn.name)} (취소)</b><small>${esc(sh0(gn.acad))}</small>`:x?`<b>${esc(lesName(s.name))}</b>${s.acad&&s.acad!=='비회원'?`<small>${esc(s.acad.replace(/스즈키$/,''))}</small>`:''}${ga?`<small class="ga">겹침: ${esc(ga.title)}</small>`:''}`:(ga?`<small class="ga">${esc(ga.title)}</small><small>${esc(ga.room)}</small>`:'+')}</button></td>`}
+  return `<td class="${x?'fill':'empty'} ${gn?'gonec':''} ${sel?'sel':''} ${(x&&ga&&!gn)||dup?'conflict':''} ${ga?'grp':''}" ${ga?`title="${esc(ga.title)}${ga.room?' · '+esc(ga.room):''}"`:gn?'title="취소한 학생 · 칸을 눌러 다른 학생을 넣거나 비워 주세요"':''}><button type="button" data-lcell="${d}|${t}|${esc(pr)}">${gn?`<b>${esc(gn.name)} (취소)</b><small>${esc(sh0(gn.acad))}</small>`:x?`<b>${esc(lesName(s.name))}</b>${s.acad&&s.acad!=='비회원'?`<small>${esc(s.acad.replace(/스즈키$/,''))}</small>`:''}${ga?`<small class="ga">겹침: ${esc(ga.title)}</small>`:''}`:(ga?`<small class="ga">${esc(ga.title)}</small>${ga.room?`<small>${esc(ga.room)}</small>`:''}`:'+')}</button></td>`}
 function picker(){
   if(!A.sel)return '';   /* 12-03 사용자: 칸을 누르면 팝업 · 그 교수 1순위 → 2순위 → (모든 학생이면) 그 밖, 묶음마다 가나다 · 선호 1 · 2 함께 */
   const {d,t,pr}=A.sel,prof=profs().find(p=>p.name===pr)||{inst:''},cur=at(d,t,pr),q=A.cq.trim(),ga=grpAt(d,t,pr),all=A.lview==='all';

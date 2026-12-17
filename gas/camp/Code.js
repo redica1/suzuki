@@ -4269,13 +4269,14 @@ function noacadMove_() {
 /** 12-17 사용자: 「소속 없음」으로 학생과 함께 낸 접수는 「접수한 선생님 이름 클래스」로 (예: 이하은 → 이하은 클래스) — 접수번호 · 입금 · 금액 · 가족방은 그대로, 학원 이름만 (다시 셈 안 함).
  *  교사 혼자 낸 접수는 그대로 「소속 없음」. 5분 맞춤 때 10분에 한 번 봄 */
 function noacadClass_() {
-  const C = CacheService.getScriptCache(); if (C.get('noacadCls')) return 0; C.put('noacadCls', '1', 600);
-  const lock = lock_(); let n = 0;
+  const C = CacheService.getScriptCache(); if (C.get('noacadCls2')) return 0; C.put('noacadCls2', '1', 600);
+  const lock = lock_(); let n = 0; let PN = {}; try { profs_().forEach(p => PN[String(p.name).replace(/\s/g, '')] = 1); } catch (e) { }
   try {
     const all = loadSubs_();
-    all.forEach(sb => { if (sb.acad !== NOACAD || !String(sb.owner || '').trim()) return; if (!(sb.ppl || []).some(p => p.kind === '학생' && p.status !== '취소')) return;
-      const to = String(sb.owner).trim() + ' 클래스'; sb.acad = to; sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); n++;
-      log_('자동', '소속 없음 학생 접수 → 클래스', sb.no + ' · ' + sb.owner + ' · 소속 없음 → ' + to); });
+    all.forEach(sb => { if (sb.acad !== NOACAD || !String(sb.owner || '').trim()) return; const stu = (sb.ppl || []).some(p => p.kind === '학생' && p.status !== '취소');
+      /* 12-17 사용자: 교수진 명단에 있는 선생님이 혼자 낸 「소속 없음」 접수 → 「교수진」 (예: 최은경) */
+      const to = stu ? String(sb.owner).trim() + ' 클래스' : PN[String(sb.owner).replace(/\s/g, '')] ? '교수진' : ''; if (!to) return; sb.acad = to; sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); n++;
+      log_('자동', '소속 없음 접수 → ' + (stu ? '클래스' : '교수진'), sb.no + ' · ' + sb.owner + ' · 소속 없음 → ' + to); });
     if (n) writeTeams_(all);
   } finally { lock.releaseLock(); }
   return n;

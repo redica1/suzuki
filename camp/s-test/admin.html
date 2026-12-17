@@ -2316,8 +2316,8 @@ function chip(e,p,i){const k=e.id+'|'+p.n;if(gone(p.n))return `<button type="but
   const sw=A.swap&&A.swap.eid===e.id&&A.swap.i===i,ov=ovTxt(e,p);
   return `<button type="button" class="pchip ${bad?'bad':''} ${ov?'ovl':''} ${sw?'swapping':''} r-${p.r}" data-achip="${e.id}|${i}" title="${esc(LB(p.n))} · ${p.r}${bad?' · '+bad:''}${ov?' · '+esc(ov):''}"><span class="rl">${esc(RLB(p.r))}</span>${ov?RDOT:''}${esc(short(NAME(p.n)))}${TAG(p.n)?`<small class="dtag">${esc(TAG(p.n))}</small>`:''}</button>`}
 /* 표 칸: 역할 하나에 이름을 쉼표로 (예: 연주 황선영, 곽은수, 오영근) · 이름을 누르면 바꾸기 */
-/* 12-17 사용자: 화면 표기 — 1바이올린 → Vn1 · 2바이올린 → Vn2 · 바이올린 → Vn · 첼로 → Vc (저장된 역할 이름은 그대로) */
-const RLB=t=>String(t??'').replace(/([12])\s*바이올린/g,'Vn$1').replace(/바이올린/g,'Vn').replace(/첼로/g,'Vc');
+/* 12-17 사용자: 화면 표기 — 1바이올린 → Vn 1 · 2바이올린 → Vn 2 · 바이올린 → Vn · 첼로 → Vc (저장된 역할 이름은 그대로) */
+const RLB=t=>String(t??'').replace(/([12])\s*바이올린/g,'Vn $1').replace(/바이올린/g,'Vn').replace(/첼로/g,'Vc');
 function chipsByRole(e){if(!e.ppl.length)return '';const G=[];e.ppl.forEach((p,i)=>{let g=G.find(x=>x.r===p.r);if(!g)G.push(g={r:p.r,L:[]});g.L.push({p,i})});
   return `<div class="rgls">${G.map(g=>`<div class="rgl"><span class="rl r-${esc(g.r)}">${esc(RLB(g.r))}</span> ${g.L.map(({p,i})=>{const k=e.id+'|'+p.n,go=gone(p.n),bad=ST.clash.has(k)?'겹침':ST.off.has(k)?'못 오는 날':'',sw=A.swap&&A.swap.eid===e.id&&A.swap.i===i,ov=ovTxt(e,p);
     return `<button type="button" class="pnm ${go?'gone':''} ${bad?'bad':''} ${ov?'ovl':''} ${sw?'swapping':''}" data-achip="${e.id}|${i}" title="${esc(LB(p.n))} · ${esc(p.r)}${go?' · '+goneTxt(p.n):''}${bad?' · '+bad:''}${ov?' · '+esc(ov):''}${TAG(p.n)?' · '+esc(TAG(p.n)):''}">${ov?RDOT:''}${esc(short(NAME(p.n)))}${go?`(${goneTxt(p.n)})`:''}</button>`}).join('<span class="cm">, </span>')}</div>`).join('')}</div>`}

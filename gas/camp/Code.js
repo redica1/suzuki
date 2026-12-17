@@ -4266,6 +4266,20 @@ function noacadMove_() {
   if (ask.length) log_('회원관리 연동', '소속 없음 접수 — 학원 정해 주세요', ask.join(', ') + ' (소속이 둘 이상)');
   return { n, ask };
 }
+/** 12-17 사용자: 「소속 없음」으로 학생과 함께 낸 접수는 「접수한 선생님 이름 클래스」로 (예: 이하은 → 이하은 클래스) — 접수번호 · 입금 · 금액 · 가족방은 그대로, 학원 이름만 (다시 셈 안 함).
+ *  교사 혼자 낸 접수는 그대로 「소속 없음」. 5분 맞춤 때 10분에 한 번 봄 */
+function noacadClass_() {
+  const C = CacheService.getScriptCache(); if (C.get('noacadCls')) return 0; C.put('noacadCls', '1', 600);
+  const lock = lock_(); let n = 0;
+  try {
+    const all = loadSubs_();
+    all.forEach(sb => { if (sb.acad !== NOACAD || !String(sb.owner || '').trim()) return; if (!(sb.ppl || []).some(p => p.kind === '학생' && p.status !== '취소')) return;
+      const to = String(sb.owner).trim() + ' 클래스'; sb.acad = to; sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); n++;
+      log_('자동', '소속 없음 학생 접수 → 클래스', sb.no + ' · ' + sb.owner + ' · 소속 없음 → ' + to); });
+    if (n) writeTeams_(all);
+  } finally { lock.releaseLock(); }
+  return n;
+}
 /** 12-03 사용자: 회원관리에서 회비가 납부로 바뀌면(또는 풀리면) 그 사람이 든 접수만 바로 다시 셈 (하루 한 번 다시 셈을 기다리지 않게).
  *  was = 맞추기 전 명단의 납부 여부 { 't_교사ID' | '학생ID': true/false } · 처음 맞춤(was 비었음)은 건너뜀 */
 function duesChangedReprice_(was, T, S) {
@@ -4289,7 +4303,7 @@ function memberTrigOk_() {
     if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'memberSyncTick')) { ScriptApp.newTrigger('memberSyncTick').timeBased().everyMinutes(5).create(); log_('회원관리 연동', '5분 맞춤 다시 켬', ''); }
   } catch (e) { }
 }
-function memberSyncTick() { try { repriceTick_(); } catch (e) { Logger.log('차수 다시 셈: ' + e.message); } try { memberSync_(false); } catch (e) { Logger.log('회원관리 연동: ' + e.message); try { const C = CacheService.getScriptCache(); if (!C.get('msyncErr')) { C.put('msyncErr', '1', 3600); log_('회원관리 연동', '명단 맞춤 실패', String(e.message).slice(0, 200)); } } catch (x) { } } try { memberReport_(); } catch (e) { Logger.log('회원관리 보고: ' + e.message); } try { if (newStuAutoLink_().n) memberReport_(); } catch (e) { Logger.log('새 학생 자동 연결: ' + e.message); } try { campRegister_(); } catch (e) { Logger.log('회원관리 캠프 등록: ' + e.message); } try { jfPromoteAll_(); } catch (e) { Logger.log('제이폼 옮기기: ' + e.message); } }
+function memberSyncTick() { try { repriceTick_(); } catch (e) { Logger.log('차수 다시 셈: ' + e.message); } try { noacadClass_(); } catch (e) { Logger.log('소속 없음 학생 접수 → 클래스: ' + e.message); } try { memberSync_(false); } catch (e) { Logger.log('회원관리 연동: ' + e.message); try { const C = CacheService.getScriptCache(); if (!C.get('msyncErr')) { C.put('msyncErr', '1', 3600); log_('회원관리 연동', '명단 맞춤 실패', String(e.message).slice(0, 200)); } } catch (x) { } } try { memberReport_(); } catch (e) { Logger.log('회원관리 보고: ' + e.message); } try { if (newStuAutoLink_().n) memberReport_(); } catch (e) { Logger.log('새 학생 자동 연결: ' + e.message); } try { campRegister_(); } catch (e) { Logger.log('회원관리 캠프 등록: ' + e.message); } try { jfPromoteAll_(); } catch (e) { Logger.log('제이폼 옮기기: ' + e.message); } }
 /** 회원관리 설정 「캠프 시트」에 이 캠프 접수 시트를 적어 둠 (11-01) → 회원관리 통장 탭이 캠프 행사(27W)를 저절로 연결. 바뀐 때만 씀 */
 function campRegister_() {
   const mid = memberSheetId_(); if (!mid) return { skip: true };

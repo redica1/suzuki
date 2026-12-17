@@ -1447,7 +1447,7 @@ const CP_STY=[['title','제목',1,120],['tg','대상',1,100],['sub','세부',0,1
 const CP_LAB={title:'제목',tg:'대상',tgd:'대상 설명',sub:'세부',d:'설명',en:'영어 줄'};
 S.cpInfoC=S.cpInfoC||{};S.cpDraft=S.cpDraft||{};
 function cpLab(q){return q[0].startsWith('r:')?q[3]||q[0].slice(2):q[0]==='memo'?'메모 줄':CP_LAB[q[1]]||q[1]}
-function cpVal(q){return q[1]==='a'&&q[0].startsWith('r:')&&q[2]===(q[4]||[]).join(', ')?(((D&&D.roleShort)||{})[q[3]]||RLB(q[3]))+' '+(q[4]||[]).join(' / '):q[2]}   /* 12-17 사용자: 인쇄에도 역할 이름 */
+function cpVal(q){return q[1]==='a'&&q[0].startsWith('r:')&&q[2]===(q[4]||[]).join(', ')?(((typeof D!=='undefined'&&D&&D.roleShort)||{})[q[3]]||RLB(q[3]))+' '+(q[4]||[]).join(' / '):q[2]}   /* 12-17 사용자: 인쇄에도 역할 이름 */
 function cpState(eid){const I=S.cpInfoC[eid];const d=S.cpDraft[eid];return d||{po:(I&&I.po)||[],pord:(I&&I.pord)||[],psty:JSON.parse(JSON.stringify((I&&I.psty)||{}))}}
 function cpOrder(I,st){const P=st.pord||[],pos=k=>{const i=P.indexOf(k);return i<0?1e3:i};return I.Q.map((q,i)=>[q,i]).sort((a,b)=>(pos(a[0][0])-pos(b[0][0]))||(a[1]-b[1])).map(([q])=>q)}
 function cpCellHtml(I,st,tm){const T=ebSet(),off=new Set(st.po||[]);let h=tm?`<div class="${EB_XC.tm||'s1'}"${ebXSty('tm')}>${esc(tm)}</div>`:'';cpOrder(I,st).filter(q=>!off.has(q[0])&&(q[1]!=='en'||T.sen!==false)).forEach(q=>{h+=`<div class="${EB_XC[q[1]]||'s3'}"${ebXSty(q[1],(st.psty||{})[q[0]])}>${esc(cpVal(q))}</div>`});return h}

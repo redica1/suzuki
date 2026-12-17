@@ -3500,6 +3500,7 @@ function cellSeg_(e, c, nameOf) {
   const PM = e.pm || {}; let first = true;
   order.concat(Object.keys(PM)).filter((r, i, A) => A.indexOf(r) === i && !H.r.has(e.cat + ':' + r)).forEach(r => { const n = ppl.filter(p => p.r === r).map(p => nameOf(p.n));
     if (PM[r]) { Q.push(['r:' + r, 'a', PM[r], r, n]); if (n.length) first = false; } else if (n.length) { Q.push(['r:' + r, first ? 'r' : 'a', n.join(', '), r, n]); first = false; } });
+  { const j = Q.findIndex(q => q[0] === 'r:지휘'), f = Q.findIndex(q => q[0].startsWith('r:')); if (j > f && f >= 0) Q.splice(f, 0, Q.splice(j, 1)[0]); }   /* 12-17 사용자: 지휘는 대상 · 곡 바로 밑 (다른 역할보다 위) */
   if (e.memo) Q.push(['memo', 'a', e.memo]);
   if (EN.length) Q.splice(Q.length ? 1 : 0, 0, ['en', 'en', EN.join(' / ')]);   /* 12-17 사용자: 영어 줄은 맨 밑 말고 굵은 한글 제목 바로 밑 (칸에서 순서를 따로 정했으면 그 순서) */
   const P = e.pord || [], pos = k => { const i = P.indexOf(k); return i < 0 ? 1e3 : i; };

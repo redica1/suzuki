@@ -2174,7 +2174,7 @@ function poItems(e){const it=[],st=e.stage&&e.stage!=='본공연'?' '+e.stage:''
   it.push(['t','제목',e.title+st]);const tgt=tgTxt(e.tg);if(tgt)it.push(['tg','대상',tgt]);if(e.sub)it.push(['sub','세부',e.sub]);
   const Ds=e.desc||[];if(Ds.includes('[별지]'))it.push(['d'+Ds.indexOf('[별지]'),'설명','(별지 참조)']);else Ds.forEach((x,i)=>it.push(['d'+i,'설명 '+(i+1),x]));
   const order=RS.slice();e.ppl.forEach(p=>{if(!order.includes(p.r))order.push(p.r)});order.concat(Object.keys(PM)).filter((r,i,A)=>A.indexOf(r)===i&&(PM[r]||e.ppl.some(p=>p.r===r))).forEach(r=>it.push(['r:'+r,r,PM[r]?PM[r]:e.ppl.filter(p=>p.r===r).map(p=>NAME(p.n)).join(', '),PM[r]?'pm':'']));
-  if(e.memo)it.push(['memo','메모 줄',e.memo]);it.push(['en','영어 줄','(이름 · 단계의 영어)']);
+  if(e.memo)it.push(['memo','메모 줄',e.memo]);it.splice(it.length?1:0,0,['en','영어 줄','(이름 · 단계의 영어)']);   /* 12-17 사용자: 영어 줄은 제목 바로 밑 (서버 cellSeg_ 와 같게) */
   const P=e.pord||[],pos=k=>{const i=P.indexOf(k);return i<0?1e3:i};return it.map((x,i)=>[x,i]).sort((a,b)=>(pos(a[0][0])-pos(b[0][0]))||(a[1]-b[1])).map(([x])=>x)}
 function poBox(e){const OFF=new Set(e.po||[]),H=D.pvHide||{},hf=new Set(H.f||[]),hr=new Set(H.r||[]),L=poItems(e);
   const gh=k=>k==='tg'?hf.has('tg'):k==='sub'?hf.has('sub'):/^d\d/.test(k)?hf.has('desc'):k==='en'?hf.has('en'):k.startsWith('r:')?hr.has(e.cat+':'+k.slice(2)):false;

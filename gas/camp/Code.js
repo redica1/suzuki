@@ -3501,7 +3501,11 @@ function cellSeg_(e, c, nameOf) {
   order.concat(Object.keys(PM)).filter((r, i, A) => A.indexOf(r) === i && !H.r.has(e.cat + ':' + r)).forEach(r => { const n = ppl.filter(p => p.r === r).map(p => nameOf(p.n));
     if (PM[r]) { Q.push(['r:' + r, 'a', PM[r], r, n]); if (n.length) first = false; } else if (n.length) { Q.push(['r:' + r, first ? 'r' : 'a', n.join(', '), r, n]); first = false; } });
   if (e.memo) Q.push(['memo', 'a', e.memo]);
-  if (EN.length) Q.push(['en', 'en', EN.join(' / ')]);
+  { /* 12-17 사용자: 인쇄 칸 차례 = 제목(없으면 대상 · 곡) → 영어 줄 → 지휘 · 사회 · 통역 · 진행 → 나머지 (칸에서 순서를 따로 정했으면 그 순서) */
+    const LEAD = ['지휘', '사회', '통역', '진행'], lead = LEAD.map(r => Q.findIndex(q => q[0] === 'r:' + r)).filter(i => i >= 0).map(i => Q[i]);
+    lead.forEach(q => Q.splice(Q.indexOf(q), 1));
+    let h = Q.length && Q[0][1] === 'title' ? 1 : 0; if (!h) while (h < Q.length && Q[h][0] === 'tg') h++;
+    Q.splice(h, 0, ...(EN.length ? [['en', 'en', EN.join(' / ')]] : []), ...lead); }
   const P = e.pord || [], pos = k => { const i = P.indexOf(k); return i < 0 ? 1e3 : i; };
   return Q.map((q, i) => [q, i]).filter(([q]) => !OFF.has(q[0])).sort((a, b) => (pos(a[0][0]) - pos(b[0][0])) || (a[1] - b[1])).map(([q]) => q);
 }
@@ -3521,7 +3525,7 @@ function progCellS_(e, c, nameOf, t0, e0) {
     if (ty === 'tg' || (ty === 'title' && !hasTg)) o.h.push(v); else if (ty === 'title') o.b.unshift(v); else if (ty === 'sub' || ty === 'd' || ty === 'tgd') o.b.push(v); else if (ty === 'r') o.l = v; else if (ty === 'en') o.en = v; else o.m.push(v);
     const st = (e.psty || {})[k], nm = k.startsWith('r:') && v === (q[4] || []).join(', '), rl = nm ? (((c.roleShort || {})[q[3]]) || rlb_(q[3])) : '';
     /* 12-17 사용자: 인쇄에도 역할 이름 — 「Vn 2 김민희 / 최효영」 (첫 역할도 「악장 이혜경」, 수업 칸의 첫 역할은 이름만) */
-    const vv = ty === 'a' && nm ? rl + ' ' + (q[4] || []).join(' / ') : ty === 'r' && nm && e.cat !== '레슨' ? rl + ' ' + v : v;
+    const vv = ty === 'a' && nm ? rl + ' ' + (q[4] || []).join(' / ') : ty === 'r' && nm && (e.cat !== '레슨' || ['지휘', '사회', '통역', '진행'].includes(q[3])) ? rl + ' ' + v : v;
     o.x.push(st ? [ty, vv, st] : [ty, vv]); });
   return o;
 }

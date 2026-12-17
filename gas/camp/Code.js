@@ -2297,7 +2297,13 @@ function orchMine(token) { const u = who_(token); if (!u.tid) return [];
 /* ================= 가족방 신청 (11-21 새 접수) =================
  * 캠프 신청한 사람끼리 따로 묶는 가족방. 다른 학원 형제도 함께. 대표는 학생 · 교사.
  * 빈자리 금액(정원 - 인원) × 빈자리 금액은 사람 참가비와 따로 한 줄로 입금 신고 · 확인 */
-const FAMR_SH = '가족방신청', FAMR_HEAD = ['ID', '대표ID', '대표', '학원', '낸 사람', '가족', '인원', '빈자리', '금액', '상태', '입금', '입금자', '입금일', '확인액', '확인일', '만든 때', '고친 때', '메모'];   /* 메모 = 가족방 요구사항 (11-29) */
+const FAMR_SH = '가족방신청', FAMR_HEAD = ['ID', '대표ID', '대표', '학원', '낸 사람', '가족', '인원', '빈자리', '금액', '상태', '입금', '입금자', '입금일', '확인액', '확인일', '만든 때', '고친 때', '메모', '종류'];   /* 메모 = 가족방 요구사항 (11-29) · 종류 = '' 가족방 / '묶음' 묶음방 (12-17) */
+/* 12-17 사용자: 묶음방 — 가족이 아닌 사람(선생님끼리)이 한 방을 쓰면 「묶음방」. 기준 인원(5명) · 1박 방값(14만 원) × 박수 ÷ 기준 인원 = 빈자리 1개 금액.
+ * 비밀 링크(?bk=코드)로 들어온 사람만 새로 신청 · 설정 「묶음방」 JSON {key, cap, night, on} · 관리자 가족방 탭에서 코드 · 인원 · 방값 · 방마다 종류 바꿈 */
+function bund_() { let o = {}; try { o = JSON.parse(setting_('묶음방') || '{}') || {}; } catch (x) {} return { key: String(o.key || ''), cap: Math.max(2, +o.cap || 5), night: o.night == null || o.night === '' ? 140000 : Math.max(0, +o.night || 0), on: o.on !== false && !!o.key }; }
+function bundFee_(b) { b = b || bund_(); return Math.round(b.night * INTL_NIGHTS(camp_().base) / b.cap); }
+function bundOk_(bk) { const b = bund_(); return b.on && !!String(bk || '') && String(bk) === b.key; }
+function famRate_(kind) { if (kind === '묶음') { const b = bund_(); return { cap: b.cap, fee: bundFee_(b) }; } const C = camp_().opt; return { cap: +C.roomCap || 4, fee: +C.roomEmptyFee || 0 }; }
 function famSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(FAMR_SH); if (!sh) { sh = ss.insertSheet(FAMR_SH); sh.getRange(1, 1, 1, FAMR_HEAD.length).setValues([FAMR_HEAD]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange(2, 1, 1000, FAMR_HEAD.length).setNumberFormat('@'); } else ensureHead_(FAMR_SH, FAMR_HEAD); return sh; }
 /** 12-03 가족방신청 금액을 대표(참가자 ID)별로 */
 function famRepAmt_() { const o = {}; try { famRooms_().forEach(r => { if (r.st !== '취소' && r.rep && r.amt > 0) o[r.rep] = (o[r.rep] || 0) + r.amt; }); } catch (e) {} return o; }
@@ -2311,9 +2317,9 @@ function famSync_() { const F = famRepAmt_(); let n = 0; const keep = RC_MEMO;
 function famRooms_() {
   return rows_(FAMR_SH).filter(r => r['ID']).map(r => { let mem = []; try { mem = JSON.parse(String(r['가족'] || '[]')); } catch (e) {}
     return { id: String(r['ID']), rep: String(r['대표ID'] || ''), repName: String(r['대표'] || ''), acad: String(r['학원'] || ''), owner: String(r['낸 사람'] || ''), mem, n: +r['인원'] || mem.length, empty: +r['빈자리'] || 0, amt: +r['금액'] || 0,
-      st: String(r['상태'] || '정상'), pay: String(r['입금'] || '전'), payer: String(r['입금자'] || ''), payDate: dstr_(r['입금일']), ok: +r['확인액'] || 0, okDate: dstr_(r['확인일']), at: String(r['만든 때'] || ''), up: String(r['고친 때'] || ''), memo: String(r['메모'] || ''), _row: r._row }; });
+      st: String(r['상태'] || '정상'), pay: String(r['입금'] || '전'), payer: String(r['입금자'] || ''), payDate: dstr_(r['입금일']), ok: +r['확인액'] || 0, okDate: dstr_(r['확인일']), at: String(r['만든 때'] || ''), up: String(r['고친 때'] || ''), memo: String(r['메모'] || ''), kind: String(r['종류'] || '') === '묶음' ? '묶음' : '', _row: r._row }; });
 }
-function famWrite_(sh, r) { const row = [r.id, r.rep, r.repName, r.acad, r.owner, JSON.stringify(r.mem), r.mem.length, r.empty, r.amt, r.st, r.pay, r.payer || '', r.payDate || '', r.ok || '', r.okDate || '', r.at, stamp_(), r.memo || ''];
+function famWrite_(sh, r) { const row = [r.id, r.rep, r.repName, r.acad, r.owner, JSON.stringify(r.mem), r.mem.length, r.empty, r.amt, r.st, r.pay, r.payer || '', r.payDate || '', r.ok || '', r.okDate || '', r.at, stamp_(), r.memo || '', r.kind === '묶음' ? '묶음' : ''];
   if (r._row) sh.getRange(r._row, 1, 1, row.length).setValues([row]); else sh.appendRow(row); }
 function famVis_(u, rooms) { if (u.guest) { const own = new Set(Object.values(famPeople_(loadSubs_())).filter(p => p.owner === u.name).map(p => p.id)); return rooms.filter(r => r.st !== '취소' && (r.owner === u.name || r.mem.some(m => own.has(m.id)))); }   /* 11-29 비회원: 내가 신청한 사람이 든 가족방만 */
   const A = famAc_(u), na = (u.acads || []).includes(NOACAD), own = na ? new Set(Object.values(famPeople_(loadSubs_())).filter(p => p.owner === u.name && p.acad === NOACAD).map(p => p.id)) : null;   /* 12-08 사용자: 「소속 없음」은 한 학원이 아님 → 비회원처럼 내가 낸 방 · 내 접수 사람이 든 방만 */
@@ -2324,8 +2330,8 @@ function famMine_(u, r) { return r.owner === u.name || famAc_(u).includes(r.acad
 function famPeople_(subs) { const m = {}; subs.forEach(sb => { const g = sb.acad === GUEST_ACAD, F = sb.form || {}, w0 = g ? String(((F.extra || []).map(x => x && x.w).find(Boolean)) || '') : '';   /* 11-29 비회원: 같이 가는 학원 — 사람마다 (info.w · 없으면 예전 접수의 extra.w) · 그 학원 가족방 화면에서 찾음 */
   sb.ppl.forEach(p => { if (p.status === '정상' || p.status === '취소요청') { const k = String(p.id).slice(String(sb.no).length + 1), w = g ? String((((F.info || {})[k]) || {}).w || ((F.extra || []).find(x => x && x.id === k) || {}).w || w0 || '') : ''; m[p.id] = { id: p.id, name: p.name, acad: sb.acad, kind: p.kind, inst: p.inst || '', owner: sb.owner, w }; } }); }); return m; }
 /** 새 화면이 처음 · 저장 뒤마다 부름: 보이는 가족방 + 학원 이름 목록 */
-function famList(token) { const u = who_(token); const ts = teachers_(); const acads = [...new Set([].concat(...ts.map(t => t.acads || [])))].filter(Boolean).sort();
-  return { ok: true, rooms: famVis_(u, famRooms_()).map(r => { const o = Object.assign({}, r); delete o._row; return o; }), acads, cap: +camp_().opt.roomCap || 4, emptyFee: +camp_().opt.roomEmptyFee || 0 }; }
+function famList(token, bk) { const u = who_(token); const ts = teachers_(); const acads = [...new Set([].concat(...ts.map(t => t.acads || [])))].filter(Boolean).sort();
+  return { ok: true, rooms: famVis_(u, famRooms_()).map(r => { const o = Object.assign({}, r); delete o._row; return o; }), acads, cap: +camp_().opt.roomCap || 4, emptyFee: +camp_().opt.roomEmptyFee || 0, bund: famRate_('묶음'), bundOn: bundOk_(bk) }; }   /* 12-17 bund = 묶음방 기준 인원 · 빈자리 금액, bundOn = 비밀 링크 코드가 맞음 (새 묶음방 신청 가능) */
 /** 다른 학원 형제 찾기: 그 학원에 캠프 신청한 사람 이름만 (2글자 이상 · 개인정보 없이) */
 function famFind(token, acad, q) { const u = who_(token); q = String(q || '').trim(); acad = String(acad || '');
   const P = famPeople_(loadSubs_()); return Object.values(P).filter(p => (u.guest || acad === NOACAD ? p.owner === u.name && (u.guest || p.acad === NOACAD) : (p.acad === acad || (p.acad === GUEST_ACAD && p.w === acad))) && (!q || p.name.indexOf(q) >= 0)).slice(0, 60).map(p => ({ id: p.id, name: p.name, acad: p.acad, kind: p.kind, inst: p.inst })); }
@@ -2336,8 +2342,11 @@ function famSave(token, room) {
   const u = who_(token); { const E = earlyAcads_(); if (!(u.acads || []).some(a => E.includes(a))) regGate_(); }
   const lock = lock_();
   try {
-    const sh = famSheet_(), all = famRooms_(), subs = loadSubs_(), P = famPeople_(subs), C = camp_().opt, cap = +C.roomCap || 4, fee = +C.roomEmptyFee || 0;
+    const sh = famSheet_(), all = famRooms_(), subs = loadSubs_(), P = famPeople_(subs), C = camp_().opt;
     const cur = room.id ? all.find(r => r.id === room.id) : null;
+    const kind = room.kind === '묶음' ? '묶음' : '';   /* 12-17 묶음방: 새로 만들거나 가족방을 묶음방으로 바꿀 때는 비밀 링크 코드가 맞아야 · 이미 묶음방이면 그대로 고침 */
+    if (kind === '묶음' && !(cur && cur.kind === '묶음') && !bundOk_(room.bk)) throw new Error('묶음방은 협회가 보낸 묶음방 신청 링크로 들어와야 신청할 수 있어요.');
+    const { cap, fee } = famRate_(kind), mx = Math.max(+C.roomMax || 6, cap), nm = kind ? '묶음방' : '가족방';
     if (room.id && !cur) throw new Error('가족방을 찾지 못했어요. 새로 고쳐 주세요.');
     if (cur && !famMine_(u, cur)) throw new Error(cur.owner + ' 선생님이 신청한 가족방이라 고칠 수 없어요.');
     if (cur && cur.pay === '신고') throw new Error('입금 신고 중인 가족방은 협회가 확인한 뒤에 고칠 수 있어요.');   /* 11-27 입금 확인 뒤에도 고치기 (차액은 화면에 더 냄 · 모자람) */
@@ -2348,15 +2357,15 @@ function famSave(token, room) {
     if (!['학생', '교사'].includes(rep.kind)) throw new Error('대표는 학생 또는 교사여야 해요.');
     const ids = [...new Set([room.rep].concat(room.mem || []))];
     const mem = ids.map(id => { const p = P[id]; if (!p) throw new Error('캠프 신청한 사람만 넣을 수 있어요. 새로 고쳐 주세요.'); return { id, name: p.name, acad: p.acad, kind: p.kind }; });
-    if (mem.length < 2) throw new Error('가족방은 2명 이상이에요.');
-    if (mem.length > (+C.roomMax || 6)) throw new Error('가족방은 ' + (+C.roomMax || 6) + '명까지예요.');
+    if (mem.length < 2) throw new Error(nm + '은 2명 이상이에요.');
+    if (mem.length > mx) throw new Error(nm + '은 ' + mx + '명까지예요.');
     const busy = all.filter(r => r.st !== '취소' && (!cur || r.id !== cur.id)); mem.forEach(m => { const o = busy.find(r => r.mem.some(x => x.id === m.id)); if (o) throw new Error(m.name + '은(는) 이미 ' + o.repName + ' 가족방에 있어요.'); });
     const empty = Math.max(0, cap - mem.length);
     const r = cur || { id: 'F' + Date.now().toString(36).toUpperCase(), owner: u.name, at: stamp_(), st: '정상', pay: '전' };
-    Object.assign(r, { rep: room.rep, repName: rep.name, acad: rep.acad, mem, empty, amt: empty * fee, memo: String(room.memo == null ? (r.memo || '') : room.memo).trim().slice(0, 300) });
-    famWrite_(sh, r); log_(u.name, cur ? '가족방 고침' : '가족방 신청', r.id + ' · ' + rep.name + ' · ' + mem.length + '명'); famSync_();
+    Object.assign(r, { kind, rep: room.rep, repName: rep.name, acad: rep.acad, mem, empty, amt: empty * fee, memo: String(room.memo == null ? (r.memo || '') : room.memo).trim().slice(0, 300) });
+    famWrite_(sh, r); log_(u.name, cur ? nm + ' 고침' : nm + ' 신청', r.id + ' · ' + rep.name + ' · ' + mem.length + '명'); famSync_();
   } finally { lock.releaseLock(); }
-  return famList(token);
+  return famList(token, room && room.bk);
 }
 /* 11-28 사용자: 학부모가 가족방을 신청했으면 담아서 접수할 때 가족방을 자동으로 묶음 (famSave 와 같은 규칙)
  * 학생 · 첫 번째 보호자 · 동반가족 중 이번 접수로 캠프 신청된 사람만 · 이미 다른 가족방에 있는 사람이 있으면 묶지 않고 알림 */
@@ -2416,6 +2425,25 @@ function adminFamOk(token, id, amt, date) { const a = adm_(token); need_(a, ['fa
 function adminFamCancel(token, id) { const a = adm_(token); need_(a, ['fam', 'subs']); const lock = lock_();
   try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.'); r.st = r.st === '취소' ? '정상' : '취소'; famWrite_(sh, r); log_('관리자 ' + a.name, r.st === '취소' ? '가족방 취소' : '가족방 되살림', r.id); famSync_(); }
   finally { lock.releaseLock(); } return adminFam(token); }
+/** 12-17 관리자: 방 하나를 가족방 ↔ 묶음방으로 (빈자리 · 금액 다시 셈 · 입금 확인한 방은 확인액 그대로 → 차이는 모자람/남음) */
+function adminFamKind(token, id, kind) { const a = adm_(token); need_(a, ['fam', 'subs']); kind = kind === '묶음' ? '묶음' : ''; const lock = lock_();
+  try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.');
+    const { cap, fee } = famRate_(kind), was = r.amt; r.kind = kind; r.empty = Math.max(0, cap - r.mem.length); r.amt = r.empty * fee;
+    famWrite_(sh, r); log_('관리자 ' + a.name, kind ? '묶음방으로 바꿈' : '가족방으로 바꿈', r.id + ' · ' + r.repName + ' · ' + was + ' → ' + r.amt); famSync_(); }
+  finally { lock.releaseLock(); } return adminFam(token); }
+/** 12-17 관리자: 묶음방 설정 읽기 · 저장 (op: {cap, night, on, newKey}) — 비밀 코드는 관리자 화면에서만 */
+function adminBund(token) { see_(adm_(token), ['fam', 'room', 'subs']); const b = bund_(); return Object.assign({}, b, { fee: bundFee_(b), nights: INTL_NIGHTS(camp_().base) }); }
+function adminBundSave(token, op) { const a = adm_(token); need_(a, ['fam', 'subs']); op = op || {}; const lock = lock_();
+  try { setMemoClear_(); const b = bund_();
+    if (op.cap !== undefined) { const c = Math.round(+op.cap || 0); if (c < 2 || c > 12) throw new Error('묶음방 기준 인원은 2~12명으로 적어 주세요.'); b.cap = c; }
+    if (op.night !== undefined) { const n = Math.round(+String(op.night).replace(/[^\d]/g, '') || 0); if (n < 0) throw new Error('1박 방값을 확인해 주세요.'); b.night = n; }
+    if (!b.key) b.on = true;
+    if (op.newKey || !b.key) b.key = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+    if (op.on !== undefined) b.on = !!op.on;
+    ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정'), v = JSON.stringify({ key: b.key, cap: b.cap, night: b.night, on: b.on });
+    const r = rows_('설정').find(y => String(y['항목']) === '묶음방'); if (r) sh.getRange(r._row, 2).setValues([[v]]); else sh.appendRow(['묶음방', v, '묶음방(가족 아닌 사람끼리 한 방) 비밀 링크 코드 · 기준 인원 · 1박 방값']);
+    setMemoClear_(); log_('관리자 ' + a.name, '묶음방 설정', b.cap + '명 · 1박 ' + b.night + (op.newKey ? ' · 새 코드' : '') + (op.on !== undefined ? (b.on ? ' · 켬' : ' · 끔') : '')); }
+  finally { lock.releaseLock(); } return adminBund(token); }
 /** 늦게 낸 교사 회비 (11-21): 관리자가 체크하면 교사 회비에 2만 원을 더함 (신규 교사 회비 30만 원 + 2만) */
 const LATE_FEE = 20000;
 function adminLate(token, pid, on) {

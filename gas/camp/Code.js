@@ -3550,7 +3550,11 @@ function progBuild_(opt) {
   const mm = t => { const m = String(t).match(/^(\d+):(\d+)/); return m ? +m[1] * 60 + +m[2] : 0; };
   days.forEach((dl, d) => {
     const rooms = (c.rooms || {})[d] || [], E = evs.filter(e => e.d === d), M = pvHide_(c).f.has('meal') ? [] : (c.meals || []).filter(m => m.d === d);
-    const starts = [...new Set([...E.map(e => e.s), ...M.map(m => m.s)])].sort((x, y) => mm(x) - mm(y));
+    /* 12-17 사용자: 프로그램표 「시간 줄」로 넣은 빈 시간도 책자 · 시트에 빈 줄로 (그 시간에 걸쳐 있는 일정 · 식사가 있으면 뺌) */
+    const nt_ = v => String(v || '').replace(/^'+/, '').trim();
+    const XR = (((c.rows || {})[d]) || ((c.rows || {})[String(d)]) || []).map(nt_).filter(t => /^\d{1,2}:\d{2}$/.test(t)).map(t => t.padStart(5, '0'))
+      .filter(t => !E.some(e => e.s === t || (mm(e.s) < mm(t) && mm(t) < mm(e.e))) && !M.some(m => m.s === t || (mm(m.s) < mm(t) && mm(t) < mm(m.e))));
+    const starts = [...new Set([...E.map(e => e.s), ...M.map(m => m.s), ...XR])].sort((x, y) => mm(x) - mm(y));
     const W = Math.max(2, rooms.length + 1), V = [], F = [], SV = [];   // SV: 책자용 칸 구조 (11-05)
     const HH = pvHide_(c), dt = dayDate(d), note = HH.f.has('note') ? '' : (c.dayNotes || [])[d] || '';
     V.push([note].concat(Array(W - 1).fill(''))); F.push(Array(W).fill(null));
@@ -3560,7 +3564,9 @@ function progBuild_(opt) {
     const meals = [];
     starts.forEach(t => {
       M.filter(m => m.s === t).forEach(m => { meals.push(V.length); V.push([m.s + '-' + m.e, m.t].concat(Array(W - 2).fill(''))); F.push(Array(W).fill(m.k || MEAL_RX.test(String(m.t || '')) ? '#f1f1f1' : '#ffffff')); SV[V.length - 1] = null; });
-      const here = E.filter(e => e.s === t); if (!here.length) return;
+      const here = E.filter(e => e.s === t);
+      if (!here.length) { if (!XR.includes(t)) return; const nx = starts.find(x => mm(x) > mm(t)), en = Math.min(mm(t) + 50, nx ? mm(nx) : 1e9), hm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+        V.push([t + '-' + hm(en)].concat(Array(W - 1).fill(''))); F.push(Array(W).fill(null)); SV[V.length - 1] = null; return; }
       const endMain = here.map(e => e.e).sort()[0];
       const row = [t + '-' + endMain], col = [null];
       rooms.forEach(r => { const xs = here.filter(e => e.room === r[0]); row.push(xs.map(e => (e.e !== endMain ? e.s + '-' + e.e + '\n' : '') + progCell_(e, c, nameOf)).join('\n\n')); col.push(xs.length ? ({ 공연: '#fdf3e1', 레슨: '#e9f4f5', 업무: '#f3f3f3' })[xs[0].cat] : null); });

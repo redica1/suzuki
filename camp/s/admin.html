@@ -3606,7 +3606,7 @@ const sortBy={age:(a,b)=>(a.age===''?99:a.age)-(b.age===''?99:b.age)||bookNo(a.p
 /* 11-28 함께 연주 묶음 · 무대 시간 — C.meta[공연id] = {g:{참가자:묶음}, m:{무대키:분}} · 서버 conStages_ 와 같은 셈 */
 const MT=id=>{const m=C.meta[id]=C.meta[id]||{g:{},m:{}};m.g=m.g||{};m.m=m.m||{};m.r=m.r||{};m.b=m.b||{};return m};   /* 12-16 r = {무대키: 리허설 길이(초)} · b = {무대키: 이 곡 뒤 리허설 쉬는 시간(초)} */
 const IA={바이올린:'Vn',첼로:'Vc',플루트:'Fl',비올라:'Va',피아노:'Pf'},ia=v=>IA[v]||v||'';   /* 11-28 사용자: 악기는 Vn · Vc */
-const songK=r=>r?(r.song||[r.oc,r.ot].filter(Boolean).join(' · ')):'';
+const songK=r=>r?String(r.song||[r.oc,r.ot].filter(Boolean).join(' · ')).replace(/^\s*[A-Za-z]{1,2}\d{1,2}-\d{1,3}[A-Za-z]?\s*[.·:]?\s*/,''):'';   /* 12-17 사용자: 곡 번호(V08-11 등)는 화면에서도 무조건 빼기 */
 const songMin=r=>{if(!r)return 0;if(r.song){const x=((S.D.camp||{}).songMeta||{})[r.song];if(x&&+x.mn>0)return +x.mn}const d=parseFloat(String(r.dur||'').replace(/[^\d.]/g,''));return d>0?d:0};
 function stagesOf(x,RB){const m=MT(x.id),S2=[];(C.order[x.id]||[]).forEach((pid,idx)=>{if(/^m:/.test(pid)){S2.push({g:'',key:pid,ids:[pid],idx:[idx],man:(m.x||{})[pid]||{}});return}const k=m.g[pid]||'',l=S2[S2.length-1];if(k&&l&&l.g===k){l.ids.push(pid);l.idx.push(idx)}else S2.push({g:k,key:k||pid,ids:[pid],idx:[idx]})});
   S2.forEach(s=>{if(s.man){s.R=[];s.gone=false;s.def=0;s.ov=s.man.min===undefined||s.man.min===''?'':+s.man.min;s.min=s.man.h?0:(s.ov===''?0:s.ov);return}s.R=s.ids.map(p=>RB[p]).filter(Boolean);s.gone=!s.R.length;s.def=s.R.reduce((t,r)=>t+songMin(r),0);   /* 12-15 사용자: 함께 연주 무대 시간 = 각자 시간 합계 */const ov=m.m[s.key];s.ov=ov===undefined||ov===''||ov===null?'':ov;s.min=s.ov!==''?+s.ov:s.def});
@@ -6296,7 +6296,7 @@ function ebConW(b,tp){const T=ebSet(),m=ebCwOf(b),it=b.items||[],ko=m.ko||((b.ca
   return h+'</section>'}
 /* 12-11 사용자: 오후음악회 책자 · 인쇄 곡목 앞 V05-33 같은 곡 번호는 빼고 */
 const conNoCode=v=>String(v==null?'':v).replace(/^\s*[A-Za-z]{1,2}\d{1,2}-\d{1,3}[A-Za-z]?\s*[.·:]?\s*/,'');
-const conAft=b=>/오후/.test(String((b&&b.name)||''));
+const conAft=b=>!!b;   /* 12-17 사용자: 곡 번호(V08-11 등)는 오후음악회만 말고 모든 음악회 책자 · 인쇄 · 미리보기에서 빼기 */
 const conStrip=b=>b&&conAft(b)?Object.assign({},b,{items:(b.items||[]).map(i=>Object.assign({},i,{ko:conNoCode(i.ko),en:conNoCode(i.en)}))}):b;
 function ebCon(b){return ebCon0(conStrip(b))}
 function ebCon0(b){const m0=ebCtOf('con:'+b.id);if(m0)return ebConT(b,m0);const T=ebSet(),it=b.items||[];if(T.conSt==='여름'&&b.meta)return ebConS(b);if(T.conSt!=='여름'){const w=ebCwK(b);if(w!=='base')return ebConW(b,w)}

@@ -6209,8 +6209,8 @@ function ebSchRow(R,cs,T){let h='';for(let k=0;k<cs.length;k++){const L=R[cs[k]]
   h+=`<td${n>1?` colspan="${n}" class="sm"`:''}>${ebSchCell(L,T)}</td>`;k+=n-1}return h}
 function ebSched(D){const T=ebSet(),V=D.V||[],W=D.W||2,dt=ebDt(D.date),SR=D.S||null;
   const cols=[];for(let j=1;j<W;j++)if(String((V[2]||[])[j]||'').trim())cols.push(j);if(!cols.length)cols.push(1);
-  /* 12-17 사용자: 한 쪽 = 시간 + 홀 5곳까지(9홀 → 왼 5 · 오 4 두 쪽으로 통일) · 11-22: 원래 4곳까지 · 넘으면 쪽 수를 늘려 홀을 고루(앞쪽에 1곳 더) · 쪽마다 시간 열 · 시간 열 20% 고정 · 홀 열은 남은 폭을 그 쪽 홀 수로 꽉 */
-  const np=Math.max(1,Math.ceil(cols.length/5)),ch=[];let at=0;for(let i=0;i<np;i++){const n=Math.floor(cols.length/np)+(i<cols.length%np?1:0);ch.push(cols.slice(at,at+n));at+=n}
+  /* 12-17 사용자: 한 쪽 = 시간 + 홀 5곳까지(9홀 → 왼 4 Space B까지 · 오 5 Space C부터, 남는 홀은 뒤쪽에) · 11-22: 원래 4곳까지 · 넘으면 쪽 수를 늘려 홀을 고루(앞쪽에 1곳 더) · 쪽마다 시간 열 · 시간 열 20% 고정 · 홀 열은 남은 폭을 그 쪽 홀 수로 꽉 */
+  const np=Math.max(1,Math.ceil(cols.length/5)),ch=[];let at=0;for(let i=0;i<np;i++){const n=Math.floor(cols.length/np)+(i>=np-cols.length%np?1:0);ch.push(cols.slice(at,at+n));at+=n}
   const en=dt?`${EB_WD[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${dt.getDate()} Schedule`:(D.label+' Schedule'),ko=dt?`${dt.getMonth()+1}월 ${dt.getDate()}일(${EB_KW[dt.getDay()]}) 일정`:D.label;
   const note=String((V[0]||[])[0]||'').trim(),meals=new Set(D.meals||[]),hasSub=cols.some(j=>String((V[3]||[])[j]||'').trim());
   const cell=t=>String(t||'').split(/\n\n+/).map(ebBr).join('<span class="sp"></span>');
@@ -6421,7 +6421,7 @@ function ebBlankTpl(k,day){const en=esc(ebSet().en||'');if(k==='sch'){   /* 12-0
     /* 12-07 사용자: 날짜를 고르면 그날 홀 설정 이름으로 칸을 채움 (쪽마다 4홀까지, 자동 시간표와 같은 나눔) */
     const D=day!=null?(S.EB.days||[])[day]:null;if(D){const V=D.V||[],W=D.W||2,H=[];for(let j=1;j<W;j++){const n=String((V[2]||[])[j]||'').trim();if(n)H.push(esc(n)+(String((V[3]||[])[j]||'').trim()?'<br><small>'+esc(V[3][j])+'</small>':''))}
       if(H.length){const dt=ebDt(D.date),ttl=dt?`${EB_WD[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${dt.getDate()} Schedule`:esc(D.label)+' Schedule',ko=dt?`${dt.getMonth()+1}월 ${dt.getDate()}일(${EB_KW[dt.getDay()]}) 일정`:esc(D.label);
-        const np=Math.max(1,Math.ceil(H.length/5)),ch=[];let at=0;for(let i=0;i<np;i++){const n=Math.floor(H.length/np)+(i<H.length%np?1:0);ch.push(H.slice(at,at+n));at+=n}
+        const np=Math.max(1,Math.ceil(H.length/5)),ch=[];let at=0;for(let i=0;i<np;i++){const n=Math.floor(H.length/np)+(i>=np-H.length%np?1:0);ch.push(H.slice(at,at+n));at+=n}
         return ch.map((hs,i)=>pg(hs,i+1).replace('Day Schedule',ttl).replace(/○월 ○일\(○\) 일정 · \d\/2/,ko+(np>1?' · '+(i+1)+'/'+np:''))).join('')}}
     return pg(['홀 1','홀 2','홀 3','홀 4'],1)+pg(['홀 5','홀 6','홀 7'],2)}
   if(k==='con')return '<section class="bls con"><div class="eh"><div class="c1">'+en+'</div><div class="c2">음악회 제목</div><div class="c3">일시:</div><div class="c3">장소:</div><div class="c3">사회 및 진행:</div></div>'+[1,2,3].map(n=>'<div class="it"><span class="no">'+n+'.</span><span class="ko">곡명</span><span class="ld"></span><span class="pp">연주자</span><span class="en">English title</span><span class="pp2"></span></div>').join('')+'</section>';

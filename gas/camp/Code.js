@@ -2987,9 +2987,9 @@ function progBuild_(opt) {
     V.push([dt ? `${dt.getMonth() + 1}월 ${dt.getDate()}일 스케쥴     ${MON_EN[dt.getMonth()]} ${ord_(dt.getDate())} ${WD_EN[dt.getDay()]} Schedule` : dl + ' 스케쥴'].concat(Array(W - 1).fill(''))); F.push(Array(W).fill(null));
     V.push([''].concat(rooms.map(r => r[0]), Array(W - 1 - rooms.length).fill(''))); F.push(Array(W).fill('#e8eef0'));
     V.push([''].concat(rooms.map(r => r[1] || ''), Array(W - 1 - rooms.length).fill(''))); F.push(Array(W).fill('#e8eef0'));
-    const meals = [];
+    const meals = [], mc = [];   /* mc = 가운데 정렬 한 줄 (12-17 사용자) */
     starts.forEach(t => {
-      M.filter(m => m.s === t).forEach(m => { meals.push(V.length); V.push([m.s + '-' + m.e, m.t].concat(Array(W - 2).fill(''))); F.push(Array(W).fill(m.k || MEAL_RX.test(String(m.t || '')) ? '#f1f1f1' : '#ffffff')); SV[V.length - 1] = null; });
+      M.filter(m => m.s === t).forEach(m => { if (m.c) mc.push(V.length); meals.push(V.length); V.push([m.s + '-' + m.e, m.t].concat(Array(W - 2).fill(''))); F.push(Array(W).fill(m.k || MEAL_RX.test(String(m.t || '')) ? '#f1f1f1' : '#ffffff')); SV[V.length - 1] = null; });
       const here = E.filter(e => e.s === t); if (!here.length) return;
       const endMain = here.map(e => e.e).sort()[0];
       const row = [t + '-' + endMain], col = [null];
@@ -2998,7 +2998,7 @@ function progBuild_(opt) {
       SV[V.length] = [null].concat(rooms.map(r => here.filter(e => e.room === r[0]).map(e => progCellS_(e, c, nameOf, t, endMain))));
       V.push(row); F.push(col);
     });
-    out.push({ name: tabName(dl + ' 프로그램'), label: dl, V, F, meals, W, S: SV });
+    out.push({ name: tabName(dl + ' 프로그램'), label: dl, V, F, meals, mc, W, S: SV });
   });
   // 참가교사 (학원 · 악기 · 교사)
   const TT = ['교사', '연수생', '소속없는 중급연수생'], T = {};
@@ -3146,7 +3146,7 @@ function bookData(token) {
   let exec = ''; try { exec = ScriptApp.getService().getUrl(); } catch (x) {}
   return Object.assign({ ok: true, edit: a.sup || a.perms.book === '편집', exec,
     camp: { id: C.base.id, name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, cellSty: actCfg_().cellSty || {},
-    days: P.days.map((D, i) => ({ i, label: D.label, date: ymd(i), V: D.V, W: D.W, meals: D.meals, S: D.S })),
+    days: P.days.map((D, i) => ({ i, label: D.label, date: ymd(i), V: D.V, W: D.W, meals: D.meals, mc: D.mc || [], S: D.S })),
     ensT: (() => { try { const all = loadSubs_(); return teams_(all).map(t => { const sb = all.find(s => s.no === t.no), e = (sb && sb.form && sb.form.ens) || {}; return { n: t.name, rep: t.rep, a: t.acads, s: [[e.k1, e.c1, e.o1], [e.k2, e.c2, e.o2]].filter(x => x[0] || x[1]).map(x => x.map(y => String(y || ''))) }; }); } catch (x) { return []; } })(),
     concerts: (P.concerts || []).map(x => x.book), teachers: P.teachers || [], orch: P.orch || [], tchBook: bookTch_(), orchReh: P.orchReh || [], openReh: P.openReh || [], orchBook: P.orchBook || [], mc: (() => { try { const c = actCfg_(), A = mcApps_(), PR = profs_(); return { s: ((c.mcOrder || {}).s || []), pf: PR.filter(p => p.mc).map(p => ({ n: p.name, i: p.inst, en: p.en })), napp: Object.keys(A).reduce((o, k) => (o[k] = A[k].length, o), {}) }; } catch (x) { return { s: [], pf: [], napp: {} }; } })(), fac: profs_().map(p => ({ n: p.name, i: p.inst, b: p.book, g: p.bgrp, en: p.en, ti: p.title, bio: p.bio, o: p.bord })) }, bookPages_());
 }
@@ -3470,7 +3470,7 @@ function exportProgram(token) {
     sh.getRange(3, 1, V.length - 2, W).setBorder(true, true, true, true, true, true, '#c9d3d7', SpreadsheetApp.BorderStyle.SOLID);
     sh.getRange(5, 1, Math.max(1, V.length - 4), 1).setFontWeight('bold');
     sh.getRange(1, 1, V.length, W).setBackgrounds(F.map(r => r.map(x => x || '#ffffff')));
-    D.meals.forEach(r => { const g = sh.getRange(r + 1, 2, 1, W - 1).merge(); if (MEAL_RX.test(String(V[r][1] || ''))) g.setHorizontalAlignment('center'); else g.setHorizontalAlignment('left').setFontWeight('bold'); });   /* 식사가 아닌 줄 = 한 줄 안내 (11-21) */
+    D.meals.forEach(r => { const g = sh.getRange(r + 1, 2, 1, W - 1).merge(), ml = MEAL_RX.test(String(V[r][1] || '')); g.setHorizontalAlignment(ml || (D.mc || []).indexOf(r) >= 0 ? 'center' : 'left'); if (!ml) g.setFontWeight('bold'); if (/\n/.test(String(V[r][1] || ''))) g.setWrap(true); });   /* 12-17 가운데 정렬 · 줄바꿈 */   /* 식사가 아닌 줄 = 한 줄 안내 (11-21) */
     sh.setColumnWidth(1, 90); for (let k = 2; k <= W; k++) sh.setColumnWidth(k, 150);
     sh.setFrozenRows(4); sh.setFrozenColumns(1);
   });

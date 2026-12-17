@@ -6622,6 +6622,20 @@ function ebCspPack(set){if(!set||!set.csp||typeof set.csp!=='object')return set;
 function ebCspFlat(c){const o={};Object.keys(c||{}).forEach(k=>{let v=c[k],n=0;while(typeof v==='string'&&v[0]==='@'&&n++<5)v=c[v.slice(1)];if(v&&typeof v==='object')o[k]=v});return o}
 function ebSend(rows,del,set,ok,msg){const E=S.EB;if(set){set=ebCspPack(set);const n=JSON.stringify(set).length;if(n>9000){ask('책자 설정이 너무 길어 저장하지 못했어요','설정 '+n.toLocaleString()+'자 (한도 9,000자). 「모든 글 쪽에 같이」로 넣은 여백이나 쪽 이름 바꾸기가 많으면 길어져요. 화면을 찍어 보내 주세요.',()=>{},'확인');return}}
   call('bookSave',[E.rev||0,rows||[],del||[],set||null],r=>{E.rev=r.rev;E.pages=r.pages;E.set=r.set;ok&&ok();render()},msg||'저장하고 있어요…')}
+/* 12-17 사용자: 「스케줄과 맞추기」 — 직접 만든 시간표 쪽(글 쪽)을 그날 교사 일정 자동 시간표로 바꿈 (같은 자리 · 예전 쪽은 지우지 않고 빼 둠) · 고쳐 쓴 자동 쪽은 원본으로 */
+function ebSchDay(x){const D=(S.EB&&S.EB.days)||[],txt=(x.t||'')+' '+String(x.h||'').replace(/<[^>]+>/g,' ').slice(0,600),m=txt.match(/(\d{1,2})\s*일\s*\(/)||txt.match(/(\d{1,2})\s*일/);
+  if(!m)return null;const f=D.find(d=>(String(d.label).match(/(\d{1,2})\s*일/)||[])[1]===String(+m[1]));return f?f.i:null}
+function ebSchSync(k){const L=ebItems(),x=L.find(y=>y.k===k);if(!x)return;
+  if(/^sched:/.test(k)){if(!confirm(`「${x.t}」를 교사 일정에서 다시 만들까요?\n고쳐 쓴 내용은 없어지고, 그 뒤로는 일정을 고치면 같이 바뀌어요.`))return;S.ebPeek=null;ebSend([ebRow(x,{h:'',src:''})],[],null,()=>toast('스케줄과 맞췄어요 · 이제 교사 일정을 따라 바뀌어요'));return}
+  const D=(S.EB&&S.EB.days)||[];let di=ebSchDay(x);
+  if(di==null){const a=prompt('어느 날짜 시간표로 맞출까요? 번호를 적어 주세요\n'+D.map((d,i)=>(i+1)+'. '+d.label).join('\n'));if(a==null)return;const n=+a-1;if(!D[n]){toast('번호를 다시 확인해 주세요');return}di=D[n].i}
+  const Dd=D.find(d=>d.i===di),sk='sched:'+di,T=ebSet();if(!Dd)return;
+  if(!confirm(`「${x.t}」 자리에 ${Dd.label} 교사 일정 시간표(자동)를 넣을까요?\n\n· 지금 쪽은 지우지 않고 책자에서 빼 둬요 (목록 체크로 다시 넣을 수 있어요)\n· 자동 시간표는 교사 일정을 고치면 같이 바뀌어요`))return;
+  const y=L.find(z=>z.k===sk),rest=L.filter(z=>z.k!==sk),pos=rest.indexOf(x);
+  rest.splice(pos,0,y?Object.assign({},y,{on:true}):{k:sk,kind:'sched',t:Dd.label+' 시간표',on:true});x.on=false;
+  const rows=rest.map((z,i)=>Object.assign(ebRow(z,{ord:(i+1)*10}),z.k===sk?{h:'',src:''}:{}));
+  const set=(T.gone||[]).includes(sk)?Object.assign({},T,{gone:T.gone.filter(g=>g!==sk)}):null;S.ebPeek=null;
+  ebSend(rows,[],set,()=>{S.ebSel=sk;S.pmK=sk;toast(`${Dd.label} 시간표를 스케줄과 맞췄어요 · 「${x.t}」는 빼 뒀어요`)},'스케줄과 맞추고 있어요…')}
 function ebRow(x,extra){return Object.assign({k:x.k,ord:x.ord,on:x.on,t:x.t},extra||{})}
 function ebReorder(L){return L.map((x,i)=>ebRow(x,{ord:(i+1)*10}))}
 /* ---- 책자 ↔ 구글 시트 (11-05) ----
@@ -7063,6 +7077,7 @@ function ebBtns(x,ed){return `${S.tab==='pmod'&&ed&&!ebIsImg(x)&&ebTplK(x)==='sc
         
         ${ed&&ebIsSpr(x)?`<button class="btn small ${ebSet().sprFill===false?'':'primary'}" type="button" data-ebfill="1" title="펼침 음악회의 곡 사이를 늘려 아래 여백 없이 채워요 (모든 펼침 음악회에 같이)">${ebSet().sprFill===false?'아래까지 채우기':'아래까지 채움 ✓'}</button>`:''}${ed&&ebIsSpr(x)?`<button class="btn small" type="button" data-ebblank="${esc(x.k)}" style="display:none" title="펼침은 왼쪽이 짝수 쪽이어야 해요 · 앞에 빈 쪽(MEMO)을 넣어 맞춰요">앞에 빈 쪽 넣기</button>`:''}${ed&&ebTplK(x)==='con'&&x.kind==='text'&&/class="it\b|class="it /.test(x.h||'')&&/class="eh"/.test(x.h||'')?`<button class="btn small ${ebIsSpr(x)?'primary':''}" type="button" data-ebsprsplit="${esc(x.k)}" title="머리 + 앞 곡은 왼쪽(짝수 쪽), 나머지 곡은 오른쪽(홀수 쪽) · 오른쪽 위는 머리 높이만큼 비워 곡 줄 높이를 맞춰요">${ebIsSpr(x)?'펼침 풀기':'펼침으로 나누기'}</button>`:''}${ed&&ebTplK(x)==='con'&&x.kind==='text'&&/class="it\b|class="it /.test(x.h||'')&&!/class="[^"]*\beh\b/.test(String(x.h||'').replace(/class="eh csp"/g,''))?`<button class="btn small ${/\bcsp\b/.test(x.h||'')?'primary':''}" type="button" data-ebsprfix="${esc(x.k)}" title="앞 쪽 음악회 머리 높이만큼 위를 비워 펼쳤을 때 곡 줄 높이를 맞춰요">${/\bcsp\b/.test(x.h||'')?'펼침 맞춤 ✕':'펼침 맞추기'}</button>`:''}${ed&&!ebIsImg(x)&&!ebIsSpr(x)?`<button class="btn small ${ebFitOn(x.k)?'primary':''}" type="button" data-ebfit="${esc(x.k)}" title="A5 한 장을 넘으면 여백 → 행간 → 글자 크기(80%까지) 순서로 줄여 한 쪽에 넣어요">${ebFitOn(x.k)?esc(ebFitLab(x.k))+' ✕':'한 쪽 맞춤'}</button>`:''}
         ${ed&&ebIsConTable(x)?`<button class="btn small" type="button" data-ebtocon="${esc(x.k)}" title="시트에서 가져온 표를 곡 줄(음악회 템플릿)로 바꿔요 · 펼침 나누기 · 아래까지 채우기 · 곡 넣기를 쓸 수 있어요">음악회 템플릿으로</button>`:''}${ed&&x.kind!=='text'&&!x.orphan?`<button class="btn small" type="button" data-ebtog="${esc(x.k)}" title="${x.on?'책자에서 빼기 (목록 체크와 같음)':'책자에 넣기'}">${x.on?'빼기':'넣기'}</button>`:''}
+        ${ed&&!ebIsImg(x)&&ebTplK(x)==='sch'&&(x.kind==='text'||(/^sched:/.test(x.k)&&x.h))?`<button class="btn small primary" type="button" data-ebschsync="${esc(x.k)}" title="이 쪽을 그날 교사 일정(프로그램표)에서 자동으로 만든 시간표로 바꿔요 · 그 뒤로는 일정을 고치면 같이 바뀌어요">스케줄과 맞추기</button>`:''}
         ${ed&&x.h&&x.kind!=='text'&&!x.orphan?`<button class="btn small" type="button" data-ebreset="${esc(x.k)}" title="고쳐 쓴 내용을 지우고 데이터로 다시 만들기">원본으로</button>`:''}
         ${ed?`<button class="btn small" type="button" data-ebname="${esc(x.k)}" title="목록에 보이는 쪽 이름 바꾸기">이름 바꾸기</button>`:''}
         ${ed&&!ebIsImg(x)?`<button class="btn small" type="button" data-tplsave="${esc(x.k)}" title="이 쪽의 모양과 글을 공용 템플릿으로 저장해요 · 다른 캠프 책자에서도 꺼내 써요">템플릿으로 저장</button>`:''}${ed?`<button class="btn small" type="button" data-ebdel="${esc(x.k)}" title="${x.kind==='text'||x.orphan?'이 쪽을 지워요':'자동 쪽은 목록에서 지워요 · 위 「지운 쪽」에서 되살릴 수 있어요'}">지우기</button>`:''}`}
@@ -7463,6 +7478,7 @@ document.addEventListener('click',e=>{if(!EBT())return;const b=e.target.closest&
     if(ne.length&&confirm(`영어 곡명 ${ne.length}곡을 고쳤어요:\n${ne.slice(0,6).map(k=>'· '+k+' → '+en[k]).join('\n')}${ne.length>6?'\n…':''}\n\n원본(오후음악회 영어 곡명)에도 저장할까요? 다른 음악회 · 프로그램북 · 다음 캠프에도 쓰여요.`)){
       call('songEnSave',[en],()=>{call('bookData',[],r=>{const keep={pages:S.EB.pages,rev:S.EB.rev,set:S.EB.set};S.EB=Object.assign(r,keep);toast('영어 곡명을 원본에도 저장했어요');go(true)},'원본을 다시 불러오고 있어요…')},'영어 곡명을 원본에 저장하고 있어요…');return}
     go();return}
+  if(d.ebschsync){ebSchSync(d.ebschsync);return}
   if(d.ebreset){const x=ebItems().find(y=>y.k===d.ebreset);if(!x||!confirm(`「${x.t}」를 데이터에서 다시 만들까요? 고쳐 쓴 내용은 없어져요.`))return;S.ebPeek=null;ebSend([ebRow(x,{h:'',src:''})],[],null,()=>toast('원본으로 되돌렸어요'));return}
   if(d.ebkeep){const x=ebItems().find(y=>y.k===d.ebkeep);if(!x)return;S.ebPeek=null;ebSend([ebRow(x,{h:x.h,src:x.hash})],[],null,()=>toast('고친 대로 두었어요'));return}
   if(d.ebpeek){S.ebPeek=S.ebPeek===d.ebpeek?null:d.ebpeek;render();return}

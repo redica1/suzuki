@@ -3501,7 +3501,7 @@ function cellSeg_(e, c, nameOf) {
   order.concat(Object.keys(PM)).filter((r, i, A) => A.indexOf(r) === i && !H.r.has(e.cat + ':' + r)).forEach(r => { const n = ppl.filter(p => p.r === r).map(p => nameOf(p.n));
     if (PM[r]) { Q.push(['r:' + r, 'a', PM[r], r, n]); if (n.length) first = false; } else if (n.length) { Q.push(['r:' + r, first ? 'r' : 'a', n.join(', '), r, n]); first = false; } });
   if (e.memo) Q.push(['memo', 'a', e.memo]);
-  if (EN.length) Q.push(['en', 'en', EN.join(' / ')]);
+  if (EN.length) Q.splice(Q.length ? 1 : 0, 0, ['en', 'en', EN.join(' / ')]);   /* 12-17 사용자: 영어 줄은 맨 밑 말고 굵은 한글 제목 바로 밑 (칸에서 순서를 따로 정했으면 그 순서) */
   const P = e.pord || [], pos = k => { const i = P.indexOf(k); return i < 0 ? 1e3 : i; };
   return Q.map((q, i) => [q, i]).filter(([q]) => !OFF.has(q[0])).sort((a, b) => (pos(a[0][0]) - pos(b[0][0])) || (a[1] - b[1])).map(([q]) => q);
 }

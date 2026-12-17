@@ -3511,13 +3511,18 @@ function progCell_(e, c, nameOf) {
   return L.join('\n');
 }
 /** 책자 시간표 칸 하나 (11-22): x = [종류, 글] 차례 (칸 글자 모양 · 순서 · 끄기 반영). 예전 칸(h · b · l · a · m · en)도 같이 */
+/** 12-17 역할 이름 줄임 (교사 일정 화면 RLB 와 같음): 1바이올린 → Vn 1 · 바이올린 → Vn · 첼로 → Vc · 비올라 → Va · 플루트 → Fl */
+const rlb_ = t => String(t == null ? '' : t).replace(/([12])\s*바이올린/g, 'Vn $1').replace(/바이올린/g, 'Vn').replace(/첼로/g, 'Vc').replace(/비올라/g, 'Va').replace(/플루트|플룻/g, 'Fl').replace(/피아노/g, 'Pf').replace(/콘트라베이스|더블\s*베이스/g, 'D.B');
 function progCellS_(e, c, nameOf, t0, e0) {
   const o = { id: e.id, k: e.cat || '', t: (e.s !== t0 || e.e !== e0) ? e.s + '~' + e.e : '', h: [], b: [], l: '', a: [], m: [], en: '', x: [] };
   if (o.t) o.x.push(['tm', o.t]);
   const Q = cellSeg_(e, c, nameOf), hasTg = Q.some(q => q[1] === 'tg');
   Q.forEach(q => { const [k, ty, v] = q;
     if (ty === 'tg' || (ty === 'title' && !hasTg)) o.h.push(v); else if (ty === 'title') o.b.unshift(v); else if (ty === 'sub' || ty === 'd' || ty === 'tgd') o.b.push(v); else if (ty === 'r') o.l = v; else if (ty === 'en') o.en = v; else o.m.push(v);
-    const st = (e.psty || {})[k]; o.x.push(st ? [ty, ty === 'a' && k.startsWith('r:') && v === (q[4] || []).join(', ') ? '(' + (q[4] || []).join(' / ') + ')' : v, st] : [ty, ty === 'a' && k.startsWith('r:') && v === (q[4] || []).join(', ') ? '(' + (q[4] || []).join(' / ') + ')' : v]); });
+    const st = (e.psty || {})[k], nm = k.startsWith('r:') && v === (q[4] || []).join(', '), rl = nm ? (((c.roleShort || {})[q[3]]) || rlb_(q[3])) : '';
+    /* 12-17 사용자: 인쇄에도 역할 이름 — 「Vn 2 김민희 / 최효영」 (첫 역할도 「악장 이혜경」, 수업 칸의 첫 역할은 이름만) */
+    const vv = ty === 'a' && nm ? rl + ' ' + (q[4] || []).join(' / ') : ty === 'r' && nm && e.cat !== '레슨' ? rl + ' ' + v : v;
+    o.x.push(st ? [ty, vv, st] : [ty, vv]); });
   return o;
 }
 /** 오케스트라 파트 역할 (지휘 · 악장 · Vln 1 …) — 이 역할이 들어간 공연은 「오케 명단」에 나옴 */

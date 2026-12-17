@@ -3473,7 +3473,7 @@ const ord_ = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 1
 function tgTok_(L) {
   const BK = ['Pre', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
   const P = (L || []).map(t => { const m = String(t).match(/^(Pre|\d+)([AB]*)([+-]?)$/); return m ? { bk: m[1], pt: m[2], up: m[3] === '+', dn: m[3] === '-' } : null; }).filter(Boolean).sort((a, b) => BK.indexOf(a.bk) - BK.indexOf(b.bk));
-  const lab = o => o.bk + (o.pt || '') + (o.up ? ' 이상' : o.dn ? ' 이하' : '');
+  const lab = o => (o.bk === 'Pre' ? 'Pre-Twinkle' : o.bk) + (o.pt || '') + (o.up ? ' 이상' : o.dn ? ' 이하' : '');   /* 12-18 사용자: 인쇄 · 스케줄에 Pre → Pre-Twinkle */
   if (BK.every(b => P.some(o => o.bk === b && !o.pt && !o.up && !o.dn))) return { txt: '전체', one: null };
   const out = []; let run = [];
   const flush = () => { if (run.length > 2) out.push(run[0].bk + '~' + run[run.length - 1].bk); else run.forEach(o => out.push(lab(o))); run = []; };

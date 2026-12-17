@@ -1623,27 +1623,28 @@ function chkHead(){const v=S.chkV||'acad',b=(k,l)=>`<button type="button" data-c
 function vChk(){return (S.chkV||'acad')==='room'?vChkR():vChkA()}
 /* 12-18 사용자: 방 체크인 — 방(방배정에 묶인 사람) 단위로 키 주고 입실 확인. 저장은 같은 「체크인」 시트에 「방:방번호」 줄 */
 function chkOcc(o){const n=+o.n||0;return o.k==='fam'?`${esc(o.a||'')} · ${esc(o.v)} 가족${n?` ${n}명`:''}`:o.k==='acad'?`${esc(o.v)}${n?` ${n}명`:''}`:esc(o.v)+(n>1?` ${n}명`:'')}
+function chkCand(r,G){const L=[],add=(n,t)=>{n=String(n||'').trim();if(n&&!L.some(x=>x.n===n))L.push({n,t})};(r.occ||[]).forEach(o=>{if(o.k==='fam')(o.names&&o.names.length?o.names:[String(o.v||'').replace(/\s*가족$/,'')]).forEach(n=>add(n,o.a||''));else if(o.k==='name'||o.k==='grp')add(o.v,o.a||'');else if(o.k==='acad'){const g=G.find(x=>x.acad===o.v);if(g)[...g.ppl].sort((a,b)=>(CHK_STU.includes(a.ty)?1:0)-(CHK_STU.includes(b.ty)?1:0)).forEach(p=>add(p.n,o.v+(CHK_STU.includes(p.ty)?'':' · '+(CHK_TCH.includes(p.ty)?'교사':'보호자'))))}});return L}
 function vChkR(){if(!S.chkR){if(!S.chkL){S.chkL=1;call('chkList',[],r=>{S.chkR=r||{rows:[]};S.chkL=0;render()},'체크인을 불러오고 있어요…')}return chkHead()+'<div class="panel hint">체크인을 불러오고 있어요…</div>'}
   if(!S.chkRm){if(!S.chkRmL){S.chkRmL=1;call('roomData',[],r=>{S.chkRm=r||{rooms:[]};S.chkRmL=0;render()},'방 배정을 불러오고 있어요…')}return chkHead()+'<div class="panel hint">방 배정을 불러오고 있어요…</div>'}
-  const M={};(S.chkR.rows||[]).forEach(r=>M[r.k]=r);const AG={};chkGroups().forEach(g=>AG[g.acad]=(M[g.k]||{}).st||'');
+  const M={};(S.chkR.rows||[]).forEach(r=>M[r.k]=r);const AG={},GG=chkGroups();GG.forEach(g=>AG[g.acad]=(M[g.k]||{}).st||'');
   const q=(S.chkRq||'').trim(),f=S.chkRf||'all',bf=S.chkRb||'';
   const L=(S.chkRm.rooms||[]).filter(r=>(r.occ||[]).length).map(r=>{const c=M['방:'+r.no]||{st:'',key:false,memo:''},acads=[...new Set((r.occ||[]).map(o=>o.k==='fam'?o.a:o.k==='acad'?o.v:'').filter(Boolean))],ppl=(r.occ||[]).reduce((t,o)=>t+(+o.n||1),0);return {r,c,acads,ppl,noAcad:acads.filter(a=>AG[a]!=='승인')}});
   const blds=[...new Set(L.map(x=>x.r.bld))].filter(Boolean);
-  const pass=(x,k)=>k==='all'||(k==='wait'&&x.c.st!=='승인')||(k==='ok'&&x.c.st==='승인')||(k==='nokey'&&!x.c.key);
-  const show=L.filter(x=>pass(x,f)&&(!bf||x.r.bld===bf)&&(!q||[x.r.no,x.r.bld,x.r.pw,...(x.r.occ||[]).map(o=>[o.v,o.a].join(' '))].join(' ').includes(q))).sort((a,b)=>String(a.r.no).localeCompare(String(b.r.no),'ko',{numeric:true}));
+  const pass=(x,k)=>k==='all'||(k==='wait'&&x.c.st!=='승인')||(k==='ok'&&x.c.st==='승인')||(k==='nokey'&&!x.c.who);
+  const show=L.filter(x=>pass(x,f)&&(!bf||x.r.bld===bf)&&(!q||[x.r.no,x.r.bld,x.c.who||'',...(x.r.occ||[]).map(o=>[o.v,o.a,...(o.names||[])].join(' '))].join(' ').includes(q))).sort((a,b)=>String(a.r.no).localeCompare(String(b.r.no),'ko',{numeric:true}));
   const chip=(k,l)=>`<button type="button" class="btn small ${f===k?'primary':'ghost'}" data-chkrf="${k}">${l} ${L.filter(x=>pass(x,k)&&(!bf||x.r.bld===bf)).length}</button>`;
   const row=x=>{const r=x.r,c=x.c,ok=c.st==='승인';return `<tr class="${ok?'chkok':''}"><td class="l"><b style="font-size:16px">${esc(r.no)}</b><br><small class="hint">${esc([r.bld,r.fl&&r.fl+'층',r.type,r.kind].filter(Boolean).join(' · '))}</small></td>
     <td class="l">${(r.occ||[]).map(o=>`<div>${chkOcc(o)}</div>`).join('')}${r.days&&r.days.length?`<small class="hint">사용 날짜 ${esc(r.days.map(d=>d+1+'일째').join(', '))}</small>`:''}</td>
-    <td class="num">${x.ppl}${r.cap?` <small class="hint">/ ${r.cap}</small>`:''}</td><td class="l">${esc(r.pw||'-')}</td>
+    <td class="num">${x.ppl}${r.cap?` <small class="hint">/ ${r.cap}</small>`:''}</td>
     <td>${x.acads.length?x.acads.map(a=>`<div><small>${esc(a)}</small> ${AG[a]==='승인'?'<span class="pill ok">승인</span>':'<span class="pill warn">학원 체크인 전</span>'}</div>`).join(''):'-'}</td>
-    <td><label style="white-space:nowrap"><input type="checkbox" data-chkb="key|방:${esc(r.no)}" ${c.key?'checked':''} ${x.noAcad.length&&!c.key?'disabled':''}> 키 줌</label></td>
+    <td>${(()=>{const L=chkCand(r,GG),off=x.noAcad.length&&!c.who&&!ok;return `<select data-chkwho="방:${esc(r.no)}" ${off||ok?'disabled':''} style="min-width:140px"><option value="">${off?'학원 체크인 먼저':'키 받는 사람 고르기'}</option>${L.map(p=>`<option value="${esc(p.n)}" ${c.who===p.n?'selected':''}>${esc(p.n)}${p.t?' ('+esc(p.t)+')':''}</option>`).join('')}${c.who&&!L.some(p=>p.n===c.who)?`<option selected value="${esc(c.who)}">${esc(c.who)}</option>`:''}</select>`})()}</td>
     <td><input type="text" data-chkmemo="방:${esc(r.no)}" value="${esc(c.memo||'')}" placeholder="메모 (키 개수 등)" style="width:130px"></td>
-    <td style="white-space:nowrap"><button type="button" class="btn small ${ok?'primary':''}" data-chkst="승인|방:${esc(r.no)}" ${x.noAcad.length&&!ok?'disabled title="이 방 학원의 학원 체크인 승인 뒤에 할 수 있어요"':''}>입실 확인</button>${x.noAcad.length&&!ok?'<br><small class="hint">학원 체크인 먼저</small>':''}${c.st?`<br><small class="hint">${esc(c.by||'')} ${esc(String(c.at||'').slice(11,16))}</small>`:''}</td></tr>`};
+    <td style="white-space:nowrap"><button type="button" class="btn small ${ok?'primary':''}" data-chkst="승인|방:${esc(r.no)}" ${(x.noAcad.length||!c.who)&&!ok?'disabled':''}>입실 확인</button>${!ok&&x.noAcad.length?'<br><small class="hint">학원 체크인 먼저</small>':!ok&&!c.who?'<br><small class="hint">키 받는 사람을 먼저 골라요</small>':''}${c.st?`<br><small class="hint">${esc(c.by||'')} ${esc(String(c.at||'').slice(11,16))}</small>`:''}</td></tr>`};
   return chkHead()+`<div class="panel"><div class="spread"><h2 style="margin:0">방 체크인 <span class="hint">방배정에 묶인 방 단위 · 키 주고 입실 확인</span></h2><button class="btn small" type="button" data-chkrre="1">새로 불러오기</button></div>
-   <p class="hint" style="margin:6px 0 0">입실 ${L.filter(x=>x.c.st==='승인').length} / 배정된 방 ${L.length} · 키 준 방 ${L.filter(x=>x.c.key).length} · 이 방에 든 학원이 모두 「학원 체크인」 승인이 돼야 키 · 입실 확인을 할 수 있어요</p>
+   <p class="hint" style="margin:6px 0 0">입실 ${L.filter(x=>x.c.st==='승인').length} / 배정된 방 ${L.length} · 키 준 방 ${L.filter(x=>x.c.who).length} · 이 방에 든 학원이 모두 「학원 체크인」 승인이 돼야 키 받는 사람을 고를 수 있고, 키 받는 사람을 골라야 입실 확인이 돼요</p>
    ${blds.length>1?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn small ${!bf?'primary':'ghost'}" data-chkrb="">모든 건물</button>${blds.map(b=>`<button type="button" class="btn small ${bf===b?'primary':'ghost'}" data-chkrb="${esc(b)}">${esc(b)}</button>`).join('')}</div>`:''}
    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${chip('all','전체')}${chip('wait','입실 전')}${chip('ok','입실')}${chip('nokey','키 안 줌')}<input type="search" id="chkRq" value="${esc(q)}" placeholder="방번호 · 학원 · 이름" style="flex:1;min-width:180px"></div></div>
-   <div class="panel"><div class="tbl"><table class="nosort chkt"><thead><tr><th>방</th><th>들어가는 사람</th><th>인원</th><th>비번 받는 사람</th><th>학원 체크인</th><th>키</th><th>메모</th><th>입실</th></tr></thead><tbody>${show.map(row).join('')||`<tr><td colspan="8" class="hint">${L.length?'해당하는 방이 없어요.':'아직 방배정에서 사람을 넣은 방이 없어요. 방배정이 끝나면 여기에 방이 나와요.'}</td></tr>`}</tbody></table></div></div>
+   <div class="panel"><div class="tbl"><table class="nosort chkt"><thead><tr><th>방</th><th>들어가는 사람</th><th>인원</th><th>학원 체크인</th><th>키 받는 사람</th><th>메모</th><th>입실</th></tr></thead><tbody>${show.map(row).join('')||`<tr><td colspan="7" class="hint">${L.length?'해당하는 방이 없어요.':'아직 방배정에서 사람을 넣은 방이 없어요. 방배정이 끝나면 여기에 방이 나와요.'}</td></tr>`}</tbody></table></div></div>
    <style>.chkt td{vertical-align:middle}.chkt tr.chkok td{background:#eaf7ef}</style>`}
 function chkSend(k,o){call('chkSet',[k,o],r=>{S.chkR=r||S.chkR;render()},'저장하고 있어요…')}
 document.addEventListener('click',e=>{if(S.tab!=='chk')return;const b=e.target.closest&&e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -1657,6 +1658,7 @@ document.addEventListener('click',e=>{if(S.tab!=='chk')return;const b=e.target.c
   if(d.chkst){const i=d.chkst.indexOf('|'),st=d.chkst.slice(0,i),k=d.chkst.slice(i+1),cur=((S.chkR.rows||[]).find(r=>r.k===k)||{}).st||'';chkSend(k,{st:cur===st?'':st});return}});
 document.addEventListener('change',e=>{if(S.tab!=='chk')return;const t=e.target,d=t.dataset||{};
   if(d.chkb){const i=d.chkb.indexOf('|');chkSend(d.chkb.slice(i+1),{[d.chkb.slice(0,i)]:t.checked});return}
+  if(d.chkwho!==undefined){chkSend(d.chkwho,{who:t.value,key:!!t.value});return}
   if(d.chkcash!==undefined){chkSend(d.chkcash,{cash:String(t.value||'').replace(/[^\d]/g,'')});return}
   if(d.chkmemo!==undefined){chkSend(d.chkmemo,{memo:t.value});return}});
 document.addEventListener('input',e=>{if(S.tab!=='chk'||!e.target||(e.target.id!=='chkQ'&&e.target.id!=='chkRq'))return;const id=e.target.id;if(id==='chkQ')S.chkQ=e.target.value;else S.chkRq=e.target.value;clearTimeout(S.chkQT);S.chkQT=setTimeout(()=>{render();const el=document.getElementById(id);if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},250)});

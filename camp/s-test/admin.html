@@ -6125,8 +6125,8 @@ main.wrap:has(.ebw),main.wrap:has(.dg){max-width:1600px}
 /* 날짜별 시간표 */
 .bls .stt{text-align:center;font-size:12pt;font-weight:800;margin:0 0 .6mm}.bls .stk{text-align:center;font-size:8pt;color:#444;margin:0 0 2mm}
 .bls .stn{font-size:7.4pt;color:#9b2c22;margin:0 0 1.5mm}
-.bls table.st{width:100%;table-layout:fixed;line-height:1.22}
-.bls table.st th,.bls table.st td{padding:.5mm .6mm !important;border:.5px solid #555;text-align:center;font-size:inherit !important;font-weight:400;line-height:1.22 !important;background:none}
+.bls table.st{width:100%;table-layout:fixed;line-height:var(--stlh,1.22)}
+.bls table.st th,.bls table.st td{padding:.5mm .6mm !important;border:.5px solid #555;text-align:center;font-size:inherit !important;font-weight:400;line-height:var(--stlh,1.22) !important;background:none}
 .bls table.st thead th{background:#e8eef0;text-align:center;font-weight:800}
 .bls table.st thead tr.rsub th{font-weight:500;font-size:.9em}
 .bls table.st tbody th{font-weight:700;text-align:center;white-space:nowrap}
@@ -6244,7 +6244,7 @@ function ebSched(D){const T=ebSet(),V=D.V||[],W=D.W||2,dt=ebDt(D.date),SR=D.S||n
   const note=String((V[0]||[])[0]||'').trim(),meals=new Set(D.meals||[]),hasSub=cols.some(j=>String((V[3]||[])[j]||'').trim());
   const cell=t=>String(t||'').split(/\n\n+/).map(ebBr).join('<span class="sp"></span>');
   return ch.map((cs,n)=>`<section class="bls sch"><div class="stt">${esc(en)}</div><div class="stk">${esc(ko)}${ch.length>1?` · ${n+1}/${ch.length}`:''}</div>${note?`<div class="stn"${n===0?'':' style="color:transparent"'}>${ebBr(note)}</div>`:''}
-    <div class="stw" style="font-size:${+T.fs||6.6}pt"><table class="st"><colgroup><col style="width:20%">${cs.map(()=>`<col style="width:${(80/cs.length).toFixed(3)}%">`).join('')}</colgroup><thead><tr><th>시간</th>${cs.map(j=>`<th>${ebBr(V[2][j])}</th>`).join('')}</tr>${hasSub?`<tr class="rsub"><th></th>${cs.map(j=>`<th>${ebBr((V[3]||[])[j]||'')}</th>`).join('')}</tr>`:''}</thead><tbody>
+    <div class="stw" style="font-size:${+T.fs||6.6}pt;--stlh:${+T.lh||1.22}"><table class="st"><colgroup><col style="width:20%">${cs.map(()=>`<col style="width:${(80/cs.length).toFixed(3)}%">`).join('')}</colgroup><thead><tr><th>시간</th>${cs.map(j=>`<th>${ebBr(V[2][j])}</th>`).join('')}</tr>${hasSub?`<tr class="rsub"><th></th>${cs.map(j=>`<th>${ebBr((V[3]||[])[j]||'')}</th>`).join('')}</tr>`:''}</thead><tbody>
     ${V.slice(4).map((r,x)=>meals.has(x+4)?`<tr class="ml${/아침|점심|저녁|breakfast|lunch|dinner/i.test(String(r[1]||''))?'':' nt'}${(D.mc||[]).includes(x+4)?' mc':''}"><th>${ebBr(String(r[0]||'').replace('-','~\n'))}</th><td colspan="${cs.length}">${ebBr(r[1]||'')}</td></tr>`:`<tr><th>${ebBr(String(r[0]||'').replace('-','~\n'))}</th>${SR&&SR[x+4]?ebSchRow(SR[x+4],cs,T):cs.map(j=>`<td>${cell(r[j])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`).join('')}
 /* 음악회 여름 모양 (11-05): 머리 왼쪽 들여 쓴 「일시 / (영어) · 장소 / (영어) · 사회」, 곡 「작곡가 - 곡명」, 줄표 점선, 번호 켜기/끄기 */
 function ebConS(b){const T=ebSet(),it=b.items||[],M=b.meta||{},dt=ebDt(M.date),WDE=['Sun.','Mon.','Tue.','Wed.','Thu.','Fri.','Sat.'];
@@ -6446,7 +6446,7 @@ function ebNewImg(id,full){return `<section class="bls imgp${full?' full':''}"><
 /* 12-03 빈 템플릿: 기본 · 시간표 · 음악회 틀만 (고쳐 쓰기로 채움) */
 function ebBlankTpl(k,day){const en=esc(ebSet().en||'');if(k==='sch'){   /* 12-03 사용자: 빈 시간표도 자동 시간표와 같은 모양(날짜 머리 · 표 st · 왼쪽 4홀 / 오른쪽 3홀) → 위아래 줄 맞추기 · 쪽 아래까지 채우기가 됨 */
     const fs=+ebSet().fs||6.6,TM=['09:00~\n09:50','10:00~\n10:50','11:00~\n11:50','12:00~\n13:00','13:30~\n14:20','14:30~\n15:20','15:30~\n16:20','16:30~\n17:20','17:30~\n18:30','19:30~'],ML=new Set([3,8]);
-    const pg=(hs,n)=>`<section class="bls sch"><div class="stt">Day Schedule</div><div class="stk">○월 ○일(○) 일정 · ${n}/2</div><div class="stw" style="font-size:${fs}pt"><table class="st"><colgroup><col style="width:20%">${hs.map(()=>`<col style="width:${(80/hs.length).toFixed(3)}%">`).join('')}</colgroup><thead><tr><th>시간</th>${hs.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${TM.map((t,i)=>ML.has(i)?`<tr class="ml"><th>${t.replace('\n','<br>')}</th><td colspan="${hs.length}">${i===3?'점심 Lunch':'저녁 Dinner'}</td></tr>`:`<tr><th>${t.replace('\n','<br>')}</th>${hs.map(()=>'<td></td>').join('')}</tr>`).join('')}</tbody></table></div></section>`;
+    const pg=(hs,n)=>`<section class="bls sch"><div class="stt">Day Schedule</div><div class="stk">○월 ○일(○) 일정 · ${n}/2</div><div class="stw" style="font-size:${fs}pt;--stlh:${+ebSet().lh||1.22}"><table class="st"><colgroup><col style="width:20%">${hs.map(()=>`<col style="width:${(80/hs.length).toFixed(3)}%">`).join('')}</colgroup><thead><tr><th>시간</th>${hs.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${TM.map((t,i)=>ML.has(i)?`<tr class="ml"><th>${t.replace('\n','<br>')}</th><td colspan="${hs.length}">${i===3?'점심 Lunch':'저녁 Dinner'}</td></tr>`:`<tr><th>${t.replace('\n','<br>')}</th>${hs.map(()=>'<td></td>').join('')}</tr>`).join('')}</tbody></table></div></section>`;
     /* 12-07 사용자: 날짜를 고르면 그날 홀 설정 이름으로 칸을 채움 (쪽마다 4홀까지, 자동 시간표와 같은 나눔) */
     const D=day!=null?(S.EB.days||[])[day]:null;if(D){const V=D.V||[],W=D.W||2,H=[];for(let j=1;j<W;j++){const n=String((V[2]||[])[j]||'').trim();if(n)H.push(esc(n)+(String((V[3]||[])[j]||'').trim()?'<br><small>'+esc(V[3][j])+'</small>':''))}
       if(H.length){const dt=ebDt(D.date),ttl=dt?`${EB_WD[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${dt.getDate()} Schedule`:esc(D.label)+' Schedule',ko=dt?`${dt.getMonth()+1}월 ${dt.getDate()}일(${EB_KW[dt.getDay()]}) 일정`:esc(D.label);
@@ -6584,7 +6584,7 @@ function ebTplSet(k,v){const L=ebItems(),x=L.find(y=>y.k===k);if(!x)return;const
       const rows=ebReorder(L.concat([nb]).sort((a,c2)=>a.ord-c2.ord)).map(r=>r.k===bk?Object.assign(r,{h,src:x.src||''}):r.k===k?Object.assign(r,{h:c,src:''}):r);ebSend(rows,[],Object.assign(set,{tabs}),null,'음악회 템플릿으로 바꾸고 있어요…');return}}
     else if(blank||confirm('지금 내용을 지우고 빈 음악회 틀로 바꿀까요?\n(취소하면 내용은 그대로 두고 템플릿 표시만 바꿔요)'))nh=`<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||(S.EB.camp||{}).name||'')}</div><div class="c2">음악회 제목</div><div class="c3">일시:</div><div class="c3">장소:</div><div class="c3">사회 및 진행:</div></div></section>`}
   if(v==='sch'&&isTxt&&!/class="bls sch[\s"]/.test(h)&&(blank||confirm('지금 내용을 지우고 빈 시간표 틀로 바꿀까요?\n(취소하면 내용은 그대로 두고 템플릿 표시만 바꿔요)')))
-    nh=`<section class="bls sch"><div class="stt">Schedule</div><div class="stk">○월 ○일 일정</div><div class="stw" style="font-size:${+T.fs||6.6}pt"><table class="st"><thead><tr><th style="width:12mm">시간</th><th>내용</th><th>내용</th></tr></thead><tbody>${['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'].map(t=>`<tr><th>${t}</th><td></td><td></td></tr>`).join('')}</tbody></table></div></section>`;
+    nh=`<section class="bls sch"><div class="stt">Schedule</div><div class="stk">○월 ○일 일정</div><div class="stw" style="font-size:${+T.fs||6.6}pt;--stlh:${+T.lh||1.22}"><table class="st"><thead><tr><th style="width:12mm">시간</th><th>내용</th><th>내용</th></tr></thead><tbody>${['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'].map(t=>`<tr><th>${t}</th><td></td><td></td></tr>`).join('')}</tbody></table></div></section>`;
   if(v==='base'&&isTxt&&/class="[^"]*\bspl\b/.test(h))nh=ebSprMerge(h);
   ebSend(nh!=null?[ebRow(x,{h:nh,src:x.src||''})]:[],[],set,null,'템플릿을 바꾸고 있어요…')}
 /* 시트에서 가져온 표 모양 음악회 → 음악회 템플릿(곡 줄)으로 바꾸기. 바꾸기 전 쪽은 꺼진 채로 바로 뒤에 남김 */
@@ -6827,7 +6827,7 @@ function ebFromData(tb,k){const kind=ebIsData(tb),C=tb.cells||[],A={},cov={};C.f
       if(!tm&&!anc.some(a=>a.v.trim()))continue;const meal=anc.length===1&&anc[0].c===1&&anc[0].cs>=n&&/^#f[0-9a-f]f[0-9a-f]f[0-9a-f]$|^#e/i.test(anc[0].bg);body.push({tm,meal,anc})}
     const per=Math.max(1,Math.min(10,+T.per||5)),ch=[];for(let i=1;i<=n;i+=per)ch.push([i,Math.min(n+1,i+per)]);const stt=meta('시간표')[0]||'',stk=meta('날짜')[0]||'',note=meta('안내')[0]||'';
     return ch.map(([a,b],ci)=>`<section class="bls sch shd"><div class="stt">${esc(stt)}</div><div class="stk">${esc(stk)}${ch.length>1?` · ${ci+1}/${ch.length}`:''}</div>${note&&ci===0?`<div class="stn">${esc(note).replace(/\n/g,'<br>')}</div>`:''}
-      <div class="stw" style="font-size:${+T.fs||6.6}pt"><table class="st"><thead><tr><th style="width:12mm">시간</th>${rooms.slice(a-1,b-1).map(x=>`<th>${esc(x).replace(/\n/g,'<br>')}</th>`).join('')}</tr>${subs.some(Boolean)?`<tr class="rsub"><th></th>${subs.slice(a-1,b-1).map(x=>`<th>${esc(x)}</th>`).join('')}</tr>`:''}</thead><tbody>
+      <div class="stw" style="font-size:${+T.fs||6.6}pt;--stlh:${+T.lh||1.22}"><table class="st"><thead><tr><th style="width:12mm">시간</th>${rooms.slice(a-1,b-1).map(x=>`<th>${esc(x).replace(/\n/g,'<br>')}</th>`).join('')}</tr>${subs.some(Boolean)?`<tr class="rsub"><th></th>${subs.slice(a-1,b-1).map(x=>`<th>${esc(x)}</th>`).join('')}</tr>`:''}</thead><tbody>
       ${body.map(B=>{const th=`<th>${esc(B.tm).replace(/~/,'~<br>')}</th>`;if(B.meal)return `<tr class="ml">${th}<td colspan="${b-a}">${esc(B.anc[0].v).replace(/\n/g,'<br>')}</td></tr>`;
         let h='';for(let c=a;c<b;){const x=B.anc.find(q=>q.c<=c&&q.c+q.cs>c);if(!x){h+='<td></td>';c++;continue}const e=Math.min(b,x.c+x.cs),cs=e-c;h+=`<td${cs>1?` colspan="${cs}" class="sm"`:''}>${ebSchHeur(x.v)}</td>`;c=e}
         return `<tr>${th}${h}</tr>`}).join('')}</tbody></table></div></section>`).join('')}
@@ -7135,6 +7135,7 @@ function ebSetBox(ed,T,op){return `<div class="panel" style="padding-top:8px;pad
         
         <label>종이<select data-ebs="paper" ${ed?'':'disabled'}><option value="B5" ${(T.paper||'B5')!=='A5'?'selected':''}>B5 (182 × 257mm) · A5 틀을 1.22배로</option><option value="A5" ${T.paper==='A5'?'selected':''}>A5 (148 × 210mm)</option></select></label>
         <label>시간표 글씨 크기 (pt)<input type="number" min="5" max="10" step="0.2" data-ebs="fs" value="${esc(T.fs)}" ${ed?'':'disabled'}></label>
+        <label>시간표 줄 간격 <small>(기본 1.22)</small><input type="number" min="0.9" max="2" step="0.05" data-ebs="lh" value="${esc(T.lh||1.22)}" ${ed?'':'disabled'}></label>
         <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-ebs="num" ${T.num?'checked':''} ${ed?'':'disabled'}> 쪽 아래 번호 (- 2 -)</label>
         <label>음악회 모양<select data-ebs="conSt" ${ed?'':'disabled'}><option value="겨울" ${T.conSt!=='여름'?'selected':''}>겨울 (가운데 머리 · 곡명 · 점선)</option><option value="여름" ${T.conSt==='여름'?'selected':''}>여름 (일시 · 장소 영어 줄 · 작곡가 - 곡명 · 줄표)</option></select></label>
         <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-ebs="conNo" ${T.conNo!==false?'checked':''} ${ed?'':'disabled'}> 음악회 곡 번호</label>

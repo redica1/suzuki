@@ -7497,3 +7497,31 @@ function judgeSet(key, id, st, memo, fb, stage) {
   audSet_('심사위원(' + (g === 'all' ? String(cur.inst || '').replace(/\s.*$/, '') || '전체' : JUDGE_G[g].label) + ')', '심사위원 ' + JUDGE_G[g].label, id, st, memo, fb, stage);
   return judgeList(key);
 }
+
+/* ---------------- 12-18 사용자: 당일 체크인 (학원 · 대표자 단위) ----------------
+ * 시트 「체크인」 한 줄 = 학원(또는 접수 번호) 하나. 상태: 승인 · 미승인 · (빈칸 = 대기)
+ * 방키 · 명찰책자 = 예/빈칸 · 현장입금 = 현장에서 받은 금액(원) · 정식 입금 확인은 「입금」 메뉴에서 따로 */
+const CHK = '체크인', CHK_HEAD = ['학원', '상태', '방키', '명찰책자', '현장입금', '메모', '처리자', '시각'];
+function chkRows_() { ensureHead_(CHK, CHK_HEAD); return rows_(CHK).filter(r => String(r['학원'] || '').trim()); }
+function chkList(token) {
+  const a = adm_(token); see_(a, ['subs']);
+  return { rows: chkRows_().map(r => ({ k: String(r['학원']), st: String(r['상태'] || ''), key: String(r['방키'] || '') === '예', tag: String(r['명찰책자'] || '') === '예', cash: +String(r['현장입금'] || '').replace(/[^\d]/g, '') || 0, memo: String(r['메모'] || ''), by: String(r['처리자'] || ''), at: String(r['시각'] || '') })) };
+}
+function chkSet(token, k, o) {
+  const a = adm_(token); need_(a, ['subs']); o = o || {};
+  k = String(k || '').trim().slice(0, 60); if (!k) throw new Error('학원을 확인해 주세요.');
+  const lock = lock_();
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(CHK), R = chkRows_(), r = R.find(x => String(x['학원']) === k);
+    const cur = r ? { st: String(r['상태'] || ''), key: String(r['방키'] || ''), tag: String(r['명찰책자'] || ''), cash: String(r['현장입금'] || ''), memo: String(r['메모'] || '') } : { st: '', key: '', tag: '', cash: '', memo: '' };
+    if ('st' in o) cur.st = ['승인', '미승인', ''].includes(String(o.st)) ? String(o.st) : cur.st;
+    if ('key' in o) cur.key = o.key ? '예' : '';
+    if ('tag' in o) cur.tag = o.tag ? '예' : '';
+    if ('cash' in o) cur.cash = String(Math.max(0, Math.min(100000000, +String(o.cash || 0).replace(/[^\d]/g, '') || 0)) || '');
+    if ('memo' in o) cur.memo = String(o.memo == null ? '' : o.memo).slice(0, 200);
+    const vals = [k, cur.st, cur.key, cur.tag, cur.cash, cur.memo, a.name || '총관리자', stamp_()];
+    if (r) sh.getRange(r._row, 1, 1, CHK_HEAD.length).setValues([vals]); else sh.appendRow(vals);
+    log_('관리자 ' + (a.name || ''), '체크인', k + ' · ' + (cur.st || '대기') + (cur.cash ? ' · 현장입금 ' + cur.cash : ''));
+  } finally { lock.releaseLock(); }
+  return chkList(token);
+}

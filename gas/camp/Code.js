@@ -7636,12 +7636,14 @@ function mcdayTest(a) {
   CacheService.getScriptCache().put('mcd_' + tok, JSON.stringify({ acad, name: '시험 원장', id: '' }), 21600);
   return { ok: true, tok, name: '시험 원장', me: mcdView_(mcdSub_(acad)) };
 }
-/** 신청: d = { name 학생, inst 악기, birth 출생연도, gender, mc: [교수 2명] } */
+/** 신청: d = { name 학생, inst 악기, age 나이(만), gender, mc: [교수 2명] } (12-19 사용자: 출생연도 → 나이) */
 function mcdayApply(tok, d) {
   const u = mcdWho_(tok), acad = u.acad; d = d || {}; const t = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
-  const name = t(d.name, 20), inst = t(d.inst, 10), birth = String(d.birth || '').replace(/\D/g, '').slice(0, 4), gender = d.gender === '여' ? '여' : d.gender === '남' ? '남' : '';
+  const age = parseInt(String(d.age == null ? '' : d.age).replace(/\D/g, ''), 10), birth = age >= 2 && age <= 30 ? String(+today_().slice(0, 4) - age) : '', name = t(d.name, 20), inst = t(d.inst, 10), gender = d.gender === '여' ? '여' : d.gender === '남' ? '남' : '';
   if (!name) throw new Error('학생 이름을 넣어 주세요.');
   if (!inst) throw new Error('악기를 골라 주세요.');
+  if (!birth) throw new Error('나이를 넣어 주세요.');
+  if (!gender) throw new Error('성별을 골라 주세요.');
   const names = mcList_().map(m => m.n), mc = (Array.isArray(d.mc) ? d.mc : []).map(x => t(x, 30)).filter((x, i, A) => x && A.indexOf(x) === i && names.includes(x));
   if (mc.length !== 2) throw new Error('마스터클래스 교수님을 2명 골라 주세요.');
   const lock = lock_();
@@ -7649,7 +7651,7 @@ function mcdayApply(tok, d) {
     const all = loadSubs_(); if (mcdSub_(acad, all)) throw new Error(acad + ' 학원은 이미 1명이 신청했어요. 바꾸려면 협회에 말씀해 주세요.');
     const key = 'x' + Date.now(), at = stamp_();
     const F = { picked: {}, extra: [{ id: key, name, birth, inst, start: '-', teacher: u.name }], fam: [], info: {}, room: {}, join: {}, ens: {}, note: null, ri: 0, src: '당일 마스터클래스' };
-    F.info[key] = { by: birth, man: '', gender, teacher: u.name, type: MCD_T, prog: '', pref: false, p1: '', p2: '', lessons: 0, noBase: true, mc, move: '', concert: '없음', song: '', other: false, oc: '', ot: '', dur: '', video: '' };
+    F.info[key] = { by: birth, man: String(age), gender, teacher: u.name, type: MCD_T, prog: '', pref: false, p1: '', p2: '', lessons: 0, noBase: true, mc, move: '', concert: '없음', song: '', other: false, oc: '', ot: '', dur: '', video: '' };
     const sb = { no: subNoNext_(), owner: u.name, acad, round: '', date: at.slice(0, 10), createdAt: at, rev: 1, mcday: { by: u.name, tid: u.id },
       ppl: [{ id: '', name, dtag: '', inst, kind: '학생', type: MCD_T, fee: 0, lesson: 0, dues: 0, room: 0, status: '정상', pay: '전', paidAmt: 0, batch: 1, addAt: at }], form: F };
     sb.ppl[0].id = sb.no + '_' + key;

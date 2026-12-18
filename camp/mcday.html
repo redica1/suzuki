@@ -84,6 +84,7 @@ input,select{font:inherit;font-weight:500;padding:11px 12px;border:1px solid var
     <label>비밀번호<input id="pw" type="password" autocomplete="current-password"></label>
     <div class="err" id="err2"></div>
     <button class="btn" id="go2">로그인</button>
+    <button class="btn sub" id="goT" style="margin-top:10px" hidden>시험으로 들어가기 (비밀번호 없이 · STG)</button>
   </div>
 
   <!-- 신청 내용 -->
@@ -173,6 +174,11 @@ input,select{font:inherit;font-weight:500;padding:11px 12px;border:1px solid var
     }).catch(function(x){ $('err2').textContent = x.message; b.disabled = false; });
   }
   $('go2').onclick = doLogin;
+  $('goT').onclick = function(){
+    var b = this; b.disabled = true; $('err2').textContent = '';
+    call('mcdayTest', [A]).then(function(r){ TOK = r.tok; if (r.me) { ME = r.me; drawMe(); } else { show('apply'); } })
+      .catch(function(x){ $('err2').textContent = x.message; b.disabled = false; });
+  };
   $('pw').onkeydown = function(e){ if (e.key === 'Enter') doLogin(); };
   call('mcdayInfo', [A]).then(function(r){
     INFO = r;
@@ -180,6 +186,7 @@ input,select{font:inherit;font-weight:500;padding:11px 12px;border:1px solid var
     [].forEach.call(document.querySelectorAll('.feeTxt'), function(e){ e.textContent = won(r.fee); });
     $('feeNote').textContent = '교수님마다 45분 · ' + won(r.fee) + '이에요. 날짜 · 시간은 협회가 정해 알려 드려요.';
     drawPick();
+    $('goT').hidden = !(T && r.stg);
     show('login');
   }).catch(function(x){ $('sub').textContent = ''; $('bad').textContent = x.message; show('bad'); });
 })();

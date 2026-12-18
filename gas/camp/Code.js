@@ -7618,7 +7618,7 @@ function mcdView_(sb) {
 function mcdayInfo(a) {
   const acad = mcdAcad_(a), C = camp_(), LF = mcLeft_();
   const mcs = profs_().filter(p => p.on && p.mc).map(p => ({ n: p.name, i: p.inst, left: LF[p.name] == null ? null : LF[p.name] }));
-  return { acad, fee: MCD_FEE, lessonMax: OPT.lessonMax, mcs, camp: { name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, bank: (() => { const b = acadBank_(acad); return b && b.bank ? { bank: b.bank, acct: b.acct, holder: b.holder } : null; })() };
+  return { acad, stg: qaOn_(), fee: MCD_FEE, lessonMax: OPT.lessonMax, mcs, camp: { name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, bank: (() => { const b = acadBank_(acad); return b && b.bank ? { bank: b.bank, acct: b.acct, holder: b.holder } : null; })() };
 }
 /** 로그인: 회원관리 계정(이메일 · 비밀번호) · 그 학원 원장만 */
 function mcdayLogin(a, email, pw) {
@@ -7628,6 +7628,13 @@ function mcdayLogin(a, email, pw) {
   CacheService.getScriptCache().put('mcd_' + tok, JSON.stringify({ acad, name: t.name, id: String(t.id || '') }), 21600);
   log_(t.name, '당일 마스터클래스 로그인', acad);
   return { ok: true, tok, name: t.name, me: mcdView_(mcdSub_(acad)) };
+}
+/** STG 시험 (12-19 사용자: 비번 없이 테스트로) — 설정 「테스트 로그인」이 있는 STG 에서만 · 「시험 원장」으로 들어감 */
+function mcdayTest(a) {
+  const acad = mcdAcad_(a); if (!qaOn_()) throw new Error('시험 로그인은 테스트(STG)에서만 돼요.');
+  const tok = Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('mcd_' + tok, JSON.stringify({ acad, name: '시험 원장', id: '' }), 21600);
+  return { ok: true, tok, name: '시험 원장', me: mcdView_(mcdSub_(acad)) };
 }
 /** 신청: d = { name 학생, inst 악기, birth 출생연도, gender, mc: [교수 2명] } */
 function mcdayApply(tok, d) {

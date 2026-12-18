@@ -6543,9 +6543,11 @@ function audAll_(subs, acads) {
       const pre = p.kind === '가족' ? [] : PRE.filter(r => !used[r.id] && aOk(r) && (r.sid === k0 || (nmz(r.name) === nmz(p.name) && (/^N:/.test(r.sid) || direct))));
       pre.forEach(r => used[r.id] = 1);
       const early = r => Object.assign({}, r, { pid: p.id, no: sb.no, early: true, owner: sb.owner, inst: String(p.inst || i.inst || r.rinst), prog: String(i.prog || ''), song: (r.comp + ' ' + r.title).trim(), dur: audDur_(r.dur, i) });
+      /* 12-19 사용자 (광교힐 김태연): 낸 음원의 음악회와 지금 음악회가 다르면(이브닝 비승인 → 오후로 옮김 등) 그 음원은 낸 음악회 이름 그대로 남기고 「옮김」 표시 */
+      R.filter(r => r.pid === p.id && r.con && r.con !== con).forEach(r => out.push(Object.assign({}, r, { owner: sb.owner, moved: con || '음악회 없음', inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (r.comp + ' ' + r.title).trim() || '-', dur: audDur_(r.dur, {}) })));
       if (!C[con] || !C[con].on) { pre.forEach(r => out.push(early(r))); return; }
       pre.filter(r => r.con !== con).forEach(r => out.push(early(r)));   /* 다른 음악회로 먼저 낸 음원은 그 음악회 이름 그대로 */
-      const mine = R.filter(r => r.pid === p.id).concat(pre.filter(r => r.con === con).map(r => Object.assign({}, r, { pid: p.id, no: sb.no, early: true }))), v = String(i.video || '').trim();
+      const mine = R.filter(r => r.pid === p.id && (!r.con || r.con === con)).concat(pre.filter(r => r.con === con).map(r => Object.assign({}, r, { pid: p.id, no: sb.no, early: true }))), v = String(i.video || '').trim();
       if (v && !mine.some(r => r.url === v)) out.push({ id: 'V:' + p.id, at: '', no: sb.no, pid: p.id, name: p.name, acad: sb.acad, owner: sb.owner, con, url: v, by: sb.owner, st: '심사 전', rv: '', rd: '', memo: '', first: true, inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '')), dur: audDur_(i.dur, i)  });
       mine.forEach(r => out.push(Object.assign({}, r, { owner: sb.owner, con, inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '')), dur: audDur_(i.dur || r.dur, i)  })));   /* 12-01 음원 줄에 적은 소요시간도 씀 */
       if (!v && !mine.length) out.push({ id: '', no: sb.no, pid: p.id, name: p.name, acad: sb.acad, owner: sb.owner, con, url: '', st: '', none: true, inst: String(p.inst || i.inst || ''), prog: String(i.prog || ''), song: (i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : String(i.song || '')), dur: audDur_(i.dur, i)  });

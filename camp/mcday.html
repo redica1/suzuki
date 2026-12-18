@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>당일 마스터클래스 신청 · 스즈키 겨울 음악제</title>
+<!--
+  당일 마스터클래스 신청 (2026-12-19) — 학원 원장이 학생 1명을 마스터클래스(교수 2명)로 신청 · 개인레슨 추가
+    https://app.suzukimusickorea.org/camp/mcday.html?a=suji          → 수지스즈키 (메인)
+    https://app.suzukimusickorea.org/camp/mcday.html?a=beulraekkaet  → 블랙캣스즈키 (메인)
+    주소에 &test 를 붙이면 STG 서버
+-->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="당일 마스터클래스 신청">
+<meta property="og:description" content="2027 스즈키 겨울 음악제 · 마스터클래스만 받는 학생 신청 (학원 원장님용)">
+<meta property="og:image" content="https://app.suzukimusickorea.org/camp/mc/og-mc.jpg">
+<meta name="theme-color" content="#0f8a86">
+<style>
+:root{--ink:#18232b;--muted:#5b6b73;--line:#d5e6e6;--bg:#f2f8f8;--accent:#0f8a86;--soft:#e3f3f2;--bad:#b4423a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+[hidden]{display:none!important}
+.band{background:var(--accent);color:#fff;padding:22px 16px 18px}.band h1{margin:0;font-size:22px;font-weight:800}.band p{margin:6px 0 0;opacity:.92;font-size:15px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:18px}
+label{display:grid;gap:4px;font-weight:700;font-size:14px;margin-bottom:12px}
+input,select{font:inherit;font-weight:500;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{display:grid;gap:8px}
+.pick button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px;font:inherit;cursor:pointer}
+.pick button small{display:block;color:var(--muted);font-size:13px}
+.pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.pick button:disabled{opacity:.45;cursor:default}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-weight:800;font-size:17px;padding:14px;cursor:pointer}
+.btn.sub{background:var(--soft);color:var(--accent)}
+.btn:disabled{opacity:.5}
+.sum{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}.sum:last-child{border:0}
+.tot{font-size:20px;font-weight:800;color:var(--accent)}
+.note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--ink)}
+.err{color:var(--bad);font-weight:700;min-height:1.4em;margin:8px 0}
+.step{display:flex;align-items:center;gap:10px}.step button{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer}.step b{min-width:52px;text-align:center;font-size:20px}
+.msg{text-align:center;color:var(--muted);padding:40px 0}
+</style>
+</head>
+<body>
+<div class="band"><h1>당일 마스터클래스 신청</h1><p id="sub">불러오는 중…</p></div>
+<div class="wrap">
+  <div class="msg" id="wait">불러오는 중이에요…</div>
+  <div class="card" id="bad" hidden></div>
+
+  <!-- 신청 -->
+  <div id="apply" hidden>
+    <div class="card">
+      <h2>신청하시는 분</h2>
+      <div class="row">
+        <label>원장님 이름<input id="by" autocomplete="name"></label>
+        <label>휴대전화<input id="ph" inputmode="tel" placeholder="010-0000-0000"></label>
+      </div>
+      <div class="note">휴대전화는 나중에 이 링크로 다시 들어와 개인레슨을 추가할 때 써요.</div>
+    </div>
+    <div class="card">
+      <h2>학생</h2>
+      <div class="row">
+        <label>이름<input id="name"></label>
+        <label>악기<select id="inst"><option value="">고르기</option><option>바이올린</option><option>비올라</option><option>첼로</option><option>플루트</option><option>피아노</option></select></label>
+      </div>
+      <div class="row">
+        <label>출생연도<input id="birth" inputmode="numeric" maxlength="4" placeholder="예: 2014"></label>
+        <label>성별<select id="gender"><option value="">고르기</option><option>남</option><option>여</option></select></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>마스터클래스 교수님 2명</h2>
+      <div class="pick" id="mcs"></div>
+      <p class="note" id="feeNote"></p>
+    </div>
+    <div class="card">
+      <div class="sum"><span>마스터클래스 <span id="mcN">0</span>명</span><b class="tot" id="tot">0원</b></div>
+      <div class="err" id="err"></div>
+      <button class="btn" id="go">신청하기</button>
+    </div>
+    <div class="card"><button class="btn sub" id="toLogin">이미 신청했어요 · 개인레슨 추가하기</button></div>
+  </div>
+
+  <!-- 다시 들어오기 -->
+  <div class="card" id="login" hidden>
+    <h2>이미 신청한 학생이 있어요</h2>
+    <p>신청할 때 넣은 휴대전화로 들어와요.</p>
+    <label>휴대전화<input id="ph2" inputmode="tel" placeholder="010-0000-0000"></label>
+    <div class="err" id="err2"></div>
+    <button class="btn" id="go2">들어가기</button>
+  </div>
+
+  <!-- 신청 내용 -->
+  <div id="me" hidden>
+    <div class="card">
+      <h2 id="meName"></h2>
+      <div class="sum"><span>신청하신 분</span><span id="meBy"></span></div>
+      <div class="sum"><span>마스터클래스</span><span id="meMc"></span></div>
+      <div class="sum"><span>날짜 · 시간</span><span id="meWhen"></span></div>
+    </div>
+    <div class="card">
+      <h2>개인레슨 추가</h2>
+      <p>45분 · <span class="feeTxt"></span>씩이에요. 시간은 협회가 정해 알려 드려요.</p>
+      <div class="step"><button id="lm" aria-label="한 번 줄이기">−</button><b id="ln">0회</b><button id="lp" aria-label="한 번 늘리기">+</button></div>
+      <div class="err" id="err3"></div>
+      <button class="btn" id="lsave" disabled>개인레슨 저장</button>
+    </div>
+    <div class="card">
+      <div class="sum"><span>낼 금액</span><b class="tot" id="meTot"></b></div>
+      <div class="sum"><span>입금 확인</span><span id="mePaid"></span></div>
+      <p class="note" id="bank"></p>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var Q = {}; location.search.replace(/^\?/, '').split('&').forEach(function(p){ if (!p) return; var i = p.indexOf('='); Q[decodeURIComponent(i < 0 ? p : p.slice(0, i))] = i < 0 ? '' : decodeURIComponent(p.slice(i + 1)); });
+  var T = 'test' in Q;
+  var API = T ? 'https://ekgivuiyieecpwcvahaw.supabase.co/functions/v1/camp' : 'https://qpwetxotaremspjmskbs.supabase.co/functions/v1/camp';
+  if (T) document.title = '[STG] ' + document.title;
+  var A = Q.a || '', INFO = null, PICK = [], ME = null, PH = '', LN = 0;
+  var $ = function(id){ return document.getElementById(id); };
+  var won = function(n){ return (+n || 0).toLocaleString('ko-KR') + '원'; };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function call(fn, args){
+    return fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j.ok) return j.r; throw new Error((j && j.e && j.e.message) || '서버 오류'); });
+  }
+  function show(id){ ['apply', 'login', 'me', 'bad', 'wait'].forEach(function(x){ $(x).hidden = x !== id; }); }
+  function day(d){ if (!INFO) return ''; var s = new Date(INFO.camp.start + 'T00:00:00'); s.setDate(s.getDate() + (+d || 0)); return (s.getMonth() + 1) + '/' + s.getDate(); }
+
+  function drawPick(){
+    $('mcs').innerHTML = INFO.mcs.map(function(m){
+      var on = PICK.indexOf(m.n) >= 0, full = m.left === 0 && !on;
+      return '<button type="button" data-n="' + esc(m.n) + '" aria-pressed="' + on + '"' + (full ? ' disabled' : '') + '>' + esc(m.n) + '<small>' + esc(m.i) + ' · 45분 · ' + won(INFO.fee) + (full ? ' · 마감' : '') + '</small></button>';
+    }).join('');
+    $('mcN').textContent = PICK.length; $('tot').textContent = won(PICK.length * INFO.fee);
+  }
+  $('mcs').onclick = function(e){
+    var b = e.target.closest('button'); if (!b || b.disabled) return; var n = b.getAttribute('data-n'), i = PICK.indexOf(n);
+    if (i >= 0) PICK.splice(i, 1); else { if (PICK.length >= 2) PICK.shift(); PICK.push(n); }
+    drawPick();
+  };
+
+  function drawMe(){
+    var m = ME; show('me');
+    $('meName').textContent = m.name + (m.inst ? ' · ' + m.inst : '');
+    $('meBy').textContent = m.by;
+    $('meMc').textContent = m.mc.join(', ');
+    $('meWhen').textContent = m.when.length ? m.when.map(function(w){ return day(w.d) + ' ' + w.t + ' ' + w.pr; }).join(' · ') : '협회가 정해 알려 드려요';
+    LN = m.lessons; $('ln').textContent = LN + '회'; $('lsave').disabled = true;
+    $('meTot').textContent = won(m.total);
+    $('mePaid').textContent = m.paid ? won(m.paid) : '아직이에요';
+    var b = INFO.bank; $('bank').textContent = b ? '입금: ' + b.bank + ' ' + b.acct + ' (' + b.holder + ')' : '입금 계좌는 협회가 따로 알려 드려요.';
+  }
+  function step(d){ LN = Math.max(0, Math.min(INFO.lessonMax, LN + d)); $('ln').textContent = LN + '회'; $('lsave').disabled = LN === ME.lessons; $('err3').textContent = LN !== ME.lessons ? '저장하면 낼 금액이 ' + won(ME.total + (LN - ME.lessons) * INFO.fee) + '이 돼요.' : ''; }
+  $('lm').onclick = function(){ step(-1); }; $('lp').onclick = function(){ step(1); };
+  $('lsave').onclick = function(){
+    var b = this; b.disabled = true; $('err3').textContent = '저장하는 중…';
+    call('mcdayLessons', [A, PH, LN]).then(function(r){ ME = r.me; drawMe(); $('err3').textContent = '저장했어요.'; })
+      .catch(function(x){ $('err3').textContent = x.message; b.disabled = false; });
+  };
+
+  $('go').onclick = function(){
+    var d = { by: $('by').value, ph: $('ph').value, name: $('name').value, inst: $('inst').value, birth: $('birth').value, gender: $('gender').value, mc: PICK.slice() };
+    if (PICK.length !== 2) { $('err').textContent = '교수님을 2명 골라 주세요.'; return; }
+    var b = this; b.disabled = true; $('err').textContent = '보내는 중…';
+    call('mcdayApply', [A, d]).then(function(r){ PH = d.ph; ME = r.me; drawMe(); window.scrollTo(0, 0); })
+      .catch(function(x){ $('err').textContent = x.message; b.disabled = false; });
+  };
+  $('toLogin').onclick = function(){ show('login'); };
+  $('go2').onclick = function(){
+    var ph = $('ph2').value, b = this; b.disabled = true; $('err2').textContent = '';
+    call('mcdayGet', [A, ph]).then(function(r){ if (!r.me) { show('apply'); return; } PH = ph; ME = r.me; drawMe(); })
+      .catch(function(x){ $('err2').textContent = x.message; b.disabled = false; });
+  };
+
+  call('mcdayInfo', [A]).then(function(r){
+    INFO = r;
+    $('sub').textContent = r.acad + ' · ' + r.camp.name;
+    [].forEach.call(document.querySelectorAll('.feeTxt'), function(e){ e.textContent = won(r.fee); });
+    $('feeNote').textContent = '교수님마다 45분 · ' + won(r.fee) + '이에요. 날짜 · 시간은 협회가 정해 알려 드려요.';
+    drawPick();
+    show(r.done ? 'login' : 'apply');
+  }).catch(function(x){ $('sub').textContent = ''; $('bad').textContent = x.message; show('bad'); });
+})();
+</script>
+</body>
+</html>

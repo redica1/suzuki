@@ -4199,7 +4199,7 @@ function staffSave(token, list) {
   const ts = {}; teachers_().forEach(t => ts[t.id] = t);
   const keys = ADMIN_TABS.map(t => t[0]), seen = {};
   const rows = (list || []).filter(s => s && ts[s.tid] && !seen[s.tid] && (seen[s.tid] = 1)).map(s => {
-    const p = {}; keys.forEach(k => { const v = (s.perms || {})[k]; if (v === '편집' || v === '보기') p[k] = v; }); if ((s.perms || {}).sup === '예') p.sup = '예';
+    const p = {}; keys.forEach(k => { const v = (s.perms || {})[k]; if (v === '편집' || v === '보기') p[k] = v; }); if ((s.perms || {}).sup === '예') p.sup = '예'; if ((s.perms || {}).dash === '예') p.dash = '예';   /* 12-18: 「★ 내 대시보드」 쓰기 */
     return [s.tid, ts[s.tid].name, ts[s.tid].acads.join(', '), JSON.stringify(p), s.on === false ? '아니오' : '예', String(s.memo || '').slice(0, 200), today_()];
   });
   const lock = lock_();
@@ -4212,6 +4212,48 @@ function staffSave(token, list) {
   } finally { lock.releaseLock(); }
   return { ok: true, staff: staff_() };
 }
+
+/* ---------------- ★ 내 대시보드 · 로그인 유지 (12-18 사용자) ----------------
+ * 대시보드: 총관리자 · 「대시보드」 ON(perms.dash=예) 담당자만. 사람마다 고른 메뉴 · 순서 · 크기를 속성 dash_* 에 저장 (PC · 폰 같음)
+ * 로그인 유지: 이 기기에서 30일. 속성 admkeep_<열쇠> 에 누구인지 저장 → adminResume 이 새 로그인 토큰을 줌. 담당자 권한 · 총관리자 비밀번호가 바뀌면 끝남 */
+function dashOk_(a) { if (!a.sup && (a.perms || {}).dash !== '예') throw new Error('대시보드 권한이 없어요. 총관리자에게 문의해 주세요.'); }
+function dashKey_(a) { return a.staff ? 'dash_t_' + a.tid : 'dash_a'; }
+function dashGet(token) {
+  const a = adm_(token); dashOk_(a);
+  let L = null; try { L = JSON.parse(PropertiesService.getScriptProperties().getProperty(dashKey_(a)) || 'null'); } catch (x) {}
+  return { ok: true, list: Array.isArray(L) ? L : null };
+}
+function dashSave(token, list) {
+  const a = adm_(token); dashOk_(a);
+  const seen = {}, L = (Array.isArray(list) ? list : []).filter(x => x && /^[a-z]{2,8}$/.test(String(x.k)) && !seen[x.k] && (seen[x.k] = 1)).slice(0, 40).map(x => ({ k: String(x.k), big: !!x.big }));
+  PropertiesService.getScriptProperties().setProperty(dashKey_(a), JSON.stringify(L));
+  return { ok: true, list: L };
+}
+const KEEP_DAYS = 30;
+function keepPw_() { const s = String(setting_('관리자 비밀번호') || ''); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function adminKeep(token) {
+  const v = CacheService.getScriptCache().get('adm_' + token);
+  if (!v) throw new Error('관리자 로그인이 끝났어요. 새로 고쳐 다시 로그인해 주세요.');
+  const o = JSON.parse(v), P = PropertiesService.getScriptProperties(), now = Date.now();
+  P.getKeys().filter(k => k.indexOf('admkeep_') === 0).forEach(k => { try { if (!(JSON.parse(P.getProperty(k)).exp > now)) P.deleteProperty(k); } catch (x) { P.deleteProperty(k); } });
+  const rid = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  const k = { name: String(o.name || '').replace(/\(자동\)$/, ''), exp: now + KEEP_DAYS * 864e5, at: now };
+  if (o.staff) { k.staff = true; k.tid = o.tid; } else k.pw = keepPw_();
+  P.setProperty('admkeep_' + rid, JSON.stringify(k));
+  log_((o.staff ? '담당자 ' : '관리자 ') + k.name, '로그인 유지 켬', KEEP_DAYS + '일');
+  return { ok: true, rid, days: KEEP_DAYS };
+}
+function adminResume(rid) {
+  rid = String(rid || ''); if (!/^[0-9a-f]{40,80}$/.test(rid)) return { ok: false };
+  const P = PropertiesService.getScriptProperties(), pk = 'admkeep_' + rid; let o = null;
+  try { o = JSON.parse(P.getProperty(pk) || 'null'); } catch (x) {}
+  if (!o || !(o.exp > Date.now())) { if (o) P.deleteProperty(pk); return { ok: false }; }
+  if (o.staff ? !staff_().some(x => x.tid === o.tid && x.on) : o.pw !== keepPw_()) { P.deleteProperty(pk); return { ok: false, msg: '다시 로그인해 주세요.' }; }
+  const token = Utilities.getUuid(), s = o.staff ? { name: o.name, staff: true, tid: o.tid } : { name: o.name };
+  CacheService.getScriptCache().put('adm_' + token, JSON.stringify(s), 21600);
+  return Object.assign({ ok: true, token, id: o.staff ? '' : o.name }, adminData(token));
+}
+function adminUnkeep(rid) { rid = String(rid || ''); if (/^[0-9a-f]{40,80}$/.test(rid)) PropertiesService.getScriptProperties().deleteProperty('admkeep_' + rid); return { ok: true }; }
 
 /* ---------------- 회원관리 연동 (10-28) ----------------
  * 회원관리 「행사용 명단」 파일(학원 · 교사 · 학생 · 갱신)을 읽어 명단_교사 · 명단_학생을 통째로 다시 씀. 나머지 캠프 코드는 그대로.

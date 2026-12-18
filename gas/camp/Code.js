@@ -43,6 +43,7 @@ const intlMcUsd_ = (o, fee, usd) => (+usd || 0) || INTL_USD(o).mc || Math.round(
 /* 오가는 방법 (11-23): 버스 왕복 · 편도(갈 때 / 올 때) · 자차 */
 const MOVES_ = { bus: '버스 왕복', go: '버스 갈 때만', back: '버스 올 때만', car: '자차' };
 const OPT = { lessonFee: 60000, lessonMax: 5, studentDues: 30000, teacherDues: 300000, roomCap: 4, roomEmptyFee: 140000, roomMax: 6 };   // roomCap = 가족방 기준 인원(이보다 적으면 빈 자리 요금), roomMax = 한 방 최대 (숙소 1실 5~6인, 11-15)
+const MCD_T = '마스터클래스 당일', MCD_FEE = 150000;   /* 12-19 사용자: 당일 마스터클래스만 받는 학생 (학원별 링크) */
 const PLAYS = ['교사', '연수생', '소속없는 중급연수생', '학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', '해외 교사'];
 const MASTER = [{ n: '안드레아 부샤츠', fee: 150000 }, { n: '이성주', fee: 150000 }];
 /* 교수진: 「교수진」 시트에서 관리 (처음 한 번만 아래 목록으로 채움) */
@@ -2114,7 +2115,7 @@ function writePeople_(sb, isNew) {
     const vals = {
       '참가자ID': p.id, '접수번호': sb.no, '차수': p.rndN || sb.round, '학원': sb.acad, '접수 교사': sb.owner, '들어온 차례': (p.batch || 1) === 1 ? '처음 접수' : '추가 ' + ((p.batch || 1) - 1),
       '추가 일시': p.addAt || '', '이름': p.name, '구분': p.kind, '참가 구분': p.type, '악기': p.inst || i.inst || '', '담당 교사': i.teacher || '', '출생연도': i.by || '', '성별': i.gender || '',
-      '현재 진도': i.prog || '', '선호 교수1': i.p1 || '', '선호 교수2': i.p2 || '', '기본 레슨': ['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생'].includes(i.type) ? (i.noBase ? '안 받음' : '1회') : '', '추가 레슨': i.lessons || '', '마스터클래스': (i.mc || []).join(', '),
+      '현재 진도': i.prog || '', '선호 교수1': i.p1 || '', '선호 교수2': i.p2 || '', '기본 레슨': ['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T].includes(i.type) ? (i.noBase ? '안 받음' : '1회') : '', '추가 레슨': i.lessons || '', '마스터클래스': (i.mc || []).join(', '),
       '음악회': i.concert && i.concert !== '없음' ? i.concert : '', '음악회 곡': i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : (i.song || ''),
       '가족방': p.room ? '대표(빈 자리 요금)' : (f.room && f.room[key] ? '대표' : ''), '참가비': p.fee, '레슨·MC': p.lesson, '연회비': p.dues, '가족방비': p.room || 0,
       '청구액': (+p.fee || 0) + (+p.lesson || 0) + (+p.dues || 0) + (+p.room || 0), '상태': p.status, '입금 상태': p.pay,
@@ -2265,6 +2266,12 @@ function recalc_(sb) {
   sb.ppl.forEach(p => {
     const k = key(p), i = info[k];
     if (!i) return;                                   // 입금돼서 남겨 둔 사람(명단에서 뺀 사람)은 그대로
+    if (i.type === MCD_T) {   /* 12-19 사용자: 당일 마스터클래스 — 참가비 · 회비 · 방 없음 · 마스터클래스 교수마다 45분 15만 원 · 개인레슨 45분 15만 원 */
+      const les = Math.max(0, Math.min(OPT.lessonMax, +i.lessons || 0)); i.noBase = true;
+      p.type = i.type; p.rnd = 0; p.rndN = ''; p.fee = 0; p.dues = 0; p.room = 0; delete p.late;
+      p.lesson = les * MCD_FEE + (i.mc || []).length * MCD_FEE;
+      const aj = ADJ[p.id]; if (aj && aj.fee !== '') { p.fee = +aj.fee; p.adj = aj.memo || '운영진 조정'; } else delete p.adj;
+      return; }
     if (!FEES[i.type]) throw new Error(p.name + '의 참가 구분(' + i.type + ')을 확인해 주세요.');
     const plays = PLAYS.includes(i.type);
     const les = plays ? Math.max(0, Math.min(OPT.lessonMax, +i.lessons || 0)) : 0;
@@ -5866,7 +5873,7 @@ function acadRooms_(acad) {
 /* 학생 명단 (일정 찾기용): 이름 · 학원 · 악기 · 담당 · 진도 · 음악회 */
 function findStudents_() { const all = [];
   loadSubs_().forEach(sb => sb.ppl.forEach(p => { if (p.status === '취소') return; const k = p.id.slice(sb.no.length + 1), i = (sb.form && sb.form.info && sb.form.info[k]) || {};
-    const type = p.type || i.type || ''; if (!['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생'].includes(type)) return;
+    const type = p.type || i.type || ''; if (!['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T].includes(type)) return;
     all.push({ id: p.id, name: p.name, acad: sb.acad, owner: String(sb.owner || ''), by: String(i.by || ''), mc: Array.isArray(i.mc) ? i.mc : [], inst: p.inst || i.inst || '', teacher: i.teacher || '', prog: i.prog || '', concert: i.concert && i.concert !== '없음' ? i.concert : '' }); }));
   return all; }
 /* 학생 한 명의 캠프 일정 카드 (일정 찾기 · 우리 아이 공통): 그룹레슨 · 개인레슨 · 마스터클래스 · 음악회 · 학원 방 */
@@ -6014,11 +6021,11 @@ function myTimetable(token) {
   const stu = [];
   const groupsOf = grpMatch_();
   Object.keys(byPid).forEach(id => { const s = byPid[id]; const type = s.p.type || s.i.type || '';
-    if (!['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생'].includes(type)) return;   /* 11-28 해외 학생도 개인레슨 */
+    if (!['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T].includes(type)) return;   /* 11-28 해외 학생도 개인레슨 */
     const mineSub = s.sb.owner === u.name, myPupil = nm(s.i.teacher) === nm(u.name) && u.acads.includes(s.sb.acad), sameAcad = u.acads.includes(s.sb.acad);
     if (!mineSub && !myPupil && !sameAcad) return;
     const inst = s.p.inst || s.i.inst || '';
-    stu.push({ name: s.p.name, acad: s.sb.acad, inst, teacher: s.i.teacher || '', req: (['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생'].includes(s.i.type) && !s.i.noBase ? 1 : 0) + (+s.i.lessons || 0), mine: mineSub || myPupil, prog: s.i.prog || '', mc: Array.isArray(s.i.mc) ? s.i.mc : (s.i.mc ? [String(s.i.mc)] : []), grp: groupsOf(inst, s.i.prog), lessons: L.filter(x => x.pid === id).map(x => ({ d: x.d, t: x.t, pr: x.pr, room: roomOf(x.pr) })) }); });
+    stu.push({ name: s.p.name, acad: s.sb.acad, inst, teacher: s.i.teacher || '', req: (['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T].includes(s.i.type) && !s.i.noBase ? 1 : 0) + (+s.i.lessons || 0), mine: mineSub || myPupil, prog: s.i.prog || '', mc: Array.isArray(s.i.mc) ? s.i.mc : (s.i.mc ? [String(s.i.mc)] : []), grp: groupsOf(inst, s.i.prog), lessons: L.filter(x => x.pid === id).map(x => ({ d: x.d, t: x.t, pr: x.pr, room: roomOf(x.pr) })) }); });
   stu.sort((a, b) => a.acad.localeCompare(b.acad) || a.name.localeCompare(b.name));
   /* 마스터클래스 일정 (11-03): 교사 일정 종류 「마스터클래스」, 교수 = 그 일정 사람 · 세부 이름 */
   const mcs = actEvents_().filter(e => e.title === '마스터클래스').map(e => ({ who: [e.sub].concat(e.ppl.map(p => pn(p.n))).filter(Boolean), d: e.d, s: e.s, e: e.e, room: e.room }));
@@ -6162,7 +6169,7 @@ function profRoomSync_(who, names, ok, over) {
  * 그 뒤 기준에 없는 사람(새로 들어옴) · 기준에 있었는데 취소한 사람 · 레슨 횟수가 바뀐 사람 = 새 접수
  * 방은 담당자가 「처리 완료」를 눌러야 끝 (종류 roomOk · 키 = 참가자ID|add 또는 |cx) · 레슨은 배정 칸 수로 자동 판단 */
 const NRG_SH = '배정기준', NRG_HEAD = ['종류', '키', '값', '일시', '관리자'];
-const NRG_LES_T = ['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생'];
+const NRG_LES_T = ['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T];
 function nrgSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(NRG_SH);
   if (!sh) { sh = ss.insertSheet(NRG_SH); sh.getRange(1, 1, 1, NRG_HEAD.length).setValues([NRG_HEAD]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange(1, 1, Math.max(sh.getMaxRows(), 2), NRG_HEAD.length).setNumberFormat('@'); try { sh.hideSheet(); } catch (x) {} }
   return sh; }
@@ -7589,4 +7596,72 @@ function chkSet(token, k, o) {
     log_('관리자 ' + (a.name || ''), '체크인', k + ' · ' + (cur.st || '대기') + (cur.cash ? ' · 현장입금 ' + cur.cash : ''));
   } finally { lock.releaseLock(); }
   return chkList(token);
+}
+
+
+/* ================= 12-19 사용자: 당일 마스터클래스 (학원별 링크) =================
+ *  camp/mcday.html?a=suji (수지스즈키) · ?a=beulraekkaet (블랙캣스즈키) — 학원 원장이 학생 1명을 신청
+ *  · 마스터클래스 교수 2명 (45분 · 15만 원씩) · 개인레슨은 원장이 같은 링크에서 추가 (45분 · 15만 원씩)
+ *  · 참가비 · 회비 · 방 없음 · 날짜는 관리자가 마스터클래스 순서 · 개인레슨 시간표에서 배정
+ *  · 학원당 1명 · 쓸 수 있는 학원 = 설정 「당일 마스터클래스 학원」(쉼표) · 없으면 수지스즈키 · 블랙캣스즈키 */
+const MCD_SLUG = { suji: '수지스즈키', beulraekkaet: '블랙캣스즈키' };
+function mcdAcads_() { let v = ''; try { v = String(setting_('당일 마스터클래스 학원') || '').trim(); } catch (e) {} return v ? v.split(/[,，]/).map(x => x.trim()).filter(Boolean) : ['수지스즈키', '블랙캣스즈키']; }
+function mcdAcad_(a) { a = String(a || '').trim(); const n = MCD_SLUG[a] || a; if (!mcdAcads_().includes(n)) throw new Error('이 링크로는 신청할 수 없어요. 협회에 문의해 주세요.'); return n; }
+const mcdPh_ = v => String(v || '').replace(/\D/g, '');
+function mcdSub_(acad, all) { return (all || loadSubs_()).find(sb => sb.acad === acad && sb.mcday && sb.ppl.some(p => p.status !== '취소')) || null; }
+function mcdView_(sb) {
+  if (!sb) return null; const p = sb.ppl.find(x => x.status !== '취소'), k = p.id.slice(sb.no.length + 1), i = sb.form.info[k] || {};
+  const L = lessons_().filter(x => x.pid === p.id).map(x => ({ d: x.d, t: x.t, pr: x.pr }));
+  return { name: p.name, inst: p.inst || '', by: (sb.mcday || {}).by || '', mc: i.mc || [], lessons: +i.lessons || 0, total: (+p.fee || 0) + (+p.lesson || 0), paid: +p.paidAmt || 0, pay: p.pay || '', when: L, start: camp_().base.start, end: camp_().base.end };
+}
+/** 화면 처음: 학원 · 교수 목록 · 이미 신청했는지 (이름 · 연락처는 휴대전화가 맞아야 보임) */
+function mcdayInfo(a) {
+  const acad = mcdAcad_(a), C = camp_(), LF = mcLeft_();
+  const mcs = profs_().filter(p => p.on && p.mc).map(p => ({ n: p.name, i: p.inst, left: LF[p.name] == null ? null : LF[p.name] }));
+  return { acad, fee: MCD_FEE, lessonMax: OPT.lessonMax, mcs, done: !!mcdSub_(acad), camp: { name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, bank: (() => { const b = acadBank_(acad); return b && b.bank ? { bank: b.bank, acct: b.acct, holder: b.holder } : null; })() };
+}
+/** 신청: d = { by 신청자(원장) 이름, ph 휴대전화, name 학생, inst 악기, birth 출생연도, gender, mc: [교수 2명] } */
+function mcdayApply(a, d) {
+  const acad = mcdAcad_(a); d = d || {}; const t = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  const by = t(d.by, 20), ph = mcdPh_(d.ph), name = t(d.name, 20), inst = t(d.inst, 10), birth = String(d.birth || '').replace(/\D/g, '').slice(0, 4), gender = d.gender === '여' ? '여' : d.gender === '남' ? '남' : '';
+  if (!by) throw new Error('신청하시는 분(원장님) 이름을 넣어 주세요.');
+  if (!/^01\d{8,9}$/.test(ph)) throw new Error('휴대전화 번호를 확인해 주세요.');
+  if (!name) throw new Error('학생 이름을 넣어 주세요.');
+  if (!inst) throw new Error('악기를 골라 주세요.');
+  const names = mcList_().map(m => m.n), mc = (Array.isArray(d.mc) ? d.mc : []).map(x => t(x, 30)).filter((x, i, A) => x && A.indexOf(x) === i && names.includes(x));
+  if (mc.length !== 2) throw new Error('마스터클래스 교수님을 2명 골라 주세요.');
+  const lock = lock_();
+  try {
+    const all = loadSubs_(); if (mcdSub_(acad, all)) throw new Error(acad + '은 이미 1명이 신청했어요. 바꾸려면 협회에 말씀해 주세요.');
+    const key = 'x' + Date.now(), at = stamp_();
+    const F = { picked: {}, extra: [{ id: key, name, birth, inst, start: '-', teacher: by }], fam: [], info: {}, room: {}, join: {}, ens: {}, note: null, ri: 0, src: '당일 마스터클래스' };
+    F.info[key] = { by: birth, man: '', gender, teacher: by, type: MCD_T, prog: '', pref: false, p1: '', p2: '', lessons: 0, noBase: true, mc, move: '', concert: '없음', song: '', other: false, oc: '', ot: '', dur: '', video: '' };
+    const sb = { no: subNoNext_(), owner: by, acad, round: '', date: at.slice(0, 10), createdAt: at, rev: 1, contact: ph.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'), mcday: { by, ph },
+      ppl: [{ id: '', name, dtag: '', inst, kind: '학생', type: MCD_T, fee: 0, lesson: 0, dues: 0, room: 0, status: '정상', pay: '전', paidAmt: 0, batch: 1, addAt: at }], form: F };
+    sb.ppl[0].id = sb.no + '_' + key;
+    recalc_(sb); mcCapChk_(all, [sb]);
+    writeSub_(sb, 'append');
+    log_(by, '당일 마스터클래스 신청', acad + ' · ' + name + ' · ' + mc.join(', '));
+    return { ok: true, me: mcdView_(sb) };
+  } finally { lock.releaseLock(); }
+}
+/** 다시 들어오기: 신청자 휴대전화가 맞으면 신청 내용 */
+function mcdayGet(a, ph) {
+  const acad = mcdAcad_(a), sb = mcdSub_(acad); if (!sb) return { ok: true, me: null };
+  if (mcdPh_(ph) !== mcdPh_((sb.mcday || {}).ph)) throw new Error('신청할 때 넣은 휴대전화 번호와 달라요.');
+  return { ok: true, me: mcdView_(sb) };
+}
+/** 개인레슨 횟수 (원장이 넣음 · 45분 15만 원씩) */
+function mcdayLessons(a, ph, n) {
+  const acad = mcdAcad_(a); n = Math.max(0, Math.min(OPT.lessonMax, parseInt(n, 10) || 0));
+  const lock = lock_();
+  try {
+    const sb = mcdSub_(acad); if (!sb) throw new Error('먼저 신청해 주세요.');
+    if (mcdPh_(ph) !== mcdPh_((sb.mcday || {}).ph)) throw new Error('신청할 때 넣은 휴대전화 번호와 달라요.');
+    const p = sb.ppl.find(x => x.status !== '취소'), k = p.id.slice(sb.no.length + 1), i = sb.form.info[k];
+    const had = lessons_().filter(x => x.pid === p.id).length; if (n < had) throw new Error('이미 ' + had + '번 시간이 배정돼 있어요. 줄이려면 협회에 말씀해 주세요.');
+    const before = +i.lessons || 0; i.lessons = n; recalc_(sb); sb.rev = (+sb.rev || 0) + 1; writeSub_(sb);
+    if (before !== n) log_(sb.mcday.by, '당일 마스터클래스 개인레슨', acad + ' · ' + p.name + ' ' + before + '회 → ' + n + '회');
+    return { ok: true, me: mcdView_(sb) };
+  } finally { lock.releaseLock(); }
 }

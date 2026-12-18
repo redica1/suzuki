@@ -1227,10 +1227,12 @@ function vCount(){
   const G=P().filter(p=>gone(p.id)).map(p=>{const x={days:D.days.map(()=>0),roles:{},cats:{},total:0};D.events.forEach(e=>e.ppl.forEach(z=>{if(z.n===p.id){x.days[e.d]++;x.roles[z.r]=(x.roles[z.r]||0)+1;x.cats[e.cat]=(x.cats[e.cat]||0)+1;x.total++}}));return {p,x}}).filter(r=>r.x.total>0);
   const n=k=>k==='gone'?G.length:rows.filter(F[k]).length;
   const L=(A.filter==='gone'?G:rows.filter(F[A.filter]||F.all)).sort((a,b)=>main(a.x)-main(b.x)||a.p.n.localeCompare(b.p.n,'ko'));
+  A.cntOut={L,flag};
   return `<div class="sec-h"><div><h2>교사별 횟수</h2><p>레슨·공연·업무 횟수를 자동으로 세요 (역할별 숫자는 「교사별 일정」). 손으로 세던 메모를 대신해요. 못 오는 날을 체크하면 그날 들어간 칸이 빨갛게 보여요.</p></div></div>
   <div class="row"><span class="cap" style="margin:0">목표 (전체 횟수)</span><input type="number" id="a_tMin" value="${t.min}" min="0" style="width:60px" aria-label="최소">회 ~ <input type="number" id="a_tMax" value="${t.max}" min="0" style="width:60px" aria-label="최대">회
     <label class="checks"><label><input type="checkbox" id="a_trainee" ${A.trainee?'checked':''}>연수생도 보기</label></label>
-    <input type="search" id="a_q" value="${esc(A.q)}" placeholder="이름·학원으로 찾기" style="width:min(220px,100%)"></div>
+    <input type="search" id="a_q" value="${esc(A.q)}" placeholder="이름·학원으로 찾기" style="width:min(220px,100%)">
+    <button class="btn small" type="button" id="a_cntSheet" style="margin-left:auto">구글 시트로 받기</button>${A.cntUrl?` <a class="btn small ghost" href="${esc(A.cntUrl)}" target="_blank" rel="noopener">시트 열기 ↗</a>`:''}</div>
   <div class="row">${[['zero','0회'],['noles','레슨 0회'],['low','목표보다 적음'],['high','목표보다 많음'],['clash','겹침'],['off','못 오는 날 걸림'],['all','전체'],['gone','취소한 사람 (칸에 남음)']].map(([k,l])=>`<button class="btn small ${A.filter===k?'primary':''} ${k==='gone'&&G.length?'warnb':''}" type="button" data-afilter="${k}">${l} ${n(k)}</button>`).join('')}</div>
   <div class="tbl panel" style="padding:0"><table><thead><tr><th>이름</th><th>학원</th><th>악기</th>${D.days.map(x=>`<th class="r">${x.slice(0,4)}</th>`).join('')}<th class="r">레슨</th><th class="r">공연</th><th class="r">업무</th><th class="r">합계</th><th>상태</th><th>못 오는 날</th><th>요청·메모</th><th></th></tr></thead><tbody>
   ${L.map(r=>{const {p,x}=r,f=flag(r),c=x.cats||{};return `<tr><td><b>${LBH(p.id)}</b>${p.kind!=='교사'?` <span class="pill mute">${p.kind}</span>`:''}</td><td>${esc(p.acad||'')}</td><td>${esc(p.inst||'')}</td>
@@ -1338,6 +1340,13 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;
   if(d.apull){const n=d.apull;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='정말 뺄까요?';return}
     let k=0;D.events.forEach(e=>{const before=e.ppl.length;e.ppl=e.ppl.filter(p=>p.n!==n);k+=before-e.ppl.length});logIt(`${LB(n)} 선생님을 모든 칸에서 뺌 (${k}칸)`);refresh();toast(`${LB(n)} 선생님을 ${k}칸에서 뺐어요 · 빈 칸을 채워 주세요`);return}
   if(b.id==='a_reload'){if(DIRTY){flush(()=>load());return}load();return}
+  if(b.id==='a_cntSheet'){const O=A.cntOut;if(!O||!O.L.length){toast('받을 줄이 없어요');return}
+    const ST1={clash:'겹침',off:'못 오는 날 배정',zero:'0회',low:'적음',high:'많음','':'맞음'};
+    const head=['이름','구분','학원','악기'].concat(D.days,['레슨','공연','업무','합계','상태','못 오는 날','요청·메모']);
+    const rows=O.L.map(r=>{const {p,x}=r,c=x.cats||{},f=O.flag(r);return [NAME(p.id),p.kind||'',p.acad||'',p.inst||''].concat(x.days.map(v=>v||0),[c['레슨']||0,c['공연']||0,c['업무']||0,x.total||0,gone(p.id)?goneTxt(p.id)+' · '+x.total+'칸에 남음':(f==='clash'?'겹침 '+x.clash:ST1[f]),(A.unav[p.id]||[]).map(i=>D.days[i]).join(', '),A.req[p.id]||''])});
+    const fl=(document.querySelector('[data-afilter].primary')||{}).textContent||'';
+    b.disabled=true;b.textContent='만드는 중…';
+    run('countSheet',[head,rows,fl.trim()],r=>{A.cntUrl=r.url;render();toast('구글 시트로 만들었어요 · '+rows.length+'명');try{window.open(r.url,'_blank','noopener')}catch(x){}},m=>{b.disabled=false;b.textContent='구글 시트로 받기';toast('만들지 못했어요 · '+m)});return}
   if(b.id==='a_export'){const go=()=>{b.disabled=true;b.textContent='보내는 중…';run('exportProgram',[],r=>{A.exportUrl=r.url;render();toast('구글 시트로 보냈어요 · '+r.tabs.length+'탭');try{window.open(r.url,'_blank','noopener')}catch(x){}},m=>{b.disabled=false;b.textContent='구글 시트로 보내기';toast('보내지 못했어요 · '+m)})};if(DIRTY||SAVING)flush(go);else go();return}
 });
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||(el.dataset.mni===undefined&&el.dataset.mnm===undefined))return;const k=el.dataset.mni!==undefined?el.dataset.mni:el.dataset.mnm,x=S.mnE[k]=S.mnE[k]||{items:'',memo:''};if(el.dataset.mni!==undefined)x.items=el.value;else x.memo=el.value;if(!S.mnDirty){S.mnDirty=true;const sv=document.getElementById('mnSave');if(sv)sv.insertAdjacentHTML('beforebegin','<span class="pill due">저장 안 함</span>')}});

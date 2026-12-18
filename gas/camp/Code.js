@@ -3495,30 +3495,6 @@ function exportProgram(token) {
   return { ok: true, url: ss.getUrl(), tabs };
 }
 
-/** 교사 일정 › 교사별 횟수 → 구글 시트 (「교사별 횟수 시트」 한 파일을 덮어씀, 12-18) */
-function countSheet(token, head, rows, filt) {
-  const a = adm_(token); if (!a.sup && !a.perms.act) throw new Error('교사 일정 권한이 있어야 받을 수 있어요.');
-  if (!Array.isArray(head) || !Array.isArray(rows)) throw new Error('받을 내용이 없어요.');
-  const C = camp_(); let ss = null, id = setting_('교사별 횟수 시트');
-  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (x) { ss = null; } }
-  if (!ss) {
-    ss = SpreadsheetApp.create(C.base.name + ' 교사별 횟수 (관리자에서 받으면 덮어씀)');
-    ensureSettings_(); const st = SpreadsheetApp.getActive().getSheetByName('설정'); const r = rows_('설정').find(x => String(x['항목']) === '교사별 횟수 시트');
-    if (r) st.getRange(r._row, 2).setValues([[ss.getId()]]); else st.appendRow(['교사별 횟수 시트', ss.getId(), '교사 일정 › 교사별 횟수 › 구글 시트로 받기 결과 파일 (지우면 새로 만듦)']);
-  }
-  const sh = ss.getSheets()[0]; sh.setName('교사별 횟수'); sh.clear();
-  const W = head.length, V = [head].concat(rows.map(r => head.map((_, i) => r[i] === undefined || r[i] === null ? '' : r[i])));
-  const at = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
-  sh.getRange(1, 1).setValue(C.base.name + ' 교사별 횟수 · ' + (filt || '전체') + ' · ' + at + ' 기준').setFontWeight('bold');
-  sh.getRange(2, 1, V.length, W).setValues(V).setVerticalAlignment('middle').setFontSize(10);
-  sh.getRange(2, 1, 1, W).setFontWeight('bold').setBackground('#e3f2fd').setHorizontalAlignment('center');
-  sh.getRange(2, 1, V.length, W).setBorder(true, true, true, true, true, true, '#c9d3d7', SpreadsheetApp.BorderStyle.SOLID);
-  if (V.length > 1) sh.getRange(3, 5, V.length - 1, W - 7).setHorizontalAlignment('center');
-  sh.setFrozenRows(2); sh.setFrozenColumns(1); sh.autoResizeColumns(1, W);
-  log_(a.name, '교사별 횟수 시트', rows.length + '명');
-  return { ok: true, url: ss.getUrl() };
-}
-
 /* ---------------- 담당자 · 권한 (「담당자」 시트) ----------------
  * 관리자 아이디·비밀번호 = 총관리자 (모든 메뉴 + 캠프 설정 + 담당자)
  * 담당자 = 교사 회원 중에서 골라 메뉴마다 편집 / 보기 / 없음 → 관리자 화면에 이름 + 휴대전화로 로그인 */

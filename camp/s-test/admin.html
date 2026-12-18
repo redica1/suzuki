@@ -417,6 +417,7 @@ body.pmside .pmlay.pm3{grid-template-columns:260px minmax(0,1fr) 320px!important
 .act .dck{display:inline-flex;gap:2px;align-items:center;font-size:13.5px;color:var(--muted)}
 .act .dck input{accent-color:var(--bad);margin:0}
 .act .dck{border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap;cursor:pointer;font-size:12.5px}.act .dck.on{border-color:var(--bad);color:var(--bad)}
+.act th.aatth{border-left:2px solid var(--line);white-space:nowrap}.act th.aatth.pre,.act td.aattc.pre{background:#fff7e6}.act th.aattf{font-size:12px;padding:4px 2px;min-width:34px}.act td.aattc{padding:2px;text-align:center}.act .ack{display:inline-flex;padding:4px 6px;border-radius:6px;cursor:pointer}.act .ack input{margin:0;accent-color:var(--brand,#0f766e)}.act .ack.on{background:#e6f4f1}
 .act th.adayh{min-width:68px;white-space:nowrap}.act th.aoffh{min-width:62px;line-height:1.25;font-size:12.5px}.act td.aoffc{padding:4px}.act td.aoffc .dck{display:flex;justify-content:center;margin:2px 0}
 .act .awwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .act table.awg{border-collapse:separate;border-spacing:0;font-size:13px}.act .awg th,.act .awg td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:4px 5px;vertical-align:top}
@@ -2296,10 +2297,10 @@ function run(fn,args,ok,fail){if(roBlock(fn)){fail&&fail(RO_MSG);return}google.s
 function load(){LOADING=true;ERR='';run('schedData',[],r=>{LOADING=false;applyData(r);render()},m=>{LOADING=false;ERR=m;render()})}
 function applyData(r){D={days:r.days||[],rooms:r.rooms||{},meals:r.meals||[],rows:r.rows||{},events:r.events||[],people:r.people||[],lessons:r.lessons||[],mcs:r.mcs||[]};normAct(r);
   {const nt=v=>typeof v==='string'?v.replace(/^'+/,''):v;D.events.forEach(e=>{e.s=nt(e.s);e.e=nt(e.e)});Object.keys(D.rows).forEach(k=>{if(Array.isArray(D.rows[k]))D.rows[k]=D.rows[k].map(nt)})}   /* 12-03 「'10:00」처럼 글자로 저장된 시간 */
-  A.unav=r.unav||{};A.req=r.req||{};A.target=r.target||{min:2,max:6};A.log=r.log||[];REV=r.rev||0;DIRTY=false;PEND=[];
+  A.unav=r.unav||{};A.att=r.att||{};A.req=r.req||{};A.target=r.target||{min:2,max:6};A.log=r.log||[];REV=r.rev||0;DIRTY=false;PEND=[];
   if(A.day>=D.days.length)A.day=0;ST=stats()}
 let REN={};   /* 12-06 저장 전 장소 이름 바꿈 {옛 이름: 새 이름} → 서버가 연주 순서 · 마스터클래스도 바꿈 */
-function payload(){return {ren:Object.assign({},REN),rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,req:A.req,target:A.target,log:PEND.slice()}}
+function payload(){return {ren:Object.assign({},REN),rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,att:A.att||{},req:A.req,target:A.target,log:PEND.slice()}}
 function save(){CHG++;DIRTY=true;clearTimeout(TIMER);TIMER=setTimeout(()=>flush(),1500);stat()}
 function flush(after){if(SAVING){setTimeout(()=>flush(after),500);return}if(!DIRTY){after&&after();return}
   SAVING=true;clearTimeout(TIMER);const body=payload();const sent=body.log.length,sentChg=CHG;stat();
@@ -2536,6 +2537,20 @@ function editor(){
     <div class="evm-tabs">${cols.map((x,i)=>`<button type="button" data-aedtab="${i}" class="${i===tab?'on':''}">${x}</button>`).join('')}</div>
     <div class="evm-cols n${cols.length}">${body}</div>
     <div class="evm-f"><button class="btn small" type="button" id="a_edDel">이 일정 지우기</button><button class="btn small" type="button" id="a_cpOpen">일정 복사</button><span style="flex:1"></span><button class="btn small" type="button" id="a_edClose">닫기</button><button class="btn small primary" type="button" id="a_edSave">저장</button></div></div>`}
+/* 12-18 사용자: 교사별 오전 · 오후 · 아침 · 점심 · 저녁 · 숙박 체크 — 캠프 첫날 전날(예: 10일)도. A.att[id][날짜키] = 글자(a 오전 · p 오후(전날만) · b 아침 · l 점심 · d 저녁 · s 숙박), 날짜키 = 'pre' 또는 날짜 번호 */
+const ATT_M=[['b','아침'],['l','점심'],['d','저녁'],['s','숙박']],ATT_T=[['a','오전'],['p','오후']];
+function preLbl(){const m=String(D.days[0]||'').match(/^(\d+)\/(\d+)\((.)\)/);if(!m||+m[2]<2)return '전날';const W='일월화수목금토',i=W.indexOf(m[3]);return m[1]+'/'+(+m[2]-1)+'('+(i<0?'':W[(i+6)%7])+')'}
+const attDays=()=>[['pre',preLbl()]].concat(D.days.map((x,i)=>[String(i),x]));
+const attG=(id,k)=>String(((A.att||{})[id]||{})[k]||'');
+function attSet(id,k,f,on){A.att=A.att||{};const o=A.att[id]=A.att[id]||{};let v=String(o[k]||'').replace(f,'');if(on)v+=f;if(v)o[k]=v;else delete o[k];if(!Object.keys(o).length)delete A.att[id]}
+function vAtt(L){const DK=attDays(),cols=k=>(k==='pre'?ATT_T:[]).concat(ATT_M);
+  const tot={};DK.forEach(([k])=>cols(k).forEach(([f])=>{tot[k+f]=L.filter(r=>attG(r.p.id,k).includes(f)).length}));
+  return `<div class="tbl panel" style="padding:0"><table data-stk="1"><thead><tr><th class="l" rowspan="2">학원 · 교사</th><th rowspan="2">악기</th>${DK.map(([k,l])=>`<th colspan="${cols(k).length}" class="aatth${k==='pre'?' pre':''}">${esc(l)}${k==='pre'?' <small>전날</small>':''}</th>`).join('')}<th rowspan="2">요청·메모</th></tr>
+    <tr>${DK.map(([k])=>cols(k).map(([f,l])=>`<th class="aattf">${l}</th>`).join('')).join('')}</tr></thead><tbody>
+  ${L.map(({p})=>`<tr><td class="l"><small class="faint">${esc(sdAc(p.acad))}</small><br><b>${esc(NAME(p.id))}</b>${p.kind!=='교사'?` <span class="pill ${p.kind==='교수'?'info':'mute'}">${p.kind}</span>`:''}</td><td>${esc(RLB(p.inst))}</td>
+    ${DK.map(([k,l])=>{const v=attG(p.id,k);return cols(k).map(([f,fl])=>`<td class="aattc${k==='pre'?' pre':''}"><label class="ack${v.includes(f)?' on':''}" title="${esc(l)} ${fl}"><input type="checkbox" data-aatt="${esc(p.id)}|${k}|${f}" ${v.includes(f)?'checked':''} ${RO()?'disabled':''}></label></td>`).join('')}).join('')}
+    <td class="l areqc">${reqCell(p.id)}</td></tr>`).join('')||`<tr><td colspan="40" class="cap">해당하는 사람이 없어요.</td></tr>`}
+  </tbody><tfoot><tr><td class="l"><b>합계</b></td><td></td>${DK.map(([k])=>cols(k).map(([f])=>`<td class="num"><b>${tot[k+f]||'-'}</b></td>`).join('')).join('')}<td></td></tr></tfoot></table></div>`}
 function vCount(){
   const t=A.target, q=A.q.trim();
   const rows=P().filter(p=>!gone(p.id)).map(p=>({p,x:ST.st[p.id]||{days:D.days.map(()=>0),roles:{},cats:{},total:0}}))
@@ -2546,19 +2561,22 @@ function vCount(){
   const G=P().filter(p=>gone(p.id)).map(p=>{const x={days:D.days.map(()=>0),roles:{},cats:{},total:0};D.events.forEach(e=>e.ppl.forEach(z=>{if(z.n===p.id){x.days[e.d]++;x.roles[z.r]=(x.roles[z.r]||0)+1;x.cats[e.cat]=(x.cats[e.cat]||0)+1;x.total++}}));return {p,x}}).filter(r=>r.x.total>0);
   const n=k=>k==='gone'?G.length:rows.filter(F[k]).length;
   const L=(A.filter==='gone'?G:rows.filter(F[A.filter]||F.all)).sort((a,b)=>main(a.x)-main(b.x)||a.p.n.localeCompare(b.p.n,'ko'));
+  A.cntOut={L,flag};
   return `<div class="sec-h"><div><h2>교사별 횟수</h2><p>수업·공연·업무 횟수를 자동으로 세요 (역할별 숫자는 「교사별 일정」). 손으로 세던 메모를 대신해요. 못 오는 날을 체크하면 그날 들어간 칸이 빨갛게 보여요.</p></div></div>
   <div class="row"><span class="cap" style="margin:0">목표 (전체 횟수)</span><input type="number" id="a_tMin" value="${t.min}" min="0" style="width:60px" aria-label="최소">회 ~ <input type="number" id="a_tMax" value="${t.max}" min="0" style="width:60px" aria-label="최대">회
     <label class="checks"><label><input type="checkbox" id="a_trainee" ${A.trainee?'checked':''}>연수생도 보기</label></label>
-    <input type="search" id="a_q" value="${esc(A.q)}" placeholder="이름·학원으로 찾기" style="width:min(220px,100%)"></div>
+    <input type="search" id="a_q" value="${esc(A.q)}" placeholder="이름·학원으로 찾기" style="width:min(220px,100%)">
+    <div class="seg" role="group" aria-label="보기" style="margin-left:auto"><button type="button" data-acv="cnt" aria-pressed="${A.cv!=='att'}">횟수 · 못 옴</button><button type="button" data-acv="att" aria-pressed="${A.cv==='att'}">식사 · 숙박</button></div>
+    <button class="btn small" type="button" id="a_cntSheet">구글 시트로 받기</button>${A.cntUrl?`<a class="btn small ghost" href="${esc(A.cntUrl)}" target="_blank" rel="noopener">시트 열기 ↗</a>`:''}</div>
   <div class="row">${[['zero','0회'],['noles','수업 0회'],['low','목표보다 적음'],['high','목표보다 많음'],['clash','겹침'],['off','못 오는 날 걸림'],['all','전체'],['gone','취소한 사람 (칸에 남음)']].map(([k,l])=>`<button class="btn small ${A.filter===k?'primary':''} ${k==='gone'&&G.length?'warnb':''}" type="button" data-afilter="${k}">${l} ${n(k)}</button>`).join('')}</div>
-  <div class="tbl panel" style="padding:0"><table data-stk="1"><thead><tr><th class="l">학원 · 교사</th><th>악기</th>${D.days.map(x=>`<th class="r adayh">${esc(x)}</th>`).join('')}<th class="r">수업</th><th class="r">공연</th><th class="r">업무</th><th class="r">합계</th><th>상태</th>${D.days.map(x=>`<th class="aoffh">못 옴<br>${esc(x.replace(/^\d+\//,''))}</th>`).join('')}<th>요청·메모</th><th></th></tr></thead><tbody>
+  ${A.cv==='att'?vAtt(L):`<div class="tbl panel" style="padding:0"><table data-stk="1"><thead><tr><th class="l">학원 · 교사</th><th>악기</th>${D.days.map(x=>`<th class="r adayh">${esc(x)}</th>`).join('')}<th class="r">수업</th><th class="r">공연</th><th class="r">업무</th><th class="r">합계</th><th>상태</th>${D.days.map(x=>`<th class="aoffh">못 옴<br>${esc(x.replace(/^\d+\//,''))}</th>`).join('')}<th>요청·메모</th><th></th></tr></thead><tbody>
   ${L.map(r=>{const {p,x}=r,f=flag(r),c=x.cats||{};return `<tr><td class="l"><small class="faint">${esc(sdAc(p.acad))}</small><br><b>${esc(NAME(p.id))}</b>${p.kind!=='교사'?` <span class="pill ${p.kind==='교수'?'info':'mute'}">${p.kind}</span>`:''}</td><td>${esc(RLB(p.inst))}</td>
     ${x.days.map(v=>`<td class="r num">${v||'-'}</td>`).join('')}<td class="r num">${c['레슨']||'-'}</td><td class="r num">${c['공연']||'-'}</td><td class="r num">${c['업무']||'-'}</td><td class="r num"><b>${x.total||'-'}</b></td>
     <td>${gone(p.id)?`<span class="pill bad">${goneTxt(p.id)} · ${x.total}칸에 남음</span>`:f==='clash'?`<span class="pill bad">겹침 ${x.clash}</span>`:f==='off'?'<span class="pill bad">배정중복</span>':f==='zero'?'<span class="pill due">0회</span>':f==='low'?'<span class="pill due">적음</span>':f==='high'?'<span class="pill info">많음</span>':'<span class="pill ok">맞음</span>'}</td>
     ${D.days.map((dl,i)=>{const h=offH(A.unav[p.id],i);return `<td class="aoffc">${[['a','오전'],['p','오후']].map(([k,l])=>`<label class="dck${h[k]?' on':''}" title="${esc(dl)} ${l} 못 옴"><input type="checkbox" data-aunav="${p.id}|${i}:${k}" ${h[k]?'checked':''}>${l}</label>`).join('')}</td>`}).join('')}
     <td class="l areqc">${reqCell(p.id)}</td>
     <td><span class="row" style="gap:4px;flex-wrap:nowrap">${x.total?`<button class="btn small ghost" type="button" data-apull="${p.id}" title="이 선생님을 모든 일정 칸에서 한꺼번에 빼요">전체제외</button>`:''}</span></td></tr>`}).join('')||'<tr><td colspan="${D.days.length*2+9}" class="cap">해당하는 사람이 없어요.</td></tr>'}
-  </tbody></table></div>`}
+  </tbody></table></div>`}`}
 
 /* 12-07 사용자: 못 오는 날을 오전 · 오후로 — unav[id] = [날짜번호(하루) | '날짜:a'(오전) | '날짜:p'(오후)]. 12시 전에 시작 = 오전, 12시 넘어 끝남 = 오후 */
 function offSet(L,d,a,p){const o=L.filter(v=>v!==d&&v!==String(d)&&v!==d+':a'&&v!==d+':p');if(a&&p)o.push(d);else{if(a)o.push(d+':a');if(p)o.push(d+':p')}return o}
@@ -2722,6 +2740,15 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
   if(d.aswap){const [eid,i]=d.aswap.split('|');A.swap={eid,i:+i};A.sel=null;render();toast('바꿀 상대 칩을 누르세요');return}
   if(b.id==='a_swapX'){A.swap=null;render();return}
   if(d.afilter){A.filter=d.afilter;render();return}
+  if(d.acv){A.cv=d.acv;render();return}
+  if(b.id==='a_cntSheet'){const O=A.cntOut;if(!O||!O.L.length){toast('받을 줄이 없어요');return}
+    const DK=attDays(),ST1={clash:'겹침',off:'배정중복',zero:'0회',low:'적음',high:'많음','':'맞음'};
+    const head=['학원','이름','구분','악기'].concat(D.days,['수업','공연','업무','합계','상태','못 오는 때']);DK.forEach(([k,l])=>((k==='pre'?ATT_T:[]).concat(ATT_M)).forEach(([f,fl])=>head.push(l+' '+fl)));head.push('요청·메모');
+    const rows=O.L.map(r=>{const {p,x}=r,c=x.cats||{},f=O.flag(r);const out=[sdAc(p.acad)||p.acad||'',NAME(p.id),p.kind||'',RLB(p.inst)||''].concat(x.days.map(v=>v||0),[c['레슨']||0,c['공연']||0,c['업무']||0,x.total||0,gone(p.id)?goneTxt(p.id)+' · '+x.total+'칸에 남음':(f==='clash'?'겹침 '+x.clash:ST1[f]),D.days.map((dl,i)=>{const t=offTxt(A.unav[p.id],i);return t?dl+' '+t.replace(' 못 옴','').replace('못 오는 날','종일'):''}).filter(Boolean).join(', ')]);
+      DK.forEach(([k])=>{const v=attG(p.id,k);((k==='pre'?ATT_T:[]).concat(ATT_M)).forEach(([g])=>out.push(v.includes(g)?'O':''))});out.push(reqL(p.id).join(' / '));return out});
+    const fl=((document.querySelector('[data-afilter].primary')||{}).textContent||'').trim();
+    const go=()=>{b.disabled=true;b.textContent='만드는 중…';run('countSheet',[head,rows,fl],r=>{A.cntUrl=r.url;render();toast('구글 시트로 만들었어요 · '+rows.length+'명');try{window.open(r.url,'_blank','noopener')}catch(x){}},m=>{b.disabled=false;b.textContent='구글 시트로 받기';toast('만들지 못했어요 · '+m)})};
+    if(DIRTY||SAVING)flush(go);else go();return}
   if(d.awd!==undefined){A.wd=+d.awd;render();return}
   if(d.awho1){A.who=d.awho1;A.whoOne=true;render();window.scrollTo({top:0});return}
   if(d.awhoall){A.whoOne=false;render();return}
@@ -2759,6 +2786,7 @@ document.addEventListener('change',e=>{if(!ACTON()||!D)return;const el=e.target;
     const L=(inp?inp.value:A.names||'').split(/[,，、]+/).map(x=>x.trim()).filter(Boolean);const i=L.indexOf(nm);
     if(el.checked&&i<0)L.push(nm);if(!el.checked&&i>=0)L.splice(i,1);A.names=L.join(', ');if(inp)inp.value=A.names;return}
   if(el.dataset.aprole!==undefined){const ev=evById(A.sel);readEditor(ev);const p=ev.ppl[+el.dataset.aprole];logIt(`역할: ${LB(p.n)} ${p.r} → ${el.value} (${D.days[ev.d]} ${ev.s} ${ev.room})`);p.r=el.value;refresh();return}
+  if(el.dataset.aatt){const [n,k,f]=el.dataset.aatt.split('|'),on=el.checked;attSet(n,k,f,on);const dl=k==='pre'?preLbl()+'(전날)':D.days[+k],fl=(ATT_T.concat(ATT_M).find(x=>x[0]===f)||['',''])[1];logIt(`${LB(n)} 선생님 ${dl} ${fl} ${on?'체크':'체크 풀림'}`);save();render();return}
   if(el.dataset.aunav){const [n,k]=el.dataset.aunav.split('|'),d=+k.split(':')[0],hk=k.split(':')[1],hl=hk==='a'?'오전':'오후',h=offH(A.unav[n],d);
     const put=()=>{h[hk]=true;A.unav[n]=offSet(A.unav[n]||[],d,h.a,h.p)};
     if(el.checked){const hit=e=>hk==='a'?mins(e.s)<720:mins(e.e)>720,E=D.events.filter(e=>e.d===d&&hit(e)&&e.ppl.some(z=>z.n===n));if(E.length){el.checked=false;

@@ -7632,7 +7632,7 @@ function mcdayApply(a, d) {
   if (mc.length !== 2) throw new Error('마스터클래스 교수님을 2명 골라 주세요.');
   const lock = lock_();
   try {
-    const all = loadSubs_(); if (mcdSub_(acad, all)) throw new Error(acad + '은 이미 1명이 신청했어요. 바꾸려면 협회에 말씀해 주세요.');
+    const all = loadSubs_(); if (mcdSub_(acad, all)) throw new Error(acad + ' 학원은 이미 1명이 신청했어요. 바꾸려면 협회에 말씀해 주세요.');
     const key = 'x' + Date.now(), at = stamp_();
     const F = { picked: {}, extra: [{ id: key, name, birth, inst, start: '-', teacher: by }], fam: [], info: {}, room: {}, join: {}, ens: {}, note: null, ri: 0, src: '당일 마스터클래스' };
     F.info[key] = { by: birth, man: '', gender, teacher: by, type: MCD_T, prog: '', pref: false, p1: '', p2: '', lessons: 0, noBase: true, mc, move: '', concert: '없음', song: '', other: false, oc: '', ot: '', dur: '', video: '' };

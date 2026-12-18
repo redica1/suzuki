@@ -7600,32 +7600,39 @@ function chkSet(token, k, o) {
 
 
 /* ================= 12-19 사용자: 당일 마스터클래스 (학원별 링크) =================
- *  camp/mcday.html?a=suji (수지스즈키) · ?a=beulraekkaet (블랙캣스즈키) — 학원 원장이 학생 1명을 신청
+ *  camp/mcday.html?a=suji (수지스즈키) · ?a=beulraekkaet (블랙캣스즈키) — 그 학원 원장이 회원관리 계정(이메일 · 비밀번호)으로 들어와 학생 1명을 신청
  *  · 마스터클래스 교수 2명 (45분 · 15만 원씩) · 개인레슨은 원장이 같은 링크에서 추가 (45분 · 15만 원씩)
  *  · 참가비 · 회비 · 방 없음 · 날짜는 관리자가 마스터클래스 순서 · 개인레슨 시간표에서 배정
  *  · 학원당 1명 · 쓸 수 있는 학원 = 설정 「당일 마스터클래스 학원」(쉼표) · 없으면 수지스즈키 · 블랙캣스즈키 */
 const MCD_SLUG = { suji: '수지스즈키', beulraekkaet: '블랙캣스즈키' };
 function mcdAcads_() { let v = ''; try { v = String(setting_('당일 마스터클래스 학원') || '').trim(); } catch (e) {} return v ? v.split(/[,，]/).map(x => x.trim()).filter(Boolean) : ['수지스즈키', '블랙캣스즈키']; }
 function mcdAcad_(a) { a = String(a || '').trim(); const n = MCD_SLUG[a] || a; if (!mcdAcads_().includes(n)) throw new Error('이 링크로는 신청할 수 없어요. 협회에 문의해 주세요.'); return n; }
-const mcdPh_ = v => String(v || '').replace(/\D/g, '');
 function mcdSub_(acad, all) { return (all || loadSubs_()).find(sb => sb.acad === acad && sb.mcday && sb.ppl.some(p => p.status !== '취소')) || null; }
+function mcdWho_(tok) { const v = CacheService.getScriptCache().get('mcd_' + String(tok || '').replace(/\W/g, '')); if (!v) throw new Error('로그인이 끝났어요. 다시 로그인해 주세요.'); return JSON.parse(v); }
 function mcdView_(sb) {
   if (!sb) return null; const p = sb.ppl.find(x => x.status !== '취소'), k = p.id.slice(sb.no.length + 1), i = sb.form.info[k] || {};
   const L = lessons_().filter(x => x.pid === p.id).map(x => ({ d: x.d, t: x.t, pr: x.pr }));
-  return { name: p.name, inst: p.inst || '', by: (sb.mcday || {}).by || '', mc: i.mc || [], lessons: +i.lessons || 0, total: (+p.fee || 0) + (+p.lesson || 0), paid: +p.paidAmt || 0, pay: p.pay || '', when: L, start: camp_().base.start, end: camp_().base.end };
+  return { name: p.name, inst: p.inst || '', by: (sb.mcday || {}).by || '', mc: i.mc || [], lessons: +i.lessons || 0, total: (+p.fee || 0) + (+p.lesson || 0), paid: +p.paidAmt || 0, pay: p.pay || '', when: L };
 }
-/** 화면 처음: 학원 · 교수 목록 · 이미 신청했는지 (이름 · 연락처는 휴대전화가 맞아야 보임) */
+/** 화면 처음: 학원 · 교수 목록 (개인정보 없음) */
 function mcdayInfo(a) {
   const acad = mcdAcad_(a), C = camp_(), LF = mcLeft_();
   const mcs = profs_().filter(p => p.on && p.mc).map(p => ({ n: p.name, i: p.inst, left: LF[p.name] == null ? null : LF[p.name] }));
-  return { acad, fee: MCD_FEE, lessonMax: OPT.lessonMax, mcs, done: !!mcdSub_(acad), camp: { name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, bank: (() => { const b = acadBank_(acad); return b && b.bank ? { bank: b.bank, acct: b.acct, holder: b.holder } : null; })() };
+  return { acad, fee: MCD_FEE, lessonMax: OPT.lessonMax, mcs, camp: { name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, bank: (() => { const b = acadBank_(acad); return b && b.bank ? { bank: b.bank, acct: b.acct, holder: b.holder } : null; })() };
 }
-/** 신청: d = { by 신청자(원장) 이름, ph 휴대전화, name 학생, inst 악기, birth 출생연도, gender, mc: [교수 2명] } */
-function mcdayApply(a, d) {
-  const acad = mcdAcad_(a); d = d || {}; const t = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
-  const by = t(d.by, 20), ph = mcdPh_(d.ph), name = t(d.name, 20), inst = t(d.inst, 10), birth = String(d.birth || '').replace(/\D/g, '').slice(0, 4), gender = d.gender === '여' ? '여' : d.gender === '남' ? '남' : '';
-  if (!by) throw new Error('신청하시는 분(원장님) 이름을 넣어 주세요.');
-  if (!/^01\d{8,9}$/.test(ph)) throw new Error('휴대전화 번호를 확인해 주세요.');
+/** 로그인: 회원관리 계정(이메일 · 비밀번호) · 그 학원 원장만 */
+function mcdayLogin(a, email, pw) {
+  const acad = mcdAcad_(a), t = acctCheck_(email, pw);
+  if (!(t.role === '원장' && (t.acads || []).includes(acad))) throw new Error(acad + ' 원장님 계정으로만 들어올 수 있어요.');
+  const tok = Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('mcd_' + tok, JSON.stringify({ acad, name: t.name, id: String(t.id || '') }), 21600);
+  log_(t.name, '당일 마스터클래스 로그인', acad);
+  return { ok: true, tok, name: t.name, me: mcdView_(mcdSub_(acad)) };
+}
+/** 신청: d = { name 학생, inst 악기, birth 출생연도, gender, mc: [교수 2명] } */
+function mcdayApply(tok, d) {
+  const u = mcdWho_(tok), acad = u.acad; d = d || {}; const t = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  const name = t(d.name, 20), inst = t(d.inst, 10), birth = String(d.birth || '').replace(/\D/g, '').slice(0, 4), gender = d.gender === '여' ? '여' : d.gender === '남' ? '남' : '';
   if (!name) throw new Error('학생 이름을 넣어 주세요.');
   if (!inst) throw new Error('악기를 골라 주세요.');
   const names = mcList_().map(m => m.n), mc = (Array.isArray(d.mc) ? d.mc : []).map(x => t(x, 30)).filter((x, i, A) => x && A.indexOf(x) === i && names.includes(x));
@@ -7634,34 +7641,27 @@ function mcdayApply(a, d) {
   try {
     const all = loadSubs_(); if (mcdSub_(acad, all)) throw new Error(acad + ' 학원은 이미 1명이 신청했어요. 바꾸려면 협회에 말씀해 주세요.');
     const key = 'x' + Date.now(), at = stamp_();
-    const F = { picked: {}, extra: [{ id: key, name, birth, inst, start: '-', teacher: by }], fam: [], info: {}, room: {}, join: {}, ens: {}, note: null, ri: 0, src: '당일 마스터클래스' };
-    F.info[key] = { by: birth, man: '', gender, teacher: by, type: MCD_T, prog: '', pref: false, p1: '', p2: '', lessons: 0, noBase: true, mc, move: '', concert: '없음', song: '', other: false, oc: '', ot: '', dur: '', video: '' };
-    const sb = { no: subNoNext_(), owner: by, acad, round: '', date: at.slice(0, 10), createdAt: at, rev: 1, contact: ph.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'), mcday: { by, ph },
+    const F = { picked: {}, extra: [{ id: key, name, birth, inst, start: '-', teacher: u.name }], fam: [], info: {}, room: {}, join: {}, ens: {}, note: null, ri: 0, src: '당일 마스터클래스' };
+    F.info[key] = { by: birth, man: '', gender, teacher: u.name, type: MCD_T, prog: '', pref: false, p1: '', p2: '', lessons: 0, noBase: true, mc, move: '', concert: '없음', song: '', other: false, oc: '', ot: '', dur: '', video: '' };
+    const sb = { no: subNoNext_(), owner: u.name, acad, round: '', date: at.slice(0, 10), createdAt: at, rev: 1, mcday: { by: u.name, tid: u.id },
       ppl: [{ id: '', name, dtag: '', inst, kind: '학생', type: MCD_T, fee: 0, lesson: 0, dues: 0, room: 0, status: '정상', pay: '전', paidAmt: 0, batch: 1, addAt: at }], form: F };
     sb.ppl[0].id = sb.no + '_' + key;
     recalc_(sb); mcCapChk_(all, [sb]);
     writeSub_(sb, 'append');
-    log_(by, '당일 마스터클래스 신청', acad + ' · ' + name + ' · ' + mc.join(', '));
+    log_(u.name, '당일 마스터클래스 신청', acad + ' · ' + name + ' · ' + mc.join(', '));
     return { ok: true, me: mcdView_(sb) };
   } finally { lock.releaseLock(); }
 }
-/** 다시 들어오기: 신청자 휴대전화가 맞으면 신청 내용 */
-function mcdayGet(a, ph) {
-  const acad = mcdAcad_(a), sb = mcdSub_(acad); if (!sb) return { ok: true, me: null };
-  if (mcdPh_(ph) !== mcdPh_((sb.mcday || {}).ph)) throw new Error('신청할 때 넣은 휴대전화 번호와 달라요.');
-  return { ok: true, me: mcdView_(sb) };
-}
 /** 개인레슨 횟수 (원장이 넣음 · 45분 15만 원씩) */
-function mcdayLessons(a, ph, n) {
-  const acad = mcdAcad_(a); n = Math.max(0, Math.min(OPT.lessonMax, parseInt(n, 10) || 0));
+function mcdayLessons(tok, n) {
+  const u = mcdWho_(tok), acad = u.acad; n = Math.max(0, Math.min(OPT.lessonMax, parseInt(n, 10) || 0));
   const lock = lock_();
   try {
     const sb = mcdSub_(acad); if (!sb) throw new Error('먼저 신청해 주세요.');
-    if (mcdPh_(ph) !== mcdPh_((sb.mcday || {}).ph)) throw new Error('신청할 때 넣은 휴대전화 번호와 달라요.');
     const p = sb.ppl.find(x => x.status !== '취소'), k = p.id.slice(sb.no.length + 1), i = sb.form.info[k];
     const had = lessons_().filter(x => x.pid === p.id).length; if (n < had) throw new Error('이미 ' + had + '번 시간이 배정돼 있어요. 줄이려면 협회에 말씀해 주세요.');
     const before = +i.lessons || 0; i.lessons = n; recalc_(sb); sb.rev = (+sb.rev || 0) + 1; writeSub_(sb);
-    if (before !== n) log_(sb.mcday.by, '당일 마스터클래스 개인레슨', acad + ' · ' + p.name + ' ' + before + '회 → ' + n + '회');
+    if (before !== n) log_(u.name, '당일 마스터클래스 개인레슨', acad + ' · ' + p.name + ' ' + before + '회 → ' + n + '회');
     return { ok: true, me: mcdView_(sb) };
   } finally { lock.releaseLock(); }
 }

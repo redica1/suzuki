@@ -432,6 +432,16 @@ body.pmside .pmlay.pm3{grid-template-columns:260px minmax(0,1fr) 320px!important
 .act .mxwho{display:flex;flex-direction:column;min-width:0}.act .mxwho small{font-size:12px}.act .mxts{display:flex;gap:6px;align-items:center}
 .act .mxt{min-width:52px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:14px;cursor:pointer;color:var(--muted)}.act .mxt.on{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700}
 .act .mxdel{border:0;background:none;color:var(--muted);font-size:16px;min-width:36px;min-height:40px;cursor:pointer}
+.act .mxrb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;min-height:44px;border:1px dashed transparent;text-align:left}.act .mxrb:hover{border-color:var(--accent);background:#fff}.act .mxrb:focus-visible{outline:2px solid var(--accent)}.act .mxrb>b{font-size:24px;line-height:1;color:var(--accent)}.act .mxrb>b.z{color:var(--faint)}.act .mxrb[disabled]{cursor:default}
+.act .mxrl{display:grid;font-size:12.5px;color:var(--muted);line-height:1.35;white-space:nowrap}
+.act table.mxres td,.act table.mxres th{text-align:center;padding:6px 10px}.act table.mxres td.l,.act table.mxres th.l{text-align:left}.act table.mxres .pre{background:#fff7e6}.act table.mxres tfoot b{font-size:20px}
+.act .mxrcards{display:none;gap:10px}.act .mxrc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.act .mxrc.pre{background:#fff7e6}.act .mxrc h3{margin:0 0 8px;font-size:16px}
+.act .mxrg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.act .mxrq{background:var(--sunk,#f3f6f7);border-radius:10px;padding:8px}.act .mxrq>small{display:block;color:var(--muted);font-size:12.5px;margin-bottom:4px}.act .mxrq .mxrb{width:100%}.act .mxrq b.big{font-size:24px}
+@media(max-width:760px){.act .mxrwide{display:none}.act .mxrcards{display:grid}}
+.act .mxov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:60}.act .mxedp{width:min(520px,100%);max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;margin:0}
+@media(min-width:761px){.act .mxov{align-items:center}.act .mxedp{border-radius:14px}}
+.act .mxedh{font-size:14px;margin:12px 0 6px}.act .mxedn{display:grid;gap:6px}.act .mxst{display:grid;grid-template-columns:1fr 52px 72px 52px;gap:6px;align-items:center}.act .mxst input{text-align:center;font-size:18px;font-weight:700;min-height:42px}
+.act .mxedl{display:grid;gap:5px}.act .mxedr{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;background:#fff}.act .mxedr.on{background:#e6f4f1;border-color:#9fd4c8}.act .mxedr:focus-visible{outline:2px solid var(--accent)}
 .act .mxadd{display:grid;gap:8px}.act .mxadd input{font-size:16px;min-height:40px}.act .mxk{display:flex}.act .mxk button{flex:1;min-height:38px}
 @media (max-width:560px){.act .mxrow{flex-direction:column;align-items:stretch}.act .mxts .mxt{flex:1}}
 .act th.adayh{min-width:68px;white-space:nowrap}.act th.aoffh{min-width:62px;line-height:1.25;font-size:12.5px}.act td.aoffc{padding:4px}.act td.aoffc .dck{display:flex;justify-content:center;margin:2px 0}
@@ -2313,10 +2323,10 @@ function run(fn,args,ok,fail){if(roBlock(fn)){fail&&fail(RO_MSG);return}google.s
 function load(){LOADING=true;ERR='';run('schedData',[],r=>{LOADING=false;applyData(r);render()},m=>{LOADING=false;ERR=m;render()})}
 function applyData(r){D={days:r.days||[],rooms:r.rooms||{},meals:r.meals||[],rows:r.rows||{},events:r.events||[],people:r.people||[],lessons:r.lessons||[],mcs:r.mcs||[]};normAct(r);
   {const nt=v=>typeof v==='string'?v.replace(/^'+/,''):v;D.events.forEach(e=>{e.s=nt(e.s);e.e=nt(e.e)});Object.keys(D.rows).forEach(k=>{if(Array.isArray(D.rows[k]))D.rows[k]=D.rows[k].map(nt)})}   /* 12-03 「'10:00」처럼 글자로 저장된 시간 */
-  A.unav=r.unav||{};A.att=r.att||{};A.attx=r.attx||[];A.req=r.req||{};A.target=r.target||{min:2,max:6};A.log=r.log||[];REV=r.rev||0;DIRTY=false;PEND=[];
+  A.unav=r.unav||{};A.att=r.att||{};A.attx=r.attx||[];A.attn=r.attn||{};A.req=r.req||{};A.target=r.target||{min:2,max:6};A.log=r.log||[];REV=r.rev||0;DIRTY=false;PEND=[];
   if(A.day>=D.days.length)A.day=0;ST=stats()}
 let REN={};   /* 12-06 저장 전 장소 이름 바꿈 {옛 이름: 새 이름} → 서버가 연주 순서 · 마스터클래스도 바꿈 */
-function payload(){return {ren:Object.assign({},REN),rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,att:A.att||{},attx:A.attx||[],req:A.req,target:A.target,log:PEND.slice()}}
+function payload(){return {ren:Object.assign({},REN),rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,att:A.att||{},attx:A.attx||[],attn:A.attn||{},req:A.req,target:A.target,log:PEND.slice()}}
 function save(){CHG++;DIRTY=true;clearTimeout(TIMER);TIMER=setTimeout(()=>flush(),1500);stat()}
 function flush(after){if(SAVING){setTimeout(()=>flush(after),500);return}if(!DIRTY){after&&after();return}
   SAVING=true;clearTimeout(TIMER);const body=payload();const sent=body.log.length,sentChg=CHG;stat();
@@ -2602,6 +2612,31 @@ function preLbl(){const m=String(D.days[0]||'').match(/^(\d+)\/(\d+)\((.)\)/);if
 const attDays=()=>[['pre',preLbl()]].concat(D.days.map((x,i)=>[String(i),x]));
 const attG=(id,k)=>String(((A.att||{})[id]||{})[k]||'');
 function attSet(id,k,f,on){A.att=A.att||{};const o=A.att[id]=A.att[id]||{};let v=String(o[k]||'').replace(f,'');if(on)v+=f;if(v)o[k]=v;else delete o[k];if(!Object.keys(o).length)delete A.att[id]}
+/* 12-18 사용자: 날짜별 결과 — 숫자 누르면 입력 창 · 이름 없이 인원만 A.attn[날짜키+끼니][구분]=수 (선발대 · 외부 방문 · 기타) */
+const ATTN_K=[['선발대','선발대'],['외부 방문','외부인'],['기타','기타']],MX_KO=['교수','교사','연수생','선발대','외부 방문','기타'],MX_LB={'외부 방문':'외부인'};
+const attnN=(k,f)=>Object.values((A.attn||{})[k+f]||{}).reduce((a,b)=>a+(+b||0),0);
+function attnSet(k,f,z,v){A.attn=A.attn||{};const o=A.attn[k+f]=A.attn[k+f]||{};v=Math.max(0,Math.min(999,Math.round(+v||0)));if(v)o[z]=v;else delete o[z];if(!Object.keys(o).length)delete A.attn[k+f]}
+const mxKind=r=>r.x?(r.sub||'기타'):(r.p.kind||'교사');
+const HGL=/^[\uAC00-\uD7A3\u3131-\u318E]/,nmCmp=(a,b)=>(HGL.test(a)?0:1)-(HGL.test(b)?0:1)||String(a).localeCompare(String(b),'ko',{sensitivity:'base'});
+function mxCnt(R,k,f){const c={};R.forEach(r=>{if(attG(r.id,k).includes(f)){const z=mxKind(r);c[z]=(c[z]||0)+1}});const E=(A.attn||{})[k+f]||{};for(const z in E)c[z]=(c[z]||0)+(+E[z]||0);return c}
+const mxSum=c=>Object.values(c).reduce((a,b)=>a+b,0),mxOrd=c=>Object.keys(c).sort((a,b)=>((MX_KO.indexOf(a)+1)||99)-((MX_KO.indexOf(b)+1)||99));
+function vMealRes(){const DK=attDays(),R=mealRows();
+  const brk=c=>mxOrd(c).map(z=>`<span>${esc(MX_LB[z]||z)} ${c[z]}</span>`).join('');
+  const box=(k,f)=>{const c=mxCnt(R,k,f),n=mxSum(c);return `<button type="button" class="mxrb" data-amxrc="${k}|${f}" ${RO()?'disabled':''} title="눌러서 입력">${n?`<b>${n}</b><span class="mxrl">${brk(c)}</span>`:`<b class="z">0</b><span class="mxrl">${RO()?'':'<span>＋ 입력</span>'}</span>`}</button>`};
+  const tot=f=>DK.reduce((a,[k])=>a+mxSum(mxCnt(R,k,f)),0),FL=f=>f==='d'?'저녁 <small>(교수식당)</small>':(ATT_M.find(x=>x[0]===f)||['',''])[1];
+  return `<div class="sec-h"><div><h2>식사 · 숙박 · 날짜별 결과</h2><p>날짜마다 아침 · 점심 · 저녁(교수식당) · 숙박 인원이에요. 숫자 옆은 교수 · 교사 · 선발대 · 외부인 인원이고, 숫자를 누르면 사람별로 넣고 빼거나 이름 없이 인원만 넣을 수 있어요.</p></div><div class="row"><button class="btn small" type="button" data-amxday="pre">날짜별 체크</button><button class="btn small" type="button" data-amxday="all">전체 표 ▸</button></div></div>
+  <div class="row"><input type="search" id="a_q" value="${esc(A.q)}" placeholder="이름 · 학원 · 구분 찾기" style="width:min(220px,100%)"><label class="checks"><label><input type="checkbox" id="a_trainee" ${A.trainee?'checked':''}>연수생도 넣기</label></label><span style="flex:1"></span><button class="btn small" type="button" id="a_mxResSheet">구글 시트로 받기</button>${A.mxRUrl?`<a class="btn small ghost" href="${esc(A.mxRUrl)}" target="_blank" rel="noopener">시트 열기 ↗</a>`:''}</div>
+  <div class="tbl panel mxrwide" style="padding:0"><table class="nosort mxres"><thead><tr><th class="l">날짜</th>${ATT_M.map(([f])=>`<th>${FL(f)}</th>`).join('')}</tr></thead><tbody>
+  ${DK.map(([k,l])=>`<tr><td class="l${k==='pre'?' pre':''}"><b>${esc(l)}</b>${k==='pre'?' <small>전날</small>':''}</td>${ATT_M.map(([f])=>`<td class="${k==='pre'?'pre':''}">${box(k,f)}</td>`).join('')}</tr>`).join('')}
+  </tbody><tfoot><tr><td class="l"><b>합계</b></td>${ATT_M.map(([f])=>`<td><b>${tot(f)}</b> <small>${f==='s'?'박':'식'}</small></td>`).join('')}</tr></tfoot></table></div>
+  <div class="mxrcards">${DK.map(([k,l])=>`<div class="mxrc${k==='pre'?' pre':''}"><h3>${esc(l)}${k==='pre'?' <small>전날</small>':''}</h3><div class="mxrg">${ATT_M.map(([f])=>`<div class="mxrq"><small>${FL(f)}</small>${box(k,f)}</div>`).join('')}</div></div>`).join('')}
+  <div class="mxrc"><h3>합계</h3><div class="mxrg">${ATT_M.map(([f,l])=>`<div class="mxrq"><small>${l}</small><b class="big">${tot(f)}</b> <small>${f==='s'?'박':'식'}</small></div>`).join('')}</div></div></div>${mxEd()}`}
+function mxEd(){if(!A.mxEd)return '';const [k,f]=A.mxEd,DK=attDays(),dl=(DK.find(x=>x[0]===k)||['',''])[1],fl=(ATT_M.find(x=>x[0]===f)||['',''])[1],E=(A.attn||{})[k+f]||{},R=mealRows().slice().sort((a,b)=>nmCmp(a.n,b.n)),on=R.filter(r=>attG(r.id,k).includes(f)).length,ex=attnN(k,f);
+  return `<div class="mxov" data-amxov="1"><div class="panel mxedp" role="dialog" aria-label="${esc(dl+' '+fl)} 입력"><div class="sec-h" style="margin:0 0 8px"><div><h2>${esc(dl)} ${f==='d'?'저녁 (교수식당)':fl}</h2><p>모두 <b>${on+ex}</b>명 · 사람 ${on} + 이름 없이 ${ex}</p></div><button class="btn small" type="button" id="a_mxEdX">닫기</button></div>
+  <h3 class="mxedh">이름 없이 인원만</h3><div class="mxedn">${ATTN_K.map(([z,l])=>`<div class="mxst"><span>${l}</span><button type="button" class="mxt" data-amxn="${z}|-1" aria-label="${l} 빼기">−</button><input type="number" inputmode="numeric" min="0" max="999" value="${E[z]||0}" data-amxnv="${z}" aria-label="${l} 인원"><button type="button" class="mxt" data-amxn="${z}|1" aria-label="${l} 더하기">＋</button></div>`).join('')}</div>
+  <h3 class="mxedh">사람별 <small class="faint">눌러서 넣기 · 빼기</small>${A.mxEdAdd?'':' <button type="button" class="btn small primary" id="a_mxEdOpen" style="float:right">＋ 사람 추가</button>'}</h3>
+  ${A.mxEdAdd?`<div class="panel mxadd" style="background:var(--sunk,#f3f6f7)"><b>사람 추가 <small class="faint">${esc(dl)} ${fl}에 바로 체크돼요</small></b><input type="text" id="a_mxEdN" placeholder="이름" maxlength="30" autocomplete="off"><div class="seg mxk" role="group" aria-label="구분">${ATTX_K.map(x=>`<button type="button" data-amxk="${x}" aria-pressed="${(A.mxK||ATTX_K[0])===x}">${MX_LB[x]||x}</button>`).join('')}</div><input type="text" id="a_mxEdM" placeholder="메모 (예: 협회 손님)" maxlength="60" autocomplete="off"><div class="row" style="gap:6px"><button class="btn primary" type="button" id="a_mxEdGo" style="flex:1">넣기</button><button class="btn ghost" type="button" id="a_mxEdAddX">닫기</button></div></div>`:''}
+  <div class="mxedl">${R.map(r=>{const v=attG(r.id,k).includes(f);return `<button type="button" class="mxedr${v?' on':''}" data-amxt="${esc(r.id)}|${k}|${f}" aria-pressed="${v}"><span><b>${esc(r.n)}</b> <small class="faint">${esc(MX_LB[mxKind(r)]||mxKind(r))}${r.x?(r.x.m?' · '+r.x.m:''):(r.sub?' · '+r.sub:'')}</small></span><span>${v?'✓':''}</span></button>`}).join('')||'<div class="cap">해당하는 사람이 없어요.</div>'}</div></div></div>`}
 function mealRows(){const q=(A.q||'').trim(),X=(A.attx||[]).map(x=>({x,id:x.id,n:x.n,sub:x.k||'기타',inst:''})).filter(r=>!q||(r.n+r.sub+(r.x.m||'')).includes(q));
   const T=P().filter(p=>!gone(p.id)&&(A.trainee||p.kind!=='연수생')&&(!q||(p.n+(p.acad||'')).includes(q))).map(p=>({p,id:p.id,n:NAME(p.id),sub:sdAc(p.acad)||'',inst:RLB(p.inst)||''}))
     .sort((a,b)=>(a.p.kind==='교수'?0:1)-(b.p.kind==='교수'?0:1)||String(a.sub).localeCompare(String(b.sub),'ko')||a.n.localeCompare(b.n,'ko'));
@@ -2609,13 +2644,13 @@ function mealRows(){const q=(A.q||'').trim(),X=(A.attx||[]).map(x=>({x,id:x.id,n
 function evDay(id,d){return ((ST.st[id]||{}).days||[])[d]||0}
 /* 12-18 사용자: 모바일에서 그때그때 — 날짜 하나만 크게 (휴대전화는 처음에 이 보기) */
 function vMealDay(k){const DK=attDays(),dl=(DK.find(x=>x[0]===k)||['',''])[1],d=k==='pre'?-1:+k;let R=mealRows();if(A.mxOnly)R=R.filter(r=>attG(r.id,k));
-  const cnt=f=>mealRows().filter(r=>attG(r.id,k).includes(f)).length;
+  const cnt=f=>mealRows().filter(r=>attG(r.id,k).includes(f)).length+attnN(k,f);
   const add=A.mxOpen&&!RO()?`<div class="panel mxadd"><b>사람 추가 <small class="faint">${esc(dl)}</small></b><input type="text" id="a_mxN" placeholder="이름" maxlength="30" autocomplete="off">
     <div class="seg mxk" role="group" aria-label="구분">${ATTX_K.map((x,i)=>`<button type="button" data-amxk="${x}" aria-pressed="${(A.mxK||ATTX_K[0])===x}">${x}</button>`).join('')}</div>
     <input type="text" id="a_mxM" placeholder="메모 (예: 협회 손님)" maxlength="60" autocomplete="off">
     <div class="mxts">${ATT_M.map(([f,l])=>`<button type="button" class="mxt${(A.mxF||'').includes(f)?' on':''}" data-amxf="${f}">${l}</button>`).join('')}</div>
     <div class="row" style="gap:6px"><button class="btn primary" type="button" id="a_mxAdd" style="flex:1">넣기</button><button class="btn ghost" type="button" id="a_mxX">닫기</button></div></div>`:'';
-  return `<div class="sec-h"><div><h2>식사 · 숙박</h2></div><div class="row"><button class="btn small" type="button" data-amxday="all">전체 표 ▸</button></div></div>
+  return `<div class="sec-h"><div><h2>식사 · 숙박</h2></div><div class="row"><button class="btn small primary" type="button" data-amxday="res">결과 ▸</button><button class="btn small" type="button" data-amxday="all">전체 표 ▸</button></div></div>
   <div class="mxdays">${DK.map(([kk,l])=>`<button type="button" class="btn small ${kk===k?'primary':''}" data-amxday="${kk}">${esc(l.replace(/^\d+\//,''))}${kk==='pre'?'<small> 전날</small>':''}</button>`).join('')}</div>
   <div class="mxsum">${ATT_M.map(([f,l])=>`<div><small>${l}</small><b>${cnt(f)}</b></div>`).join('')}</div>
   <div class="row" style="gap:6px"><input type="search" id="a_q" value="${esc(A.q)}" placeholder="이름 · 학원 찾기" style="flex:1;min-width:120px"><label class="checks"><label><input type="checkbox" id="a_mxOnly" ${A.mxOnly?'checked':''}>체크한 사람만</label></label>
@@ -2623,8 +2658,8 @@ function vMealDay(k){const DK=attDays(),dl=(DK.find(x=>x[0]===k)||['',''])[1],d=
   <div class="mxlist">${R.map(r=>{const v=attG(r.id,k),n=r.x||d<0?0:evDay(r.id,d),off=r.x||d<0?'':offTxt(A.unav[r.id],d);
     return `<div class="mxrow${v?' has':''}"><div class="mxwho"><span><b>${esc(r.n)}</b>${r.x?` <span class="pill ${r.sub==='선발대'?'info':'due'}">${esc(r.sub)}</span>`:r.p.kind==='교수'?' <span class="pill info">교수</span>':''}</span><small class="faint">${esc(r.x?(r.x.m||''):r.sub+(r.inst?' · '+r.inst:''))}${off?` · <span class="bad">${esc(off)}</span>`:n?` · 일정 ${n}`:''}</small></div>
       <div class="mxts">${ATT_M.map(([f,l])=>`<button type="button" class="mxt${v.includes(f)?' on':''}" data-amxt="${esc(r.id)}|${k}|${f}" ${RO()?'disabled':''} aria-pressed="${v.includes(f)}">${l}</button>`).join('')}${r.x&&!RO()?`<button type="button" class="mxdel" data-amxdel="${esc(r.id)}" aria-label="${esc(r.n)} 빼기">✕</button>`:''}</div></div>`}).join('')||'<div class="panel cap">해당하는 사람이 없어요.</div>'}</div>`}
-function vMeal(){if(A.mxDay==null&&window.innerWidth<760)A.mxDay='pre';if(A.mxDay!=null&&A.mxDay!=='all')return vMealDay(A.mxDay);
-  const DK=attDays(),R=mealRows(),tot={};DK.forEach(([k])=>ATT_M.forEach(([f])=>{tot[k+f]=R.filter(r=>attG(r.id,k).includes(f)).length}));
+function vMeal(){if(A.mxDay==null&&window.innerWidth<760)A.mxDay='res';if(A.mxDay==='res')return vMealRes();if(A.mxDay!=null&&A.mxDay!=='all')return vMealDay(A.mxDay);
+  const DK=attDays(),R=mealRows(),tot={};DK.forEach(([k])=>ATT_M.forEach(([f])=>{tot[k+f]=R.filter(r=>attG(r.id,k).includes(f)).length+attnN(k,f)}));
   const add=A.mxOpen?`<div class="panel row" style="gap:8px;align-items:end"><label class="f">이름<input type="text" id="a_mxN" placeholder="예: 홍길동" maxlength="30" style="width:140px"></label>
     <label class="f">구분<select id="a_mxK">${ATTX_K.map(k=>`<option>${k}</option>`).join('')}</select></label><label class="f">메모<input type="text" id="a_mxM" placeholder="예: 협회 손님 · 11일 점심만" maxlength="60" style="width:240px"></label>
     <button class="btn small primary" type="button" id="a_mxAdd">넣기</button><button class="btn small ghost" type="button" id="a_mxX">닫기</button></div>`:'';
@@ -2633,7 +2668,7 @@ function vMeal(){if(A.mxDay==null&&window.innerWidth<760)A.mxDay='pre';if(A.mxDa
   <div class="row"><input type="search" id="a_q" value="${esc(A.q)}" placeholder="이름 · 학원 · 구분 찾기" style="width:min(220px,100%)">
     <label class="checks"><label><input type="checkbox" id="a_trainee" ${A.trainee?'checked':''}>연수생도 보기</label></label><span class="pill mute">${R.length}명</span><span style="flex:1"></span>
     ${RO()?'':`<button class="btn small" type="button" id="a_mxOpen">＋ 사람 추가 (선발대 · 외부 방문)</button><button class="btn small" type="button" id="a_mxFill" title="교사 일정이 있는 날에 아침 · 점심 · 저녁 · 숙박을 체크해요 (마지막 날 숙박 빼고, 못 오는 때 빼고)">일정대로 채우기</button>`}
-    <button class="btn small" type="button" data-amxday="pre">날짜별 (모바일)</button><button class="btn small" type="button" id="a_mxSheet">구글 시트로 받기</button>${A.mxUrl?`<a class="btn small ghost" href="${esc(A.mxUrl)}" target="_blank" rel="noopener">시트 열기 ↗</a>`:''}</div>${add}
+    <button class="btn small primary" type="button" data-amxday="res">날짜별 결과</button><button class="btn small" type="button" data-amxday="pre">날짜별 (모바일)</button><button class="btn small" type="button" id="a_mxSheet">구글 시트로 받기</button>${A.mxUrl?`<a class="btn small ghost" href="${esc(A.mxUrl)}" target="_blank" rel="noopener">시트 열기 ↗</a>`:''}</div>${add}
   <div class="tbl panel" style="padding:0"><table data-stk="1" class="nosort"><thead><tr><th class="l" rowspan="2">학원 · 이름</th><th rowspan="2">악기 · 구분</th>${DK.map(([k,l])=>`<th colspan="${k==='pre'?4:5}" class="aatth${k==='pre'?' pre':''}">${esc(l)}${k==='pre'?' <small>전날</small>':''}</th>`).join('')}<th rowspan="2">요청 · 메모</th></tr>
     <tr>${DK.map(([k])=>(k==='pre'?'':'<th class="aattf">일정</th>')+ATT_M.map(([f,l])=>`<th class="aattf">${l}</th>`).join('')).join('')}</tr></thead><tbody>
   ${R.map(r=>`<tr>${r.x?`<td class="l"><small class="faint">${esc(r.x.m||'')}</small><br><b>${esc(r.n)}</b>${RO()?'':` <button type="button" class="btn small ghost" data-amxdel="${esc(r.id)}" title="이 사람 빼기" aria-label="${esc(r.n)} 빼기">✕</button>`}</td><td><span class="pill ${r.sub==='선발대'?'info':'due'}">${esc(r.sub)}</span></td>`
@@ -2709,6 +2744,7 @@ function edClose(){const e=A.sel&&evById(A.sel),s=A.edSnap,done=()=>{A.sel=null;
   if(!chg){if(neu)back();else{done();render()}return}
   ask('저장하지 않고 닫을까요?',neu?'새로 넣은 이 일정은 저장되지 않고 빠져요.':'이 창에서 바꾼 내용이 저장되지 않고 연 때 그대로 돌아가요.',back,'저장 안 하고 닫기')}
 document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id==='a_edClose2'){edClose();return}
+  if(ev.target.dataset&&ev.target.dataset.amxov){A.mxEd=null;A.mxEdAdd=false;render();return}
   const b=ev.target.closest('button,[data-aev]'); if(!b) return; const d=b.dataset;
   if(d.atab){A.tab=d.atab;A.sel=null;if(['prev','tch','ocm'].includes(d.atab)){A.pv=null;A.pvErr=''}render();return}
   if(d.apv!==undefined){A.pvT=/^\d+$/.test(d.apv)?+d.apv:d.apv;render();return}
@@ -2792,12 +2828,24 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
   if(d.aswap){const [eid,i]=d.aswap.split('|');A.swap={eid,i:+i};A.sel=null;render();toast('바꿀 상대 칩을 누르세요');return}
   if(b.id==='a_swapX'){A.swap=null;render();return}
   if(d.afilter){A.filter=d.afilter;render();return}
+  if(d.amxrc){A.mxEd=d.amxrc.split('|');A.mxEdAdd=false;render();return}
+  if(b.id==='a_mxEdX'){A.mxEd=null;A.mxEdAdd=false;render();return}
+  if(b.id==='a_mxEdOpen'){A.mxEdAdd=true;render();setTimeout(()=>{const n=document.getElementById('a_mxEdN');if(n)n.focus()});return}
+  if(b.id==='a_mxEdAddX'){A.mxEdAdd=false;render();return}
+  if(d.amxn&&A.mxEd){const [z,dv]=d.amxn.split('|'),[k,f]=A.mxEd,o=(A.attn||{})[k+f]||{},v=Math.max(0,(+o[z]||0)+(+dv));attnSet(k,f,z,v);const dl=k==='pre'?preLbl()+'(전날)':D.days[+k],fl=(ATT_M.find(x=>x[0]===f)||['',''])[1];logIt(`식사 · 숙박 이름 없이 ${dl} ${fl} ${MX_LB[z]||z} ${v}명`);save();render();return}
+  if(b.id==='a_mxEdGo'&&A.mxEd){const g=i=>document.getElementById(i),n=g('a_mxEdN').value.trim(),k0=A.mxK||ATTX_K[0],m=g('a_mxEdM').value.trim();if(!n){toast('이름을 넣어 주세요');return}
+    const [k,f]=A.mxEd,nid='x'+Date.now();A.attx=A.attx||[];A.attx.push({id:nid,n,k:k0,m});attSet(nid,k,f,true);logIt(`식사 · 숙박 사람 추가: ${n} (${k0}${m?' · '+m:''}) · ${k==='pre'?preLbl()+'(전날)':D.days[+k]} ${(ATT_M.find(x=>x[0]===f)||['',''])[1]} 체크`);save();A.mxEdAdd=false;render();toast(`${n}을 넣고 체크했어요`);return}
+  if(b.id==='a_mxResSheet'){const DK=attDays(),R=mealRows();const head=['날짜'];ATT_M.forEach(([f,l])=>{const L=f==='d'?'저녁(교수식당)':l;head.push(L,L+' 나눔')});
+    const rows=DK.map(([k,l])=>{const o=[l+(k==='pre'?' (전날)':'')];ATT_M.forEach(([f])=>{const c=mxCnt(R,k,f);o.push(mxSum(c)||0,mxOrd(c).map(z=>(MX_LB[z]||z)+' '+c[z]).join(' · '))});return o});
+    const tr=['합계'];ATT_M.forEach(([f])=>tr.push(DK.reduce((a,[k])=>a+mxSum(mxCnt(R,k,f)),0),''));rows.push(tr);
+    const lb=b.textContent,go=()=>{b.disabled=true;b.textContent='만드는 중…';run('countSheet',[head,rows,(A.q||'').trim()?'찾기: '+A.q.trim():'전체','mealres'],r=>{A.mxRUrl=r.url;render();toast('구글 시트로 만들었어요');try{window.open(r.url,'_blank','noopener')}catch(x){}},m=>{b.disabled=false;b.textContent=lb;toast('만들지 못했어요 · '+m)})};
+    if(DIRTY||SAVING)flush(go);else go();return}
   if(b.id==='a_mxOpen'){A.mxOpen=true;render();setTimeout(()=>{const n=document.getElementById('a_mxN');if(n)n.focus()});return}
   if(b.id==='a_mxX'){A.mxOpen=false;render();return}
   if(d.amxday){A.mxDay=d.amxday;A.mxOpen=false;render();window.scrollTo(0,0);return}
   if(d.amxk){A.mxK=d.amxk;document.querySelectorAll('[data-amxk]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return}
   if(d.amxf){const f=d.amxf;A.mxF=(A.mxF||'').includes(f)?A.mxF.replace(f,''):(A.mxF||'')+f;b.classList.toggle('on');return}
-  if(d.amxt){const [n,k,f]=d.amxt.split('|'),on=!attG(n,k).includes(f);attSet(n,k,f,on);const dl=k==='pre'?preLbl()+'(전날)':D.days[+k],fl=(ATT_M.find(x=>x[0]===f)||['',''])[1],x=(A.attx||[]).find(z=>z.id===n);logIt(`${x?x.n:LB(n)} ${dl} ${fl} ${on?'체크':'체크 풀림'}`);save();const y=window.scrollY;render();window.scrollTo(0,y);return}
+  if(d.amxt){const [n,k,f]=d.amxt.split('|'),on=!attG(n,k).includes(f);attSet(n,k,f,on);const dl=k==='pre'?preLbl()+'(전날)':D.days[+k],fl=(ATT_M.find(x=>x[0]===f)||['',''])[1],x=(A.attx||[]).find(z=>z.id===n);logIt(`${x?x.n:LB(n)} ${dl} ${fl} ${on?'체크':'체크 풀림'}`);save();const y=window.scrollY,ep=document.querySelector('.act .mxedp'),es=ep?ep.scrollTop:0;render();window.scrollTo(0,y);const ep2=document.querySelector('.act .mxedp');if(ep2)ep2.scrollTop=es;return}
   if(b.id==='a_mxAdd'){const g=i=>document.getElementById(i),n=g('a_mxN').value.trim(),k=g('a_mxK')?g('a_mxK').value:(A.mxK||ATTX_K[0]),m=g('a_mxM').value.trim();if(!n){toast('이름을 넣어 주세요');return}
     const nid='x'+Date.now();A.attx=A.attx||[];A.attx.push({id:nid,n,k,m});if(A.mxDay&&A.mxDay!=='all'&&!g('a_mxK'))[...(A.mxF||'')].forEach(f=>attSet(nid,A.mxDay,f,true));A.mxF='';logIt(`식사 · 숙박 사람 추가: ${n} (${k}${m?' · '+m:''})`);save();A.mxOpen=false;render();toast(`${n}(${k})을 넣었어요 · 날짜마다 체크해 주세요`);return}
   if(d.amxdel){const x=(A.attx||[]).find(z=>z.id===d.amxdel);if(!x)return;ask('이 사람을 뺄까요?',`<p style="margin:0">${esc(x.n)} (${esc(x.k)}) · 체크한 식사 · 숙박도 같이 지워져요.</p>`,()=>{A.attx=A.attx.filter(z=>z.id!==x.id);delete (A.att||{})[x.id];logIt(`식사 · 숙박 사람 뺌: ${x.n} (${x.k})`);save();render();toast(`${x.n}을 뺐어요`)},'빼기');return}
@@ -2854,6 +2902,7 @@ document.addEventListener('change',e=>{if(!ACTON()||!D)return;const el=e.target;
     if(el.checked&&i<0)L.push(nm);if(!el.checked&&i>=0)L.splice(i,1);A.names=L.join(', ');if(inp)inp.value=A.names;return}
   if(el.dataset.aprole!==undefined){const ev=evById(A.sel);readEditor(ev);const p=ev.ppl[+el.dataset.aprole];logIt(`역할: ${LB(p.n)} ${p.r} → ${el.value} (${D.days[ev.d]} ${ev.s} ${ev.room})`);p.r=el.value;refresh();return}
   if(el.id==='a_mxOnly'){A.mxOnly=el.checked;render();return}
+  if(el.dataset.amxnv&&A.mxEd){const z=el.dataset.amxnv,[k,f]=A.mxEd;attnSet(k,f,z,el.value);const v=+(((A.attn||{})[k+f]||{})[z]||0),dl=k==='pre'?preLbl()+'(전날)':D.days[+k],fl=(ATT_M.find(x=>x[0]===f)||['',''])[1];logIt(`식사 · 숙박 이름 없이 ${dl} ${fl} ${MX_LB[z]||z} ${v}명`);save();render();return}
   if(el.dataset.aatt){const [n,k,f]=el.dataset.aatt.split('|'),on=el.checked;attSet(n,k,f,on);const dl=k==='pre'?preLbl()+'(전날)':D.days[+k],fl=(ATT_M.find(x=>x[0]===f)||['',''])[1],x=(A.attx||[]).find(z=>z.id===n);logIt(`${x?x.n:LB(n)} ${dl} ${fl} ${on?'체크':'체크 풀림'}`);save();render();return}
   if(el.dataset.aunav){const [n,k]=el.dataset.aunav.split('|'),d=+k.split(':')[0],hk=k.split(':')[1],hl=hk==='a'?'오전':'오후',h=offH(A.unav[n],d);
     const put=()=>{h[hk]=true;A.unav[n]=offSet(A.unav[n]||[],d,h.a,h.p)};
@@ -4452,7 +4501,7 @@ const visTabs=()=>TABS.concat(SUP_TABS).filter(([k])=>k!=='home'&&permOf(k));   
   const post=()=>{try{if(S.D&&S.tab&&S.tab!==S._pt){S._pt=S.tab;window.top.postMessage({campAdm:1,tab:S.tab},'*')}}catch(e){}};
   const _r=render;render=function(){if(S.D&&S.urlTab&&S.tab===S.urlTab&&!okT(S.tab)){S.urlTab='';S.tab=(visTabs()[0]||[])[0]||S.tab}const x=_r.apply(this,arguments);post();return x};
   window.addEventListener('message',e=>{const d=e.data;if(!d||!d.campAdmGo||!/suzukimusickorea\.org$/.test(String(e.origin||'')))return;S._pt=d.campAdmGo;if(okT(d.campAdmGo)&&d.campAdmGo!==S.tab)goTab(d.campAdmGo)});
-  try{google.script.url.getLocation(l=>{const t=((l&&l.parameter)||{}).tab;if(!t||!/^[a-z]{2,12}$/.test(t))return;if(S.D){if(okT(t))goTab(t)}else{S.urlTab=t;S.goAfter=t}})}catch(e){}
+  try{google.script.url.getLocation(l=>{let t=((l&&l.parameter)||{}).tab;if(t==='mealres'){t='act';try{A.tab='meal';A.mxDay='res'}catch(x){}}if(!t||!/^[a-z]{2,12}$/.test(t))return;if(S.D){if(okT(t))goTab(t)}else{S.urlTab=t;S.goAfter=t}})}catch(e){}
 })();
 const RO=()=>permOf(S.tab)==='보기';
 const WRITE_FN=/^(chkSet|libFolderAdd|libEdit|parentPilotSet|songRepUrlSet|bookCellSave|bookCellStySave|adminEnsReh|orchUpload|orchLink|orchFileDel|adminFamOk|adminFamCancel|adminFamKind|adminBundSave|adminLate|audEdit|audDel|devAud|devAudClear|audSet|audPub|devSummer|adminNoticeSave|adminMenuSave|scholSave|adminConfirm|adminAdjust|adminStuLink|adminStuNoLink|adminSetBankAcct|ogSave|ogToken|adminRejectReport|adminSaveEns|adminSaveProfs|adminRefund|adminSetIssue|adminEditReply|schedSave|lessonSet|adminSetSetting|roomSave|roomBundSave|conSave|campSave|staffSave|songEnSave|pvHideSave|roomCfgSave|layoutImport|roomMove|budSave|mealIssue|mealDel|bookSave|bookImgPut|bookTplSave|bookTplDel|bookSheetPut|songEnSave|mcSave)$/;
@@ -5561,7 +5610,7 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;c
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^(lpw|lid|lnm|lph)$/.test(e.target.id))document.getElementById('doLogin').click()});
 (function(){let t='';try{t=sessionStorage.getItem('campAdmTok')||''}catch(x){}
   try{const h=JSON.parse(localStorage.getItem('campAdmHand')||'null');localStorage.removeItem('campAdmHand');if(!t&&h&&h.t&&Date.now()-h.at<30000){t=h.t;sessionStorage.setItem('campAdmTok',h.t);if(h.id)sessionStorage.setItem('campAdmId',h.id)}}catch(x){}
-  try{google.script.url.getLocation(l=>{const g=l&&l.parameter&&l.parameter.tab;if(g&&/^[a-z]{2,12}$/.test(g)){S.goAfter=g;if(S.D){S.goAfter=null;goTab(g)}}})}catch(x){}
+  try{google.script.url.getLocation(l=>{let g=l&&l.parameter&&l.parameter.tab;if(g==='mealres'){g='act';try{A.tab='meal';A.mxDay='res'}catch(x){}}if(g&&/^[a-z]{2,12}$/.test(g)){S.goAfter=g;if(S.D){S.goAfter=null;goTab(g)}}})}catch(x){}
   if(t){S.tok=t;let id='';try{id=sessionStorage.getItem('campAdmId')||''}catch(x){}document.getElementById('who').textContent=id?'관리자 '+id:'';call('adminData',[],setData,'불러오고 있어요…')}
   else if(keepRid()){/* 12-18: 이 기기 로그인 유지 */const auto=()=>google.script.run.withSuccessHandler(r=>{if(!r||!r.ok)return;S.tok=r.token;try{sessionStorage.setItem('campAdmTok',r.token);sessionStorage.setItem('campAdmId',r.id)}catch(x){}document.getElementById('who').textContent='관리자 '+r.id+' (테스트 자동 로그인)';setData(r)}).withFailureHandler(()=>{}).adminAuto();busy(true,'들어가고 있어요…');google.script.run.withSuccessHandler(r=>{busy(false);if(!r||!r.ok){try{localStorage.removeItem('campAdmKeep')}catch(x){}auto();return}S.tok=r.token;try{sessionStorage.setItem('campAdmTok',r.token);if(r.id)sessionStorage.setItem('campAdmId',r.id);else sessionStorage.removeItem('campAdmId')}catch(x){}document.getElementById('who').textContent=r.id?'관리자 '+r.id:'';setData(r)}).withFailureHandler(()=>{busy(false);auto()}).adminResume(keepRid())}
   else{/* 테스트(STG): 설정에 「관리자 자동 로그인 = 예」면 바로 들어감 */google.script.run.withSuccessHandler(r=>{if(!r||!r.ok)return;S.tok=r.token;try{sessionStorage.setItem('campAdmTok',r.token);sessionStorage.setItem('campAdmId',r.id)}catch(x){}document.getElementById('who').textContent='관리자 '+r.id+' (테스트 자동 로그인)';setData(r)}).withFailureHandler(()=>{}).adminAuto()}})();

@@ -496,9 +496,8 @@ function concerts(){var box=$('cout');if(!HOME){box.innerHTML='<p class="hint">�
   if(!BD){box.innerHTML='<p class="hint">불러오는 중…</p>';run('campBoard',null,function(r){if(!gate(r,box))return;BD=r;concerts()},box);return}
   var nm=(HOME.concerts||[]).map(function(c){return c.name}),C=(BD.items||[]).filter(function(x){var k=String(x.kind||'');return /음악회|이브닝|앙상블|트와일라잇/.test(k)||nm.indexOf(k)>=0});
   if(!C.length){box.innerHTML='<p class="none">아직 음악회 일정이 정해지지 않았어요.</p>';return}
-  var ds=[];C.forEach(function(c){if(ds.indexOf(c.d)<0)ds.push(c.d)});ds.sort(function(a,b){return a-b});if(CDAY===null||ds.indexOf(CDAY)<0){var t=today(HOME.days);CDAY=ds.indexOf(t)>=0?t:ds[0]}
-  box.innerHTML='<div class="seg ttdays day" style="margin:0 0 10px">'+ds.map(function(d){return '<button type="button" data-cday="'+d+'" aria-pressed="'+(d===CDAY)+'">'+esc(HOME.days[d]||'')+'</button>'}).join('')+'</div>'+
-    '<div class="card"><table class="ktbl"><thead><tr><th>시간</th><th>음악회</th><th>장소</th></tr></thead><tbody>'+C.filter(function(c){return c.d===CDAY}).sort(function(a,b){return String(a.s).localeCompare(String(b.s))}).map(function(x){return '<tr><td class="t">'+esc(x.s||'')+(x.e?'<br><small style="color:var(--muted);font-weight:400">~'+esc(x.e)+'</small>':'')+'</td><td><b>'+esc(x.title)+'</b></td><td>'+esc(x.room||'장소 미정')+'</td></tr>'}).join('')+'</tbody></table></div>'}
+  var ds=[];C.forEach(function(c){if(ds.indexOf(c.d)<0)ds.push(c.d)});ds.sort(function(a,b){return a-b});
+  box.innerHTML='<div class="card"><table class="ktbl"><thead><tr><th>시간</th><th>음악회</th><th>장소</th></tr></thead><tbody>'+ds.map(function(d){return '<tr><th colspan="3" style="padding-top:10px;color:var(--ink);font-size:14px">'+esc(HOME.days[d]||'')+'</th></tr>'+C.filter(function(c){return c.d===d}).sort(function(a,b){return String(a.s).localeCompare(String(b.s))}).map(function(x){return '<tr><td class="t">'+esc(x.s||'')+(x.e?'<br><small style="color:var(--muted);font-weight:400">~'+esc(x.e)+'</small>':'')+'</td><td><b>'+esc(x.title)+'</b></td><td>'+esc(x.room||'장소 미정')+'</td></tr>'}).join('')}).join('')+'</tbody></table></div>'}
 function info(){var box=$('iout');if(!HOME){box.innerHTML='<p class="hint">불러오는 중…</p>';return}var h='';
   if((HOME.info||[]).length)h+='<div class="card"><h2 style="font-size:18px">연락처 · 안내</h2><div class="list">'+HOME.info.map(function(x){return '<div class="row"><b>'+esc(x.k)+'</b><span>'+(/^[\d\-\s]{9,}$/.test(x.v)?'<a href="tel:'+esc(x.v.replace(/\D/g,''))+'">'+esc(x.v)+'</a>':esc(x.v))+'</span></div>'}).join('')+'</div></div>';
   var M=HOME.meals||[],MN=HOME.menu||[];if(M.length||MN.length){var dd=[];M.concat(MN).forEach(function(m){if(dd.indexOf(m.d)<0)dd.push(m.d)});dd.sort(function(a,b){return a-b});if(MDAY===null||dd.indexOf(MDAY)<0){var t0=today(HOME.days);MDAY=dd.indexOf(t0)>=0?t0:dd[0]}
@@ -517,7 +516,7 @@ var HELP={
   ['오늘 무슨 수업이 어디서?','「수업표」에서 날짜를 누르면 오늘 전체 프로그램이 나와요. 칸을 누르면 장소 · 시간 · 대상이 보여요.'],
   ['방 번호','「방 찾기」에 학원 이름이나 아이 이름. (운영진이 방을 공개한 뒤부터 보여요)'],
   ['밥 · 장소 · 연락처','「식단 · 장소」에 날짜별 식단, 식사 시간, 홀 위치, 운영실 · 의무실 연락처가 있어요.'],
-  ['음악회 일정','「음악회」에서 날짜를 누르면 그날 음악회 시간 · 장소가 나와요.'],
+  ['음악회 일정','「음악회」에서 날짜별 음악회 · 리허설 시간과 장소를 한 표로 볼 수 있어요.'],
   ['물건을 잃어버렸어요 · 주웠어요','「분실물」에서 사진을 올리거나, 올라온 물건을 찾아요. 찾은 물건은 보관 장소에 가서 받아요.'],
   ['궁금한 것 · 불편한 것','「문의」에 적으면 운영진이 답해요. 급하면 「식단 · 장소」의 운영실 연락처로 전화해요.']]},
  t:{t:'선생님',L:[

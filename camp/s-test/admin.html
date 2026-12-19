@@ -2453,6 +2453,7 @@ function chip(e,p,i){const k=e.id+'|'+p.n;if(gone(p.n))return `<button type="but
 /* 12-17 사용자: 화면 표기 — 1바이올린 → Vn 1 · 2바이올린 → Vn 2 · 바이올린 → Vn · 첼로 → Vc (저장된 역할 이름은 그대로) */
 const RLB=t=>String(t??'').replace(/([12])\s*바이올린/g,'Vn $1').replace(/바이올린/g,'Vn').replace(/첼로/g,'Vc').replace(/비올라/g,'Va').replace(/플루트|플룻/g,'Fl').replace(/피아노/g,'Pf').replace(/콘트라베이스|더블\s*베이스/g,'D.B');   /* 12-17 사용자: 비올라 · 플루트도 · 센스있게 */
 function chipsByRole(e){if(!e.ppl.length)return '';const G=[];e.ppl.forEach((p,i)=>{let g=G.find(x=>x.r===p.r);if(!g)G.push(g={r:p.r,L:[]});g.L.push({p,i})});
+  {const LD=['지휘','사회','통역','진행'],o=r=>{const j=LD.indexOf(r);return j<0?99:j};G.forEach((g,j)=>g.j=j);G.sort((x,y)=>(o(x.r)-o(y.r))||(x.j-y.j))}   /* 12-19 사용자: 사회자는 지휘자 아래 (인쇄 칸 순서와 같게) */
   return `<div class="rgls">${G.map(g=>`<div class="rgl"><span class="rl r-${esc(g.r)}">${esc(RLB(g.r))}</span> ${g.L.map(({p,i})=>{const k=e.id+'|'+p.n,go=gone(p.n),bad=ST.off.has(k)?'못 오는 날':'',sw=A.swap&&A.swap.eid===e.id&&A.swap.i===i,ov=ovTxt(e,p);
     return `<button type="button" class="pnm ${go?'gone':''} ${bad?'bad':''} ${ov?OVC(p.n,p.r):''} ${sw?'swapping':''}" data-achip="${e.id}|${i}" title="${esc(LB(p.n))} · ${esc(p.r)}${go?' · '+goneTxt(p.n):''}${bad?' · '+bad:''}${ov?' · '+esc(ov):''}${TAG(p.n)?' · '+esc(TAG(p.n)):''}">${ov?OVD(p.n,p.r):''}${esc(short(NAME(p.n)))}${go?`(${goneTxt(p.n)})`:''}</button>`}).join('<span class="cm">, </span>')}</div>`).join('')}</div>`}
 const capOf=(d,room)=>+(((D.rooms[d]||[]).find(r=>r[0]===room)||[])[2])||0;

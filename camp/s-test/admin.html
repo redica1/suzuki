@@ -6685,6 +6685,8 @@ function ebCon0(b){const m0=ebCtOf('con:'+b.id);if(m0)return ebConT(b,m0);const 
 function ebOrchOld(){const O=S.EB.orch||[];let h='',tb=null;const close=()=>{if(tb!=null){h+=`<table class="ot">${tb}</table>`;tb=null}};
   O.forEach(r=>{const v=r.v||[];if(r.k==='h'){close();h+=`<div class="oh">${esc(v[0])}</div>`}else if(r.k==='r'){close();h+=`<div class="or">리허설 · ${esc(v.slice(1).join(', '))}</div>`}else if(r.k==='p'){tb=(tb||'')+`<tr><th>${esc(v[0])}</th><td>${esc(v.slice(1).join(', '))}</td></tr>`}else close()});close();
   return `<section class="bls orc"><h2>오케스트라 명단 <small style="font-weight:600;font-size:.7em">Orchestra Members</small></h2>${h||'<p style="color:#888">(교사 일정에 지휘 · 악장 · Vln 1 같은 파트 역할이 들어간 공연이 없어요)</p>'}</section>`}
+/* 12-19 사용자: 책자 교사 명단 — 연수교사(Vn · Vc …) 이름은 가나다순 (한글 먼저, 영문은 그 뒤 ABC) */
+const rsNames=n=>String(n||'').split(/\s*,\s*/).filter(Boolean).sort((x,y)=>{const kx=/^[가-힣]/.test(x)?0:1,ky=/^[가-힣]/.test(y)?0:1;return kx-ky||x.localeCompare(y,kx?'en':'ko')}).join(', ');
 function ebTch(){const E=S.EB,TB=E.tchBook,T=ebSet(),C=E.camp||{};
   /* 학원별 「Vn 이름, 이름 / Vc 이름」 · 국내(한글) 가나다 → 해외(영문) → 연수교사 악기별 (11-05, 작년 책자 모양) */
   const IO=['Vn','Va','Vc','Fl','Pf'],io=i=>{const k=IO.indexOf(i);return k<0?9:k};let rows=[];
@@ -6693,7 +6695,7 @@ function ebTch(){const E=S.EB,TB=E.tchBook,T=ebSet(),C=E.camp||{};
   if(TB){const A={};(TB.t||[]).forEach(([a,i,n])=>{if(String(a).trim()==='교수진')return;(A[a]=A[a]||[]).push([i,n])});
     rows=Object.keys(A).map(a=>[a,A[a].sort((x,y)=>io(x[0])-io(y[0])).map(([i,n])=>(i?i+' ':'')+n).join(' / ')]);
     const ko=x=>/^[가-힣]/.test(x[0]);rows.sort((x,y)=>(noA(x[0])?1:0)-(noA(y[0])?1:0)||(ko(x)?0:1)-(ko(y)?0:1)||x[0].localeCompare(y[0],ko(x)?'ko':'en'));
-    (TB.r||[]).slice().sort((x,y)=>io(x[0])-io(y[0])).forEach(([i,n])=>rows.push(['연수교사'+(i?' '+i:''),n]))}
+    (TB.r||[]).slice().sort((x,y)=>io(x[0])-io(y[0])).forEach(([i,n])=>rows.push(['연수교사'+(i?' '+i:''),rsNames(n)]))}
   else{const A={},ord=[];(E.teachers||[]).slice(1).forEach(r=>{if(!A[r[0]]){A[r[0]]=[];ord.push(r[0])}A[r[0]].push((r[1]?r[1]+' ':'')+r[2])});rows=ord.map(a=>[a,A[a].join(' / ')])}
   const ttl=`${C.name?C.name+' ':''}참가 교실 및 교사 명단`,sub=`${T.en?T.en+' · ':''}Participating Suzuki Music Schools & Teachers`;
   if(T.tchSt==='여름'&&TB)return ebTchS(ebTchRows3(),ttl,sub);
@@ -6702,7 +6704,7 @@ function ebTch(){const E=S.EB,TB=E.tchBook,T=ebSet(),C=E.camp||{};
 function ebTchRows3(){const E=S.EB,TB=E.tchBook;if(!TB)return [];const IO=['Vn','Va','Vc','Fl','Pf'],io=i=>{const k=IO.indexOf(i);return k<0?9:k},A={};
   (TB.t||[]).forEach(([a,i,n])=>{if(String(a).trim()==='교수진')return;(A[a]=A[a]||[]).push([i,n])});const ko=x=>/^[가-힣]/.test(x),noA=a=>/^소속\s*없음$/.test(String(a).trim());
   const R=[];Object.keys(A).sort((x,y)=>(noA(x)?1:0)-(noA(y)?1:0)||(ko(x)?0:1)-(ko(y)?0:1)||x.localeCompare(y,ko(x)?'ko':'en')).forEach(a=>A[a].sort((x,y)=>io(x[0])-io(y[0])).forEach(([i,n],j)=>R.push([j?'':a,i,n])));
-  (TB.r||[]).slice().sort((x,y)=>io(x[0])-io(y[0])).forEach(([i,n],j)=>R.push([j?'':'연수교사',i,n]));return R}
+  (TB.r||[]).slice().sort((x,y)=>io(x[0])-io(y[0])).forEach(([i,n],j)=>R.push([j?'':'연수교사',i,rsNames(n)]));return R}
 function ebTchS(rows,title,sub,cls){const h=r=>Math.max(1,Math.ceil(String(r[2]).length/16)),tot=rows.reduce((s,r)=>s+h(r),0);let acc=0,cut=rows.length;
   for(let k=0;k<rows.length;k++){acc+=h(rows[k]);if(acc>=tot/2){cut=k+1;while(cut<rows.length&&!rows[cut][0])cut++;break}}
   const tb=L=>`<table class="tt tt3"><colgroup><col style="width:34%"><col style="width:12%"><col></colgroup><thead><tr><th>교 실 명</th><th>악기</th><th>교 사 명</th></tr></thead><tbody>${L.map(r=>`<tr class="${r[0]?'g':''}"><td class="a">${esc(r[0])}</td><td class="i">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>`;

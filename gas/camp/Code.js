@@ -5159,6 +5159,25 @@ function adminRefund(token, row, action, date, memo, amt) {
   } finally { lock.releaseLock(); }
   return adminData(token);
 }
+/** 12-19 사용자: 관리자가 환불 계좌(은행 · 계좌번호 · 예금주)를 넣거나 고침 — 송금 대기 · 접수 대기 줄만 */
+function adminCxAcct(token, row, bank, acct, holder) {
+  const a = adm_(token); need_(a, 'cx');
+  const t = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  bank = t(bank, 20); acct = t(acct, 30).replace(/[^\d-]/g, ''); holder = t(holder, 20);
+  if (!bank || acct.replace(/-/g, '').length < 6 || !holder) throw new Error('은행 · 계좌번호 · 예금주를 모두 넣어 주세요.');
+  const lock = lock_();
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(SH.CX);
+    ensureHead_(SH.CX, CX_HEAD);
+    const r = rows_(SH.CX).find(x => x._row === row); if (!r) throw new Error('요청 줄을 찾지 못했어요.');
+    if (!['요청', '환불 예정'].includes(String(r['처리'] || '요청'))) throw new Error('이미 끝난 요청이에요. 새로 불러와 주세요.');
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const set = (k, v) => sh.getRange(row, h.indexOf(k) + 1).setValues([[v]]);
+    set('은행', bank); set('계좌번호', "'" + acct); set('예금주', holder);
+    log_(a.name, '환불 계좌 입력', String(r['접수번호']) + ' · ' + String(r['참가자']));
+  } finally { lock.releaseLock(); }
+  return adminData(token);
+}
 
 /* ---------------- 메일 보내기 (11-15) ----------------
  * 하루 보낼 수 있는 수: 일반 Gmail 100명 · Google Workspace 1,500명 (받는 사람 기준, 첫 메일부터 24시간).

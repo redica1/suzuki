@@ -3741,6 +3741,8 @@ function conStages_(ids, meta) { const g = (meta && meta.g) || {}, S = []; (ids 
 /* 무대 시간(분): 손으로 넣은 값 → 곡목록 「시간(분)」 → 신청 때 넣은 소요시간 */
 function conStageMin_(st, meta, first) { const m = ((meta && meta.m) || {})[st.key]; if (m !== undefined && m !== '' && m !== null) return +m || 0; if (!first) return 0; const i = first.i || {};
   if (!i.other) { const x = songMeta_()[String(i.song || '').trim()]; if (x && +x.mn > 0) return +x.mn; } const d = parseFloat(String(i.dur || '').replace(/[^\d.]/g, '')); return d > 0 ? d : 0; }
+/* 12-19 책자 연주자 나이: 캠프 첫날 기준 만 나이 (생일을 모르면 출생연도로: 캠프 해 − 출생연도 − 1) — 관리자 화면 manAge 와 같은 셈 */
+function bookManAge_(by, start) { by = String(by || '').trim(); if (!/^\d{4}/.test(by)) return ''; const st = String(start || ''), ok = /^\d{4}-\d{2}-\d{2}/.test(st), cy = ok ? +st.slice(0, 4) : 2027, cd = ok ? st.slice(5, 10) : '01-11', y = +by.slice(0, 4), md = by.length >= 10 ? by.slice(5, 10) : ''; const a = cy - y - (md && md <= cd ? 0 : 1); return a >= 1 && a < 100 ? String(a) : ''; }
 function progConcerts_(c, C, evs, nameOf, dayDate) {
   const concerts = conList_(c, evs).filter(x => !x.orph);
   const order = c.conorder || {}, EN = c.songEn || {}, info = {};
@@ -3758,7 +3760,7 @@ function progConcerts_(c, C, evs, nameOf, dayDate) {
       /* 12-15 사용자: 함께 연주라도 학생마다 곡이 다르면 곡마다 한글 · 원어 줄 + 그 학생 이름 줄 (번호는 첫 줄만, 나머지는 cont) */
       const one = pid => { const s = info[pid], so = ((((c.conmeta || {})[x.id]) || {}).s || {})[pid] || {}, ko0 = songKo_(s.i) || '(곡 미정)', ko = so.ko || ko0;
         return { ko, en: so.en || EN[ko] || EN[ko0] || (!s.i.other && (songMeta_()[String(s.i.song || '').trim()] || {}).en) || '', kp: so.ko ? ['', so.ko] : songKoParts_(s.i) }; };
-      const Pof = pid => { const q = info[pid]; return { n: q.p.name, a: q.sb.acad, ins: q.p.inst || q.i.inst || '', g: String(q.p.age || '') }; };
+      const Pof = pid => { const q = info[pid]; return { n: q.p.name, a: q.sb.acad, ins: q.p.inst || q.i.inst || '', g: String(q.p.age || bookManAge_(q.i.by, C.base.start)) }; };   /* 12-19 사용자: 이브닝 책자 이름 옆 (나이) — 화면 미리보기(manAge)와 같은 캠프 첫날 기준 만 나이 */
       const G = []; st.ids.forEach(pid => { const o = one(pid), k = o.ko + '|' + o.en, g = G.find(z => z.k === k); if (g) g.ids.push(pid); else G.push({ k, o, ids: [pid] }); });
       return G.map((g, j) => Object.assign({}, g.o, { cont: j ? 1 : 0, P: g.ids.map(Pof) })); }).reduce((a, v) => a.concat(v), []);
     const rows = [{ k: 'f', v: ['', C.base.name] }, { k: 't', v: ['', x.name] }];

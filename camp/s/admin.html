@@ -4325,6 +4325,20 @@ const visTabs=()=>TABS.concat(SUP_TABS).filter(([k])=>k!=='home'&&permOf(k));   
   window.addEventListener('message',e=>{const d=e.data;if(!d||!d.campAdmGo||!/suzukimusickorea\.org$/.test(String(e.origin||'')))return;S._pt=d.campAdmGo;if(okT(d.campAdmGo)&&d.campAdmGo!==S.tab)goTab(d.campAdmGo)});
   try{google.script.url.getLocation(l=>{const t=((l&&l.parameter)||{}).tab;if(!t||!/^[a-z]{2,12}$/.test(t))return;if(S.D){if(okT(t))goTab(t)}else{S.urlTab=t;S.goAfter=t}})}catch(e){}
 })();
+/* 12-19 사용자: 브라우저 탭 제목에 메뉴 3단계까지 (예: 인쇄물 › 행사 책자 › 표지) */
+(function(){const tx=b=>{if(!b)return '';const c=b.cloneNode(true);c.querySelectorAll('.cnt,.pmpn').forEach(x=>x.remove());return c.textContent.replace(/^[★\s]+/,'').replace(/\s+/g,' ').trim()};
+  const vis=b=>b&&b.offsetParent!==null;
+  const pick=(root,sel)=>root?[...root.querySelectorAll(sel)].find(vis):null;
+  const crumbs=()=>{if(!S.D)return [];const app=document.getElementById('app');
+    const a=tx(pick(document.getElementById('tabs'),'button[aria-selected="true"]'));
+    const b=tx(pick(document.getElementById('tabs2'),'button[aria-selected="true"]'));
+    /* 화면 안에서 고른 것: 탭 · 고르기 단추(같은 종류 단추 중 진하게 칠한 것) · 책자 쪽 — 화면 위쪽부터 */
+    const seg=x=>{if(!x.classList.contains('primary')||!x.parentElement)return false;const k=[...x.attributes].map(a=>a.name).find(n=>/^data-/.test(n)&&n!=='data-ab');return !!k&&[...x.parentElement.children].filter(y=>y.tagName==='BUTTON'&&y.hasAttribute(k)).length>1};
+    const inn=app?[...app.querySelectorAll('[role="tab"][aria-selected="true"],.tabs2 button[aria-selected="true"],[role="tab"][aria-pressed="true"],.pmi[aria-pressed="true"],button.btn.primary')].filter(x=>vis(x)&&(!x.matches('button.btn.primary')||seg(x))).map(tx):[];
+    return [a,b].concat(inn).filter((x,i,L)=>x&&L.indexOf(x)===i).slice(0,3)};
+  let tm=0,last='';const set=()=>{tm=0;const L=crumbs();const base=(/[?&]test\b/i.test(location.search)?'[STG] ':'')+'캠프 접수 관리자';const t=L.length?L.join(' › ')+' · '+base:base;if(t===last)return;last=t;try{window.top.document.title=t}catch(e){}try{document.title=t}catch(e){}};
+  new MutationObserver(()=>{if(!tm)tm=setTimeout(set,150)}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden','style']});
+})();
 const RO=()=>permOf(S.tab)==='보기';
 const WRITE_FN=/^(libFolderAdd|libEdit|parentPilotSet|songRepUrlSet|bookCellSave|bookCellStySave|adminEnsReh|orchUpload|orchLink|orchFileDel|adminFamOk|adminFamCancel|adminFamKind|adminBundSave|adminLate|audEdit|audDel|devAud|devAudClear|audSet|audPub|devSummer|adminNoticeSave|adminMenuSave|scholSave|adminConfirm|adminAdjust|adminStuLink|adminStuNoLink|adminSetBankAcct|ogSave|ogToken|adminRejectReport|adminSaveEns|adminSaveProfs|adminRefund|adminCxAcct|adminSetIssue|adminEditReply|schedSave|lessonSet|adminSetSetting|roomSave|roomBundSave|conSave|campSave|staffSave|songEnSave|pvHideSave|roomCfgSave|layoutImport|roomMove|budSave|mealIssue|mealDel|bookSave|bookImgPut|bookTplSave|bookTplDel|bookSheetPut|songEnSave|mcSave)$/;
 const roBlock=fn=>WRITE_FN.test(fn)&&permOf(S.tab)!=='편집';

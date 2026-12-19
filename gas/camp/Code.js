@@ -3870,7 +3870,11 @@ function bookTch_() {
   loadSubs_().forEach(sb => (sb.ppl || []).forEach(p => { if (p.status === '취소') return; const ins = AB[p.inst] || p.inst || '';
     if (p.type === '교사') { const k = sb.acad + '|' + ins; (T[k] = T[k] || []).push(p.name); }
     else if (p.type === '연수생' || p.type === '소속없는 중급연수생') (R[ins] = R[ins] || []).push(p.name); }));
-  return { t: Object.keys(T).map(k => { const [a, i] = k.split('|'); return [a, i, T[k].join(', ')]; }), r: Object.keys(R).map(i => [i, R[i].join(', ')]) };
+  /* 12-19 사용자: 책자 교사 명단 — 학원마다 원장이 맨 앞, 그다음 가나다순 (한글 먼저, 영문은 ABC) · 연수교사도 가나다순 */
+  const dir = {}; try { teachers_().forEach(t => { if (/원장/.test(t.role)) t.acads.forEach(x => dir[t.name + '|' + x] = 1); }); } catch (e) {}
+  const kk = n => /^[가-힣]/.test(n) ? 0 : 1, byName = (x, y) => kk(x) - kk(y) || x.localeCompare(y, kk(x) ? 'en' : 'ko');
+  const ord = (L, a) => L.slice().sort((x, y) => (a && dir[y + '|' + a] ? 1 : 0) - (a && dir[x + '|' + a] ? 1 : 0) || byName(x, y));
+  return { t: Object.keys(T).map(k => { const [a, i] = k.split('|'); return [a, i, ord(T[k], a).join(', ')]; }), r: Object.keys(R).map(i => [i, ord(R[i], '').join(', ')]) };
 }
 /** 책자 저장: rows = 바뀐 쪽만 [{k, ord, on, t, h, src}], del = 지울 키(글 쪽 · 원본 없는 쪽), set = 설정(있을 때만) · rev 가 다르면 막음 */
 function bookSave(token, rev, rows, del, set) {

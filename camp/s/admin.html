@@ -6498,11 +6498,14 @@ function ebOasst(){const T=ebSet(),L=(S.EB.orchBook||[]).filter(o=>/^orch/i.test
   return `<section class="bls orc oasst"><div class="oh2"><u>오케스트라 보조교사</u> <span style="font-size:.8em">Assistant Teachers for Orchestra Classes</span></div>
     <div style="display:flex;justify-content:space-between;font-size:7.6pt;font-weight:700;margin:0 0 1mm"><u>${esc(nt[0]||'')}</u><span>${esc(nt[1]||'')}</span></div>
     <table class="ot2 oa"><colgroup><col style="width:16%"><col style="width:9%">${'<col>'.repeat(N)}</colgroup><tbody>${body||'<tr><td style="color:#888">(교사 일정에 Orch A~D 가 없어요)</td></tr>'}</tbody></table></section>`}
+/* 12-19 사용자: 「Opening Rehearsal/ Master Class」 한 쪽 = 오프닝 리허설 표 + 마스터클래스 표(교수마다) — 두 쪽 내용을 그대로 이어 붙임 */
+function ebOpMc(){const inner=h=>String(h).replace(/^\s*<section[^>]*>/,'').replace(/<\/section>\s*$/,'');const mc=((S.EB.mc||{}).s||[]).length?inner(ebMcp()):'';
+  return `<section class="bls txt opn mcpg"><h2 style="text-align:center;font-size:17pt;margin:0 0 3mm">${esc(ebSet().opMcTitle||'Opening Rehearsal/ Master Class')}</h2>${inner(ebOpen())}${mc}</section>`}
 /* 오프닝 콘서트 리허설 대기시간 (교사 일정 「오프닝」 일정 그룹) */
 function ebOpen(){const L=S.EB.openReh||[];
   return `<section class="bls txt opn"><table class="ot2 op"><thead><tr><th colspan="5" class="t1">오프닝 콘서트 리허설 대기시간<br><span>Opening Concert Rehearsal</span></th></tr><tr><th colspan="5" class="t2">${esc(ebSet().opNote||'동선체크, 그룹리허설 (반주없이 진행됩니다)')}</th></tr>
     <tr><th>대기시간</th><th>리허설시간</th><th>권(bk)</th><th>곡명 (Piece)</th><th>리더(Leader)</th></tr></thead><tbody>
-    ${L.map(x=>`<tr><td>${esc(x.wait)||'<span style="color:#b4423a">—</span>'}</td><td>${esc(x.reh)}</td><td>${esc(x.bk)}</td><td class="pc">${esc(x.song)}</td><td>${esc(x.lead)}</td></tr>`).join('')||'<tr><td colspan="5" style="color:#888">(교사 일정에 「오프닝」 리허설 일정이 없어요)</td></tr>'}</tbody></table></section>`}
+    ${L.map(x=>`<tr><td>${esc(x.wait)||'<span style="color:#b4423a">—</span>'}</td><td>${esc(x.reh)}</td><td>${esc(x.bk)}</td><td class="pc">${esc(x.song)}</td><td>${esc(x.lead)}</td></tr>`).join('')||'<tr><td colspan="5" style="color:#888">(교사 일정에 「오프닝 · 환영」 리허설 일정이 없어요)</td></tr>'}</tbody></table></section>`}
 /* 12-03 사용자: 폐회 음악회 리허설 — 교사 일정의 「폐회」 대기 · 리허설 일정(폐회 본공연에 이어 둔 것 포함)을 그룹마다 한 줄로 · 일정을 고치면 같이 바뀜 */
 /* 12-06 사용자: 폐회 날 안내 쪽 = 2026 여름 책자 14쪽 모양 — 「Thur. Aug. 13 Schedule」(폐회 날짜) · 안내 박스(설정 fareTop) · 대기 · 리허설 표(교사 일정) · 아래 안내(fareFoot). 한글 줄은 굵게 · 영어 줄은 보통 · 「_」로 시작하면 밑줄 */
 const EB_FARE_TOP='* 폐회 음악회 : 10am 뮤직텐트 (Music Tent) -음악회 프로그램 참고\nClosing Concert: 10:00 AM at the Music Tent. (Please refer to the concert program)\n* 음악회 전에 방안의 모든 짐을 빼서 나옵니다.\nPlease remove all personal belongings from your room before the concert.\n* 컨퍼런스 홀 데스크에서 키 반납 후 1층에 있는 홀이나 복도에 짐을 보관하고 뮤직텐트로 갑니다.\nReturn your room key at the Conference Hall desk, store your luggage on the 1st floor (hallway or designated area), and then proceed to the Music Tent.\n* 폐회음악회는 모든 참가자가 연주합니다. 연주의상을 입고 연주합니다. (흰/검)\nAll participants will perform in the Closing Concert. Perform in concert attire (black and white).\n* 개인보면대와 오케스트라 악보, 첼로 티자를 잘 챙겨옵니다.\nPlease remember to bring your personal music stand, orchestra music, and cello endpin holder.';
@@ -6554,6 +6557,7 @@ function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach
   (E.concerts||[]).forEach((b,i)=>auto.push({k:'con:'+b.id,t:b.name,d:300+i,a:()=>ebSprMark(ebCon(b),b)}));
   auto.push({k:'open',t:'오프닝 콘서트 리허설 대기시간',d:150,a:()=>ebOpen()});
   if(((E.mc||{}).s||[]).length)auto.push({k:'mcp',t:'마스터클래스',d:160,a:()=>ebMcp()});
+  auto.push({k:'opmc',t:'오프닝 리허설 · 마스터클래스 (한 쪽)',d:155,a:()=>ebOpMc()});   /* 12-19 사용자: 작년 15쪽처럼 오프닝 리허설 표 + 마스터클래스를 한 쪽에 */
   if((E.orchBook||[]).some(o=>/^orch/i.test(o.k)))auto.push({k:'oasst',t:'오케스트라 보조교사',d:805,a:()=>ebOasst()});
   if((E.orchReh||[]).length)auto.push({k:'oreh',t:'오케 리허설 대기 · 진행 시간',d:790,a:()=>ebOreh()});
   auto.push({k:'fare',t:'폐회 날 안내 · 리허설 대기시간',d:795,a:()=>ebFare()});   /* 12-03 교사 일정 「폐회」 대기 · 리허설 */

@@ -132,7 +132,7 @@ body.fbOn .wrap{padding-bottom:84px}
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:14.5px;margin:4px 0 12px;cursor:pointer"><input id="inA" type="checkbox" style="width:20px;height:20px;margin:2px 0 0;flex:none"><span>캠프 참가자(보호자 포함)이며, 여기서 본 이름 · 일정 · 교실은 아이 찾기와 일정 확인에만 쓰고 다른 곳에 옮기거나 퍼뜨리지 않을게요.</span></label>
     <button type="button" id="inGo" class="btn1" style="width:100%;font-size:17px;padding:12px">들어가기</button><p class="err" id="inErr" style="margin:8px 0 0"></p></div>
   <div id="pMain" hidden>
-  <div id="home" class="tiles"><button type="button" data-tab="help" style="border-color:var(--brand,#0e8a86)"><b>사용법</b><small>처음이면 먼저 보세요</small></button><button type="button" data-tab="ntc"><b>공지사항</b><small id="ntcN">운영진 안내</small></button><button type="button" data-tab="kid"><b>학생 시간표 찾기</b><small>우리 아이 시간표 · 방</small></button><button type="button" data-tab="board"><b>수업표</b><small>전체 프로그램</small></button><button type="button" data-tab="name"><b>교사 · 교수 찾기</b><small>선생님 · 교수님 일정</small></button><button type="button" data-tab="room"><b>방 찾기</b><small>학원 · 아이 이름으로</small></button><button type="button" data-tab="con"><b>음악회</b><small>순서 · 곡</small></button><button type="button" data-tab="info"><b>식단 · 장소</b><small>식단표 · 식사 시간 · 위치 · 연락처</small></button><button type="button" data-tab="lost"><b>분실물</b><small>올리기 · 찾기</small></button><button type="button" data-tab="ask"><b>문의</b><small>운영진에게</small></button><a id="tLink" class="tile2" href="#" target="_top" hidden><b>선생님 화면</b><small>접수 · 수정 · 입금 · 우리 학원 (로그인)</small></a></div>
+  <div id="home" class="tiles"><button type="button" data-tab="help" style="border-color:var(--brand,#0e8a86)"><b>사용법</b><small>처음이면 먼저 보세요</small></button><button type="button" data-tab="ntc"><b>공지사항</b><small id="ntcN">운영진 안내</small></button><button type="button" data-tab="kid"><b>학생 시간표 찾기</b><small>우리 아이 시간표 · 방</small></button><button type="button" data-tab="board"><b>수업표</b><small>전체 프로그램</small></button><button type="button" data-tab="name"><b>교사 · 교수 찾기</b><small>선생님 · 교수님 일정</small></button><button type="button" data-tab="room"><b>방 찾기</b><small>학원 · 아이 이름으로</small></button><button type="button" data-tab="con"><b>음악회</b><small>날짜 · 시간 · 장소</small></button><button type="button" data-tab="info"><b>식단 · 장소</b><small>식단표 · 식사 시간 · 위치 · 연락처</small></button><button type="button" data-tab="lost"><b>분실물</b><small>올리기 · 찾기</small></button><button type="button" data-tab="ask"><b>문의</b><small>운영진에게</small></button><a id="tLink" class="tile2" href="#" target="_top" hidden><b>선생님 화면</b><small>접수 · 수정 · 입금 · 우리 학원 (로그인)</small></a></div>
   <div id="secHead" class="sechd" hidden><button type="button" data-tab="home">← 메뉴</button><b id="secT"></b></div>
   <div data-p="ntc" hidden><div id="nout"></div></div>
   <div data-p="kid" hidden><div id="kout"></div></div>
@@ -449,7 +449,7 @@ function kids(){var box=$('kout');var form='<form class="addk" id="kAdd"><input 
     var tbl=Object.keys(by).sort(function(a,b){return a-b}).map(function(d){return '<tr><th colspan="3" style="padding-top:10px;color:var(--ink);font-size:14px">'+esc(days[d]||'')+'</th></tr>'+by[d].sort(function(a,b){return String(a.t).localeCompare(String(b.t))}).map(function(x){return '<tr><td class="t">'+esc(x.t)+(x.e?'<br><small style="color:var(--muted);font-weight:400">~'+esc(x.e)+'</small>':'')+'</td><td><span class="k '+x.c+'">'+esc(x.k)+'</span><b>'+esc(x.w)+'</b></td><td>'+esc(x.r||'장소 미정')+'</td></tr>'}).join('')}).join('');
     var rm=(k.rooms||[]).map(function(x){return esc(x.no)+' <small style="color:var(--muted)">'+esc([x.bld,x.fl].filter(Boolean).join(' '))+'</small>'}).join(', ');
     return '<div class="kid"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h2>'+esc(k.name)+'</h2><div class="who">'+esc(k.acad)+(k.inst?' · '+esc(k.inst):'')+(k.teacher?' · 담당 '+esc(k.teacher)+' 선생님':'')+'</div></div>'+(k.how==='add'?'<button type="button" class="btnx" data-kdel="'+esc(k.name)+'" data-kacad="'+esc(k.acad)+'">빼기</button>':'')+'</div>'+
-      (k.concert?'<p style="margin:4px 0"><span class="st">'+esc(k.concert)+' 음악회 출연</span> <small class="hint">순서는 「음악회」 탭</small></p>':'')+
+      (k.concert?'<p style="margin:4px 0"><span class="st">'+esc(k.concert)+' 음악회 출연</span> <small class="hint">일정은 「음악회」 탭</small></p>':'')+
       '<p style="margin:4px 0"><b>방</b> '+(rm||'<span class="none">아직 공개되지 않았어요</span>')+'</p>'+
       (tbl?'<table class="ktbl"><thead><tr><th>시간</th><th>수업</th><th>장소</th></tr></thead><tbody>'+tbl+'</tbody></table>':'<p class="none">아직 정해진 수업이 없어요</p>')+'</div>'}).join('');
   box.innerHTML=h;bindAdd()}
@@ -490,11 +490,14 @@ $('fr').addEventListener('submit',function(e){e.preventDefault();var q=$('qr').v
 
 /* ---------- 음악회 · 식사 · 장소 ---------- */
 var CDAY=null,MDAY=null;
-function concerts(){var box=$('cout');if(!HOME){box.innerHTML='<p class="hint">불러오는 중…</p>';return}var C=HOME.concerts||[];
-  if(!C.length){box.innerHTML='<p class="none">아직 음악회 순서가 정해지지 않았어요.</p>';return}
+/* 12-19 음악회 탭: 출연자 · 곡 없이 날마다 음악회 일정만 (리허설 빼고) */
+function concerts(){var box=$('cout');if(!HOME){box.innerHTML='<p class="hint">불러오는 중…</p>';return}
+  if(!BD){box.innerHTML='<p class="hint">불러오는 중…</p>';run('campBoard',null,function(r){if(!gate(r,box))return;BD=r;concerts()},box);return}
+  var nm=(HOME.concerts||[]).map(function(c){return c.name}),C=(BD.items||[]).filter(function(x){var k=String(x.kind||'');return !/리허설/.test(x.title)&&(/음악회|이브닝|앙상블|트와일라잇/.test(k)||nm.indexOf(k)>=0)});
+  if(!C.length){box.innerHTML='<p class="none">아직 음악회 일정이 정해지지 않았어요.</p>';return}
   var ds=[];C.forEach(function(c){if(ds.indexOf(c.d)<0)ds.push(c.d)});ds.sort(function(a,b){return a-b});if(CDAY===null||ds.indexOf(CDAY)<0){var t=today(HOME.days);CDAY=ds.indexOf(t)>=0?t:ds[0]}
   box.innerHTML='<div class="seg ttdays day" style="margin:0 0 10px">'+ds.map(function(d){return '<button type="button" data-cday="'+d+'" aria-pressed="'+(d===CDAY)+'">'+esc(HOME.days[d]||'')+'</button>'}).join('')+'</div>'+
-    C.filter(function(c){return c.d===CDAY}).map(function(c){return '<div class="card"><h2 style="font-size:18px">'+esc(c.name)+'</h2><div class="who">'+esc(c.cs||'')+' · '+esc(c.room||'')+'</div><table class="ktbl"><thead><tr><th>순서</th><th>이름</th><th>곡</th></tr></thead><tbody>'+c.list.map(function(x){return '<tr><td class="t">'+x.n+'</td><td><b>'+esc(x.name)+'</b><br><small style="color:var(--muted)">'+esc(x.acad)+(x.inst?' · '+esc(x.inst):'')+'</small></td><td>'+esc(x.song||'')+'</td></tr>'}).join('')+'</tbody></table></div>'}).join('')}
+    '<div class="card"><table class="ktbl"><thead><tr><th>시간</th><th>음악회</th><th>장소</th></tr></thead><tbody>'+C.filter(function(c){return c.d===CDAY}).sort(function(a,b){return String(a.s).localeCompare(String(b.s))}).map(function(x){return '<tr><td class="t">'+esc(x.s||'')+(x.e?'<br><small style="color:var(--muted);font-weight:400">~'+esc(x.e)+'</small>':'')+'</td><td><b>'+esc(x.title)+'</b></td><td>'+esc(x.room||'장소 미정')+'</td></tr>'}).join('')+'</tbody></table></div>'}
 function info(){var box=$('iout');if(!HOME){box.innerHTML='<p class="hint">불러오는 중…</p>';return}var h='';
   if((HOME.info||[]).length)h+='<div class="card"><h2 style="font-size:18px">연락처 · 안내</h2><div class="list">'+HOME.info.map(function(x){return '<div class="row"><b>'+esc(x.k)+'</b><span>'+(/^[\d\-\s]{9,}$/.test(x.v)?'<a href="tel:'+esc(x.v.replace(/\D/g,''))+'">'+esc(x.v)+'</a>':esc(x.v))+'</span></div>'}).join('')+'</div></div>';
   var M=HOME.meals||[],MN=HOME.menu||[];if(M.length||MN.length){var dd=[];M.concat(MN).forEach(function(m){if(dd.indexOf(m.d)<0)dd.push(m.d)});dd.sort(function(a,b){return a-b});if(MDAY===null||dd.indexOf(MDAY)<0){var t0=today(HOME.days);MDAY=dd.indexOf(t0)>=0?t0:dd[0]}
@@ -513,7 +516,7 @@ var HELP={
   ['오늘 무슨 수업이 어디서?','「수업표」에서 날짜를 누르면 오늘 전체 프로그램이 나와요. 칸을 누르면 장소 · 시간 · 대상이 보여요.'],
   ['방 번호','「방 찾기」에 학원 이름이나 아이 이름. (운영진이 방을 공개한 뒤부터 보여요)'],
   ['밥 · 장소 · 연락처','「식단 · 장소」에 날짜별 식단, 식사 시간, 홀 위치, 운영실 · 의무실 연락처가 있어요.'],
-  ['음악회 순서','「음악회」에서 날짜를 누르면 순서 · 이름 · 곡이 나와요.'],
+  ['음악회 일정','「음악회」에서 날짜를 누르면 그날 음악회 시간 · 장소가 나와요.'],
   ['물건을 잃어버렸어요 · 주웠어요','「분실물」에서 사진을 올리거나, 올라온 물건을 찾아요. 찾은 물건은 보관 장소에 가서 받아요.'],
   ['궁금한 것 · 불편한 것','「문의」에 적으면 운영진이 답해요. 급하면 「식단 · 장소」의 운영실 연락처로 전화해요.']]},
  t:{t:'선생님',L:[

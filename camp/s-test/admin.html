@@ -96,6 +96,7 @@ html{scroll-padding-top:var(--hdrH,0px)}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .tabs2{display:flex;gap:2px;flex-wrap:wrap;padding-top:4px;border-bottom:1px solid var(--line)}.tabs2:empty,.tabs2.none{display:none}.tabs2:not(:empty):not(.none)+main.wrap{padding-top:18px}
 .tabs2 button{all:unset;cursor:pointer;padding:6px 14px 7px;color:var(--muted);font-weight:600;font-size:16px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs2 .t2portal{margin-left:auto;padding:6px 14px 7px;color:var(--accent);font-weight:700;font-size:16px;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}.tabs2 .t2portal:hover{border-bottom-color:var(--accent)}
 .tabs2 button:hover{color:var(--ink)}.tabs2 button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
 .tabs2 .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--rosin);color:#fff;font-size:13.5px;text-align:center}
 .tabs button:focus-visible,.tabs2 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1049,13 +1050,13 @@ function render(){if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;do
   const G=GROUPS.map(([g,l,ks])=>[g,l,ks.filter(k=>vis.has(k))]).filter(x=>x[2].length);
   tabs.innerHTML=G.map(([g,l,ks])=>`<button type="button" role="tab" data-g="${g}"${GROUPS.find(x=>x[0]===g)[2].length===1?` data-tab="${ks[0]}"`:''} aria-selected="${cur[0]===g}">${l}${badge(ks.reduce((t,k)=>t+cntOf(k),0))}</button>`).join('');
   /* 2단: 묶음마다 만들어 두고 지금 묶음만 보임 (메뉴가 하나뿐인 묶음은 2단 없음) */
-  document.getElementById('tabs2').innerHTML=G.filter(([g,l,ks])=>ks.length>1||GROUPS.find(x=>x[0]===g)[2].length>1).map(([g,l,ks])=>`<span class="grp" data-grp="${g}" ${cur[0]===g?'':'hidden'} style="display:${cur[0]===g?'contents':'none'}">${ks.filter(k=>(k!=='book'||!ks.includes('pmod'))&&(k!=='ens'||!ks.includes('con'))).map(k=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab===k||(k==='pmod'&&S.tab==='book')||(k==='con'&&S.tab==='ens')}">${SUBL[k]}${badge(cntOf(k))}</button>`).join('')}</span>`).join('');   /* 12-03 사용자: 행사 책자 · 모듈별 인쇄 합침 — 2단에는 「행사 책자」 하나, 전체 보기(book)는 그 안 버튼으로 */
+  document.getElementById('tabs2').innerHTML=G.filter(([g,l,ks])=>ks.length>1||GROUPS.find(x=>x[0]===g)[2].length>1).map(([g,l,ks])=>`<span class="grp" data-grp="${g}" ${cur[0]===g?'':'hidden'} style="display:${cur[0]===g?'contents':'none'}">${ks.filter(k=>(k!=='book'||!ks.includes('pmod'))&&(k!=='ens'||!ks.includes('con'))).map(k=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab===k||(k==='pmod'&&S.tab==='book')||(k==='con'&&S.tab==='ens')}">${SUBL[k]}${badge(cntOf(k))}</button>`).join('')}${g==='sch'?portalLink():''}</span>`).join('');   /* 12-03 사용자: 행사 책자 · 모듈별 인쇄 합침 — 2단에는 「행사 책자」 하나, 전체 보기(book)는 그 안 버튼으로 */
   /* 지금 묶음에 2단이 없으면 빈칸으로 → 줄이 안 보임 */
   document.getElementById('tabs2').classList.toggle('none',!document.querySelector('#tabs2 .grp:not([hidden])'));hdrH();
   const ro=RO();app.classList.toggle('ro',ro);
   /* 다시 그려도 가로 스크롤 자리 그대로 (11-15: 담당자 표에서 고르면 맨 앞으로 가던 것) */
   const XS=S._xsTab===S.tab?[...app.querySelectorAll('.mtblw,.tbl')].map(e=>e.scrollLeft):[];
-  app.innerHTML=dashPin()+findBox()+(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{dash:vDash,home:vHome,subs:vSubs,chk:vChk,rp:vRp,fam:vFam,pq:vPq,jf:vJf,pmod:vPmod,tag:vTag,cx:vCx,lnk:vLnk,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,cord:()=>CORD.view(),mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set')}[S.tab]();
+  app.innerHTML=dashPin()+(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{dash:vDash,home:vHome,subs:vSubs,chk:vChk,rp:vRp,fam:vFam,pq:vPq,jf:vJf,pmod:vPmod,tag:vTag,cx:vCx,lnk:vLnk,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,cord:()=>CORD.view(),mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set')}[S.tab]();
   if(XS.some(x=>x))app.querySelectorAll('.mtblw,.tbl').forEach((e,i)=>{if(XS[i])e.scrollLeft=XS[i]});S._xsTab=S.tab;
   if(S.tab==='stat'||S.tab==='home')reSort();
   if(document.getElementById('docPrev'))setTimeout(dCut,0);
@@ -4508,7 +4509,9 @@ const dashCan=()=>permOf('dash')==='편집';
 function dashLoad(){if(S.dashL||S.dash||!S.tok)return;S.dashL=1;google.script.run.withSuccessHandler(r=>{S.dashL=0;S.dash=(r&&r.list)||[];render()}).withFailureHandler(()=>{S.dashL=0;S.dash=S.dash||[]}).dashGet(S.tok)}
 function dashSave(L){S.dash=L;render();google.script.run.withSuccessHandler(r=>{if(r&&r.list)S.dash=r.list;S.dashAt=Date.now();const e=document.getElementById('dashSv');if(e)e.textContent='저장됨'}).withFailureHandler(e=>toast('저장하지 못했어요 · '+((e&&e.message)||e))).dashSave(S.tok,L)}
 const dashLbl=k=>SUBL[k]||((TABS.concat(SUP_TABS).find(x=>x[0]===k)||[])[1])||k;
-/* 12-19 사용자: 접수관리 화면에 「캠프 일정 찾기」(find.html) 바로가기 상자 — 이름으로 그룹 · 개인레슨 교실 · 시간 확인 */
+/* 12-19 사용자: 스케줄관리 2단 메뉴 맨 오른쪽 「캠프포털」 = 캠프 일정 찾기(find.html) 새 탭 */
+function portalLink(){return `<a class="t2portal" href="/camp/find.html${/[?&]test\b/i.test(location.search)?'?test':''}" target="_blank" rel="noopener">캠프포털 ↗</a>`}
+/* (안 씀) 12-19 접수관리 화면에 「캠프 일정 찾기」(find.html) 바로가기 상자 — 이름으로 그룹 · 개인레슨 교실 · 시간 확인 */
 function findBox(){if(!S.D||!(GROUPS.find(g=>g[0]==='ops')||[,,[]])[2].includes(S.tab))return '';const u='/camp/find.html'+(/[?&]test\b/i.test(location.search)?'?test':'');
   return `<div class="panel" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px"><b>캠프 일정 찾기</b><span class="hint" style="flex:1;min-width:200px">학생 · 교사 이름으로 그룹 · 개인레슨 교실과 시간을 찾아요</span><a class="btn small primary" href="${u}" target="_blank" rel="noopener">열기 ↗</a></div>`}
 function dashPin(){if(!S.D||S.tab==='dash'||!dashCan())return '';if(!S.dash){dashLoad();return ''}const on=S.dash.some(x=>x.k===S.tab);

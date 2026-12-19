@@ -3626,7 +3626,7 @@ function progBuild_(opt) {
     if (!(x.rsch === 0 || x.rsch === 1 ? x.rsch : (k === 'ens' || k === 'open'))) return;
     const R = evs.filter(e => e.stage === '리허설' && e.d === x.d && (e.title === m.title || e.main === m.id)).sort((a, b) => a.s.localeCompare(b.s))[0]; if (!R) return;
     let L = [];
-    if (k === 'open') { const isO = e => /오프닝|opening/i.test(e.title) || e.main === m.id; L = evs.filter(e => e !== R && e.d === x.d && e.stage === '리허설' && isO(e)).sort((a, b) => a.s.localeCompare(b.s)).map(e => { const o = progCellS_(e, c, nameOf, e.s, e.e), h = o.h.filter(v => !/오프닝|opening|리허설/i.test(v)).join(' '), b = o.b.filter(v => !/오프닝|opening|리허설/i.test(v))[0] || ''; return e.s + ' ' + (h || b || e.sub || ''); }).filter(v => v.trim().length > 5); }
+    if (k === 'open') { const isO = e => /오프닝|opening|개회|환영|웰컴|welcome/i.test(e.title) || e.main === m.id; L = evs.filter(e => e !== R && e.d === x.d && e.stage === '리허설' && isO(e)).sort((a, b) => a.s.localeCompare(b.s)).map(e => { const o = progCellS_(e, c, nameOf, e.s, e.e), h = o.h.filter(v => !/오프닝|opening|리허설/i.test(v)).join(' '), b = o.b.filter(v => !/오프닝|opening|리허설/i.test(v))[0] || ''; return e.s + ' ' + (h || b || e.sub || ''); }).filter(v => v.trim().length > 5); }
     if (!L.length) L = (x.rl || []).map(r => r[0] + '~' + r[1]);
     if (L.length) R.xl = (R.xl || []).concat(L); }); } catch (x) { }
   /* 12-06 사용자: 마스터클래스 순서의 곡 시각(「13:30 Sarasate」)을 교사 일정 마스터클래스 칸에 — 같은 날 · 시간이 겹치고 장소나 교수가 같은 일정 */
@@ -3703,9 +3703,9 @@ function progBuild_(opt) {
     return { k, sub: ((main[0] || L[0]) || {}).sub || '', tgt: anyT ? progCellS_(anyT, c, nameOf, anyT.s, anyT.e).h.filter(h => h !== k && !/^Orch/i.test(h)).join(' · ') : '', main: main.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), reh: reh.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), roles };
   });
   // 책자 「오프닝 리허설 대기시간」(11-05): 이름에 「오프닝 · Opening」이 든 일정 — 그룹 = 같은 본공연(가져온 일정ID) 또는 일정 하나. 대기 · 리허설 단계 시각, 대상 권, 곡(세부 · 설명), 리더(첫 역할)
-  const OG = {}; evs.filter(e => /오프닝|opening/i.test(e.title)).forEach(e => { const k = e.main || e.id; (OG[k] = OG[k] || []).push(e); });
+  const OG = {}; evs.filter(e => /오프닝|opening|개회|환영|웰컴|welcome/i.test(e.title)).forEach(e => { const k = e.main || e.id; (OG[k] = OG[k] || []).push(e); });   /* 12-19 사용자: 「환영 음악회」(개회 · 웰컴)도 오프닝으로 */
   const openReh = Object.keys(OG).map(k => { const L = OG[k], reh = L.filter(e => e.stage === '리허설'), wait = L.filter(e => e.stage === '대기'), base = reh[0] || L.find(e => !e.stage || e.stage === '본공연') || L[0];
-    const o = progCellS_(base, c, nameOf, base.s, base.e), bk = o.h.filter(h => !/오프닝|opening/i.test(h)).join(' · '), song = o.b.filter(b => !/오프닝|opening/i.test(b)).join(' · ');
+    const o = progCellS_(base, c, nameOf, base.s, base.e), bk = o.h.filter(h => !/오프닝|opening|개회|환영|웰컴|welcome/i.test(h)).join(' · '), song = o.b.filter(b => !/오프닝|opening|개회|환영|웰컴|welcome/i.test(b)).join(' · ');
     return { d: base.d, wait: wait.map(e => e.s).sort()[0] || '', reh: reh.map(e => e.s).sort()[0] || (base.stage === '리허설' ? base.s : ''), bk, song, lead: o.l };
   }).filter(x => x.reh || x.wait).sort((x, y) => x.d - y.d || (x.reh || x.wait).localeCompare(y.reh || y.wait));
   // 12-03 사용자: 책자 「폐회 음악회 리허설 대기시간」 — 교사 일정과 이어짐: 단계 「대기 · 리허설」 일정 중 이름에 「폐회 · Farewell」이 있거나 폐회 본공연에 이어 둔 것. 그룹(종류 · 이름)마다 한 줄

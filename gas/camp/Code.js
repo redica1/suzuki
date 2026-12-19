@@ -3051,9 +3051,9 @@ function progBuild_(opt) {
     return { k, sub: ((main[0] || L[0]) || {}).sub || '', tgt: anyT ? progCellS_(anyT, c, nameOf, anyT.s, anyT.e).h.filter(h => h !== k && !/^Orch/i.test(h)).join(' · ') : '', main: main.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), reh: reh.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), roles };
   });
   // 책자 「오프닝 리허설 대기시간」(11-05): 이름에 「오프닝 · Opening」이 든 일정 — 그룹 = 같은 본공연(가져온 일정ID) 또는 일정 하나. 대기 · 리허설 단계 시각, 대상 권, 곡(세부 · 설명), 리더(첫 역할)
-  const OG = {}; evs.filter(e => /오프닝|opening/i.test(e.title)).forEach(e => { const k = e.main || e.id; (OG[k] = OG[k] || []).push(e); });
+  const OG = {}; evs.filter(e => /오프닝|opening|개회|환영|웰컴|welcome/i.test(e.title)).forEach(e => { const k = e.main || e.id; (OG[k] = OG[k] || []).push(e); });   /* 12-19 사용자: 「환영 음악회」(개회 · 웰컴)도 오프닝으로 */
   const openReh = Object.keys(OG).map(k => { const L = OG[k], reh = L.filter(e => e.stage === '리허설'), wait = L.filter(e => e.stage === '대기'), base = reh[0] || L.find(e => !e.stage || e.stage === '본공연') || L[0];
-    const o = progCellS_(base, c, nameOf, base.s, base.e), bk = o.h.filter(h => !/오프닝|opening/i.test(h)).join(' · '), song = o.b.filter(b => !/오프닝|opening/i.test(b)).join(' · ');
+    const o = progCellS_(base, c, nameOf, base.s, base.e), bk = o.h.filter(h => !/오프닝|opening|개회|환영|웰컴|welcome/i.test(h)).join(' · '), song = o.b.filter(b => !/오프닝|opening|개회|환영|웰컴|welcome/i.test(b)).join(' · ');
     return { d: base.d, wait: wait.map(e => e.s).sort()[0] || '', reh: reh.map(e => e.s).sort()[0] || (base.stage === '리허설' ? base.s : ''), bk, song, lead: o.l };
   }).filter(x => x.reh || x.wait).sort((x, y) => x.d - y.d || (x.reh || x.wait).localeCompare(y.reh || y.wait));
   const HT = opt && opt.all ? new Set() : pvHide_(c).t;   // 책자(11-05)는 탭 숨기기와 상관없이 모두 받음

@@ -1165,6 +1165,8 @@ const TYS={'회원의 그외 악기 안하는 동반가족':'동반가족','회�
 /* 12-19 사용자: 해외 단체 소속에 「해외 · 」 안 붙임 → 해외 구분은 sb.intl (옛 「해외 · 」 소속도 그대로 알아봄) */
 const isIntlSb=sb=>!!(sb&&(sb.intl||/^해외 · /.test(String(sb.acad||''))));
 const isIntlAcad=a=>{a=String(a||'');return !!a&&(/^해외 · /.test(a)||((S.D&&S.D.subs)||[]).some(sb=>sb.intl&&sb.acad===a))};
+/* 12-19 사용자: 인쇄물(행사 책자 · 모듈별 인쇄 · 명찰 · 참가교사 명단)에서만 「소속 없음」 → 「일반교사」 */
+const prNoAcad=h=>String(h==null?'':h).replace(/소속\s*없음/g,'일반교사');
 const sbCat=sb=>sb.acad==='비회원'||isGuestSb(sb)?'guest':sb.acad==='관계자'?'staff':isIntlSb(sb)?'intl':'mem';
 /* 12-01 사용자: 올해 회비 — 캠프 청구에 연회비가 붙었으면 미납, 아니면 납부 (가족 · 비회원 · 관계자 · 해외는 -) */
 function duOf(sb,p){if(p.type==='연수생')return '';if((p.adjK||[]).includes('dues'))return '조정 '+(+p.dues||0).toLocaleString('ko-KR')+'원';if(!['교사','소속없는 중급연수생','학생','회원의 악기하는 자녀'].includes(p.type))return '';const c=sbCat(sb);if(c!=='mem')return '';const d=+p.dues||0;if(d>0&&+p.paidAmt>0&&+p.paidAmt>=pAmt(p))return '✓ 캠프로 납부';   /* 12-03 회비가 붙은 청구를 입금 확인 = 캠프에서 회비를 냄 (회원관리에도 납부로 감) */
@@ -1384,7 +1386,7 @@ const pmKind=x=>x.kind==='text'?({con:'con',sch:'sched'})[ebTplK(x)]||'text':x.k
 const PM_G=[['시간표',k=>/^(sched|open|mcp|oreh)$/.test(k)],['음악회',k=>k==='con'],['명단',k=>/^(orch|oasst|tch|fac)$/.test(k)],['앞 · 글',k=>/^(cover|text)$/.test(k)],['기타',k=>!/^(sched|open|mcp|oreh|con|orch|oasst|tch|fac|cover|text)$/.test(k)]];
 function pmHide(){try{return JSON.parse(localStorage.getItem('pmHide')||'{}')}catch(e){return {}}}
 function pmSave(H){try{localStorage.setItem('pmHide',JSON.stringify(H))}catch(e){}}
-function vPmod(){const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div class="panel hint">표를 불러오고 있어요…</div>'}
+function vPmod(){return prNoAcad(vPmod0())}function vPmod0(){const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div class="panel hint">표를 불러오고 있어요…</div>'}
   const L=ebItems(),ed=!!E.edit&&!RO();
   const cur=L.find(x=>x.k===S.pmK)||L.find(x=>x.k===S.ebSel)||L.find(x=>x.kind==='mcp')||L[0];
   const PCK=Object.keys(S.pmCk||{}).filter(k=>L.some(x=>x.k===k)),TP=S.TPL||[];if(ed&&!S.TPL&&!S.TPLL){S.TPLL=1;google.script.run.withSuccessHandler(r=>{S.TPL=(r&&r.list)||[];S.TPLL=0;if(S.tab==='pmod')render()}).withFailureHandler(()=>{S.TPL=[];S.TPLL=0}).bookTplList(S.tok)}
@@ -5084,7 +5086,7 @@ const PT_TY=[['t','교사',['교사','해외 교사']],['r','연수생',['연수
 const ptTyOf=t=>(PT_TY.find(x=>x[2].includes(t))||PT_TY[0])[0];
 function ptSt(){if(!S.pt){let v=null;try{v=JSON.parse(localStorage.getItem('ptPrt')||'null')}catch(e){}S.pt={ty:new Set(v&&v.ty||['t','r','m']),ins:null,per:v&&v.per||44,q:''}}return S.pt}
 function ptSave(){const P=S.pt;try{localStorage.setItem('ptPrt',JSON.stringify({ty:[...P.ty],per:P.per}))}catch(e){}}
-function ptAll(){return statRows().filter(x=>T_TEACH.includes(x.type)).map(x=>({n:String(x.p.name||'').trim(),k:ptTyOf(x.type),i:x.inst||'미정',a:x.acad||'',r:x.round&&x.round!=='-'?String(x.round):'차수 없음'}))}
+function ptAll(){return statRows().filter(x=>T_TEACH.includes(x.type)).map(x=>({n:String(x.p.name||'').trim(),k:ptTyOf(x.type),i:x.inst||'미정',a:prNoAcad(x.acad||''),r:x.round&&x.round!=='-'?String(x.round):'차수 없음'}))}
 function ptList(){const P=ptSt(),A=ptAll(),q=String(P.q||'').replace(/\s/g,'').toLowerCase(),io=i=>{const k=PT_IO.indexOf(i);return k<0?9:k},ko=n=>/^[가-힣]/.test(n)?0:1;
   if(!P.ins)P.ins=new Set(A.map(x=>x.i));if(!P.rd)P.rd=new Set(A.map(x=>x.r));
   return A.filter(x=>P.ty.has(x.k)&&P.ins.has(x.i)&&P.rd.has(x.r)&&(!q||(x.n+x.a+x.i+(INST_AB[x.i]||'')).replace(/\s/g,'').toLowerCase().includes(q)))
@@ -5197,7 +5199,7 @@ const NT_SH={'교사':'교사','해외 교사':'교사','소속없는 중급연�
 const ntKind=t=>NT_SH[t]||(/15개월/.test(t)?'돌전아기':/보호자/.test(t)?'보호자':/동반|가족/.test(t)?'동반가족':/교사/.test(t)?'교사':/학생/.test(t)?'학생':t||'');
 const NT_KO={'교수':0,'교사':1,'연수교사':2,'학생':3,'회원자녀':4,'보호자':5,'동반가족':6,'돌전아기':7};
 const ntInst=i=>{i=String(i||'');return /바이올린|violin|^vln|^vn/i.test(i)?'Vln':/첼로|cello|^vc/i.test(i)?'Vc':/비올라|viola|^va/i.test(i)?'Va':/플루트|flute|^fl/i.test(i)?'Fl':/피아노|piano|^pf/i.test(i)?'Pf':/없음|^-$/.test(i)?'':i};
-function ntPeople(){return statRows().map(x=>({a:x.acad||'',n:x.p.name||'',i:ntInst(x.inst),k:ntKind(x.type),id:x.p.id}))}
+function ntPeople(){return statRows().map(x=>({a:prNoAcad(x.acad||''),n:x.p.name||'',i:ntInst(x.inst),k:ntKind(x.type),id:x.p.id}))}
 function ntList(){const col=new Intl.Collator('ko');return ntPeople().filter(p=>!NT.a||p.a===NT.a).sort((x,y)=>{return col.compare(x.a,y.a)||(NT.o==='kind'?(NT_KO[x.k]??9)-(NT_KO[y.k]??9):0)||col.compare(x.n,y.n)})}
 const ntLat=n=>/^[\x00-\x7f]+$/.test(n);
 function ntSize(n,w){const len=[...n].length;if(ntLat(n)&&n.trim().includes(' ')){const m=Math.max(...n.trim().split(/\s+/).map(x=>x.length));return Math.max(3.6,Math.min(6,(w-25)/(m*.62)))}return Math.max(3.8,Math.min(7.6,(w-25)/(len*(ntLat(n)?.62:1))))}
@@ -7512,7 +7514,7 @@ function ebSetBox(ed,T,op){return `<div class="panel" style="padding-top:8px;pad
         <label style="flex-basis:100%">폐회 날 안내 · 아래 <small>(표 밑)</small><textarea data-ebs="fareFoot" rows="4" style="width:100%" ${ed?'':'disabled'}>${esc(T.fareFoot==null?EB_FARE_FOOT:T.fareFoot)}</textarea></label>
         <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-ebs="sen" ${T.sen!==false?'checked':''} ${ed?'':'disabled'}> 시간표 칸에 영문 줄</label></div>
       ${ed?`<div class="row" style="margin-top:8px">${ed?'<button class="btn small" type="button" id="ebStd" title="안내도 · 주의사항 · 교수진 · 마스터클래스 · 개회 · 이브닝 · 앙상블 · 폐회 · 광고 중 없는 쪽을 글 쪽으로 넣어요">＋ 기본 틀 넣기</button>':''}<button class="btn small primary" type="button" id="ebSetSave">설정 저장</button><span class="hint">설정을 바꾸면 고쳐 쓴 쪽은 「원본 바뀜」으로 보일 수 있어요.</span></div>`:''}</details></div>`}
-function vEbk(){S.brOn=null;const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div class="panel hint">책자를 만들고 있어요…</div>'}
+function vEbk(){return prNoAcad(vEbk0())}function vEbk0(){S.brOn=null;const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div class="panel hint">책자를 만들고 있어요…</div>'}
   const L=ebItems(),ed=!!E.edit&&!RO(),z=ebZoom(),T=ebSet(),sel=S.ebSel;
   const grp=k=>({open:'날짜별 시간표',mcp:'날짜별 시간표',oasst:'명단',oreh:'명단',fac:'앞',cover:'앞',sched:'날짜별 시간표',con:'음악회 프로그램',orch:'명단',tch:'명단',text:'글 쪽'})[k];
   let lastG='';

@@ -411,7 +411,8 @@ $('inGo').addEventListener('click',function(){enter(false)});
 document.querySelectorAll('[data-inm]').forEach(function(b){b.addEventListener('click',function(){inMode(b.getAttribute('data-inm'))})});
 $('outBtn').addEventListener('click',function(){if(ANON){askName();return}if(!confirm('나갈까요? 「기억하기」 · 「저장하기」를 했다면 이 기기에서 지워져요.'))return;try{localStorage.removeItem('svLogin_find');localStorage.removeItem('svLogin_findpw')}catch(e){}needIn()});
 /* 들어가기: 들어온 적 있으면 바로, 기억해 둔 이름 · 번호가 있으면 자동으로 */
-if(TOK){$('pMain').hidden=false;start()}else if(svGet(INM==='pw'?'findpw':'find')){needIn(true);$('inA').checked=true;enter(true)}else openIn();
+/* 12-19 아래 TITLES · NAV0 가 정해진 뒤에 시작 (다시 들어오면 탭이 안 열리던 것) */
+setTimeout(function(){if(TOK){$('pMain').hidden=false;start()}else if(svGet(INM==='pw'?'findpw':'find')){needIn(true);$('inA').checked=true;enter(true)}else openIn();},0);
 function fbar(on){var b=$('fbar');if(b)b.hidden=!on;document.body.classList.toggle('fbOn',!!on)}
 /* 뒤로 가기: 메뉴를 바꿀 때마다 기록 · 안드로이드 뒤로 / 브라우저 뒤로 → 앞 화면 (GAS 화면 안에서는 google.script.history) */
 var NAVP=false;function navH(){try{return window.google&&google.script&&google.script.history||null}catch(e){return null}}

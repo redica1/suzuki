@@ -2921,7 +2921,7 @@ function cxMove(token, req) {
     log_('관리자 ' + by, '취소 · 입금 넘김', sb.no + ' · ' + p.name + ' ' + can + '원 → ' + note + ' · 통장 ' + bank);
     out = { ok: true, moved: can, to: T.map(x => ({ name: x.q.name, amt: x.amt })), bank };
   } finally { lock.releaseLock(); }
-  return out;
+  return Object.assign(out, bundle_(u.acads, u.name));   /* 화면이 바로 새 접수로 (saveSubs 와 같은 모양) */
 }
 /* cxMove 의 통장상세: 취소한 사람에게 이어진 캠프 줄(대상 캠프 · ID)을 받는 사람 순서대로 금액만큼 옮김 (줄이 크면 나눔) · 회비 줄은 그대로 */
 function bankMove_(p, T, who) {

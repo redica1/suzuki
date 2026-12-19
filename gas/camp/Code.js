@@ -762,7 +762,7 @@ function staffOk_(t, staff) {
 }
 /* ---------------- 해외 단체 (10-31) ----------------
  * 해외 단체(예: 필리핀) = 대표 한 명이 영어 화면(?page=intl)에서 단체 사람을 모두 접수. 운영진이 관리자 「접수 · 입금 확인 › 해외」에서 단체를 만들고
- * 접속 코드를 대표 이메일로 보냄 → 대표는 이메일 + 코드로 로그인. 단체 하나 = 접수 하나(학원 「해외 · 단체이름」, sb.intl = true).
+ * 접속 코드를 대표 이메일로 보냄 → 대표는 이메일 + 코드로 로그인. 단체 하나 = 접수 하나(학원 = 단체 이름, sb.intl = true · 12-19부터 「해외 · 」 안 붙임).
  * 참가 구분 = 해외 학생 · 해외 교사 · 해외 보호자 · 해외 동반가족 · 해외 15개월 미만 (캠프 설정 참가비표), 연회비 없음. 송금은 단체가 한꺼번에 → 대표가 송금 신고(intlRep),
  * 운영진이 받은 금액으로 사람마다 입금 확인(기존 일괄 확인). */
 const INTL_SH = '해외단체', INTL_HEAD = ['단체ID', '단체', '나라', '대표', '이메일', '접속코드', '만든날', '사용', '메모'];
@@ -771,7 +771,7 @@ const INTL_PLAY = ['해외 학생', '해외 교사'];
 const HIDEABLE_ = STAFF_TYPES.concat(INTL_TYPES);   /* 11-28 캠프 설정 참가비표에서 「빼기」 할 수 있는 줄 */
 function intlSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(INTL_SH); if (!sh) { sh = ss.insertSheet(INTL_SH); sh.getRange(1, 1, 1, INTL_HEAD.length).setValues([INTL_HEAD]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange('A:I').setNumberFormat('@'); } return sh; }
 function intlGroups_() { intlSheet_(); return rows_(INTL_SH).filter(r => r['단체ID']).map(r => ({ id: String(r['단체ID']), name: String(r['단체']), country: String(r['나라'] || ''), lead: String(r['대표'] || ''), email: String(r['이메일'] || '').toLowerCase(), code: String(r['접속코드'] || ''), at: String(r['만든날'] || ''), on: String(r['사용'] || '예') !== '아니오', memo: String(r['메모'] || ''), _row: r._row })); }
-const intlAcad_ = g => '해외 · ' + g.name;
+const intlAcad_ = g => g.name;   /* 12-19 사용자: 소속에 「해외 · 」 빼기 — 해외 단체 소속은 단체 이름 그대로 (해외 구분은 sb.intl) */
 /** 12-19 해외 단체 이름 바꾸기: 모든 시트에서 칸 전체가 oldA 인 곳을 newA 로 · 글 속에 섞인 곳(left)은 세기만 */
 function intlRenameSweep_(oldA, newA) { let n = 0, left = 0;
   SpreadsheetApp.getActive().getSheets().forEach(sh => { let v; try { v = sh.getDataRange().getValues(); } catch (e) { return; }
@@ -1294,7 +1294,8 @@ function adminActList(token) {
   const a = adm_(token); need_(a, 'subs');
   const ts = teachers_().filter(t => !/대기|탈퇴|반려/.test(t.state)), set = {};
   ts.forEach(t => t.acads.forEach(x => set[x] = 1)); loadSubs_().forEach(sb => { if (sb.acad) set[sb.acad] = 1; });
-  const acads = Object.keys(set).filter(x => x !== GUEST_ACAD && x !== STAFF_ACAD && x !== NOACAD && !/^해외 · /.test(x)).sort((x, y) => x.localeCompare(y, 'ko'));
+  const intlA = new Set(loadSubs_().filter(sb => sb.intl).map(sb => sb.acad).concat(intlGroups_().map(g => g.name)));   /* 12-19 해외 단체 소속은 「해외 · 」 없이 단체 이름 → sb.intl 로 뺌 */
+  const acads = Object.keys(set).filter(x => x !== GUEST_ACAD && x !== STAFF_ACAD && x !== NOACAD && !intlA.has(x) && !/^해외 · /.test(x)).sort((x, y) => x.localeCompare(y, 'ko'));
   const noacad = ts.filter(t => !t.acads.length).map(t => ({ id: t.id, name: t.name, kind: t.kind, inst: t.inst })).sort((x, y) => x.name.localeCompare(y.name, 'ko'));
   /* 12-11 사용자: 비회원 접수도 학원 화면 열기에서 — 접수자(보호자) 한 사람씩 */
   const gs = {}; loadSubs_().forEach(sb => { if (sb.acad === GUEST_ACAD && sb.owner && sb.ppl.some(p => p.status !== '취소')) gs[sb.owner] = 1; });

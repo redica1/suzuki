@@ -6528,11 +6528,14 @@ function ebFareOld(){const L=S.EB.fareReh||[],dd=[...new Set(L.map(x=>x.d))];
     ${L.map(x=>`<tr><td>${esc(x.grp)}${x.bk?`<br><small>${esc(x.bk)}</small>`:''}</td><td>${esc(x.wait)||'—'}</td><td>${x.reh?esc(x.reh)+(x.end?'~'+esc(x.end):''):'—'}</td><td>${esc(x.room)}</td><td>${esc(x.lead)}</td></tr>`).join('')||'<tr><td colspan="5" style="color:#888">(교사 일정에 「폐회」 대기 · 리허설 일정이 없어요)</td></tr>'}</tbody></table></section>`}
 /* 마스터클래스 (마스터클래스 순서 화면) */
 function ebMcp(){const M=S.EB.mc||{s:[]},P={};(M.pf||[]).forEach(p=>P[p.n]=p);const L=(M.s||[]).slice().sort((a,b)=>a.d-b.d||a.s.localeCompare(b.s));
-  const box=x=>{const p=P[x.prof]||{n:x.prof},T=mcTimes(x),title=x.title||`${p.en||p.n} ${MC_INS[p.i]||p.i||''} Master Class`;
-    return `<table class="ot2 mcb"><thead><tr><th colspan="3" class="t1">${esc(title)}</th></tr><tr><th colspan="3" class="t2">일시: ${esc(ebDayKo(x.d))} ${esc(x.s)}~ ${esc(mcEnd(x))}</th></tr>${x.room?`<tr><th colspan="3" class="t3">장소: ${esc(x.room)}</th></tr>`:''}
+  /* 12-19 사용자: 같은 교수 · 같은 날 마스터클래스(오전 · 오후)는 표 하나로 합침 — 일시는 「09:30~ 11:45 · 14:00~ 14:45」 */
+  const G=[];L.forEach(x=>{const g=G.find(g=>g[0].prof===x.prof&&g[0].d===x.d);if(g)g.push(x);else G.push([x])});
+  const box=g=>{const x=g[0],p=P[x.prof]||{n:x.prof},title=g.map(y=>y.title).find(Boolean)||`${p.en||p.n} ${MC_INS[p.i]||p.i||''} Master Class`,rooms=[...new Set(g.map(y=>y.room).filter(Boolean))];
+    const tr=y=>{const T=mcTimes(y);return y.rows.map((r,j)=>r.t==='n'?`<tr><td colspan="3" class="nt">${esc(r.text)}</td></tr>`:r.t==='b'?`<tr><td></td><td class="pc">${esc(r.text||'휴식 Break')}</td><td></td></tr>`:`<tr><td>${esc(T[j])}</td><td class="pc">${esc(r.song)||'<span style="color:#b4423a">(곡명)</span>'}</td><td>${esc(r.n)}</td></tr>`).join('')};
+    return `<table class="ot2 mcb"><thead><tr><th colspan="3" class="t1">${esc(title)}</th></tr><tr><th colspan="3" class="t2">일시: ${esc(ebDayKo(x.d))} ${g.map(y=>esc(y.s)+'~ '+esc(mcEnd(y))).join(' · ')}</th></tr>${rooms.length?`<tr><th colspan="3" class="t3">장소: ${esc(rooms.join(' · '))}</th></tr>`:''}
       <tr><th style="width:24%">시간</th><th>곡명</th><th style="width:16%">이름</th></tr></thead><tbody>
-      ${x.rows.map((r,j)=>r.t==='n'?`<tr><td colspan="3" class="nt">${esc(r.text)}</td></tr>`:r.t==='b'?`<tr><td></td><td class="pc">${esc(r.text||'휴식 Break')}</td><td></td></tr>`:`<tr><td>${esc(T[j])}</td><td class="pc">${esc(r.song)||'<span style="color:#b4423a">(곡명)</span>'}</td><td>${esc(r.n)}</td></tr>`).join('')}</tbody></table>`};
-  return `<section class="bls txt mcpg">${L.map(box).join('')||'<p style="color:#888">(마스터클래스 순서가 없어요 · 스케줄관리 › 마스터클래스)</p>'}</section>`}
+      ${g.map(tr).join('')}</tbody></table>`};
+  return `<section class="bls txt mcpg">${G.map(box).join('')||'<p style="color:#888">(마스터클래스 순서가 없어요 · 스케줄관리 › 마스터클래스)</p>'}</section>`}
 function ebNewImg(id,full){return `<section class="bls imgp${full?' full':''}"><img data-fid="${esc(id)}"></section>`}
 /* 12-03 빈 템플릿: 기본 · 시간표 · 음악회 틀만 (고쳐 쓰기로 채움) */
 function ebBlankTpl(k,day){const en=esc(ebSet().en||'');if(k==='sch'){   /* 12-03 사용자: 빈 시간표도 자동 시간표와 같은 모양(날짜 머리 · 표 st · 왼쪽 4홀 / 오른쪽 3홀) → 위아래 줄 맞추기 · 쪽 아래까지 채우기가 됨 */

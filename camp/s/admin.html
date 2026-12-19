@@ -2213,7 +2213,9 @@ function tgRange(inst,L){if(tgIsAll(L))return '전체 진도';const T=tgNorm(L).
   const flush=()=>{if(run.length>2)out.push(run[0].bk+'~'+run[run.length-1].bk);else run.forEach(o=>out.push(tkLab(o)));run=[]};
   T.forEach(o=>{const plain=!o.pt&&!o.up&&!o.dn&&o.bk!=='Pre';if(plain&&run.length&&+o.bk===+run[run.length-1].bk+1)run.push(o);else{flush();if(plain)run.push(o);else out.push(tkLab(o))}});flush();
   return out.join('·')}
-document.addEventListener('change',ev=>{const t=ev.target;if(!t.classList||!(t.classList.contains('a_po')||t.id==='a_pmemo'))return;const e=evById(A.sel);if(!e)return;readEditor(e);setTimeout(refresh,0)});
+/* 12-19: 이 화면에서 인쇄 항목(칸설정)을 고친 일정만 서버에 「덮어써도 됨」으로 알림 (poEd) — 나머지는 인쇄물 「칸 항목 고르기」로 저장한 것을 서버가 그대로 둠 */
+const poMark=e=>{if(e&&e.id){A.poEd=A.poEd||new Set();A.poEd.add(String(e.id))}};
+document.addEventListener('change',ev=>{const t=ev.target;if(!t.classList||!(t.classList.contains('a_po')||t.id==='a_pmemo'))return;const e=evById(A.sel);if(!e)return;poMark(e);readEditor(e);setTimeout(refresh,0)});
 /* 11-22 칸마다 「인쇄에 나올 것」: 키 = 서버 cellSeg_ 와 같음 (t · tg · sub · d0.. · r:역할 · memo · en) · 끄기 po · 순서 pord · 전체 설정과 겹치면 경고 + 고칠 곳 */
 function poItems(e){const it=[],st=e.stage&&e.stage!=='본공연'?' '+e.stage:'',RS=(D.roleSets||{})[e.cat]||[],PM=e.pm||{};
   it.push(['t','제목',e.title+st]);const tgt=tgTxt(e.tg);if(tgt)it.push(['tg','대상',tgt]);if(e.sub)it.push(['sub','세부',e.sub]);
@@ -2271,15 +2273,16 @@ function run(fn,args,ok,fail){if(roBlock(fn)){fail&&fail(RO_MSG);return}google.s
 function load(){LOADING=true;ERR='';run('schedData',[],r=>{LOADING=false;applyData(r);render()},m=>{LOADING=false;ERR=m;render()})}
 function applyData(r){D={days:r.days||[],rooms:r.rooms||{},meals:r.meals||[],rows:r.rows||{},events:r.events||[],people:r.people||[],lessons:r.lessons||[],mcs:r.mcs||[]};normAct(r);
   {const nt=v=>typeof v==='string'?v.replace(/^'+/,''):v;D.events.forEach(e=>{e.s=nt(e.s);e.e=nt(e.e)});Object.keys(D.rows).forEach(k=>{if(Array.isArray(D.rows[k]))D.rows[k]=D.rows[k].map(nt)})}   /* 12-03 「'10:00」처럼 글자로 저장된 시간 */
-  A.unav=r.unav||{};A.req=r.req||{};A.target=r.target||{min:2,max:6};A.log=r.log||[];REV=r.rev||0;DIRTY=false;PEND=[];
+  A.unav=r.unav||{};A.req=r.req||{};A.target=r.target||{min:2,max:6};A.log=r.log||[];REV=r.rev||0;DIRTY=false;PEND=[];A.poEd=new Set();
   if(A.day>=D.days.length)A.day=0;ST=stats()}
 let REN={};   /* 12-06 저장 전 장소 이름 바꿈 {옛 이름: 새 이름} → 서버가 연주 순서 · 마스터클래스도 바꿈 */
-function payload(){return {ren:Object.assign({},REN),rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,req:A.req,target:A.target,log:PEND.slice()}}
+function payload(){return {poEd:[...(A.poEd||[])],ren:Object.assign({},REN),rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,req:A.req,target:A.target,log:PEND.slice()}}
 function save(){CHG++;DIRTY=true;clearTimeout(TIMER);TIMER=setTimeout(()=>flush(),1500);stat()}
 function flush(after){if(SAVING){setTimeout(()=>flush(after),500);return}if(!DIRTY){after&&after();return}
   SAVING=true;clearTimeout(TIMER);const body=payload();const sent=body.log.length,sentChg=CHG;stat();
   run('schedSave',[body],r=>{SAVING=false;
-    if(r&&r.conflict){toast(r.msg||'다른 화면에서 먼저 고쳤어요. 최신 내용으로 다시 불러왔어요.');applyData(r);render();return}
+    if(r&&r.conflict){A.poEd=new Set();toast(r.msg||'다른 화면에서 먼저 고쳤어요. 최신 내용으로 다시 불러왔어요.');applyData(r);render();return}
+    (body.poEd||[]).forEach(id=>{if(A.poEd&&CHG===sentChg)A.poEd.delete(id)});
     REV=r.rev;PEND.splice(0,sent);Object.keys(body.ren||{}).forEach(k=>{if(REN[k]===body.ren[k])delete REN[k]});DIRTY=CHG!==sentChg;if(DIRTY){clearTimeout(TIMER);TIMER=setTimeout(()=>flush(),800)}LASTSAVE=new Date().toTimeString().slice(0,5);stat();after&&after()},
     m=>{SAVING=false;stat('저장 못 함 · '+m);toast('교사 일정을 저장하지 못했어요 · '+m)})}
 function stat(m){const el=document.getElementById('a_stat');if(!el)return;el.className='pill '+(m?'bad':SAVING||DIRTY?'due':'ok');el.textContent=m||(SAVING?'저장하고 있어요…':DIRTY?'고친 내용 저장 대기':LASTSAVE?'저장됨 '+LASTSAVE:'시트와 같음')}
@@ -2668,14 +2671,14 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
     A.edSnap={id:e.id,j:JSON.stringify(e)};A.edNew=null;A.cp=null;A.cpDs=null;
     if(made.length)logIt(`복사: 「${e.title}」 ${D.days[e.d]} ${e.s} ${e.room} → ${made.join(', ')} ${s1}${withP?'':' (사람 빼고)'}${link?' · 묶음':''}`);refresh();
     toast((made.length?`${made.join(', ')} ${s1}에 복사했어요`:'새로 만든 일정이 없어요')+(skip.length?` · 이미 있어서 건너뜀: ${skip.join(', ')}`:'')+(clash.length?` · 같은 장소 시간 겹침: ${clash.join(', ')}`:'')+(blk.length?` · 겹쳐서 뺀 사람: ${blk.join(', ')}`:''));return}
-  if(b.id==='a_mainCopy'){const e=evById(A.sel);readEditor(e);const o=evById(document.getElementById('a_main').value);if(!o)return;
+  if(b.id==='a_mainCopy'){const e=evById(A.sel);readEditor(e);poMark(e);const o=evById(document.getElementById('a_main').value);if(!o)return;
     e.title=o.title;e.sub=o.sub||'';e.tg=JSON.parse(JSON.stringify(o.tg||{}));e.pm=JSON.parse(JSON.stringify(o.pm||{}));e.po=(o.po||[]).slice();e.memo=o.memo||'';const blk=[];e.ppl=JSON.parse(JSON.stringify(o.ppl||[])).filter(p=>{const c=confOf(e,p.n,null,null,p.r);if(c)blk.push(LB(p.n)+' — '+c);return !c});if(!e.desc.length)e.desc=(o.desc||[]).slice();e.main=o.id;
     logIt(`가져옴: ${o.stage} ${D.days[o.d]} ${o.s} 「${o.title}」 → 본공연 ${D.days[e.d]} ${e.s} ${e.room} (${e.ppl.length}명)`);refresh();
     toast(`리허설 내용을 가져왔어요 · ${e.ppl.length}명`+(blk.length?` · 겹쳐서 뺀 사람: ${blk.join(', ')}`:''));return}
   if(d.acat){const e=evById(A.sel);readEditor(e);if(e.cat!==d.acat){e.cat=e.type=d.acat;const K=kindsOf(d.acat);if(!K.some(k=>k.n===e.title))e.title=(K[0]||{n:e.title}).n;e.stage=d.acat==='공연'?(D.stages[0]||'본공연'):'';refresh()}return}
   if(d.atgs){const e=evById(A.sel);readEditor(e);const i=d.atgs.indexOf('|'),k=d.atgs.slice(0,i),v=d.atgs.slice(i+1);e.tg=e.tg||{};const t=e.tg[k]=e.tg[k]||{b:[],x:[],m:''};t.s=t.s||[];const j=t.s.indexOf(v);if(j>=0)t.s.splice(j,1);else{t.s.push(v);const O=D.tgSongs[k]||[];t.s.sort((a,b)=>(O.indexOf(a)+1||99)-(O.indexOf(b)+1||99))}refresh();return}
-  if(d.pomv){const e=evById(A.sel);if(!e)return;readEditor(e);const [k,dir]=d.pomv.split('|'),K=poItems(e).map(x=>x[0]),i=K.indexOf(k),j=i+(+dir);if(i<0||j<0||j>=K.length)return;[K[i],K[j]]=[K[j],K[i]];e.pord=K;refresh();return}
-  if(d.poreset){const e=evById(A.sel);if(!e)return;readEditor(e);e.pord=[];e.po=[];refresh();return}
+  if(d.pomv){const e=evById(A.sel);if(!e)return;readEditor(e);poMark(e);const [k,dir]=d.pomv.split('|'),K=poItems(e).map(x=>x[0]),i=K.indexOf(k),j=i+(+dir);if(i<0||j<0||j>=K.length)return;[K[i],K[j]]=[K[j],K[i]];e.pord=K;refresh();return}
+  if(d.poreset){const e=evById(A.sel);if(!e)return;readEditor(e);poMark(e);e.pord=[];e.po=[];refresh();return}
   if(d.pvgo){A.tab='prev';A.sel=null;A.pv=null;A.pvErr='';A.pvHideOpen=true;render();toast('「보일 항목 고르기」에서 체크해 주세요');return}
   if(d.atgall){const e=evById(A.sel);readEditor(e);e.tg=e.tg||{};const ks=d.atgall==='*'?TG_INST:[d.atgall],on=ks.every(k=>tgIsAll((e.tg[k]||{}).b));ks.forEach(k=>{const t=e.tg[k]=e.tg[k]||{b:[],x:[],m:''};t.b=on?[]:TG_BK.slice()});refresh();return}
   if(d.atgb||d.atgp||d.atgu||d.atgd){const e=evById(A.sel);readEditor(e);const [k,bk,p]=(d.atgb||d.atgp||d.atgu||d.atgd).split('|');e.tg=e.tg||{};const t=e.tg[k]=e.tg[k]||{b:[],x:[],m:''};

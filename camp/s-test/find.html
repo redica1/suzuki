@@ -464,7 +464,14 @@ function board(){var box=$('bout');if(!BD){run('campBoard',null,function(r){if(!
   if(DAY===null)DAY=today(BD.days);var L=BD.items.filter(function(x){return x.d===DAY&&x.kind!=='개인레슨'});
   var det=function(x){var P=EV[x.id];if(!P)return '<span class="hint">불러오는 중…</span>';if(!P.ok)return '<span class="err">'+esc(P.msg||'볼 수 없어요')+'</span>';
     return (P.staff.length?'<div><b>선생님</b> '+P.staff.map(function(y){return esc(y.name)+(y.role?' <small class="hint">'+esc(y.role)+'</small>':'')}).join(', ')+'</div>':'')+(P.students.length?'<div style="margin-top:4px"><b>학생 '+P.students.length+'명</b> '+P.students.map(function(y){return esc(y.name)+' <small class="hint">'+esc(y.acad)+(y.note?' · '+esc(y.note):'')+'</small>'}).join(', ')+'</div>':'')+(!P.staff.length&&!P.students.length?'<span class="hint">정해진 사람이 아직 없어요</span>':'')};
-  box.innerHTML=(L.length?UI.gridDet(L,{sel:SEL,detail:det}):'')+dayChips(BD.days,DAY,'data-day')+(L.length?UI.grid(L,{rooms:(BD.rooms||{})[DAY]||[],attr:'data-ev',sel:SEL}):'<p class="none">이 날은 일정이 없어요</p>')}
+  /* 12-19 날짜 칩 · 방별 격자 대신 레슨만 날짜별로 쭉 (음악회 · 리허설은 「음악회」 탭에 있으니 빼기) */
+  var nm=((HOME&&HOME.concerts)||[]).map(function(c){return c.name});
+  L=BD.items.filter(function(x){var k=String(x.kind||'');return k!=='개인레슨'&&nm.indexOf(k)<0&&!/음악회|이브닝|앙상블|트와일라잇|리허설|공연/.test(k+' '+(x.title||''))});
+  var ds=[];L.forEach(function(x){if(ds.indexOf(x.d)<0)ds.push(x.d)});ds.sort(function(a,b){return a-b});
+  if(!L.length){box.innerHTML='<p class="none">아직 레슨 일정이 정해지지 않았어요</p>';return}
+  box.innerHTML=UI.gridDet(L,{sel:SEL,detail:det})+'<div class="card"><table class="ktbl"><thead><tr><th>시간</th><th>레슨</th><th>장소</th></tr></thead><tbody>'+ds.map(function(d){return '<tr id="bd'+d+'"><th colspan="3" style="padding-top:12px;color:var(--ink);font-size:14px">'+esc(BD.days[d]||'')+'</th></tr>'+L.filter(function(x){return x.d===d}).sort(function(a,b){return String(a.s).localeCompare(String(b.s))||String(a.room||'').localeCompare(String(b.room||''))}).map(function(x){return '<tr data-ev="'+esc(x.id)+'" style="cursor:pointer'+(x.id===SEL?';background:var(--soft)':'')+'"><td class="t">'+esc(x.s||'')+(x.e?'<br><small style="color:var(--muted);font-weight:400">~'+esc(x.e)+'</small>':'')+'</td><td><b>'+esc(x.title)+'</b></td><td>'+esc(x.room||'장소 미정')+'</td></tr>'}).join('')}).join('')+'</tbody></table></div>';
+  if(!BSCR){BSCR=1;var r=$('bd'+DAY);if(r&&DAY!==ds[0])r.scrollIntoView({block:'start'})}}
+var BSCR=0;
 
 /* ---------- 사람 찾기 · 방 찾기 ---------- */
 function item(id,t,main,sub){return '<div class="it"><span class="t">'+t+'</span><span>'+main+(sub?'<small>'+sub+'</small>':'')+'</span></div>'}

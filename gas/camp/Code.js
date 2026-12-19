@@ -3203,7 +3203,7 @@ function bookTch_() {
 /** 책자 저장: rows = 바뀐 쪽만 [{k, ord, on, t, h, src}], del = 지울 키(글 쪽 · 원본 없는 쪽), set = 설정(있을 때만) · rev 가 다르면 막음 */
 function bookSave(token, rev, rows, del, set) {
   const a = adm_(token); bookPerm_(a, true);
-  const okKey = k => /^(cover|orch|oreh|open|tch|fac|mcp|oasst|sched:\d{1,2}|con:[\w-]{1,40}|text:[\w-]{1,40})$/.test(k);
+  const okKey = k => /^(cover|orch|oreh|open|opmc|tch|fac|mcp|oasst|sched:\d{1,2}|con:[\w-]{1,40}|text:[\w-]{1,40})$/.test(k);
   const L = (Array.isArray(rows) ? rows : []).slice(0, 200).map(r => {
     const k = String(r && r.k || ''); if (!okKey(k)) throw new Error('쪽 이름이 맞지 않아요: ' + k);
     const h = r.h == null ? null : String(r.h); if (h && h.length > 48000) throw new Error((r.t || k) + ': 내용이 너무 길어요. 두 쪽으로 나눠 주세요.');
@@ -3344,7 +3344,7 @@ function bookReadSA_(ss) {
 /** 쪽 탭으로 보내기: tabs = [{k, name, cw:[px], rh:[px], cells:[[r,c,rs,cs,v,f,runs]]}] (한 번에 12탭까지 — 클라이언트가 나눠 부름) */
 function bookSheetPut(token, tabs) {
   const a = adm_(token); bookPerm_(a, true);
-  const okKey = k => /^(cover|orch|oreh|open|tch|fac|mcp|oasst|sched:\d{1,2}|con:[\w-]{1,40}|text:[\w-]{1,40})$/.test(k);
+  const okKey = k => /^(cover|orch|oreh|open|opmc|tch|fac|mcp|oasst|sched:\d{1,2}|con:[\w-]{1,40}|text:[\w-]{1,40})$/.test(k);
   const T = (Array.isArray(tabs) ? tabs : []).slice(0, 12);
   const lock = lock_(); let ss = null; const out = {};
   try {

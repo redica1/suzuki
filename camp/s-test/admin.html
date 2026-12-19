@@ -5084,7 +5084,7 @@ const PT_TY=[['t','교사',['교사','해외 교사']],['r','연수생',['연수
 const ptTyOf=t=>(PT_TY.find(x=>x[2].includes(t))||PT_TY[0])[0];
 function ptSt(){if(!S.pt){let v=null;try{v=JSON.parse(localStorage.getItem('ptPrt')||'null')}catch(e){}S.pt={ty:new Set(v&&v.ty||['t','r','m']),ins:null,per:v&&v.per||44,q:''}}return S.pt}
 function ptSave(){const P=S.pt;try{localStorage.setItem('ptPrt',JSON.stringify({ty:[...P.ty],per:P.per}))}catch(e){}}
-function ptAll(){return statRows().filter(x=>T_TEACH.includes(x.type)).map(x=>({n:String(x.p.name||'').trim(),k:ptTyOf(x.type),i:x.inst||'미정',a:x.acad||'',r:x.round&&x.round!=='-'?String(x.round):'차수 없음'}))}
+function ptAll(){return statRows().filter(x=>T_TEACH.includes(x.type)&&x.type!=='해외 교사').map(x=>({n:String(x.p.name||'').trim(),k:ptTyOf(x.type),i:x.inst||'미정',a:x.acad||'',r:x.round&&x.round!=='-'?String(x.round):'차수 없음'}))}
 function ptList(){const P=ptSt(),A=ptAll(),q=String(P.q||'').replace(/\s/g,'').toLowerCase(),io=i=>{const k=PT_IO.indexOf(i);return k<0?9:k},ko=n=>/^[가-힣]/.test(n)?0:1;
   if(!P.ins)P.ins=new Set(A.map(x=>x.i));if(!P.rd)P.rd=new Set(A.map(x=>x.r));
   return A.filter(x=>P.ty.has(x.k)&&P.ins.has(x.i)&&P.rd.has(x.r)&&(!q||(x.n+x.a+x.i+(INST_AB[x.i]||'')).replace(/\s/g,'').toLowerCase().includes(q)))

@@ -6027,7 +6027,10 @@ function campBoard_(G0) {
   const roomOf = n => (P.find(p => p.name === n) || {}).room || '';
   // 12-19 수업표 목록에 선생님 이름도 (캠프포털)
   const ppl = (() => { try { return actPeople_(c.people); } catch (x) { return c.people || []; } })(), pn = x => (ppl.find(p => p.id === x) || { n: String(x).replace(/^[CP]:/, '') }).n;
-  const items = actEvents_().map(e => ({ id: e.id, d: e.d, s: e.s, e: e.e, room: e.room, title: evName_(e), kind: e.title, n: e.ppl.length, t: e.ppl.map(x => pn(x.n)).filter(Boolean).join(', ') }));
+  const items = actEvents_().map(e => ({ id: e.id, d: e.d, s: e.s, e: e.e, room: e.room, title: evName_(e), kind: e.title, n: e.ppl.length, t: e.ppl.map(x => pn(x.n)).filter(Boolean).join(', '),
+    // 12-19 캠프포털 수업표 목록: 대상(악기 · 권 · 나이) · 설명 첫 줄
+    tg: Object.keys(e.tg || {}).map(k => { if (k === 'ag') { const g = e.tg.ag || {}; return g.lo && g.hi ? g.lo + '~' + g.hi + '세' : g.lo ? g.lo + '세 이상' : g.hi ? g.hi + '세 이하' : ''; } let x = ''; try { x = tgTok_((e.tg[k] || {}).b).txt; } catch (z) {} return x ? k + ' ' + x : ''; }).filter(Boolean).join(' · '),
+    desc: (e.desc || [])[0] || '' }));
   const LB = {}; L.forEach(l => { const k = l.pr + '|' + l.d; const o = LB[k] || (LB[k] = { id: 'L|' + k, d: l.d, s: l.t, e: l.t, room: roomOf(l.pr) || '레슨실', title: '개인레슨 · ' + l.pr, kind: '개인레슨', n: 0 }); o.n++; if (String(l.t) < String(o.s)) o.s = l.t; if (String(l.t) > String(o.e)) o.e = l.t; });
   return Object.assign(G0, { days, items: items.concat(Object.values(LB)).sort((a, b) => a.d - b.d || String(a.s).localeCompare(String(b.s)) || String(a.room).localeCompare(String(b.room))) });
 }

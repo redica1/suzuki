@@ -491,10 +491,10 @@ $('fr').addEventListener('submit',function(e){e.preventDefault();var q=$('qr').v
 
 /* ---------- 음악회 · 식사 · 장소 ---------- */
 var CDAY=null,MDAY=null;
-/* 12-19 음악회 탭: 출연자 · 곡 없이 날마다 음악회 일정만 (리허설 빼고) */
+/* 12-19 음악회 탭: 출연자 · 곡 없이 날마다 음악회 · 리허설 일정만 */
 function concerts(){var box=$('cout');if(!HOME){box.innerHTML='<p class="hint">불러오는 중…</p>';return}
   if(!BD){box.innerHTML='<p class="hint">불러오는 중…</p>';run('campBoard',null,function(r){if(!gate(r,box))return;BD=r;concerts()},box);return}
-  var nm=(HOME.concerts||[]).map(function(c){return c.name}),C=(BD.items||[]).filter(function(x){var k=String(x.kind||'');return !/리허설/.test(x.title)&&(/음악회|이브닝|앙상블|트와일라잇/.test(k)||nm.indexOf(k)>=0)});
+  var nm=(HOME.concerts||[]).map(function(c){return c.name}),C=(BD.items||[]).filter(function(x){var k=String(x.kind||'');return /음악회|이브닝|앙상블|트와일라잇/.test(k)||nm.indexOf(k)>=0});
   if(!C.length){box.innerHTML='<p class="none">아직 음악회 일정이 정해지지 않았어요.</p>';return}
   var ds=[];C.forEach(function(c){if(ds.indexOf(c.d)<0)ds.push(c.d)});ds.sort(function(a,b){return a-b});if(CDAY===null||ds.indexOf(CDAY)<0){var t=today(HOME.days);CDAY=ds.indexOf(t)>=0?t:ds[0]}
   box.innerHTML='<div class="seg ttdays day" style="margin:0 0 10px">'+ds.map(function(d){return '<button type="button" data-cday="'+d+'" aria-pressed="'+(d===CDAY)+'">'+esc(HOME.days[d]||'')+'</button>'}).join('')+'</div>'+

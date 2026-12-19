@@ -389,6 +389,8 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 var TOK='',ANON=false;try{TOK=sessionStorage.getItem('findTok')||'';ANON=sessionStorage.getItem('findAnon')==='1'}catch(e){}
 var $=function(id){return document.getElementById(id)};
 var TAB='home',HOME=null,BD=null,DAY=null,SEL=null,EV={},KIDS=null;
+/* 12-19 학생 카드: 출연 순서에 이름(학원 이름이 붙어 있어도)이 있는 음악회는 시간표에 */
+function conOf(k){var nz=function(v){return String(v||'').replace(/\s+/g,'')},n=nz(k.name),a=nz(k.acad);if(n.length<2)return [];return ((HOME&&HOME.concerts)||[]).filter(function(c){return (c.list||[]).some(function(x){var xn=nz(x.name),xa=nz(x.acad);return xn.indexOf(n)>=0&&(!xa||!a||xa===a||xn.indexOf(a)>=0)})})}
 var INM='ph';try{INM=localStorage.getItem('findMode')||'ph'}catch(e){}
 function inMode(m){INM=m;document.querySelectorAll('[data-inm]').forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-inm')===m))});$('mPh').hidden=m!=='ph';$('mPw').hidden=m!=='pw'}
 /* 11-29 로그인 없이: 들어오면 바로 방문자로 (이름 · 휴대전화 화면은 문의 · 분실물 올리기 때만) */
@@ -439,9 +441,10 @@ function kids(){var box=$('kout');var form='<form class="addk" id="kAdd"><input 
   if(K.length>1)h+='<p class="hint">같은 이름이 여럿이면 학원을 보고 우리 아이가 아닌 카드는 「빼기」 하세요.</p>';
   if(!K.length)h+='<p class="hint">아이 이름을 넣으면 이 기기에 기억해 두고 아이 시간표를 보여 드려요. 비회원으로 직접 접수했다면 자동으로 나와요.</p>';
   h+=K.map(function(k){var R=[];
-    (k.grp||[]).forEach(function(g){(g.d||[]).forEach(function(d){R.push({d:d,t:g.s,e:g.e,k:'그룹레슨',c:'',w:g.sub||'그룹레슨',r:g.room})})});
+    (k.grp||[]).forEach(function(g){(g.d||[]).forEach(function(d){R.push({d:d,t:g.s,e:g.e,k:'그룹레슨',c:'',w:g.sub||'',r:g.room})})});
     (k.les||[]).forEach(function(l){R.push({d:l.d,t:l.t,e:'',k:'개인레슨',c:'les',w:l.pr+' 교수',r:l.room||'레슨실'})});
     (k.mc||[]).forEach(function(m){(m.at||[]).forEach(function(a){R.push({d:a.d,t:a.t,e:a.e,k:'마스터클래스',c:'mc',w:m.pr+' 교수',r:a.room})})});
+    conOf(k).forEach(function(c){R.push({d:c.d,t:c.cs||'',e:'',k:'음악회',c:'con',w:c.name,r:c.room})});
     var days=(HOME&&HOME.days)||[],by={};R.forEach(function(x){(by[x.d]=by[x.d]||[]).push(x)});
     var tbl=Object.keys(by).sort(function(a,b){return a-b}).map(function(d){return '<tr><th colspan="3" style="padding-top:10px;color:var(--ink);font-size:14px">'+esc(days[d]||'')+'</th></tr>'+by[d].sort(function(a,b){return String(a.t).localeCompare(String(b.t))}).map(function(x){return '<tr><td class="t">'+esc(x.t)+(x.e?'<br><small style="color:var(--muted);font-weight:400">~'+esc(x.e)+'</small>':'')+'</td><td><span class="k '+x.c+'">'+esc(x.k)+'</span><b>'+esc(x.w)+'</b></td><td>'+esc(x.r||'장소 미정')+'</td></tr>'}).join('')}).join('');
     var rm=(k.rooms||[]).map(function(x){return esc(x.no)+' <small style="color:var(--muted)">'+esc([x.bld,x.fl].filter(Boolean).join(' '))+'</small>'}).join(', ');
@@ -471,7 +474,8 @@ function people(r){var out=$('out');if(!gate(r,out))return;var K=[],T=r.staff||[
   h+=K.map(function(k){var g=(k.grp||[]).map(function(x){return item('',esc(x.time),'<b>'+esc(x.sub||'그룹레슨')+'</b> · '+esc(x.room||'장소 미정'),esc(x.days.join(', ')))}).join('')||'<p class="none">아직 정해지지 않았어요</p>';if((k.grp||[]).length)g+='<p class="gnote">그룹레슨 일정은 <b>지금 진도(권)</b>에 맞는 반만 보여요. 원하면 <b>다른 권 그룹레슨에도 참여할 수 있어요</b>.</p>';
     var l=(k.les||[]).map(function(x){return item('',esc(x.day)+'<br>'+esc(x.t),'<b>'+esc(x.pr)+'</b> 교수 · '+esc(x.room||'레슨실 미정'),'')}).join('');
     var m=(k.mc||[]).map(function(x){return (x.at||[]).map(function(a){return item('',esc(a.day)+'<br>'+esc(a.t),'<b>'+esc(x.pr)+'</b> 마스터클래스 · '+esc(a.room||''),'')}).join('')}).join('');
-    return '<div class="card"><h2>'+esc(k.name)+'<span class="tag">학생</span></h2><div class="who">'+esc(k.acad)+(k.inst?' · '+esc(k.inst):'')+(k.teacher?' · 담당 '+esc(k.teacher)+' 선생님':'')+'</div><div class="sec"><h3>그룹레슨</h3>'+g+'</div>'+(l?'<div class="sec"><h3>개인레슨</h3>'+l+'</div>':'')+(m?'<div class="sec"><h3>마스터클래스</h3>'+m+'</div>':'')+(k.concert?'<div class="sec"><h3>음악회</h3>'+item('','','<b>'+esc(k.concert)+' 음악회</b>','')+'</div>':'')+roomsHTML(k.acad,k.rooms)+'</div>'}).join('');
+    var cn=conOf(k).map(function(x){return item('',esc(x.day)+'<br>'+esc(x.cs||''),'<b>'+esc(x.name)+'</b> 음악회'+(x.room?' · '+esc(x.room):''),'')}).join('');
+    return '<div class="card"><h2>'+esc(k.name)+'<span class="tag">학생</span></h2><div class="who">'+esc(k.acad)+(k.inst?' · '+esc(k.inst):'')+(k.teacher?' · 담당 '+esc(k.teacher)+' 선생님':'')+'</div><div class="sec"><h3>그룹레슨</h3>'+g+'</div>'+(l?'<div class="sec"><h3>개인레슨</h3>'+l+'</div>':'')+(m?'<div class="sec"><h3>마스터클래스</h3>'+m+'</div>':'')+(cn||k.concert?'<div class="sec"><h3>음악회</h3>'+(cn||item('','','<b>'+esc(k.concert)+' 음악회</b>',''))+'</div>':'')+roomsHTML(k.acad,k.rooms)+'</div>'}).join('');
   h+=A.map(function(a){return '<div class="card"><h2>'+esc(a.acad)+'<span class="tag">학원</span></h2><div class="who">학생 '+a.n+'명</div>'+roomsHTML(a.acad,a.rooms)+'</div>'}).join('');
   h+=T.map(function(p){var by={};p.items.forEach(function(x){(by[x.day]=by[x.day]||[]).push(x)});
     var body=Object.keys(by).length?Object.keys(by).map(function(d){return '<div class="sec"><h3>'+esc(d)+'</h3>'+by[d].map(function(x){return item('',esc(x.t)+(x.e?'<small>~'+esc(x.e)+'</small>':''),'<b>'+esc(x.title)+'</b> · '+esc(x.room||'장소 미정'),esc(x.role))}).join('')+'</div>'}).join(''):'<p class="none">아직 맡은 일정이 없어요</p>';

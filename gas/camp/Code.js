@@ -2885,6 +2885,63 @@ function cancelReq(token, req) {
   return { ok: true };
 }
 
+/** 12-19 사용자 (청주 이윤이 · 이윤하 → 김정윤 · 이누리): 입금 확인된 사람을 환불 없이 취소하고, 낸 돈을 같은 학원 신청자에게 넘김 (관리자 모드에서만).
+ *  req = { no, id: 취소할 사람ID, why, to: [{ id, amt }] } · 넘길 수 있는 돈 = 입금 확인액 − 학생 회비 · 받는 사람은 모자란 만큼까지.
+ *  하는 일: 받는 사람 입금 확인액 + · 취소하는 사람 입금 확인액 − (회비만 남김) · 참가 「취소」 · 「취소 · 환불」 시트에 「취소 확정 · 환불 0원 · 넘김」 줄 · 통장상세 사람별 줄도 받는 사람에게 옮김 */
+function cxMove(token, req) {
+  const u = who_(token); if (!u.admin) throw new Error('입금 넘기기는 관리자 모드에서만 할 수 있어요.');
+  req = req || {}; const why = String(req.why || '').trim().slice(0, 60); if (!why) throw new Error('취소 사유를 적어 주세요.');
+  const lock = lock_(); let out = null;
+  try {
+    const all = loadSubs_(), AM = adminMap_(), sb = all.find(x => x.no === req.no); if (!sb) throw new Error('접수를 찾지 못했어요.');
+    applyAdmin_(sb, AM); const p = sb.ppl.find(q => q.id === req.id && q.status !== '취소'); if (!p) throw new Error('취소할 사람을 찾지 못했어요.');
+    if (p.status !== '정상') throw new Error(p.name + ' 님은 이미 취소 요청 중이에요. 「취소 · 환불」에서 먼저 정리해 주세요.');
+    if (rows_(SH.CX).some(r => ['요청', '환불 예정'].includes(String(r['처리'] || '')) && String(r['참가자ID'] || '').split(',').map(x => x.trim()).includes(p.id))) throw new Error(p.name + ' 님은 처리 중인 환불 요청이 있어요.');
+    const a0 = AM[p.id] || { date: '', amt: +p.paidAmt || 0, memo: '' }, paid = +a0.amt || 0, dues = Math.min(paid, +p.dues || 0), can = paid - dues;
+    if (!(can > 0)) throw new Error(p.name + ' 님은 넘길 입금 확인액이 없어요.');
+    const T = []; (req.to || []).forEach(t => { const amt = Math.round(+t.amt || 0); if (!(amt > 0)) return;
+      const tsb = all.find(x => x.acad === sb.acad && x.ppl.some(q => q.id === t.id && q.status === '정상')); if (!tsb) throw new Error('같은 학원 신청자만 받을 수 있어요.');
+      applyAdmin_(tsb, AM); const q = tsb.ppl.find(z => z.id === t.id && z.status === '정상'); if (q.id === p.id) throw new Error('같은 사람에게는 넘길 수 없어요.');
+      const b0 = AM[q.id] || { date: '', amt: 0, memo: '' }, short = Math.max(0, amt_(q) - (+b0.amt || 0));
+      if (amt > short) throw new Error(q.name + ' 님은 ' + short + '원까지만 받을 수 있어요 (모자란 돈).');
+      T.push({ q, tsb, amt, b0 }); });
+    if (!T.length) throw new Error('받을 사람과 금액을 골라 주세요.');
+    const sum = T.reduce((t, x) => t + x.amt, 0); if (sum !== can) throw new Error('넘길 돈 ' + can + '원을 모두 나눠 주세요 (지금 ' + sum + '원). 남는 돈은 이 기능 대신 환불 요청으로 해 주세요.');
+    guardRepTeam_(sb.no, all, true, sb.ppl.filter(z => z.status === '정상' && z.id !== p.id).length);
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(a0.date || '') ? a0.date : today_(), by = u.admin, note = T.map(x => x.q.name + ' ' + x.amt).join(', ');
+    T.forEach(x => setAdminCols_(x.q.id, [x.b0.date || d, (+x.b0.amt || 0) + x.amt, (x.b0.memo ? x.b0.memo + ' / ' : '') + p.name + '(취소)에게서 넘김 ' + x.amt + '원 ' + today_()]));
+    setAdminCols_(p.id, dues > 0 ? [d, dues, (a0.memo ? a0.memo + ' / ' : '') + '취소 · 넘김 ' + note + ' (회비만 남김)'] : ['', '', (a0.memo ? a0.memo + ' / ' : '') + '취소 · 넘김 ' + note + ' · 원래 ' + d + ' ' + paid + '원']);
+    p.status = '취소'; p.cxAt = stamp_(); p.cxWhy = '[넘김] ' + why; p.paidAmt = dues;
+    p.refund = { amt: 0, okAt: today_(), date: today_(), moved: T.map(x => ({ id: x.q.id, name: x.q.name, amt: x.amt })) };
+    sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); writeTeams_(all); try { famSync_(); } catch (e) {}
+    ensureHead_(SH.CX, CX_HEAD);
+    const o = { '요청 일시': stamp_(), '접수번호': sb.no, '학원': sb.acad, '요청 교사': '관리자 ' + by, '참가자': p.name, '사유': '[넘김] ' + why, '환불 예정액': 0, '처리': '취소 확정', '처리일': today_(), '메모': '입금 넘김 → ' + note, '참가자ID': p.id, '신청액': amt_(p), '입금액': paid, '적용 규정': '같은 학원 넘김', '접수일': today_() };
+    SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow(CX_HEAD.map(k => o[k] == null ? '' : o[k]));
+    let bank = 'skip'; try { bank = bankMove_(p, T, '관리자 ' + by); } catch (e) { bank = '통장상세 못 옮김: ' + e.message; }
+    log_('관리자 ' + by, '취소 · 입금 넘김', sb.no + ' · ' + p.name + ' ' + can + '원 → ' + note + ' · 통장 ' + bank);
+    out = { ok: true, moved: can, to: T.map(x => ({ name: x.q.name, amt: x.amt })), bank };
+  } finally { lock.releaseLock(); }
+  return out;
+}
+/* cxMove 의 통장상세: 취소한 사람에게 이어진 캠프 줄(대상 캠프 · ID)을 받는 사람 순서대로 금액만큼 옮김 (줄이 크면 나눔) · 회비 줄은 그대로 */
+function bankMove_(p, T, who) {
+  const ss = bankBook_(); if (!ss) return 'skip'; const D = bankTab_(ss, '통장상세'); if (!D) return 'skip';
+  const c = k => D.c(k), rows = D.v.map(r => r.slice()), stamp = stamp_();
+  const src = rows.map((r, i) => i).filter(i => rows[i][c('대상')] === '캠프' && String(rows[i][c('ID')]) === p.id && !/회비$/.test(rows[i][c('구분')] || ''));
+  if (!src.length) return 'none';
+  const add = []; let k = 0;
+  T.forEach(x => { let need = x.amt;
+    while (need > 0 && k < src.length) { const r = rows[src[k]], have = bankNum_(r[c('금액')]); if (!(have > 0)) { k++; continue; }
+      const set = (y, n, v) => { if (c(n) >= 0) y[c(n)] = String(v); };
+      if (have <= need) { set(r, 'ID', x.q.id); set(r, '이름', x.q.name); set(r, '메모', x.tsb.no + ' · ' + p.name + '에게서 넘김'); set(r, '수정일', stamp); set(r, '수정자', who + ' (넘김)'); need -= have; k++; }
+      else { set(r, '금액', have - need); set(r, '수정일', stamp); set(r, '수정자', who + ' (넘김)');
+        const y = D.h.map(() => ''); set(y, '거래ID', r[c('거래ID')]); set(y, '순번', rows.filter(z => z[c('거래ID')] === r[c('거래ID')]).length + add.length + 1); set(y, '대상', '캠프'); set(y, 'ID', x.q.id); set(y, '이름', x.q.name); set(y, '금액', need); set(y, '메모', x.tsb.no + ' · ' + p.name + '에게서 넘김'); set(y, '수정일', stamp); set(y, '수정자', who + ' (넘김)'); set(y, '구분', r[c('구분')] || '스즈키캠프 › 참가비');
+        add.push({ at: src[k], y }); need = 0; } } });
+  const out = []; rows.forEach((r, i) => { out.push(r); add.filter(a => a.at === i).forEach(a => out.push(a.y)); });
+  D.sh.getRange(2, 1, out.length, D.h.length).setNumberFormat('@').setValues(out);
+  return 'ok';
+}
+
 /* ---------------- 관리자 ---------------- */
 /** 「설정」 탭: 관리자 아이디·비밀번호 (비밀번호는 시트에서 직접 정함) */
 function setupAdmin_() {

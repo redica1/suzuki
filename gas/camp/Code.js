@@ -777,6 +777,22 @@ function intlAdmin(token, op) {
         const col = k => INTL_HEAD.indexOf(k) + 1;
         if (op.act === 'code') sh.getRange(g._row, col('접속코드')).setValue(intlCode_());
         if (op.act === 'on') sh.getRange(g._row, col('사용')).setValue(op.on ? '예' : '아니오');
+        /* 12-19 사용자: 해외 단체 이름 바꾸기 (예: Manila Symphony Orchestra Music Academy → MSOMA) — 단체 시트 · 그 단체 접수 · 참가자 시트 + 다른 시트에서 「해외 · 옛 이름」 칸 전체가 같은 곳을 새 이름으로 */
+        if (op.act === 'rename') {
+          const nm = String(op.name || '').trim().replace(/\s+/g, ' ');
+          if (nm.length < 2 || nm.length > 40 || /[·]/.test(nm)) throw new Error('단체 이름을 2~40자로 넣어 주세요 (· 는 쓸 수 없어요).');
+          if (nm === g.name) throw new Error('지금 이름과 같아요.');
+          if (L.some(x => x.id !== g.id && x.name === nm)) throw new Error('같은 이름의 단체가 있어요.');
+          const oldA = intlAcad_(g), newA = intlAcad_({ name: nm });
+          sh.getRange(g._row, col('단체')).setValue(nm);
+          const sb = loadSubs_().find(x => x.intl && x.intlId === g.id);
+          if (sb) { sb.acad = newA; if (sb.owner === g.name) sb.owner = nm; writeSub_(sb, false); }
+          SpreadsheetApp.flush();
+          const ss = SpreadsheetApp.getActive(), n = ss.createTextFinder(oldA).matchCase(true).matchEntireCell(true).replaceAllWith(newA);
+          let left = 0; try { left = ss.createTextFinder(oldA).matchCase(true).findAll().length; } catch (e) {}
+          log_('관리자 ' + a.name, '해외 단체 이름 바꾸기', g.id + ' · ' + g.name + ' → ' + nm + ' · 다른 칸 ' + n + '곳' + (left ? ' · 옛 이름 남은 칸 ' + left : ''));
+          op._renamed = { from: g.name, to: nm, n, left };
+        }
         if (op.act === 'edit') { const em = String(op.email || g.email).trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('대표 이메일을 확인해 주세요.');
           sh.getRange(g._row, col('나라'), 1, 3).setValues([[String(op.country || '').trim().slice(0, 30), String(op.lead || '').trim().slice(0, 40), em]]); sh.getRange(g._row, col('메모')).setValue(String(op.memo || '').slice(0, 200)); }
         log_('관리자 ' + a.name, '해외 단체 ' + op.act, g.id + ' · ' + g.name);
@@ -784,7 +800,7 @@ function intlAdmin(token, op) {
     } finally { lock.releaseLock(); }
   }
   const subs = loadSubs_();
-  return { groups: intlGroups_().map(g => { const sb = subs.find(x => x.intl && x.intlId === g.id); const live = sb ? sb.ppl.filter(p => p.status === '정상') : [];
+  return { renamed: op._renamed || null, groups: intlGroups_().map(g => { const sb = subs.find(x => x.intl && x.intlId === g.id); const live = sb ? sb.ppl.filter(p => p.status === '정상') : [];
     return Object.assign({}, g, { _row: undefined, no: sb ? sb.no : '', n: live.length, bill: live.reduce((t, p) => t + amt_(p), 0), usd: live.reduce((t, p) => t + (+p.usd || 0) + (+p.lessonUsd || 0) + (+p.mcUsd || 0) + Math.round((+p.room || 0) / (+camp_().opt.usdRate || 1450)), 0),   /* 11-28 참가비 + 레슨 + 마스터클래스 + 빈 자리 */ paid: sb ? sb.ppl.reduce((t, p) => t + (+p.paidAmt || 0), 0) : 0, reps: sb ? (sb.intlRep || []) : [] }); }),
     rate: +camp_().opt.usdRate || 1450,
     url: setting_('공유주소') ? String(setting_('공유주소')).replace(/\/$/, '') + '/intl.html' : '' };
@@ -3086,7 +3102,7 @@ function progConcerts_(c, C, evs, nameOf, dayDate) {
     if (mc.length) rows.push({ k: 'm', v: ['', '사회 및 진행: ' + mc.join(', ') + ' 선생님'] });
     rows.push({ k: 'b', v: [''] });
     const linesOf = it => { const G = []; it.P.forEach(p => { let g = G[G.length - 1]; if (!g || g.a !== p.a || g.ins !== p.ins) G.push(g = { a: p.a, ins: p.ins, N: [] }); g.N.push(p.n); });
-      return G.map((g, k) => (k === 0 || g.ins !== G[k - 1].ins ? (INST_PF[g.ins] || '') : '') + g.N.join(',') + (g.a ? '(' + g.a + ')' : '')); };
+      return G.map((g, k) => (k === 0 || g.ins !== G[k - 1].ins ? (INST_PF[g.ins] || '') : '') + g.N.join(',') + (g.a ? '(' + String(g.a).replace(/^해외 · /, '') + ')' : '')); };   /* 12-19 사용자: 책자에는 「해외 · 」 빼고 단체 이름만 */
     items.forEach((it, n) => {
       const lines = linesOf(it);
       const left = [it.ko, it.en];

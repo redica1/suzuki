@@ -1055,7 +1055,7 @@ function render(){if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;do
   const ro=RO();app.classList.toggle('ro',ro);
   /* 다시 그려도 가로 스크롤 자리 그대로 (11-15: 담당자 표에서 고르면 맨 앞으로 가던 것) */
   const XS=S._xsTab===S.tab?[...app.querySelectorAll('.mtblw,.tbl')].map(e=>e.scrollLeft):[];
-  app.innerHTML=dashPin()+(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{dash:vDash,home:vHome,subs:vSubs,chk:vChk,rp:vRp,fam:vFam,pq:vPq,jf:vJf,pmod:vPmod,tag:vTag,cx:vCx,lnk:vLnk,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,cord:()=>CORD.view(),mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set')}[S.tab]();
+  app.innerHTML=dashPin()+findBox()+(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{dash:vDash,home:vHome,subs:vSubs,chk:vChk,rp:vRp,fam:vFam,pq:vPq,jf:vJf,pmod:vPmod,tag:vTag,cx:vCx,lnk:vLnk,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,cord:()=>CORD.view(),mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set')}[S.tab]();
   if(XS.some(x=>x))app.querySelectorAll('.mtblw,.tbl').forEach((e,i)=>{if(XS[i])e.scrollLeft=XS[i]});S._xsTab=S.tab;
   if(S.tab==='stat'||S.tab==='home')reSort();
   if(document.getElementById('docPrev'))setTimeout(dCut,0);
@@ -4508,6 +4508,9 @@ const dashCan=()=>permOf('dash')==='편집';
 function dashLoad(){if(S.dashL||S.dash||!S.tok)return;S.dashL=1;google.script.run.withSuccessHandler(r=>{S.dashL=0;S.dash=(r&&r.list)||[];render()}).withFailureHandler(()=>{S.dashL=0;S.dash=S.dash||[]}).dashGet(S.tok)}
 function dashSave(L){S.dash=L;render();google.script.run.withSuccessHandler(r=>{if(r&&r.list)S.dash=r.list;S.dashAt=Date.now();const e=document.getElementById('dashSv');if(e)e.textContent='저장됨'}).withFailureHandler(e=>toast('저장하지 못했어요 · '+((e&&e.message)||e))).dashSave(S.tok,L)}
 const dashLbl=k=>SUBL[k]||((TABS.concat(SUP_TABS).find(x=>x[0]===k)||[])[1])||k;
+/* 12-19 사용자: 접수관리 화면에 「캠프 일정 찾기」(find.html) 바로가기 상자 — 이름으로 그룹 · 개인레슨 교실 · 시간 확인 */
+function findBox(){if(!S.D||!(GROUPS.find(g=>g[0]==='ops')||[,,[]])[2].includes(S.tab))return '';const u='/camp/find.html'+(/[?&]test\b/i.test(location.search)?'?test':'');
+  return `<div class="panel" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px"><b>캠프 일정 찾기</b><span class="hint" style="flex:1;min-width:200px">학생 · 교사 이름으로 그룹 · 개인레슨 교실과 시간을 찾아요</span><a class="btn small primary" href="${u}" target="_blank" rel="noopener">열기 ↗</a></div>`}
 function dashPin(){if(!S.D||S.tab==='dash'||!dashCan())return '';if(!S.dash){dashLoad();return ''}const on=S.dash.some(x=>x.k===S.tab);
   return `<div class="dpin"><button type="button" class="btn small ${on?'on':''}" data-dpin="${S.tab}" aria-pressed="${on}">${on?'★ 대시보드에 있음':'☆ 대시보드에 추가'}</button></div>`}
 function dashNum(k){try{const st=stats();
@@ -4570,7 +4573,8 @@ const visTabs=()=>TABS.concat(SUP_TABS).filter(([k])=>k!=='home'&&permOf(k));   
     const b=tx(pick(document.getElementById('tabs2'),'button[aria-selected="true"]'));
     /* 화면 안에서 고른 것: 탭 · 고르기 단추(같은 종류 단추 중 진하게 칠한 것) · 책자 쪽 — 화면 위쪽부터 */
     const seg=x=>{if(!x.classList.contains('primary')||!x.parentElement)return false;const k=[...x.attributes].map(a=>a.name).find(n=>/^data-/.test(n)&&n!=='data-ab');return !!k&&[...x.parentElement.children].filter(y=>y.tagName==='BUTTON'&&y.hasAttribute(k)).length>1};
-    const inn=app?[...app.querySelectorAll('[role="tab"][aria-selected="true"],.tabs2 button[aria-selected="true"],[role="tab"][aria-pressed="true"],.pmi[aria-pressed="true"],button.btn.primary')].filter(x=>vis(x)&&(!x.matches('button.btn.primary')||seg(x))).map(tx):[];
+    const pr=x=>x.parentElement&&[...x.parentElement.children].filter(y=>y.tagName==='BUTTON'&&y.hasAttribute('aria-pressed')).length>1;
+    const inn=app?[...app.querySelectorAll('[role="tab"][aria-selected="true"],.tabs2 button[aria-selected="true"],[role="tab"][aria-pressed="true"],.pmi[aria-pressed="true"],button[aria-pressed="true"],button.btn.primary')].filter(x=>vis(x)&&(!x.matches('button.btn.primary')||seg(x))&&(!x.matches('button[aria-pressed="true"]')||x.matches('[role="tab"],.pmi')||pr(x))).map(tx):[];
     return [a,b].concat(inn).filter((x,i,L)=>x&&L.indexOf(x)===i).slice(0,3)};
   let tm=0,last='';const set=()=>{tm=0;const L=crumbs();const base=(/[?&]test\b/i.test(location.search)?'[STG] ':'')+'캠프 접수 관리자';const t=L.length?L.join(' › ')+' · '+base:base;if(t===last)return;last=t;try{window.top.document.title=t}catch(e){}try{document.title=t}catch(e){}};
   new MutationObserver(()=>{if(!tm)tm=setTimeout(set,150)}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden','style']});

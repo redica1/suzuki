@@ -5820,12 +5820,15 @@ function schedSave(token, b) {
     if ((+c.rev || 0) !== (+b.rev || 0)) { lock.releaseLock(); return Object.assign({ conflict: true, msg: '다른 관리자 화면에서 먼저 고쳤어요. 최신 내용으로 다시 불러왔어요. 방금 고친 것은 한 번 더 해 주세요.' }, schedData(token)); }
     const t = (s, n) => String(s == null ? '' : s).slice(0, n || 200);
     const okT = s => /^\d{2}:\d{2}$/.test(String(s));
+    /* 12-19 사용자: 인쇄 「칸 항목 고르기」로 저장한 것이 스케줄관리 저장 때 옛것으로 풀리던 것 — 화면이 poEd(이 화면에서 인쇄 항목을 고친 일정 ID)를 보내면, 나머지 일정의 「칸설정」은 시트에 있는 그대로 둠 */
+    const KEEP = Array.isArray(b.poEd) ? (() => { const ed = new Set(b.poEd.map(String)), o = {}; rows_(SH.ACT).forEach(r => { const id = String(r['ID'] || ''); if (id && !ed.has(id)) o[id] = String(r['칸설정'] == null ? '' : r['칸설정']); }); return o; })() : null;
     const P = {}; (b.people || []).forEach(p => P[p.id] = p);
     const rows = b.events.map(e => {
       if (!okT(e.s) || !okT(e.e)) throw new Error('시간 형식이 잘못된 일정이 있어요: ' + t(e.title, 30));
       const ppl = (e.ppl || []).map(p => ({ n: t(p.n, 40), r: t(p.r, 12) })).filter(p => p.n);
       return [t(e.id, 40), +e.d || 0, "'" + e.s, "'" + e.e, t(e.room, 60), t(e.title, 120), t(e.type, 20), (e.desc || []).map(x => t(x, 200)).join('\n'), JSON.stringify(ppl), ppl.map(p => ((P[p.n] || {}).n || p.n) + '(' + p.r + ')').join(', '), t(e.sub, 120), tgClean_(e.tg), t(e.stage, 20), t(e.main, 40), (() => { const o = {}; Object.keys(e.pm || {}).slice(0, 12).forEach(k => { const v = t(e.pm[k], 40).trim(); if (v) o[t(k, 12)] = v; }); return Object.keys(o).length ? JSON.stringify(o) : ''; })(), (() => { const o = (e.po || []).slice(0, 40).map(x => t(x, 30)), m = t(e.memo || '', 120).trim(), p = (e.pord || []).slice(0, 40).map(x => t(x, 30)), ps = pstyClean_(e.psty); return o.length || m || p.length || Object.keys(ps).length ? JSON.stringify(Object.assign({ o, m }, p.length ? { p } : {}, Object.keys(ps).length ? { s: ps } : {})) : ''; })()];
     });
+    if (KEEP) { const ci = ACT_HEAD.indexOf('칸설정'); rows.forEach(r => { if (Object.prototype.hasOwnProperty.call(KEEP, r[0])) r[ci] = KEEP[r[0]]; }); }
     const last = sh.ev.getLastRow();
     sh.ev.getRange(1, 1, 1, ACT_HEAD.length).setValues([ACT_HEAD]);   // 머리줄 (「세부」 칸이 없던 시트도 맞춤)
     if (last > 1) sh.ev.getRange(2, 1, last - 1, ACT_HEAD.length).clearContent();

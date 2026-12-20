@@ -7791,7 +7791,7 @@ function ebZoom(){if(S.ebZ==null){let v=0;try{v=+localStorage.getItem('campBookZ
 /* 12-08 사용자: 책자 종이 A5 → B5(182 × 257mm). 쪽은 지금처럼 A5 틀로 짜고(넘침 · 여백 · 줄 간격 그대로), 인쇄 · 새 창에서 1.2238배로 키워 B5 한 장에 꽉 — 글씨 · 표 · 여백이 같은 비율로 커짐 */
 function ebPaper(){return (ebSet().paper||'B5')==='A5'?{n:'A5',w:148,h:210,k:1}:{n:'B5',w:182,h:257,k:1.2238}}
 function ebPageCss(T){const P=ebPaper(),k=P.k,f=v=>(v*k).toFixed(2)+'mm',sx=((P.w-128*k)/2).toFixed(2)+'mm';
-  return `@page ebp{size:${P.w}mm ${P.h}mm;margin:${f(12)} ${sx} ${f(13)};${T.num?`@bottom-center{content:"- " counter(page) " -";font-family:Pretendard,sans-serif;font-size:${(8*k).toFixed(1)}pt;color:#444}`:''}}@page ebc{size:${P.w}mm ${P.h}mm;margin:0}${k!==1?`#ebPrintRoot .bls{zoom:${k}}`:''}@media print{#ebPrintRoot .bls table{max-width:calc(100% - 1.5px)!important;margin-left:.5px}}`}   /* 12-20 사용자: PDF에서 표 오른쪽 선이 쪽 끝에 잘리던 것 — 표를 아주 조금 줄임 */
+  return `@page ebp{size:${P.w}mm ${P.h}mm;margin:${f(12)} ${sx} ${f(13)};${T.num?`@bottom-center{content:"- " counter(page) " -";font-family:Pretendard,sans-serif;font-size:${(8*k).toFixed(1)}pt;color:#444}`:''}}@page ebc{size:${P.w}mm ${P.h}mm;margin:0}${k!==1?`#ebPrintRoot .bls{zoom:${k}}`:''}@media print{#ebPrintRoot#ebPrintRoot .bls:not(.cov):not(.imgp){padding-left:.3mm!important;padding-right:.3mm!important}}`}   /* 12-20 사용자: PDF에서 표 · 상자 오른쪽 선이 쪽 끝에 잘리던 것 — 인쇄 때 쪽 안 좌우를 0.3mm씩 비움 */
 /* 새 창으로 보기 (11-05, 공문과 같게): 넣은 쪽 모두를 A5 실제 크기로 새 탭에(같은 탭을 다시 씀) · − 100% ＋ 폭 맞춤 · Ctrl +/−/0 · 그 창에서 인쇄 · PDF 저장 */
 function ebOpenWin(){const L=ebItems().filter(x=>x.on);if(!L.length){toast('넣은 쪽이 없어요');return}
   const H=L.map(x=>ebClean(S.ebEd===x.k&&S.ebBuf!=null?(x.kind==='sched'?ebEqSched(S.ebBuf):S.ebBuf):ebPg(x),true,true));ebNeedImgs(H.join(''),()=>ebOpenWin2(H))}

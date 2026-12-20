@@ -21,7 +21,6 @@ function doPost(e) {
   if (!key || p.key !== key) return out_({ ok: false, msg: 'key' });
   const from = Session.getEffectiveUser().getEmail();
   if (p.op === 'quota') return out_({ ok: true, left: MailApp.getRemainingDailyQuota(), from });
-  if (p.op === 'sheet') { try { return sheetOp_(p, from); } catch (x) { return out_({ ok: false, msg: x.message, from }); } }   /* 12-20 캠프 관리자 「구글 시트로」 */
   const m = p.mail || {};
   const to = String(m.to || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!to.length || to.length > 5) return out_({ ok: false, msg: 'to' });
@@ -38,38 +37,3 @@ function test() {
   MailApp.sendEmail({ to: me, subject: '[협회 메일 보내기] 시험', body: '잘 됩니다. 오늘 남은 수: ' + MailApp.getRemainingDailyQuota(), name: '한국스즈키음악협회' });
   Logger.log('보냄 · 남은 수 ' + MailApp.getRemainingDailyQuota());
 }
-
-/* 12-20: 캠프 관리자 「구글 시트로」 — op 'sheet' · 시트를 만들거나(id 없을 때) 열어서 탭마다 덮어쓰고, share 이메일에 편집 공유 */
-function sheetOp_(p, from) {
-  let ss = null;
-  if (p.id) { try { ss = SpreadsheetApp.openById(p.id); } catch (x) { ss = null; } }
-  if (!ss) ss = SpreadsheetApp.create(String(p.title || '캠프 관리자 표').slice(0, 100));
-  const tabs = Array.isArray(p.tabs) ? p.tabs : [], names = [], gids = {};
-  tabs.forEach(t => {
-    const name = String(t.name || '표').slice(0, 99); names.push(name);
-    let sh = ss.getSheetByName(name);
-    if (!sh) sh = ss.insertSheet(name); else { sh.clear(); try { sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart(); } catch (x) {} }
-    const R = Array.isArray(t.rows) ? t.rows : [], W = Math.max(1, ...R.map(r => (r || []).length));
-    if (R.length) {
-      const V = R.map(r => (r || []).map(v => String(v == null ? '' : v)).concat(Array(W).fill('')).slice(0, W));
-      if (sh.getMaxColumns() < W) sh.insertColumnsAfter(sh.getMaxColumns(), W - sh.getMaxColumns());
-      if (sh.getMaxRows() < V.length) sh.insertRowsAfter(sh.getMaxRows(), V.length - sh.getMaxRows());
-      const all = sh.getRange(1, 1, V.length, W);
-      all.setNumberFormat('@').setValues(V).setWrap(true).setVerticalAlignment('top').setFontSize(10);
-      const F = t.fills || [];
-      if (F.length) all.setBackgrounds(V.map((r, i) => r.map((_, c) => { const f = (F[i] || [])[c]; return /^#[0-9a-fA-F]{6}$/.test(String(f || '')) ? f : null; })));
-      const B = t.bold || {};
-      all.setFontWeights(V.map((r, i) => r.map((_, c) => (B[i] === true || (Array.isArray(B[i]) && B[i][c])) ? 'bold' : 'normal')));
-      (t.merges || []).forEach(m => { if (m[2] > m[0] || m[3] > m[1]) try { sh.getRange(m[0] + 1, m[1] + 1, m[2] - m[0] + 1, m[3] - m[1] + 1).merge(); } catch (x) {} });
-      (t.widths || []).forEach((w, c) => { if (+w > 0 && c < W) sh.setColumnWidth(c + 1, +w > 60 ? +w : +w * 7); });
-      if (t.freeze) sh.setFrozenRows(+t.freeze); if (t.freezeCols) sh.setFrozenColumns(+t.freezeCols);
-    }
-    gids[name] = sh.getSheetId();
-  });
-  ss.getSheets().forEach(s => { const n = s.getName(); if (names.indexOf(n) >= 0 || ss.getSheets().length <= 1) return; if (p.keepOnly || s.getLastRow() === 0) ss.deleteSheet(s); });
-  const file = DriveApp.getFileById(ss.getId()), have = file.getEditors().map(u => u.getEmail().toLowerCase());
-  (Array.isArray(p.share) ? p.share : []).forEach(em => { em = String(em || '').trim(); if (/@/.test(em) && have.indexOf(em.toLowerCase()) < 0 && em.toLowerCase() !== String(from).toLowerCase()) try { file.addEditor(em); } catch (x) {} });
-  return out_({ ok: true, id: ss.getId(), url: ss.getUrl(), gids, from });
-}
-/** 12-20: 시트 기능 권한 허용용 — 붙여 넣은 뒤 이 함수를 한 번 실행 (시트 · 드라이브 권한을 묻는 창이 뜸) */
-function sheetTest() { const ss = SpreadsheetApp.create('시트 기능 시험 (지워도 됨)'); DriveApp.getFileById(ss.getId()).setTrashed(true); Logger.log('시트 기능 OK · ' + Session.getEffectiveUser().getEmail()); }

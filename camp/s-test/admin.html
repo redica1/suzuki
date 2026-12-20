@@ -5328,6 +5328,7 @@ function ntIsProf(){const L=(S.D.profs||[]).filter(p=>p.on!==false&&p.name).flat
 function ntPeople(){const PF=ntIsProf();return statRows().filter(x=>!PF(x.p.name)).map(x=>({a:prNoAcad(x.acad||''),n:x.p.name||'',i:ntInst(x.inst),k:ntKind(x.type),id:x.p.id}))}
 function ntList(){const col=new Intl.Collator('ko');return ntPeople().filter(p=>!NT.a||p.a===NT.a).sort((x,y)=>{return col.compare(x.a,y.a)||(NT.o==='kind'?(NT_KO[x.k]??9)-(NT_KO[y.k]??9):0)||col.compare(x.n,y.n)})}
 const ntLat=n=>/^[\x00-\x7f]+$/.test(n);
+const NT_EN={'보호자':'Family','동반가족':'Family','교사':'Teacher','학생':'Student'};   /* 12-20 사용자: 영어 이름 명찰은 자격도 영어로 */
 /* 12-20 사용자: 영어 이름이 3단어 이상이면 두 줄로 묶음 (4줄이면 학원 이름이 밀려 안 보이던 것) */
 function ntLines(n){const P=n.trim().split(/\s+/);if(P.length<=2)return P;let b=1,bm=1e9;for(let k=1;k<P.length;k++){const m=Math.max(P.slice(0,k).join(' ').length,P.slice(k).join(' ').length);if(m<bm){bm=m;b=k}}return [P.slice(0,b).join(' '),P.slice(b).join(' ')]}
 function ntSize(n,w){const len=[...n].length;if(ntLat(n)){const m=Math.max(...ntLines(n).map(x=>x.length));return Math.max(2.65,Math.min(4.65,(w-25)/(m*.64)-.35))}   /* 12-20 사용자: 영어 이름 1pt 더 작게 */return Math.max(3.8,Math.min(7.6,(w-25)/len))}   /* 12-20 사용자: 영어 이름은 적당히 작게 */
@@ -5374,7 +5375,7 @@ function ntDraw(){const pg0=document.getElementById('ntPg');if(!pg0)return;const
   let h='';for(let p=0;p<pg;p++){let s='';for(let j=0;j<N;j++){const x=cells[p*N+j],c=j%C,r=Math.floor(j/C),pos=`left:${c*W+g/2}mm;top:${r*H+g/2}mm;width:${W-g}mm;height:${H-g}mm`;
     if(!x){s+=`<div class="ntl e" style="${pos}"></div>`;continue}
     const nm=ntLat(x.n)?ntLines(x.n).map(esc).join('<br>'):esc(x.n);
-    s+=`<div class="ntl" style="${pos}"><div class="ntac">${esc(x.a)}</div><div class="ntnm" style="font-size:${ntSize(x.n,W).toFixed(2)}mm">${nm}</div><div class="ntqr">${ntQr(x.id)}</div><div class="ntbt"><span>${esc(x.i)}</span><span>${esc(x.k)}</span></div></div>`}
+    s+=`<div class="ntl" style="${pos}"><div class="ntac">${esc(x.a)}</div><div class="ntnm" style="font-size:${ntSize(x.n,W).toFixed(2)}mm">${nm}</div><div class="ntqr">${ntQr(x.id)}</div><div class="ntbt"><span>${esc(x.i)}</span><span>${esc(ntLat(x.n)&&NT_EN[x.k]||x.k)}</span></div></div>`}
     h+=`<div class="ntpn">${p+1} / ${pg}장</div><div class="ntz"><div class="ntsheet">${s}</div></div>`}
   pg0.innerHTML=h;ntFit()}
 function ntFit(){const el=document.getElementById('ntPg');if(!el)return;const px=210*96/25.4,z=Math.min(1,(el.clientWidth-32)/px);el.querySelectorAll('.ntz').forEach(e=>{e.style.transform=`scale(${z})`;e.style.width=(px*z)+'px';e.style.height=(297*96/25.4*z)+'px'})}

@@ -6789,7 +6789,8 @@ function ebOasst(){const T=ebSet(),L=(S.EB.orchBook||[]).filter(o=>/^orch/i.test
     <table class="ot2 oa"><colgroup><col style="width:16%"><col style="width:9%">${'<col>'.repeat(N)}</colgroup><tbody>${body||'<tr><td style="color:#888">(교사 일정에 Orch A~D 가 없어요)</td></tr>'}</tbody></table></section>`}
 /* 12-19 사용자: 「Opening Rehearsal/ Master Class」 한 쪽 = 오프닝 리허설 표 + 마스터클래스 표(교수마다) — 두 쪽 내용을 그대로 이어 붙임 */
 function ebOpMc(){const inner=h=>String(h).replace(/^\s*<section[^>]*>/,'').replace(/<\/section>\s*$/,'');const mc=((S.EB.mc||{}).s||[]).length?inner(ebMcp()):'';
-  return `<section class="bls txt opn mcpg"><h2 style="text-align:center;font-size:17pt;margin:0 0 3mm">${esc(ebSet().opMcTitle||'Opening Rehearsal/ Master Class')}</h2>${inner(ebOpen())}${mc}</section>`}
+  const tt=String(ebSet().opMcTitle||'Opening Rehearsal/ Master Class').split('/'),t1=(tt[0]||'').trim()||'Opening Rehearsal',t2=(tt.slice(1).join('/')||'').trim()||'Master Class';   /* 12-20 사용자: 「Master Class」 제목은 마스터클래스 표 바로 위로 */
+  return `<section class="bls txt opn mcpg"><h2 style="text-align:center;font-size:17pt;margin:0 0 3mm">${esc(t1)}</h2>${inner(ebOpen())}${mc?`<h2 style="text-align:center;font-size:17pt;margin:5mm 0 3mm">${esc(t2)}</h2>`+mc:''}</section>`}
 /* 오프닝 콘서트 리허설 대기시간 (교사 일정 「오프닝」 일정 그룹) */
 function ebOpen(){const L=S.EB.openReh||[];
   return `<section class="bls txt opn"><table class="ot2 op"><thead><tr><th colspan="5" class="t1">오프닝 콘서트 리허설 대기시간<br><span>Opening Concert Rehearsal</span></th></tr><tr><th colspan="5" class="t2">${esc(ebSet().opNote||'동선체크, 그룹리허설 (반주없이 진행됩니다)')}</th></tr>

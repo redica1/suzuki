@@ -4244,6 +4244,27 @@ function exportProgram(token) {
   log_(a.name, '프로그램표 보냄', tabs.length + '탭');
   return { ok: true, url: ss.getUrl(), tabs };
 }
+/** 12-20 사용자 「여기서 구글시트로 보내기」: 화면 표(엑셀 받기와 같은 표)를 구글 시트로 — 한 파일에 표 이름마다 탭 하나, 보낼 때마다 그 탭을 덮어씀 */
+function adminTableSheet(token, name, rows) {
+  const a = adm_(token), C = camp_();
+  if (!Array.isArray(rows) || !rows.length) throw new Error('보낼 표가 없어요.');
+  const W = Math.max(1, ...rows.map(r => (r || []).length)), V = rows.slice(0, 5000).map(r => (r || []).map(v => String(v == null ? '' : v)).concat(Array(W).fill('')).slice(0, W));
+  let ss = null, id = setting_('표 보내기 시트');
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (x) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create(C.base.name + ' 관리자 표 (관리자에서 보내면 덮어씀)');
+    ensureSettings_(); const st = SpreadsheetApp.getActive().getSheetByName('설정'); const r = rows_('설정').find(x => String(x['항목']) === '표 보내기 시트');
+    if (r) st.getRange(r._row, 2).setValues([[ss.getId()]]); else st.appendRow(['표 보내기 시트', ss.getId(), '관리자 › 「구글 시트로」 결과 파일 (지우면 새로 만듦)']);
+  }
+  const tab = String(name || '표').replace(/[\/\\?*:\[\]]/g, '.').slice(0, 90) || '표';
+  let sh = ss.getSheetByName(tab); if (!sh) sh = ss.insertSheet(tab); else { sh.clear(); try { sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart(); } catch (x) {} }
+  sh.getRange(1, 1, V.length, W).setValues(V);
+  sh.getRange(1, 1, 1, W).setFontWeight('bold').setBackground('#e3f2fd').setHorizontalAlignment('center');
+  sh.setFrozenRows(1);
+  ss.getSheets().forEach(s => { if (s.getName() !== tab && ss.getSheets().length > 1 && s.getLastRow() === 0) ss.deleteSheet(s); });
+  try { log_(a.name, '표 시트로 보냄', tab + ' · ' + (V.length - 1) + '줄'); } catch (x) {}
+  return { ok: true, url: ss.getUrl() + '#gid=' + sh.getSheetId(), tab, n: V.length - 1 };
+}
 
 /* ---------------- 담당자 · 권한 (「담당자」 시트) ----------------
  * 관리자 아이디·비밀번호 = 총관리자 (모든 메뉴 + 캠프 설정 + 담당자)

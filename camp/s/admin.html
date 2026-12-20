@@ -1384,7 +1384,7 @@ const EBT=()=>S.tab==='book'||S.tab==='pmod';
 /* ===== 11-21 모듈별 인쇄: 행사 책자의 표를 하나씩 골라 불러와 인쇄 · 보일 칸 · 숨길 줄 ===== */
 /* 글 쪽(직접 쓴 쪽 · 이미지 쪽)은 템플릿(음악회 · 시간표 · 기본)에 따라 그 묶음에 (11-22) */
 const pmKind=x=>x.kind==='text'?({con:'con',sch:'sched'})[ebTplK(x)]||'text':x.kind;
-const PM_G=[['시간표',k=>/^(sched|open|mcp|oreh)$/.test(k)],['음악회',k=>k==='con'],['명단',k=>/^(orch|oasst|orall|tch|fac)$/.test(k)],['앞 · 글',k=>/^(cover|text)$/.test(k)],['기타',k=>!/^(sched|open|mcp|oreh|con|orch|oasst|orall|tch|fac|cover|text)$/.test(k)]];
+const PM_G=[['시간표',k=>/^(sched|open|mcp|oreh)$/.test(k)],['음악회',k=>k==='con'],['명단',k=>/^(orch|oasst|tch|fac)$/.test(k)],['앞 · 글',k=>/^(cover|text)$/.test(k)],['기타',k=>!/^(sched|open|mcp|oreh|con|orch|oasst|tch|fac|cover|text)$/.test(k)]];
 function pmHide(){try{return JSON.parse(localStorage.getItem('pmHide')||'{}')}catch(e){return {}}}
 function pmSave(H){try{localStorage.setItem('pmHide',JSON.stringify(H))}catch(e){}}
 function vPmod(){return prNoAcad(vPmod0())}function vPmod0(){const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div class="panel hint">표를 불러오고 있어요…</div>'}
@@ -6527,7 +6527,7 @@ main.wrap:has(.ebw),main.wrap:has(.dg){max-width:1600px}
  * 고쳐 쓰기: 미리보기 쪽을 바로 고침 → 그 HTML 을 고정 저장, 그때 원본 지문(src)을 같이 둠 → 원본이 바뀌면 빨간 「원본이 바뀌었어요」.
  * 글 쪽: 손으로 쓰는 쪽(주의사항 등). 한글 · 워드에서 붙여 넣으면 굵게 · 표 정도만 남김. */
 const EB_DEF={en:'',sub:'',org:'(사)한국스즈키음악협회',per:5,fs:6.6,num:true};
-const EB_KIND={open:'리허설',mcp:'마스터클래스',oasst:'명단',orall:'명단',oreh:'리허설',fac:'교수진',cover:'표지',sched:'시간표',con:'음악회',orch:'명단',tch:'명단',text:'글'};
+const EB_KIND={open:'리허설',mcp:'마스터클래스',oasst:'명단',oreh:'리허설',fac:'교수진',cover:'표지',sched:'시간표',con:'음악회',orch:'명단',tch:'명단',text:'글'};
 function ebSet(){const T=Object.assign({},EB_DEF,(S.EB&&S.EB.set)||{});if(T.csp&&Object.values(T.csp).some(v=>typeof v==='string'))T.csp=ebCspFlat(T.csp);return T}
 function ebLoad(){ebFonts();S.EBL=1;if(document.fonts&&document.fonts.ready&&!S.ebFR){S.ebFR=1;document.fonts.ready.then(()=>{S.ebEqC=null;if(S.tab==='book'&&S.EB&&!S.ebEd)render()})}call('bookData',[],r=>{S.EB=r;S.EBL=0;
   /* 새 캠프(책자에 저장된 쪽이 없음) = 「데이터에서 불러오기」 방식으로 시작 */
@@ -6823,10 +6823,9 @@ function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach
   if(((E.mc||{}).s||[]).length)auto.push({k:'mcp',t:'마스터클래스',d:160,a:()=>ebMcp()});
   auto.push({k:'opmc',t:'오프닝 리허설 · 마스터클래스 (한 쪽)',d:155,a:()=>ebOpMc()});   /* 12-19 사용자: 작년 15쪽처럼 오프닝 리허설 표 + 마스터클래스를 한 쪽에 */
   if((E.orchBook||[]).some(o=>/^orch/i.test(o.k)))auto.push({k:'oasst',t:'오케스트라 보조교사',d:805,a:()=>ebOasst()});
-  if((E.orchBook||[]).length||(E.orch||[]).length)auto.push({k:'orall',t:'오케명단 (명단 + 보조교사 한 쪽)',d:802,a:()=>ebOrchAll()});   /* 12-20 사용자 */
   if((E.orchReh||[]).length)auto.push({k:'oreh',t:'오케 리허설 대기 · 진행 시간',d:790,a:()=>ebOreh()});
   auto.push({k:'fare',t:'폐회 날 안내 · 리허설 대기시간',d:795,a:()=>ebFare()});   /* 12-03 교사 일정 「폐회」 대기 · 리허설 */
-  if((E.orch||[]).length)auto.push({k:'orch',t:'오케스트라 명단',d:800,a:()=>ebOrch()});
+  if((E.orch||[]).length||(E.orchBook||[]).length)auto.push({k:'orch',t:'오케스트라 명단',d:800,a:()=>ebOrchAll()});   /* 12-20 사용자: 오케스트라 명단 쪽 = 명단 + 보조교사 한 쪽 (작년 38쪽) */
   auto.push({k:'tch',t:'참가 교실 · 교사 명단',d:900,a:()=>ebTch()});
   const kindOf=k=>k.split(':')[0],L=[];
   /* 아직 저장 안 된 자동 쪽(새 날짜 · 새 공연): 같은 종류의 저장된 쪽 사이, 본래 순서 자리에 */
@@ -7267,7 +7266,7 @@ function ebAcOk(a,b){const r=x=>String(x||'').replace(/\s/g,'').toLowerCase();if
 function ebCheck(){call('bookCheckData',[],R=>{S.ebCD=R;ebCheckRun();S.ebSide='chk';S.ebSeen=new Set();S.ebCurChk=null;render()},'책자를 접수 명단과 대조하고 있어요…')}
 /* ---- 원본은 원본에서 (11-05): 책자 자동 쪽의 내용(곡 · 이름 · 시간 · 장소)이 데이터와 다르면 「원본에서 고치세요」 + 바로 가기. 모양(줄바꿈 · 글꼴 · 칸 폭)만 다르면 괜찮음.
  * 영어 곡명만 예외: 음악회 쪽에서 고친 영어 곡명은 저장할 때 원본(영어 곡명 목록 songEn)에도 같이 저장할지 물음. */
-const EB_SRC={open:['act','스케줄관리 › 교사 일정 (오프닝 리허설)'],mcp:['mcs','스케줄관리 › 마스터클래스'],oasst:['act','스케줄관리 › 교사 일정 (Orch A~D 역할)'],orall:['act','스케줄관리 › 교사 일정 (오케 역할 · Orch A~D)'],oreh:['act','스케줄관리 › 교사 일정 (Orch 대기 · 리허설)'],fare:['act','스케줄관리 › 교사 일정 (폐회 대기 · 리허설)'],fac:['prof','설정 › 교수진'],cover:['camp','캠프 설정'],sched:['act','스케줄관리 › 교사 일정'],orch:['act','스케줄관리 › 교사 일정 (역할)'],con:['con','스케줄관리 › 오후음악회 › 연주 순서'],tch:['subs','운영관리 › 접수']};
+const EB_SRC={open:['act','스케줄관리 › 교사 일정 (오프닝 리허설)'],mcp:['mcs','스케줄관리 › 마스터클래스'],oasst:['act','스케줄관리 › 교사 일정 (Orch A~D 역할)'],oreh:['act','스케줄관리 › 교사 일정 (Orch 대기 · 리허설)'],fare:['act','스케줄관리 › 교사 일정 (폐회 대기 · 리허설)'],fac:['prof','설정 › 교수진'],cover:['camp','캠프 설정'],sched:['act','스케줄관리 › 교사 일정'],orch:['act','스케줄관리 › 교사 일정 (역할)'],con:['con','스케줄관리 › 오후음악회 › 연주 순서'],tch:['subs','운영관리 › 접수']};
 const ebFlat=U=>U.join('').replace(/\s+/g,'');
 function ebDiff(A,B){const cnt=new Map();A.forEach(u=>cnt.set(u,(cnt.get(u)||0)+1));const extra=[];B.forEach(u=>{const c=cnt.get(u)||0;if(c>0)cnt.set(u,c-1);else extra.push(u)});
   const miss=[];cnt.forEach((c,u)=>{for(let i=0;i<c;i++)miss.push(u)});const pairs=[];
@@ -7458,7 +7457,7 @@ function ebReady(k){const E=S.EB,kd=k.split(':')[0];
   if(kd==='orch'){const n=(E.orch||[]).filter(r=>r.k==='p').length;return n?{ok:1,m:`파트 ${n}줄`}:{ok:0,m:'교사 일정에 파트 역할이 없어요'}}
   if(kd==='tch'){const n=((E.tchBook&&E.tchBook.t)||[]).length;return n?{ok:1,m:`학원 · 악기 ${n}줄${E.tchBook.r&&E.tchBook.r.length?' + 연수교사':''}`}:{ok:0,m:'접수된 교사가 없어요'}}
   return {ok:1,m:''}}
-function ebPickHtml(){const L=S.ebSrc||[],G=[['cover','앞'],['fac','앞'],['sched','날짜별 시간표'],['open','날짜별 시간표'],['mcp','날짜별 시간표'],['oreh','명단'],['oasst','명단'],['orall','명단'],['sched','날짜별 시간표'],['con','음악회 프로그램'],['orch','명단'],['tch','명단']];let last='';
+function ebPickHtml(){const L=S.ebSrc||[],G=[['cover','앞'],['fac','앞'],['sched','날짜별 시간표'],['open','날짜별 시간표'],['mcp','날짜별 시간표'],['oreh','명단'],['oasst','명단'],['sched','날짜별 시간표'],['con','음악회 프로그램'],['orch','명단'],['tch','명단']];let last='';
   return `<div class="panel ebpick"><div class="spread"><div><b>데이터에서 불러오기</b> <span class="hint">고른 것만 쪽으로 만들어요 · 빨간 글은 원본에 아직 빠진 것 — 원본에서 채운 뒤 불러오는 게 좋아요</span></div><button class="btn small ghost" type="button" id="ebPickX">닫기</button></div>
     ${L.map(x=>{const g=(G.find(y=>y[0]===x.kind)||[])[1]||'',gh=g!==last?`<div class="egrp">${esc(g)}</div>`:'';last=g;const R=ebReady(x.k);
       return `${gh}<div class="pk"><span class="pt">${esc(x.t)}</span><span class="pm ${R.ok?'':'bad'}">${esc(R.m)}</span>${x.in?`<button class="btn small ghost" type="button" data-ebgo="${esc(x.k)}">들어 있음 · 보기</button>`:`<button class="btn small${R.ok?' primary':''}" type="button" data-ebpick="${esc(x.k)}">불러오기</button>`}</div>`}).join('')}</div>`}
@@ -7510,7 +7509,7 @@ function ebSetBox(ed,T,op){return `<div class="panel" style="padding-top:8px;pad
       ${ed?`<div class="row" style="margin-top:8px">${ed?'<button class="btn small" type="button" id="ebStd" title="안내도 · 주의사항 · 교수진 · 마스터클래스 · 개회 · 이브닝 · 앙상블 · 폐회 · 광고 중 없는 쪽을 글 쪽으로 넣어요">＋ 기본 틀 넣기</button>':''}<button class="btn small primary" type="button" id="ebSetSave">설정 저장</button><span class="hint">설정을 바꾸면 고쳐 쓴 쪽은 「원본 바뀜」으로 보일 수 있어요.</span></div>`:''}</details></div>`}
 function vEbk(){return prNoAcad(vEbk0())}function vEbk0(){S.brOn=null;const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div class="panel hint">책자를 만들고 있어요…</div>'}
   const L=ebItems(),ed=!!E.edit&&!RO(),z=ebZoom(),T=ebSet(),sel=S.ebSel;
-  const grp=k=>({open:'날짜별 시간표',mcp:'날짜별 시간표',oasst:'명단',orall:'명단',oreh:'명단',fac:'앞',cover:'앞',sched:'날짜별 시간표',con:'음악회 프로그램',orch:'명단',tch:'명단',text:'글 쪽'})[k];
+  const grp=k=>({open:'날짜별 시간표',mcp:'날짜별 시간표',oasst:'명단',oreh:'명단',fac:'앞',cover:'앞',sched:'날짜별 시간표',con:'음악회 프로그램',orch:'명단',tch:'명단',text:'글 쪽'})[k];
   let lastG='';
   const list=L.map((x,i)=>{const [c,l]=ebState(x),g=x.kind==='text'?'':grp(x.kind);const gh=g&&g!==lastG?`<div class="egrp">${esc(g)}</div>`:'';if(g)lastG=g;
     return `${gh}<li class="${x.on?'':'off'} ${sel===x.k?'cur':''} tp-${ebTplK(x)}"${ed?` draggable="true" data-ebdi="${i}" title="끌어서 자리 옮기기"`:''}><input type="checkbox" data-ebon="${esc(x.k)}" ${x.on?'checked':''} ${ed?'':'disabled'} aria-label="${esc(x.t)} 넣기"><span class="eti" data-ebgo="${esc(x.k)}" title="${esc(x.t)}">${esc(x.t)}<span class="ebchip ${c}">${l}</span><br>${ebTplChip(x)}<span class="epg" data-ebpg="${esc(x.k)}"></span></span>

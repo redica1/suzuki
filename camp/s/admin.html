@@ -6845,7 +6845,7 @@ const EB_OK=new Set(['IMG','SECTION','DIV','P','SPAN','B','STRONG','I','EM','U',
 const EB_DROP=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','LINK','META','TITLE','HEAD','svg','SVG','VIDEO','AUDIO','FORM','INPUT','BUTTON','SELECT','TEXTAREA','TEMPLATE','NOSCRIPT']);
 const EB_CSS=['text-align','font-size','font-weight','width','height','vertical-align','background-color','margin-top','margin-bottom','padding-left','font-family','letter-spacing','line-height','color','font-style','text-decoration','border-top','border-right','border-bottom','border-left','white-space','table-layout','border-radius','zoom'];
 const EB_FONTS=['Pretendard','Nanum Gothic','Nanum Myeongjo','Gowun Batang','Noto Serif KR'];
-function ebClean(html,keepCls){const t=document.createElement('template');t.innerHTML=String(html||'');
+function ebClean(html,keepCls,keepCsp){const t=document.createElement('template');t.innerHTML=String(html||'');
   const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===8){c.remove();return}if(c.nodeType!==1)return;
     if(c.tagName==='IMG'){const f=c.getAttribute('data-fid')||'';if(!/^[\w-]{10,80}$/.test(f)){c.remove();return}}
     if(EB_DROP.has(c.tagName)||(c.classList&&(c.classList.contains('trz')||c.classList.contains('colrz')||c.classList.contains('sarr')))){c.remove();return}
@@ -6854,10 +6854,17 @@ function ebClean(html,keepCls){const t=document.createElement('template');t.inne
     const st=c.style,keep={};EB_CSS.forEach(p=>{const v=st&&st.getPropertyValue(p);if(v&&!/url|expression/i.test(v)&&(p!=='font-family'||EB_FONTS.some(f=>v.indexOf(f)>=0)))keep[p]=v});const fid=c.tagName==='IMG'?c.getAttribute('data-fid'):'';if(fid)Object.keys(keep).forEach(p=>{if(p!=='width')delete keep[p]});
     const cls=keepCls?String(c.getAttribute('class')||'').split(/\s+/).filter(x=>/^[a-z][\w-]{0,24}$/.test(x)&&x!=='ovf'&&x!=='okf'&&x!=='ovx'&&x!=='sdl'&&x!=='sdr'&&x!=='pml'&&x!=='pmr'&&x!=='ebtail'&&x!=='ebl'&&x!=='ebrz'&&x!=='ebrzv').join(' '):'';
     const cs=c.getAttribute('colspan'),rs=c.getAttribute('rowspan');
+    const cv=keepCsp&&c.tagName==='SECTION'&&c.hasAttribute('data-csp')?EB_CSPV.map(v=>[v,String(st.getPropertyValue(v)||'').trim()]).filter(a=>/^-?[\d.]+(mm)?$/.test(a[1])):null;   /* 12-20 사용자: 인쇄 PDF 에 여백 조절이 안 먹힘 — 다듬기에서 data-csp · 여백 변수가 지워졌음 → 인쇄 · 새 창에서만 남김 (저장 HTML 에는 안 남김) */
     [...c.attributes].forEach(a=>c.removeAttribute(a.name));
     if(fid)c.setAttribute('data-fid',fid);if(cls)c.setAttribute('class',cls);if(/^\d{1,2}$/.test(cs||''))c.setAttribute('colspan',cs);if(/^\d{1,2}$/.test(rs||''))c.setAttribute('rowspan',rs);
-    const css=Object.keys(keep).map(p=>p+':'+keep[p]).join(';');if(css)c.setAttribute('style',css)})};
+    const css=Object.keys(keep).map(p=>p+':'+keep[p]).concat(cv?cv.map(a=>a[0]+':'+a[1]):[]).join(';');if(cv)c.setAttribute('data-csp','1');if(css)c.setAttribute('style',css)})};
   walk(t.content);return t.innerHTML}
+const EB_CSPV=['--chg','--cig','--ctg','--ctc','--cim','--cil','--cpt','--cpb','--cpx','--cpg','--clh','--ctp','--fsS','--fsP','--fsE','--cld','--ckw','--cpw'];
+/* 12-20 인쇄: 쪽 위 · 아래 · 좌우 여백(--cpt · --cpb · --cpx)을 고친 쪽은 그 여백으로 된 인쇄 쪽(@page)을 따로 — 쪽 번호 · 넘쳐서 다음 장으로 갈 때도 같은 여백 */
+function ebCspPg(root,T){const P=ebPaper(),k=P.k,sx=(P.w-128*k)/2,M={};let n=0;
+  root.querySelectorAll('section.bls[data-csp]').forEach(sec=>{if(sec.classList.contains('cov')||(sec.classList.contains('imgp')&&sec.classList.contains('full')))return;const g=v=>{const x=parseFloat(sec.style.getPropertyValue(v));return isNaN(x)?null:x};const t=g('--cpt'),b=g('--cpb'),x=g('--cpx');if(t==null&&b==null&&x==null)return;
+    const m=[(t==null?12:t)*k,(x==null?sx:Math.max(0,sx+(x-10)*k)),(b==null?13:b)*k].map(v=>Math.max(0,v).toFixed(2)+'mm'),key=m.join(' ');if(!M[key])M[key]='ebq'+(++n);sec.style.setProperty('page',M[key])});
+  return Object.keys(M).map(key=>`@page ${M[key]}{size:${P.w}mm ${P.h}mm;margin:${key.split(' ')[0]} ${key.split(' ')[1]} ${key.split(' ')[2]};${T.num?`@bottom-center{content:"- " counter(page) " -";font-family:Pretendard,sans-serif;font-size:${(8*k).toFixed(1)}pt;color:#444}`:''}}`).join('')+'@media print{#ebPrintRoot .bls[data-csp]{padding:0!important}}'}
 function ebSaveHtml(el){let h=ebClean(el.innerHTML,true);const t=document.createElement('template');t.innerHTML=h;
   [...t.content.childNodes].forEach(n=>{if(n.nodeType===3&&!n.textContent.trim())n.remove()});
   [...t.content.querySelectorAll('section')].forEach(s=>{if(!s.textContent.trim()&&!s.querySelector('table,hr,img'))s.remove()});
@@ -7415,12 +7422,12 @@ function ebMeasure(){if(S.tab!=='book')return;const pr=document.getElementById('
   const t=document.getElementById('ebTot');if(t)t.textContent=`모두 약 ${tot}쪽${tot%4?` · 책으로 묶으려면 4의 배수(${Math.ceil(tot/4)*4}쪽)가 좋아요`:''}`}
 /* 인쇄 */
 function ebPrint(){const L=ebItems().filter(x=>x.on);if(!L.length){toast('넣은 쪽이 없어요');return}if(S.ebEd){toast('고쳐 쓰는 쪽을 먼저 저장하거나 그만두세요');return}
-  const H=L.map(x=>ebClean(ebPg(x),true));ebNeedImgs(H.join(''),()=>ebPrint2(H))}
+  const H=L.map(x=>ebClean(ebPg(x),true,true));ebNeedImgs(H.join(''),()=>ebPrint2(H))}
 function ebPrint2(H){
   const T=ebSet();let r=document.getElementById('ebPrintRoot');if(!r){r=document.createElement('div');r.id='ebPrintRoot';document.body.appendChild(r)}
   let st=document.getElementById('ebPgStyle');if(!st){st=document.createElement('style');st.id='ebPgStyle';document.head.appendChild(st)}
-  st.textContent=ebPageCss(T);
   r.innerHTML=ebImgSrc(H.join(''));
+  st.textContent=ebPageCss(T)+ebCspPg(r,T);
   document.body.classList.add('ebprint');try{ebCtFill(r)}catch(e){}const t0=document.title;document.title=((S.EB.camp||{}).name||'캠프')+' 책자 ('+ebPaper().n+')'+dStamp();
   const fr=(document.fonts&&document.fonts.ready)||Promise.resolve();fr.then(()=>{try{window.print()}finally{setTimeout(()=>{document.title=t0},500)}})}
 window.addEventListener('afterprint',()=>{document.body.classList.remove('ebprint')});
@@ -7432,13 +7439,13 @@ function ebPageCss(T){const P=ebPaper(),k=P.k,f=v=>(v*k).toFixed(2)+'mm',sx=((P.
   return `@page ebp{size:${P.w}mm ${P.h}mm;margin:${f(12)} ${sx} ${f(13)};${T.num?`@bottom-center{content:"- " counter(page) " -";font-family:Pretendard,sans-serif;font-size:${(8*k).toFixed(1)}pt;color:#444}`:''}}@page ebc{size:${P.w}mm ${P.h}mm;margin:0}${k!==1?`#ebPrintRoot .bls{zoom:${k}}`:''}`}
 /* 새 창으로 보기 (11-05, 공문과 같게): 넣은 쪽 모두를 A5 실제 크기로 새 탭에(같은 탭을 다시 씀) · − 100% ＋ 폭 맞춤 · Ctrl +/−/0 · 그 창에서 인쇄 · PDF 저장 */
 function ebOpenWin(){const L=ebItems().filter(x=>x.on);if(!L.length){toast('넣은 쪽이 없어요');return}
-  const H=L.map(x=>ebClean(S.ebEd===x.k&&S.ebBuf!=null?(x.kind==='sched'?ebEqSched(S.ebBuf):S.ebBuf):ebPg(x),true));ebNeedImgs(H.join(''),()=>ebOpenWin2(H))}
+  const H=L.map(x=>ebClean(S.ebEd===x.k&&S.ebBuf!=null?(x.kind==='sched'?ebEqSched(S.ebBuf):S.ebBuf):ebPg(x),true,true));ebNeedImgs(H.join(''),()=>ebOpenWin2(H))}
 function ebOpenWin2(H){
   const E=S.EB,T=ebSet(),ti=String(((E.camp||{}).name||'캠프')+' 책자 ('+ebPaper().n+')').replace(/[<>&"]/g,' ');
   const css=[...document.querySelectorAll('style')].map(x=>x.textContent).filter(t=>t.indexOf('.bls{')>=0).join('\n');
-  const body=ebImgSrc(H.join(''));
+  const bt=document.createElement('template');bt.innerHTML=ebImgSrc(H.join(''));const cspPg=ebCspPg(bt.content,T),body=bt.innerHTML;
   const font='https:'+'\/\/cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
-  const extra=ebPageCss(T)+'@media screen{html,body{margin:0;background:#dfe4e6}#ebPrintRoot{display:flex !important;flex-direction:column;align-items:center;gap:16px;padding:14px 0 40px}'+
+  const extra=ebPageCss(T)+cspPg+'@media screen{html,body{margin:0;background:#dfe4e6}#ebPrintRoot{display:flex !important;flex-direction:column;align-items:center;gap:16px;padding:14px 0 40px}'+
     '.tb{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 16px;background:#1f5c63;color:#fff;font:14px "Pretendard Variable",sans-serif}.tb button{font:inherit;font-weight:700;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#1f5c63;cursor:pointer}.tb span{opacity:.85;font-size:12.5px}.zm{display:inline-flex;gap:2px;background:rgba(255,255,255,.15);border-radius:9px;padding:2px}.zm button{min-width:34px;padding:4px 8px}#zv{min-width:56px}}@media print{#ebPrintRoot{zoom:1 !important}}';
   const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+ti+dStamp()+'</title><link rel="stylesheet" href="'+font+'"><link rel="stylesheet" href="'+EB_GF+'"><style>'+css+'\n'+extra+'</style></head><body class="ebprint">'+
     '<div class="tb"><b>'+ti+'</b><span class="zm"><button type="button" onclick="Z(-1)" aria-label="작게">−</button><button type="button" id="zv" onclick="Z(0)" title="100%로">100%</button><button type="button" onclick="Z(1)" aria-label="크게">＋</button><button type="button" onclick="Z(2)">폭 맞춤</button></span><button type="button" onclick="print()">인쇄 · PDF 저장</button><span>책자 화면에서 고친 뒤 「새 창으로 보기」를 다시 누르면 이 창이 새로 바뀌어요</span></div>'+

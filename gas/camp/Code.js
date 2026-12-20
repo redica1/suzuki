@@ -4207,48 +4207,46 @@ function progPreview(token) {
 }
 function exportProgram(token) {
   const a = adm_(token); if (!a.sup && !a.perms.act) throw new Error('교사 일정 권한이 있어야 보낼 수 있어요.');
-  const P = progBuild_(), C = camp_();
-  let ss = null, id = setting_('프로그램표 시트');
-  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (x) { ss = null; } }
-  if (!ss) {
-    ss = SpreadsheetApp.create(C.base.name + ' 프로그램표 (관리자에서 보내면 덮어씀)');
-    ensureSettings_(); const st = SpreadsheetApp.getActive().getSheetByName('설정'); const r = rows_('설정').find(x => String(x['항목']) === '프로그램표 시트');
-    if (r) st.getRange(r._row, 2).setValues([[ss.getId()]]); else st.appendRow(['프로그램표 시트', ss.getId(), '교사 일정 › 구글 시트로 보내기 결과 파일 (지우면 새로 만듦)']);
-  }
-  const tabs = [];
-  const fresh = name => { let sh = ss.getSheetByName(name); if (!sh) sh = ss.insertSheet(name); else { sh.clear(); try { sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart(); } catch (x) {} } tabs.push(name); return sh; };
-  P.days.forEach(D => {
-    const { V, F, W } = D, sh = fresh(D.name);
-    sh.getRange(1, 1, V.length, W).setValues(V);
-    sh.getRange(1, 1, V.length, W).setWrap(true).setVerticalAlignment('top').setFontSize(10);
-    sh.getRange(1, 1, 1, W).merge().setFontColor('#b4423a'); sh.getRange(2, 1, 1, W).merge().setFontWeight('bold').setFontSize(13);
-    sh.getRange(3, 1, 2, W).setFontWeight('bold').setHorizontalAlignment('center');
-    sh.getRange(3, 1, V.length - 2, W).setBorder(true, true, true, true, true, true, '#c9d3d7', SpreadsheetApp.BorderStyle.SOLID);
-    sh.getRange(5, 1, Math.max(1, V.length - 4), 1).setFontWeight('bold');
-    sh.getRange(1, 1, V.length, W).setBackgrounds(F.map(r => r.map(x => x || '#ffffff')));
-    D.meals.forEach(r => { const g = sh.getRange(r + 1, 2, 1, W - 1).merge(); if (MEAL_RX.test(String(V[r][1] || ''))) g.setHorizontalAlignment('center'); else g.setHorizontalAlignment('left').setFontWeight('bold'); });   /* 식사가 아닌 줄 = 한 줄 안내 (11-21) */
-    sh.setColumnWidth(1, 90); for (let k = 2; k <= W; k++) sh.setColumnWidth(k, 150);
-    sh.setFrozenRows(4); sh.setFrozenColumns(1);
-  });
-  const TV = P.teachers, ts = TV ? fresh('참가교사') : null;
-  if (ts) ts.getRange(1, 1, TV.length, 3).setValues(TV); if (ts) { ts.getRange(1, 1, 1, 3).setFontWeight('bold'); ts.setColumnWidth(1, 160); ts.setColumnWidth(3, 420); ts.setFrozenRows(1); }
-  if (P.orch && P.orch.length) {
-    const OW = Math.max(2, ...P.orch.map(r => r.v.length)), OV = P.orch.map(r => r.v.concat(Array(OW - r.v.length).fill(''))), os = fresh('오케 명단');
-    os.getRange(1, 1, OV.length, OW).setValues(OV);
-    P.orch.forEach((r, i) => { if (r.k === 'h') os.getRange(i + 1, 1, 1, OW).merge().setFontWeight('bold').setFontSize(12).setBackground('#fdf3e1'); if (r.k !== 'b') os.getRange(i + 1, 1).setFontWeight('bold'); });
-    os.setColumnWidth(1, 110); for (let k = 2; k <= OW; k++) os.setColumnWidth(k, 100);
-  }
-  (P.concerts || []).forEach(K => {
-    const R = K.rows, sh = fresh(String('음악회 ' + K.name).replace(/[\/\\?*:\[\]]/g, '.').slice(0, 90));
-    sh.getRange(1, 1, R.length, 3).setValues(R.map(r => r.v.concat(['', '', '']).slice(0, 3)));
-    sh.getRange(1, 1, R.length, 3).setWrap(true).setVerticalAlignment('top').setFontSize(10);
-    R.forEach((r, i) => { if (r.k === 't') sh.getRange(i + 1, 2).setFontWeight('bold').setFontSize(14); if (r.k === 'i') sh.getRange(i + 1, 1, 1, 2).setFontWeight('bold'); if (r.k === 'j' && R[i - 1] && R[i - 1].k === 'i') sh.getRange(i + 1, 2).setFontColor('#555555'); });
-    sh.setColumnWidth(1, 40); sh.setColumnWidth(2, 340); sh.setColumnWidth(3, 340);
-  });
-  // 처음 만들 때 생긴 빈 「시트1」 · 숨기기로 바꾼 탭(참가교사 · 오케 명단 · 음악회) 지우기
-  ss.getSheets().forEach(s => { const n = s.getName(); if (tabs.includes(n) || ss.getSheets().length <= 1) return; if (s.getLastRow() === 0 || n === '참가교사' || n === '오케 명단' || /^음악회 /.test(n)) ss.deleteSheet(s); });
-  log_(a.name, '프로그램표 보냄', tabs.length + '탭');
-  return { ok: true, url: ss.getUrl(), tabs };
+  const P = progBuild_(), C = camp_(), T = progTabs_(P);   /* 12-20: 협회 메일 보내기 앱이 대신 시트를 만들고 씀 (이 서버는 시트를 못 만듦) */
+  const j = sheetRelay_('PROG', C.base.name + ' 프로그램표 (관리자에서 보내면 덮어씀)', T, true);
+  log_(a.name, '프로그램표 보냄', T.length + '탭');
+  return { ok: true, url: j.url, tabs: T.map(t => t.name) };
+}
+/* ===== 12-20 사용자 「곧장 스프레드시트로」: 이 서버는 구글 시트를 못 만들어서 협회 계정 「협회 메일 보내기」 앱(op: 'sheet')이 대신 만들고 씀 · 만든 시트는 「시트 공유」 이메일에 편집 공유 ===== */
+const SHEET_SHARE_DEFAULT = 'smilecello@gmail.com';
+function sheetShare_() { return String(setting_('시트 공유') || SHEET_SHARE_DEFAULT).split(/[,\s;]+/).map(s => s.trim()).filter(s => /@/.test(s)); }
+function sheetRelay_(slot, title, tabs, keepOnly) {
+  const R = mailProps_(); if (!R.url || !R.key) throw new Error('협회 메일 보내기 앱이 연결되지 않아 시트를 만들 수 없어요.');
+  const P = PropertiesService.getScriptProperties(), pk = 'SHEET_' + slot, id = String(P.getProperty(pk) || '');
+  const body = JSON.stringify({ key: R.key, op: 'sheet', id, title, share: sheetShare_(), keepOnly: !!keepOnly, tabs });
+  const r = UrlFetchApp.fetch(R.url, { method: 'post', contentType: 'application/json', payload: body, muteHttpExceptions: true, followRedirects: true, wait: true });
+  let j = null; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  if (!j) throw new Error('시트 앱에서 답을 못 받았어요 (' + r.getResponseCode() + ').');
+  if (!j.ok) throw new Error(j.msg === 'op' ? '협회 메일 보내기 앱에 시트 기능이 아직 없어요 — 새 코드를 붙여 넣고 새 버전으로 배포해 주세요.' : (j.msg || '시트를 만들지 못했어요.'));
+  if (j.id && j.id !== id) P.setProperty(pk, j.id);
+  return j;
+}
+/** 관리자 화면 표(엑셀 받기와 같은 표) → 구글 시트 한 파일 · 표 이름마다 탭 · 보낼 때마다 그 탭을 덮어씀 */
+function adminTableSheet(token, name, rows) {
+  const a = adm_(token), C = camp_();
+  if (!Array.isArray(rows) || !rows.length) throw new Error('보낼 표가 없어요.');
+  const W = Math.max(1, ...rows.map(r => (r || []).length)), V = rows.slice(0, 5000).map(r => (r || []).map(v => String(v == null ? '' : v)).concat(Array(W).fill('')).slice(0, W));
+  const tab = String(name || '표').replace(/[\/\\?*:\[\]]/g, '.').slice(0, 90) || '표';
+  const j = sheetRelay_('TABLE', C.base.name + ' 관리자 표', [{ name: tab, rows: V, bold: { 0: true }, fills: [Array(W).fill('#e3f2fd')], freeze: 1 }], false);
+  try { log_(a.name, '표 시트로 보냄', tab + ' · ' + (V.length - 1) + '줄'); } catch (x) {}
+  return { ok: true, url: j.url + (j.gids && j.gids[tab] != null ? '#gid=' + j.gids[tab] : ''), tab, n: V.length - 1 };
+}
+/** 프로그램북 → 날짜 · 오케 명단 · 음악회 탭 (예전 exportProgram 모양) */
+function progTabs_(P) {
+  const S = [];
+  (P.days || []).forEach(D => { const V = D.V || [], W = D.W || 1, mg = [[0, 0, 0, W - 1], [1, 0, 1, W - 1]]; (D.meals || []).forEach(r => mg.push([r, 1, r, W - 1]));
+    const bold = { 1: true, 2: true, 3: true }; for (let i = 4; i < V.length; i++) bold[i] = [true];
+    S.push({ name: D.name, rows: V, fills: D.F || [], bold, merges: mg, widths: [90].concat(Array(Math.max(0, W - 1)).fill(150)), freeze: 4, freezeCols: 1 }); });
+  if (P.orch && P.orch.length) { const OW = Math.max(2, ...P.orch.map(r => r.v.length)), mg = [], bold = {}, F = []; P.orch.forEach((r, i) => { if (r.k === 'h') { mg.push([i, 0, i, OW - 1]); bold[i] = true; F[i] = ['#fdf3e1']; } else if (r.k !== 'b') bold[i] = [true]; });
+    S.push({ name: '오케 명단', rows: P.orch.map(r => r.v.concat(Array(OW).fill('')).slice(0, OW)), fills: F, bold, merges: mg, widths: [110].concat(Array(OW - 1).fill(100)) }); }
+  (P.concerts || []).forEach(K => { const bold = {}; (K.rows || []).forEach((r, i) => { if (r.k === 't') bold[i] = [false, true]; if (r.k === 'i') bold[i] = [true, true]; });
+    S.push({ name: String('음악회 ' + K.name).replace(/[\/\\?*:\[\]]/g, '.').slice(0, 90), rows: (K.rows || []).map(r => (r.v || []).concat(['', '', '']).slice(0, 3)), bold, widths: [40, 340, 340] }); });
+  return S;
 }
 
 /* ---------------- 담당자 · 권한 (「담당자」 시트) ----------------

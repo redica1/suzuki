@@ -7006,8 +7006,12 @@ function ebSpreadHtml(html,k){html=String(html||'');S.ebSpC=S.ebSpC||new Map();c
       const head=L.querySelector(':scope>.eh'),kids=[...L.children].filter(e=>e!==head),its=kids.filter(e=>e.classList.contains('it')||e.classList.contains('cti')),last=its[its.length-1],tail=last?kids.slice(kids.indexOf(last)+1):[];
       const lay=(cls,zz)=>{[L,R].forEach(x=>{unwrap(x);x.classList.remove('fit1','fit2');cls.forEach(c=>x.classList.add(c))});kids.forEach(e=>L.appendChild(e));
         if(zz<1)[[L,wL],[R,wR]].forEach(([x,w])=>{const f=document.createElement('div');f.className='fitz';f.setAttribute('style',`zoom:${zz};width:${(w/zz).toFixed(1)}px`);f.append(...x.childNodes);x.appendChild(f)});
-        const bR=box(R);if(its.length>1){const it=its[Math.ceil(its.length/2)];let f=it;while(f.previousElementSibling&&f.previousElementSibling!==head&&!f.previousElementSibling.classList.contains('it')&&!f.previousElementSibling.classList.contains('cti'))f=f.previousElementSibling;
-          const bL=box(L),kk=[...bL.children].filter(e=>e!==head);kk.slice(kk.indexOf(f)).forEach(e=>bR.appendChild(e))}else tail.forEach(e=>bR.appendChild(e));
+        /* 12-20 사용자: 곡을 반씩 나누지 말고 왼쪽에 들어가는 만큼 먼저 채우고 남는 곡만 오른쪽으로 (그룹 제목만 왼쪽 끝에 남기지 않음) */
+        const bR=box(R),bL=box(L),kk=[...bL.children].filter(e=>e!==head),isIt=e=>e.classList.contains('it')||e.classList.contains('cti');
+        if(H(L)>A5+1){if(its.length<2)return false;let ok=false;
+          for(let i=its.length-1;i>=1;i--){if(its[i-1].classList.contains('cti'))continue;kk.forEach(e=>bL.appendChild(e));let f=its[i];while(f.previousElementSibling&&f.previousElementSibling!==head&&!isIt(f.previousElementSibling))f=f.previousElementSibling;
+            kk.slice(kk.indexOf(f)).forEach(e=>bR.appendChild(e));if(H(L)<=A5+1){ok=true;break}}
+          if(!ok)return false}
         return H(L)<=A5+1&&H(R)<=A5+1};
       const LV=[[[],1],[['fit1'],1],[['fit1','fit2'],1]];for(let z=98;z>=80;z-=2)LV.push([['fit1','fit2'],z/100]);
       let ok=0;for(let i=0;i<LV.length;i++){if(lay(LV[i][0],LV[i][1])){r={lv:Math.min(i,3),z:LV[i][1]};ok=1;break}}if(!ok)r={lv:3,z:.8,fail:1};

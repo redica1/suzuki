@@ -951,7 +951,7 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hid
 function busy(on,m){const b=document.getElementById('busy');b.textContent=m||'저장하고 있어요…';b.hidden=!on}
 /* 접속이 몰리면(BUSY) 자동으로 다시 보냄 · 로그인이 끝났으면 로그인 화면으로 */
 function call(fn,args,ok,msg,tries){if(roBlock(fn)){toast(RO_MSG);return}tries=tries||0;busy(true,msg);google.script.run.withSuccessHandler(r=>{busy(false);ok&&ok(r)}).withFailureHandler(e=>{const m=(e&&e.message)||String(e);
-  if(/BUSY|lock|timed out|timeout|network|네트워크|시간 초과/i.test(m)&&tries<4){busy(true,'접속이 많아 다시 보내고 있어요… ('+(tries+1)+'/4)');setTimeout(()=>call(fn,args,ok,msg,tries+1),1500*(tries+1));return}
+  if(/BUSY|lock|timed out|timeout|network|네트워크|시간 초과|답을 하지 않아요\. 잠시/i.test(m)&&tries<4){busy(true,'접속이 많아 다시 보내고 있어요… ('+(tries+1)+'/4)');setTimeout(()=>call(fn,args,ok,msg,tries+1),1500*(tries+1));return}
   busy(false);if(/로그인이 끝났/.test(m)){try{sessionStorage.removeItem('campAdmTok')}catch(x){}S.tok='';S.D=null;render();toast('로그인 시간이 끝났어요. 다시 로그인해 주세요.');return}
   toast('안 됐어요 · '+(/BUSY/.test(m)?'지금 접속이 많아요. 잠시 뒤 다시 해 주세요.':m))})[fn](S.tok,...args)}
 function goTab(t){if(!t)return;if(window.UI&&UI.docEd&&UI.docEd.on()){if(!confirm('공문을 고치는 중이에요. 저장하지 않고 나갈까요?'))return;UI.docEd.close()}if(t==='staff'&&S.tab!=='staff'){S.SF=null;S.sf=null}if((t==='camp'||t==='cons'||t==='doc')&&S.tab!==t&&!ccDirty())S.cc=null;if(t==='doc'&&S.tab!=='doc')S.dView=null;if(t==='cons'){S.consR=null;S.consL=0}if(t==='schol'&&S.tab!=='schol'&&!scDirty()){S.SC=null;S.sc=null}if(S.tab==='act'&&t!=='act')ACT.flush();if(S.tab==='cord'&&t!=='cord')CORD.flush();if((t==='bplan'||t==='bset'||t==='bpay')&&S.tab!=='bplan'&&S.tab!=='bset'&&S.tab!=='bpay')BUD.enter();S.tab=t;render()}
@@ -1387,7 +1387,7 @@ const pmKind=x=>x.kind==='text'?({con:'con',sch:'sched'})[ebTplK(x)]||'text':x.k
 const PM_G=[['시간표',k=>/^(sched|open|mcp|oreh)$/.test(k)],['음악회',k=>k==='con'],['명단',k=>/^(orch|oasst|tch|fac)$/.test(k)],['앞 · 글',k=>/^(cover|text)$/.test(k)],['기타',k=>!/^(sched|open|mcp|oreh|con|orch|oasst|tch|fac|cover|text)$/.test(k)]];
 function pmHide(){try{return JSON.parse(localStorage.getItem('pmHide')||'{}')}catch(e){return {}}}
 function pmSave(H){try{localStorage.setItem('pmHide',JSON.stringify(H))}catch(e){}}
-function vPmod(){return prNoAcad(vPmod0())}function vPmod0(){const E=S.EB;if(!E){if(!S.EBL)setTimeout(ebLoad,0);return '<div class="panel hint">표를 불러오고 있어요…</div>'}
+function vPmod(){return prNoAcad(vPmod0())}function vPmod0(){const E=S.EB;if(!E){if(!S.EBL||Date.now()-S.EBL>40000)setTimeout(ebLoad,0);   /* 12-20 사용자 「왜 안 불러와지죠」: 서버가 답을 안 해 멈춰 있으면 40초 뒤 다시 부름 */if(!S.ebLT2){S.ebLT2=setInterval(()=>{if(S.EB||S.tab!=='pmod'){clearInterval(S.ebLT2);S.ebLT2=0;return}if(S.EBL&&Date.now()-S.EBL>40000)render()},10000)}return '<div class="panel hint">표를 불러오고 있어요…</div>'}
   const L=ebItems(),ed=!!E.edit&&!RO();
   const cur=L.find(x=>x.k===S.pmK)||L.find(x=>x.k===S.ebSel)||L.find(x=>x.kind==='mcp')||L[0];
   const PCK=Object.keys(S.pmCk||{}).filter(k=>L.some(x=>x.k===k)),TP=S.TPL||[];if(ed&&!S.TPL&&!S.TPLL){S.TPLL=1;google.script.run.withSuccessHandler(r=>{S.TPL=(r&&r.list)||[];S.TPLL=0;if(S.tab==='pmod')render()}).withFailureHandler(()=>{S.TPL=[];S.TPLL=0}).bookTplList(S.tok)}
@@ -6554,7 +6554,7 @@ main.wrap:has(.ebw),main.wrap:has(.dg){max-width:1600px}
 const EB_DEF={en:'',sub:'',org:'(사)한국스즈키음악협회',per:5,fs:6.6,num:true};
 const EB_KIND={open:'리허설',mcp:'마스터클래스',oasst:'명단',oreh:'리허설',fac:'교수진',cover:'표지',sched:'시간표',con:'음악회',orch:'명단',tch:'명단',text:'글'};
 function ebSet(){const T=Object.assign({},EB_DEF,(S.EB&&S.EB.set)||{});if(T.csp&&Object.values(T.csp).some(v=>typeof v==='string'))T.csp=ebCspFlat(T.csp);return T}
-function ebLoad(){ebFonts();S.EBL=1;if(document.fonts&&document.fonts.ready&&!S.ebFR){S.ebFR=1;document.fonts.ready.then(()=>{S.ebEqC=null;if(S.tab==='book'&&S.EB&&!S.ebEd)render()})}call('bookData',[],r=>{S.EB=r;S.EBL=0;
+function ebLoad(){ebFonts();S.EBL=Date.now();if(document.fonts&&document.fonts.ready&&!S.ebFR){S.ebFR=1;document.fonts.ready.then(()=>{S.ebEqC=null;if(S.tab==='book'&&S.EB&&!S.ebEd)render()})}call('bookData',[],r=>{S.EB=r;S.EBL=0;
   /* 새 캠프(책자에 저장된 쪽이 없음) = 「데이터에서 불러오기」 방식으로 시작 */
   if(r.edit&&!RO()&&r.set&&r.set.pick==null&&!(r.pages||[]).length){r.set=Object.assign({},r.set,{pick:true});ebSend([],[],ebSet(),()=>{S.ebPickM=1},'새 책자를 준비하고 있어요…');return}
   if(EBT())render()},'책자를 만들고 있어요…')}

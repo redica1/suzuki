@@ -7588,12 +7588,13 @@ function ebMeasure(){if(S.tab!=='book')return;const pr=document.getElementById('
 function ebPrint(){const L=ebItems().filter(x=>x.on);if(!L.length){toast('넣은 쪽이 없어요');return}if(S.ebEd){toast('고쳐 쓰는 쪽을 먼저 저장하거나 그만두세요');return}
   const H=L.map(x=>ebClean(ebPg(x),true,true));ebNeedImgs(H.join(''),()=>ebPrint2(H))}
 function ebPrint2(H){
-  const T=ebSet();let r=document.getElementById('ebPrintRoot');if(!r){r=document.createElement('div');r.id='ebPrintRoot';document.body.appendChild(r)}
-  let st=document.getElementById('ebPgStyle');if(!st){st=document.createElement('style');st.id='ebPgStyle'}document.body.appendChild(st);   /* 12-20 사용자 「PDF 위 여백 없음 · 표지 작게」: body 안 공문용 @page{size:A4;margin:0}이 뒤에 있어 책자 쪽 크기 · 여백을 덮었음 → 책자 쪽 설정을 body 맨 끝에 */
-  r.innerHTML=ebImgSrc(H.join(''));   /* 12-20: 책자 전체 인쇄는 쪽 번호를 @page 가 찍음 (화면용 번호를 넣으면 두 번 · 엉뚱한 자리에 찍혔음) */
-  st.textContent=ebPageCss(T)+ebCspPg(r,T);
-  document.body.classList.add('ebprint');try{ebCtFill(r)}catch(e){}const t0=document.title;document.title=((S.EB.camp||{}).name||'캠프')+' 책자 ('+ebPaper().n+')'+dStamp();
-  const fr=(document.fonts&&document.fonts.ready)||Promise.resolve();fr.then(()=>{try{window.print()}finally{setTimeout(()=>{document.title=t0},500)}})}
+  /* 12-20 사용자 「왜 한 번에 안 맞나요」: 책자 전체 인쇄도 「이 쪽 인쇄」처럼 화면 그대로 — 쪽마다 화면의 여백(쪽 안 여백) · 크기 그대로, 인쇄 창 여백 설정과 상관없이 같게. 쪽 번호도 화면과 같은 자리 */
+  const T=ebSet(),P=ebPaper();let r=document.getElementById('ebPrintRoot3');if(!r){r=document.createElement('div');r.id='ebPrintRoot3';document.body.appendChild(r)}
+  let st=document.getElementById('ebPgStyle3');if(!st){st=document.createElement('style');st.id='ebPgStyle3'}document.body.appendChild(st);
+  r.innerHTML=ebImgSrc(H.join(''));try{ebPgNo(r,1)}catch(e){}
+  st.textContent=`#ebPrintRoot3{display:none}@media print{@page{size:${P.w}mm ${P.h}mm;margin:0}html,body.ebprint3{background:#fff!important;margin:0!important;padding:0!important;min-width:0!important;width:auto!important}body.ebprint3>*:not(#ebPrintRoot3){display:none!important}body.ebprint3 #ebPrintRoot3{display:block!important}#ebPrintRoot3 section.bls{display:block!important;zoom:${P.k};min-height:${(P.h/P.k-.5).toFixed(2)}mm;margin:0!important;box-shadow:none!important;background-image:none!important;border:0!important}#ebPrintRoot3 section.bls::before,#ebPrintRoot3 section.bls::after{display:none!important}#ebPrintRoot3 section.bls:not(:last-child){break-after:page}#ebPrintRoot3 .ebtopln{display:none!important}}`;
+  document.body.classList.add('ebprint3');try{ebCtFill(r)}catch(e){}const t0=document.title;document.title=((S.EB.camp||{}).name||'캠프')+' 책자 ('+P.n+')'+dStamp();
+  const fr=(document.fonts&&document.fonts.ready)||Promise.resolve();fr.then(()=>{try{window.print()}finally{setTimeout(()=>{document.title=t0;document.body.classList.remove('ebprint3');r.innerHTML=''},500)}})}
 window.addEventListener('afterprint',()=>{document.body.classList.remove('ebprint')});
 window.addEventListener('beforeprint',()=>{if(S.tab!=='book')document.body.classList.remove('ebprint')});
 function ebZoom(){if(S.ebZ==null){let v=0;try{v=+localStorage.getItem('campBookZoom')}catch(x){}S.ebZ=v>=.4&&v<=1.6?v:.75}return S.ebZ}

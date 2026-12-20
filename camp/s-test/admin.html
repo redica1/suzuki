@@ -6461,16 +6461,20 @@ const ML_K={'1':'아침','2':'점심','3':'저녁','4':'공연'},ML_C={'1':'#f59
 const mlKind=k=>{k=String(k||'');return /아침|조식|break/i.test(k)?'1':/점심|중식|lunch/i.test(k)?'2':/공연|음악회|콘서트|concert/i.test(k)?'4':'3'};
 const mlMD=d=>{const p=String(d||'').split('-');return p.length===3?(+p[1])+'월 '+(+p[2])+'일':''};
 const MLON=()=>S.tab==='meal'||(S.tab==='camp'&&S.ccTab==='meal'&&(S.mealSub||'time')==='ticket');   /* 11-21: 식권은 설정 › 캠프 설정 › 식사 설정 › 식권 */
-function mlLoad(){S.MLL=1;call('mealAdmin',[],r=>{S.ML=r;S.MLL=0;if(MLON())render()},'식권을 불러오고 있어요…')}
+function mlLoad(){S.MLL=1;call('mealAdmin',[],r=>{S.ML=r;S.MLL=0;if(MLON())render();google.script.run.withSuccessHandler(c=>{S.MLC=(c&&c.concerts)||[];if(MLON())render()}).withFailureHandler(()=>{S.MLC=[]}).conGet(S.tok)},'식권을 불러오고 있어요…')}
+/* 12-20 사용자: 공연 티켓 — 음악회 순서에 연 음악회(오후 음악회 빼고)를 저절로 줄로 · 입장 30분 전부터 끝날 때까지 */
+const mlDate=(s,d)=>{const x=new Date(s+'T00:00:00');x.setDate(x.getDate()+(+d||0));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const mlHm=(h,add)=>{const m=String(h||'').match(/(\d{1,2}):(\d{2})/);if(!m)return h||'';let n=+m[1]*60+ +m[2]+(add||0);n=Math.max(0,n);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
 function mlBase(){const L=statRows().length,P=(S.D.profs||[]).filter(p=>p.on).length;return {L,P,n:L+P}}
 /* 화면에서 고치는 줄: 자동 줄(날짜 × 식사) + 직접 더한 줄(공연 입장권 등) */
 function mlRows(){const M=S.ML,F=S.mlf||(S.mlf={rows:{},extra:[]});const done=new Set((M.batches||[]).map(b=>b.label));
   const auto=(M.meals||[]).map(m=>{const key=m.d+'|'+m.k,kind=mlKind(m.k),r=F.rows[key]||(F.rows[key]={key,on:null,kind,label:mlMD(m.date)+' '+ML_K[kind],sd:m.date,st:m.s||'07:00',ed:m.date,et:m.e||'09:00',n:null});r.day=m.day;return r});
-  return auto.concat(F.extra).map(r=>{if(r.on==null)r.on=!done.has(r.label);r.done=done.has(r.label);return r})}
+  const con=(S.MLC||[]).filter(c=>c&&c.name&&!/오후/.test(c.name)&&M.start).map(c=>{const key='c|'+c.id,date=mlDate(M.start,c.d),r=F.rows[key]||(F.rows[key]={key,on:null,kind:'4',label:mlMD(date)+' '+String(c.name).trim(),sd:date,st:mlHm(c.cs,-30),ed:date,et:mlHm(c.ce||c.cs,0),n:null});r.day=(M.days||[])[c.d]||date.slice(5);return r});
+  return auto.concat(con).map(r=>{if(!r.o)r.o=r.sd+' '+r.st;return r}).sort((a,b)=>a.o.localeCompare(b.o)).concat(F.extra).map(r=>{if(r.on==null)r.on=!done.has(r.label);r.done=done.has(r.label);return r})}
 function mlTicket(x,no){const k=String(x.kind).length===1?x.kind:mlKind(x.kind),lb=String(x.label||''),fs=lb.length>11?Math.max(6.5,10.5*11/lb.length):10.5;
   const s=String(x.s||'').split(' '),e=String(x.e||'').split(' ');
   return `<div class="mt"><div class="in"></div><div class="lb" style="font-size:${fs.toFixed(1)}pt">${esc(lb)}</div><div class="bd" style="background:${ML_C[k]||'#3b82f6'}">${ML_K[k]||''}</div>
-    <div class="qr">${QRSVG(no)}</div><div class="vt">[ 식권 이용 가능 시간 ]</div><div class="tm" style="top:48.3mm">시작: ${esc(s.join(' '))}</div><div class="tm" style="top:51.7mm">마감: ${esc(e.join(' '))}</div>
+    <div class="qr">${QRSVG(no)}</div><div class="vt">${k==='4'?'[ 입장 가능 시간 ]':'[ 식권 이용 가능 시간 ]'}</div><div class="tm" style="top:48.3mm">시작: ${esc(s.join(' '))}</div><div class="tm" style="top:51.7mm">마감: ${esc(e.join(' '))}</div>
     <div class="hr"></div><div class="og">한국스즈키음악협회</div><div class="no">NO. ${esc(no)}</div></div>`}
 function vMeal(){const M=S.ML;if(!M){if(!S.MLL)setTimeout(mlLoad,0);return '<div class="panel hint">식권을 불러오고 있어요…</div>'}
   const B=mlBase(),R=mlRows(),F=S.mlf,ro=RO(),nOf=r=>r.n==null?(F.base||18):+r.n||0,on=R.filter(r=>r.on),tot=on.reduce((t,r)=>t+nOf(r),0),sel=S.mlSel||(S.mlSel={});

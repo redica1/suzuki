@@ -110,6 +110,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard V
 .ktbl td.t{white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;width:1%}
 .ktbl .k{display:inline-block;font-size:11.5px;font-weight:700;padding:0 7px;border-radius:999px;background:var(--soft);color:var(--accent);margin-right:4px}
 .ktbl .k.les{background:#eceffd;color:#4a5bb8}.ktbl .k.mc{background:#fdf0e3;color:#a2601c}.ktbl .k.con{background:#fbeee0;color:#9a5b17}
+/* 12-20 수업표: 얇고 옅은 칸 줄 */
+.bdl .ktbl{border-collapse:collapse;border:1px solid #e9ecf1}
+.bdl .ktbl th,.bdl .ktbl td{border:1px solid #eef0f4;padding:7px 8px}
+.bdl .ktbl thead th{background:#f7f8fa;color:#7a8190;font-weight:600}
+
 .addk{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .addk input{flex:1;min-width:110px;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
 .addk input.by{flex:0 0 110px;min-width:0}
@@ -484,9 +489,9 @@ function board(){var box=$('bout');if(!BD){run('campBoard',null,function(r){if(!
   /* 12-19 날짜마다 색 · 캠프 중이면 오늘을 맨 위로 (지난 날은 맨 아래) · 선생님 이름은 굵게 가운데 칸 · 대상 · 설명 */
   var ti=bdToday(BD.days);if(ti>=0)ds=ds.filter(function(d){return d>=ti}).concat(ds.filter(function(d){return d<ti}));
   var COL=['#e3f2fd','#fff3e0','#e8f5e9','#f3e5f5','#fffde7','#e0f7fa','#fce4ec'],COLD=['#1565c0','#e65100','#2e7d32','#6a1b9a','#8d6e00','#00838f','#ad1457'];
-  box.innerHTML=UI.gridDet(L,{sel:SEL,detail:det})+'<div class="card bdl"><table class="ktbl"><thead><tr><th>날짜 · 시간</th><th>수업</th><th style="text-align:center">선생님</th><th>장소</th></tr></thead><tbody>'+ds.map(function(d){var bg=COL[d%COL.length],fg=COLD[d%COLD.length];
-    return '<tr id="bd'+d+'"><th colspan="4" style="padding:10px 8px;background:'+fg+';color:#fff;font-size:15px;border-radius:8px 8px 0 0">'+esc(BD.days[d]||'')+(d===ti?' · 오늘':'')+'</th></tr>'+L.filter(function(x){return x.d===d}).sort(function(a,b){return String(a.s).localeCompare(String(b.s))||String(a.room||'').localeCompare(String(b.room||''))}).map(function(x){var sub=[x.tg,x.desc].filter(Boolean).map(esc).join(' · ');
-      return '<tr data-ev="'+esc(x.id)+'" style="cursor:pointer;background:'+(x.id===SEL?'var(--soft)':bg)+'"><td class="t"><span style="font-weight:700;color:'+fg+'">'+esc(BD.days[x.d]||'')+'</span><br>'+esc(x.s||'')+(x.e?'<small style="color:var(--muted);font-weight:400"> ~'+esc(x.e)+'</small>':'')+'</td><td><b>'+esc(x.title)+'</b>'+(sub?'<br><small style="color:var(--muted)">'+sub+'</small>':'')+'</td><td style="vertical-align:middle;text-align:center;font-weight:800">'+esc(x.t||'')+'</td><td style="vertical-align:middle;white-space:nowrap">'+esc(x.room||'장소 미정')+'</td></tr>'}).join('')}).join('')+'</tbody></table></div>'}
+  box.innerHTML=UI.gridDet(L,{sel:SEL,detail:det})+'<div class="card bdl"><table class="ktbl"><thead><tr><th>날짜 · 시간</th><th>수업</th><th>대상</th><th style="text-align:center">선생님</th><th>장소</th></tr></thead><tbody>'+ds.map(function(d){var bg=COL[d%COL.length],fg=COLD[d%COLD.length];
+    return '<tr id="bd'+d+'"><th colspan="5" style="padding:10px 8px;background:'+bg+';color:'+fg+';font-size:15px;font-weight:800;border-left:4px solid '+fg+'">'+esc(BD.days[d]||'')+(d===ti?' · 오늘':'')+'</th></tr>'+L.filter(function(x){return x.d===d}).sort(function(a,b){return String(a.s).localeCompare(String(b.s))||String(a.room||'').localeCompare(String(b.room||''))}).map(function(x){var sub=x.desc?esc(x.desc):'';/* 12-20 대상은 오른쪽 칸 · 선생님 많으면 2명 + 더 보기 */var tn=String(x.t||'').split(/\s*,\s*/).filter(Boolean);
+      return '<tr data-ev="'+esc(x.id)+'" style="cursor:pointer;background:'+(x.id===SEL?'var(--soft)':'#fff')+'"><td class="t"><span style="font-weight:700;color:'+fg+'">'+esc(BD.days[x.d]||'')+'</span><br>'+esc(x.s||'')+(x.e?'<small style="color:var(--muted);font-weight:400"> ~'+esc(x.e)+'</small>':'')+'</td><td><b>'+esc(x.title)+'</b>'+(sub?'<br><small style="color:var(--muted)">'+sub+'</small>':'')+'</td><td style="vertical-align:middle;font-size:13px;color:'+fg+';font-weight:700">'+esc(x.tg||'')+'</td><td style="vertical-align:middle;text-align:center;font-weight:800">'+esc(tn.slice(0,2).join(', '))+(tn.length>2?'<br><button type="button" data-tpop="'+esc(x.id)+'" style="margin-top:4px;padding:2px 8px;border:1px solid var(--line,#ccc);border-radius:12px;background:#fff;font-size:12px;font-weight:600;cursor:pointer">외 '+(tn.length-2)+'명 더 보기</button>':'')+'</td><td style="vertical-align:middle;white-space:nowrap">'+esc(x.room||'장소 미정')+'</td></tr>'}).join('')}).join('')+'</tbody></table></div>'}
 function bdToday(days){var n=new Date(),m=n.getMonth()+1,dd=n.getDate();for(var i=0;i<(days||[]).length;i++){var q=String(days[i]).match(/(\d{1,2})\s*[\/.월]\s*(\d{1,2})/);if(q&&+q[1]===m&&+q[2]===dd)return i}return -1}
 
 /* ---------- 사람 찾기 · 방 찾기 ---------- */
@@ -570,6 +575,12 @@ function ask(){var box=$('aout');if(ANON){box.innerHTML='<div class="card"><h2 s
   run('findMyIssues',null,function(r){mine(r.mine||[])},$('aMine'))}
 function mine(L){$('aMine').innerHTML=L.length?'<div class="card"><h2 style="font-size:18px">내 글</h2>'+L.map(function(x){return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><small class="hint">'+esc(x.at)+'</small> <span class="st'+(x.state==='해결'||x.state==='완료'?'':' wait')+'">'+esc(x.state)+'</span><div style="white-space:pre-line;margin-top:4px">'+esc(x.text)+'</div>'+(x.reply?'<div class="reply"><b>답변</b> '+esc(x.reply)+'</div>':'')+'</div>'}).join('')+'</div>':''}
 
+/* 12-20 수업표 선생님 더 보기 팝업 */
+function tPop(id){var x=(BD&&BD.items||[]).find(function(y){return String(y.id)===String(id)});if(!x)return;var tn=String(x.t||'').split(/\s*,\s*/).filter(Boolean);
+  var o=document.getElementById('tpopBox');if(!o){o=document.createElement('div');o.id='tpopBox';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';o.addEventListener('click',function(e){if(e.target===o||e.target.hasAttribute('data-tpclose'))o.remove()});document.body.appendChild(o)}
+  o.innerHTML='<div style="background:var(--card,#fff);color:inherit;border-radius:14px;max-width:360px;width:100%;max-height:80vh;overflow:auto;padding:18px"><b style="font-size:16px">'+esc(x.title||'')+'</b><div style="color:var(--muted);font-size:13px;margin:4px 0 12px">'+esc((BD.days[x.d]||'')+' '+(x.s||'')+(x.e?' ~'+x.e:''))+(x.room?' · '+esc(x.room):'')+'</div><div style="font-weight:700;margin-bottom:6px">선생님 '+tn.length+'명</div><ul style="margin:0;padding-left:18px;line-height:1.8">'+tn.map(function(n){return '<li>'+esc(n)+'</li>'}).join('')+'</ul><button type="button" data-tpclose style="margin-top:14px;width:100%;padding:10px;border:0;border-radius:10px;background:#1565c0;color:#fff;font-size:15px;font-weight:700">닫기</button></div>'}
+document.addEventListener('click',function(e){var tp=e.target.closest('[data-tpop]');if(tp){e.stopPropagation();tPop(tp.getAttribute('data-tpop'));return}},true);
+document.addEventListener('keydown',function(e){var o=document.getElementById('tpopBox');if(e.key==='Escape'&&o){o.remove();e.stopImmediatePropagation()}},true);
 document.addEventListener('click',function(e){var t=e.target.closest('[data-tab],[data-ev],[data-day],[data-cday],[data-mday],[data-kdel],[data-ttclose]');if(!t)return;
   if(t.hasAttribute('data-tab')){show(t.getAttribute('data-tab'));return}
   if(t.hasAttribute('data-day')){DAY=+t.getAttribute('data-day');SEL=null;board();return}

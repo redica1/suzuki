@@ -3979,7 +3979,7 @@ const coIsOpn=x=>!!x&&/개회|오프닝|opening/i.test(String(x.name||''));
 let coOpnD=null,coOpnM=null;
 function coOpnMap(){if(coOpnD===S.D&&coOpnM)return coOpnM;const M=new Map();((S.D&&S.D.subs)||[]).forEach(sb=>{const o=sb.form&&sb.form.opn;((o&&o.L)||[]).forEach(z=>{if(z&&z.pid&&!M.has(z.pid))M.set(z.pid,z.sg||'')})});coOpnD=S.D;coOpnM=M;return M}
 function coInn(x){const OP=coOpnMap(),oX=coIsOpn(x),S0=new Set();C.concerts.forEach(c=>(C.order[c.id]||[]).forEach(p=>{if(OP.has(p)&&(oX||coIsOpn(c)))return;S0.add(p)}));if(oX)(C.order[x.id]||[]).forEach(p=>S0.add(p));return S0}
-const coFits=(x,r,EO)=>{if(coIsOpn(x)&&coOpnMap().has(r.id))return true;if(!coIsEve(x))return isAft(r);if(!EO||!/^이브닝/.test(r.con)||!EO.has(r.id))return false;const n=coEveNo(x),sg=EO.get(r.id);if(!sg)return true;return n?sg===n:/^이브닝 [12]$/.test(sg)};   /* 12-17 사용자: 관리자 화면에서 무대 배정 없이 승인한 학생도 이브닝 A · B 양쪽 고르기 목록에 (한 곳에 넣으면 다른 쪽에서 빠짐) */
+const coFits=(x,r,EO)=>{if(coIsOpn(x)&&coOpnMap().has(r.id))return true;if(x&&/앙상블|ensemble/i.test(String(x.name||'')))return false;   /* 12-20 사용자: 앙상블 음악회에는 팀 줄만 — 오후 신청 학생이 섞여 들어가던 것 (자동 배정 · 고르기 목록에서도 빠짐) */if(!coIsEve(x))return isAft(r);if(!EO||!/^이브닝/.test(r.con)||!EO.has(r.id))return false;const n=coEveNo(x),sg=EO.get(r.id);if(!sg)return true;return n?sg===n:/^이브닝 [12]$/.test(sg)};   /* 12-17 사용자: 관리자 화면에서 무대 배정 없이 승인한 학생도 이브닝 A · B 양쪽 고르기 목록에 (한 곳에 넣으면 다른 쪽에서 빠짐) */
 function view(){
   if(!C){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">불러오지 못했어요 · ${esc(ERR)}</span> <button class="btn small" type="button" id="co_retry">다시</button>`:'연주 순서를 불러오고 있어요…'}</div>`}
   if(prune())setTimeout(save);const R=conRows(),RB={};R.forEach(x=>RB[x.id]=x);const ALL=conAll(),EV=new Set(C.eveOut||[]);

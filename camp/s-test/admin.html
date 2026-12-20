@@ -6521,7 +6521,7 @@ document.addEventListener('click',e=>{if(!MLON())return;const b=e.target.closest
   if(b.id==='mlPrint'){mlPrint((S.ML.batches||[]).filter(x=>S.mlSel[x.id]).map(x=>x.id));return}
   if(d.mldel){const x=(S.ML.batches||[]).find(y=>y.id===d.mldel);ask('이 묶음을 지울까요?',`${esc(x?x.label:'')} · ${x?x.n:0}장 — 인쇄해서 나눠 준 식권이면 지우지 마세요(스캔하면 「등록되지 않은 QR」이 돼요).`,()=>call('mealDel',[d.mldel],r=>{S.ML=r;delete S.mlSel[d.mldel];render();toast('지웠어요')},'지우고 있어요…'),'지우기');return}
   if(b.id==='mlMake'){const B=mlBase(),on=mlRows().filter(r=>r.on);
-    const list=on.map(r=>({label:r.label.trim(),kind:r.kind,sdate:r.sd,stime:r.st,edate:r.ed,etime:r.et,n:r.n==null?(F.base||B.n):+r.n}));
+    const list=on.map(r=>({label:r.label.trim(),kind:r.kind,sdate:r.sd,stime:r.st,edate:r.ed,etime:r.et,n:r.n==null?(F.base||36):+r.n}));
     const bad=list.find(x=>!x.label||!x.sdate||!x.edate||!x.stime||!x.etime||!(x.n>=1));if(bad){toast((bad.label||'라벨 없는 줄')+': 라벨 · 시간 · 매수를 확인해 주세요');return}
     const dupL=[...new Set(list.filter((x,i)=>(S.ML.batches||[]).some(y=>y.label===x.label)||list.findIndex(y=>y.label===x.label)!==i).map(x=>x.label))];
     const tot=list.reduce((t,x)=>t+x.n,0);
@@ -6529,7 +6529,7 @@ document.addEventListener('click',e=>{if(!MLON())return;const b=e.target.closest
       ()=>call('mealIssue',[list],r=>{S.ML=r;S.mlSel={};(r.made||[]).forEach(id=>S.mlSel[id]=true);mlRows().forEach(x=>x.on=null);render();toast(`${list.length}묶음 ${tot.toLocaleString()}장을 만들었어요 · 「인쇄」를 눌러 주세요`)},'고유번호를 만들고 있어요…'),'만들기');return}},true);
 document.addEventListener('input',e=>{const t=e.target;if(!MLON()||!t.dataset||t.dataset.mlf==null||t.tagName==='SELECT')return;const [i,k]=t.dataset.mlf.split('|'),r=mlRows()[+i];if(!r)return;
   r[k]=k==='n'?(t.value===''?null:Math.max(0,Math.round(+t.value||0))):t.value;if(k==='sd'&&!r.key)r.ed=r.ed<t.value?t.value:r.ed;
-  if(k==='kind'||k==='sd')render();else{const btn=document.getElementById('mlMake');if(btn){const B=mlBase(),on=mlRows().filter(x=>x.on),tot=on.reduce((s,x)=>s+(x.n==null?(S.mlf.base||B.n):+x.n||0),0);btn.textContent=`고른 ${on.length}줄 식권 만들기 · ${tot.toLocaleString()}장`}}});
+  if(k==='kind'||k==='sd')render();else{const btn=document.getElementById('mlMake');if(btn){const B=mlBase(),on=mlRows().filter(x=>x.on),tot=on.reduce((s,x)=>s+(x.n==null?(S.mlf.base||36):+x.n||0),0);btn.textContent=`고른 ${on.length}줄 식권 만들기 · ${tot.toLocaleString()}장`}}});
 document.addEventListener('change',e=>{const t=e.target;if(!MLON())return;if(t.dataset&&t.dataset.mlf&&t.tagName==='SELECT'){const [i,k]=t.dataset.mlf.split('|'),r=mlRows()[+i];if(r){const old=ML_K[r.kind];r.kind=t.value;if(r.label.endsWith(old))r.label=r.label.slice(0,-old.length)+ML_K[t.value];render()}}});
 </script>
 <style>

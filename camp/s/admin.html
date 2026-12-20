@@ -1542,7 +1542,7 @@ function ctPanel(x){const m=ebCtOf(x.k),tp=m?m.tp:'',O=tp?ebCtOpt(tp):{};const c
   const seg=(k,V)=>`<span class="seg2">${V.map(([v,t])=>`<button type="button" data-cto="${k}|${v}" aria-pressed="${String(O[k]??'on')===String(v)}">${t}</button>`).join('')}</span>`;
   return cw+`<div class="panel ctpan"><div class="spread"><b>음악회 템플릿</b><select data-ctp="${esc(x.k)}"><option value="">기본 (지금 책자 모양)</option>${Object.entries(EB_CTPL).map(([k,v])=>`<option value="${k}" ${tp===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
   ${tp?`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px">한글 제목 <input type="text" data-ctt="ko" value="${esc(m.ko||'')}" placeholder="${esc((S.EB.camp||{}).name||'')} …" style="width:16em"></label><label class="row" style="gap:4px">영어 제목 <input type="text" data-ctt="en" value="${esc(m.en||'')}" placeholder="${esc(x.t)}" style="width:12em"></label></div>
-  ${EB_COPT.map(([g,L])=>`<div class="ctg">${g}</div>`+L.map(([k,l,V])=>`<div class="cto"><span>${l}</span>${V==='mm'?`<span><input type="number" min="0" max="80" step="1" data-ctn="${k}" value="${+O[k]||0}" style="width:5em"> mm</span>`:seg(k,V==='show'?EB_SHOW:V)}</div>`).join('')).join('')}
+  ${EB_COPT.map(([g,L])=>`<div class="ctg">${g}</div>`+L.map(([k,l,V])=>`<div class="cto"><span>${l}</span>${V==='mm'||V==='pt'?`<span><input type="number" min="0" max="80" step="0.5" data-ctn="${k}" value="${+O[k]||0}" style="width:5em"> ${V}</span>`:seg(k,V==='show'?EB_SHOW:V)}</div>`).join('')).join('')}
   <p class="hint" style="margin:6px 0 0">「${EB_CTPL[tp][0]}」 템플릿 옵션은 이 템플릿을 쓰는 음악회 쪽 모두에 같이 적용돼요 · 자리만 = 인쇄 안 함(자리는 남김)</p>`:'<p class="hint" style="margin:6px 0 0">음악회 종류에 맞는 템플릿을 고르면 머리 · 정보 · 곡 줄 · 간격을 정할 수 있어요.</p>'}</div>`}
 /* 12-06 사용자: 책자 음악회 쪽은 줄바꿈만 고침 (곡명 · 이름 같은 입력 정보는 「음악회 순서」에서) — set.cbr[쪽 키][글 해시#몇째] = [줄 바꿀 자리] · 글이 바뀌면 그 줄바꿈은 저절로 빠짐 */
 const ebBrH=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
@@ -6550,7 +6550,7 @@ function ebConS(b){const T=ebSet(),it=b.items||[],M=b.meta||{},dt=ebDt(M.date),W
   if(M.room){L.push(['장소:',M.room+(M.loc?` (${M.loc})`:'')]);if(M.en)L.push(['',`(${M.en})`])}if((M.mc||[]).length)L.push(['사회 및 진행:',M.mc.join(', ')+' 선생님']);
   const meta=L.length?`<div class="cmeta">${L.map(([a,v])=>a==='사회 및 진행:'?`<span class="full">${esc(a)} ${esc(v)}</span>`:`<span class="k">${esc(a)}</span><span>${esc(v)}</span>`).join('')}</div>`:(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('');
   const nm=x=>x.kc&&x.kt&&!/곡 미정/.test(x.ko)?x.kc+' - '+x.kt:x.ko;
-  return `<section class="bls con csum"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(b.name)}</div>${meta}</div>
+  return `<section class="bls con csum"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(ebConTtl(b))}</div>${meta}</div>
     ${it.length?it.map(x=>{if(x.h)return ebConH(x);const Ls=x.lines.length?x.lines:[''];
       return `<div class="it ${T.conNo===false?'nono':''}${x.cont?' cont':''}"><span class="no">${T.conNo===false||!x.no?'':x.no+'.'}</span><span class="ko">${esc(nm(x))}</span><span class="ld"></span><span class="pp">${esc(Ls[0])}</span><span class="en">${esc(x.en||'')}</span><span class="pp2">${esc(Ls[1]||'')}</span>${Ls.slice(2).map(l=>`<span></span><span></span><span></span><span class="pp2">${esc(l)}</span>`).join('')}</div>`}).join(''):'<p style="text-align:center;color:#888;margin-top:20mm">(연주 순서가 아직 없어요)</p>'}</section>`}
 /* ===== 11-22 음악회 템플릿 (종류별 · 2026 여름 인쇄본 5가지 기본) : set.ctm[쪽키]={tp,ko,en} · set.cto[tp]={옵션 바꾼 것} ===== */
@@ -6562,7 +6562,8 @@ const EB_CTPL={ens:['앙상블',{hdrShow:'on',hdrKo:1,dateShow:'on',placeShow:'o
 const EB_COPT=[['머리',[['hdrShow','제목','show'],['hdrKo','한글 이름 줄',[[1,'있음'],[0,'없음']]]]],
  ['정보',[['dateShow','일시 줄','show'],['placeShow','장소 줄','show'],['mcShow','사회 줄','show'],['infoAlign','정렬',[['r','오른쪽'],['l','왼쪽(들여)']]],['dateEn','일시 영어 줄',[[1,'있음'],[0,'없음']]],['placeEn','장소 영어',[['inline','같은 줄'],['next','다음 줄']]],['mcSep','사회자 이름 사이',[[',','쉼표'],[' ','띄어쓰기']]]]],
  ['곡 줄',[['first','먼저 쓰는 말',[['ko','한글'],['orig','원어']]],['second','다른 말',[['next','다음 줄'],['inline','같은 줄 /']]],['sep','작곡가 구분',[[':',':'],['-','-']]],['leader','점선',[[1,'있음'],[0,'없음']]]]],
- ['간격',[['hdrGap','제목 아래 여백','mm'],['infGap','일시 · 장소 · 사회 줄 사이','mm'],['gap','곡 사이',[['tight','좁게'],['normal','보통'],['blank','빈 줄'],['wide','넓게'],['fill','쪽 꽉']]],['topGap','곡 순서 위 여백','mm'],['botGap','쪽 아래 여백','mm']]]];
+ ['머리 정보 묶음 (일시 · 장소 · 진행)',[['hdrGap','묶음 위 여백 (제목 아래)','mm'],['infGap','묶음 안 줄 사이','mm'],['infX','묶음 가로 위치 (0 = 기본)','mm'],['infFs','묶음 글자 크기 (0 = 기본 9.4)','pt']]],
+ ['간격',[['gap','곡 사이',[['tight','좁게'],['normal','보통'],['blank','빈 줄'],['wide','넓게'],['fill','쪽 꽉']]],['topGap','곡 순서 위 여백','mm'],['botGap','쪽 아래 여백','mm']]]];
 const EB_SHOW=[['on','보임'],['sp','자리만'],['off','없음']];
 function ebCtOf(k){const m=(ebSet().ctm||{})[k];return m&&EB_CTPL[m.tp]?m:null}
 function ebCtOpt(tp){return Object.assign({},EB_CTPL[tp][1],(ebSet().cto||{})[tp]||{})}
@@ -6575,9 +6576,11 @@ function ebConT(b,m){const T=ebSet(),O=ebCtOpt(m.tp),M=b.meta||{},dt=ebDt(M.date
   const dk=dt?(AFT?`${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일 (${EB_KW[dt.getDay()]}) ${pm(M.t)}`:`${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일(${O.dateEn?EB_KW[dt.getDay()]:WDE[dt.getDay()]}) ${pm(M.t)}`):(b.when||[])[0]||'',de=dt?(AFT?`(${WDL[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${ord(dt.getDate())}, ${dt.getFullYear()} ${pm(M.t)})`:`(${WDE[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}, ${pm(M.t)})`):'';
   const pk=(M.room||'')+(M.loc?` (${M.loc})`:''),pe=M.en?`(${M.en})`:'',ind=O.infoAlign==='l'?' class="ind"':'';
   const W=(k,inner)=>vis(k)==null||!inner?'':`<div${vis(k)}>${inner}</div>`;
-  let h=vis('hdrShow')==null?'':`<div class="ch"${vis('hdrShow')}>${AFT?'':`<div class="h0">${esc(T.en||b.camp||'')}</div>`}${O.hdrKo?`<div class="h1">${esc(m.ko||((b.camp||'')+' '+b.name))}</div>`:''}<div class="h2">${esc(m.en||b.name)}</div></div>`;
+  let h=vis('hdrShow')==null?'':`<div class="ch"${vis('hdrShow')}>${AFT?'':`<div class="h0">${esc(T.en||b.camp||'')}</div>`}${O.hdrKo?`<div class="h1">${esc(m.ko||((b.camp||'')+' '+b.name))}</div>`:''}<div class="h2">${esc(m.en||ebConTtl(b))}</div></div>`;
   const inf=W('dateShow',`<div>일시: ${esc(dk)}</div>${O.dateEn&&de?`<div${ind}>${esc(de)}</div>`:''}`)+W('placeShow',pk?(O.placeEn==='inline'||!pe?`<div>장소: ${esc(pk)}${pe?' '+esc(pe):''}</div>`:`<div>장소: ${esc(pk)}</div><div${ind}>${esc(pe)}</div>`):'')+(AFT?W('mcShow',`진행: ${(M.mc||[]).length?esc(M.mc.join(O.mcSep===','?', ':' '))+' 선생님':''}`):(M.mc||[]).length?W('mcShow',`사회 및 진행: ${esc(M.mc.join(O.mcSep===','?', ':' '))} 선생님`):'');
-  if(inf)h+=`<div class="inf ${O.infoAlign}" style="margin-top:${+O.hdrGap||0}mm;--ig:${+O.infGap||0}mm">${inf}</div>`;
+  /* 12-20 사용자: 일시 · 장소 · 진행 머리 정보를 한 묶음으로 — 위 여백 · 줄 사이 · 가로 위치(왼쪽 정렬은 왼쪽에서, 오른쪽 정렬은 오른쪽에서) · 글자 크기 */
+  const ix=+O.infX||0,ifs=+O.infFs||0,ixs=ix?(O.infoAlign==='l'?`margin-left:${ix}mm;width:auto;`:`margin-right:${ix}mm;`):'';
+  if(inf)h+=`<div class="inf ${O.infoAlign}" style="margin-top:${+O.hdrGap||0}mm;--ig:${+O.infGap||0}mm;${ixs}${ifs?`font-size:${ifs}pt;`:''}">${inf}</div>`;
   h+=`<div style="height:${+O.topGap||0}mm"></div>`;
   const sep=O.sep===':'?' : ':' - ',gap={tight:1.2,normal:3,blank:5,wide:8,fill:3}[O.gap]||3;
   const song=x=>{const ko=x.ko||'',or=x.kc&&x.kt&&!/곡 미정/.test(x.ko)?x.kc+sep+x.kt:(x.en||'');return O.first==='ko'?[ko,or]:[or||ko,or?ko:'']};
@@ -6599,8 +6602,10 @@ function ebConH(x,lt){return `<h3 style="line-height:1">${esc(lt||'')}${esc(x.ko
 function ebCwOf(b){return (ebSet().cwm||{})['con:'+b.id]||{}}
 function ebCwAuto(b){const n=String(b&&b.name||'');return /이브닝|evening|트와일라잇|twilight/i.test(n)?'eve':/앙상블|ensemble/i.test(n)?'ens':/폐회|farewell/i.test(n)?'fare':/개회|오프닝|opening/i.test(n)?'open':'base'}
 function ebCwK(b){const m=ebCwOf(b);return m.tp&&EB_CW[m.tp]?m.tp:ebCwAuto(b)}
+/* 12-20 사용자: 음악회 제목은 영어로 통일 — Opening · Afternoon A/B · Evening A/B · Ensemble · Farewell Concert (책자 모든 모양 · 모르는 이름은 그대로) */
+function ebConTtl(b){const n=ebCwName(b),e=ebCwEn(b);return e&&e!==n?e:(b&&b.name)||''}
 function ebCwName(b){return String(b.name||'').replace(/\s*\d{1,2}일\s*$/,'').trim()}
-function ebCwEn(b){const n=ebCwName(b),x=n.match(/\s([A-Z가-힣0-9])$/),suf=x&&/^[A-Z0-9]$/.test(x[1])?' '+x[1]:'';const M=[[/이브닝/,'Evening Concert'],[/트와일라잇/,'Twilight Concert'],[/앙상블/,'Ensemble Concert'],[/폐회/,'Farewell Concert'],[/개회|오프닝/,'Opening Concert'],[/환영|웰컴/,'Welcome Concert'],[/오후/,'Afternoon Concert']].find(([r])=>r.test(n));return M?M[1]+suf:n}
+function ebCwEn(b){const n=ebCwName(b),x=n.match(/(?:^|[\s가-힣])([A-Z0-9])$/),suf=x?' '+x[1]:'';   /* 12-20: 「오후 음악회A」처럼 붙여 쓴 A · B 도 */const M=[[/이브닝/,'Evening Concert'],[/트와일라잇/,'Twilight Concert'],[/앙상블/,'Ensemble Concert'],[/폐회/,'Farewell Concert'],[/개회|오프닝/,'Opening Concert'],[/환영|웰컴/,'Welcome Concert'],[/오후/,'Afternoon Concert']].find(([r])=>r.test(n));return M?M[1]+suf:n}
 function ebCwPeople(x,withAge){const P=x.P||[];if(!P.length)return esc((x.lines||[]).join(' '));const G=[];P.forEach(([n,a,i,g])=>{i=String(i||'').trim();let k=G[G.length-1];if(!k||k.i!==i)G.push(k={i,N:[]});k.N.push(esc(n)+(withAge&&g?'('+esc(String(g).replace(/\D/g,''))+')':''))});return G.map(k=>(k.i?k.i+'. ':'')+k.N.join(' ')).join(' · ')}
 function coAcFmt(v){const s0=String(v||''),L=s0.split(/\s*[,，、]\s*/).map(z=>z.trim()).filter(Boolean),ix=L.map((z,i)=>/스즈키$/.test(z)&&z!=='스즈키'?i:-1).filter(i=>i>=0);if(ix.length<2)return s0.trim();const last=ix[ix.length-1];return L.map((z,i)=>ix.includes(i)&&i!==last?z.replace(/\s*스즈키$/,''):z).join(', ')}
 /* 12-12 사용자: 앙상블 = 첫 곡명과 팀 이름 같은 줄, 그 밑 줄에 다음 곡 · (참가 학원) */
@@ -6623,7 +6628,7 @@ const conAft=b=>!!b;   /* 12-17 사용자: 곡 번호(V08-11 등)는 오후음�
 const conStrip=b=>b&&conAft(b)?Object.assign({},b,{items:(b.items||[]).map(i=>Object.assign({},i,{ko:conNoCode(i.ko),en:conNoCode(i.en)}))}):b;
 function ebCon(b){const h=ebItFix(ebCon0(conStrip(b)));return /개회|오프닝|opening/i.test(String((b&&b.name)||''))?String(h).replace(/<section class="bls con\b/g,'<section class="bls con copen'):h}   /* 12-20 사용자: 개회(오프닝) 음악회는 연주자 이름 모두 굵게 */
 function ebCon0(b){const m0=ebCtOf('con:'+b.id);if(m0)return ebConT(b,m0);const T=ebSet(),it=b.items||[];if(T.conSt==='여름'&&b.meta)return ebConS(b);if(T.conSt!=='여름'){const w=ebCwK(b);if(w!=='base')return ebConW(b,w)}
-  return `<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(b.name)}</div>${(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>
+  return `<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(ebConTtl(b))}</div>${(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>
     ${it.length?it.map(x=>{if(x.h)return ebConH(x);const L=x.lines.length?x.lines:[''];
       return `<div class="it${x.cont?' cont':''}"><span class="no">${x.no?x.no+'.':''}</span><span class="ko">${esc(x.ko)}</span><span class="ld"></span><span class="pp">${esc(L[0])}</span><span class="en">${esc(x.en||'')}</span><span class="pp2">${esc(L[1]||'')}</span>${L.slice(2).map(l=>`<span></span><span></span><span></span><span class="pp2">${esc(l)}</span>`).join('')}</div>`}).join(''):'<p style="text-align:center;color:#888;margin-top:20mm">(연주 순서가 아직 없어요)</p>'}</section>`}
 function ebOrchOld(){const O=S.EB.orch||[];let h='',tb=null;const close=()=>{if(tb!=null){h+=`<table class="ot">${tb}</table>`;tb=null}};

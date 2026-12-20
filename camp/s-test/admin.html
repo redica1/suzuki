@@ -6607,6 +6607,10 @@ main.wrap:has(.ebw),main.wrap:has(.dg){max-width:1600px}
 /* 12-20 사용자: 연주자 이름이 여러 줄이어도 영어 곡명은 한글 곡명 바로 밑에 (연주자 칸이 두 줄을 같이 씀) · 이름(나이)는 줄바꿈으로 떨어지지 않게 */.bls .it:has(> .pp):not(:has(> .pp ~ .pp)):not(:has(> .pp2:not(:empty))){grid-template-rows:auto 1fr}.bls .it:has(> .pp):not(:has(> .pp ~ .pp)):not(:has(> .pp2:not(:empty)))>.pp{grid-row:1 / span 2;grid-column:4}.bls.bls.bls .it.it .pp.pp,.bls.bls.bls .it.it .pp2.pp2{word-break:keep-all!important;overflow-wrap:normal!important;line-break:strict}   /* 12-20 사용자: 연주자 칸 폭을 줄여도 이름(나이)는 절대 안 끊김 */
 /* 12-20 사용자: 개회(오프닝) 음악회 연주자 이름은 모두 굵게 */.bls.con.copen .it .pp,.bls.con.copen .it .pp2,.bls.con.copen .it .pp *,.bls.con.copen .it .pp2 *{font-weight:700!important}
 /* 12-20 사용자: 음악회 머리 일시 · 장소 · 진행 = 오후음악회 모양 (왼쪽 들여 · 굵게) */.bls .eh .cinf{width:62%;margin-left:30%;font-weight:800;font-size:9.4pt;line-height:1.45}.bls .eh .cinf .c3{text-align:left!important;font-size:inherit;color:inherit}.bls .eh .cinf .c3.ind{padding-left:9mm}
+/* 12-20 사용자: 일시 · 장소 · 진행 묶음은 무조건 오른쪽에 붙임 (묶음 안 줄은 왼쪽 맞춤 · 영어 줄 들여 씀) — 작년 모양 · 템플릿 · 여름 모양 모두 */
+.bls .eh .cinf,.ctp .inf.l,.ctp .inf.r{width:fit-content!important;max-width:100%;margin-left:auto!important;margin-right:0;text-align:left!important}
+.ctp .inf.r>div{text-align:left!important}
+.bls .cmeta{justify-content:end!important;margin-left:0!important}
 /* 12-20 사용자: 그룹과 그룹 사이 여백 (여백 조절 「그룹과 그룹 사이」) — 첫 그룹 말고 앞에 곡이 있는 그룹 제목 위 */.bls[data-csp][style*="--cgg"] :is(.it,.cti,.orb,table) ~ h3{margin-top:var(--cgg)!important}
 .bls .it .nw{white-space:nowrap!important;overflow-wrap:normal!important}
 .bls .it .no{font-size:8.2pt;line-height:1.45}.bls .it .ld{align-self:start;height:1.12em;font-size:8.2pt;margin-bottom:0}.bls .it .pp{padding-top:.6pt}
@@ -6739,7 +6743,7 @@ const EB_CTPL={ens:['앙상블',{hdrShow:'on',hdrKo:1,dateShow:'on',placeShow:'o
 const EB_COPT=[['머리',[['hdrShow','제목','show'],['hdrKo','한글 이름 줄',[[1,'있음'],[0,'없음']]]]],
  ['정보',[['dateShow','일시 줄','show'],['placeShow','장소 줄','show'],['mcShow','사회 줄','show'],['infoAlign','정렬',[['r','오른쪽'],['l','왼쪽(들여)']]],['dateEn','일시 영어 줄',[[1,'있음'],[0,'없음']]],['placeEn','장소 영어',[['inline','같은 줄'],['next','다음 줄']]],['mcSep','사회자 이름 사이',[[',','쉼표'],[' ','띄어쓰기']]]]],
  ['곡 줄',[['first','먼저 쓰는 말',[['ko','한글'],['orig','원어']]],['second','다른 말',[['next','다음 줄'],['inline','같은 줄 /']]],['sep','작곡가 구분',[[':',':'],['-','-']]],['leader','점선',[[1,'있음'],[0,'없음']]]]],
- ['머리 정보 묶음 (일시 · 장소 · 진행)',[['hdrGap','묶음 위 여백 (제목 아래)','mm'],['infGap','묶음 안 줄 사이','mm'],['infX','묶음 가로 위치 (0 = 기본)','mm'],['infFs','묶음 글자 크기 (0 = 기본 9.4)','pt']]],
+ ['머리 정보 묶음 (일시 · 장소 · 진행)',[['hdrGap','묶음 위 여백 (제목 아래)','mm'],['infGap','묶음 안 줄 사이','mm'],['infX','묶음 오른쪽에서 거리 (0 = 끝에 붙임)','mm'],['infFs','묶음 글자 크기 (0 = 기본 9.4)','pt']]],
  ['간격',[['gap','곡 사이',[['tight','좁게'],['normal','보통'],['blank','빈 줄'],['wide','넓게'],['fill','쪽 꽉']]],['topGap','곡 순서 위 여백','mm'],['botGap','쪽 아래 여백','mm']]]];
 const EB_SHOW=[['on','보임'],['sp','자리만'],['off','없음']];
 function ebCtOf(k){const m=(ebSet().ctm||{})[k];return m&&EB_CTPL[m.tp]?m:null}
@@ -6756,7 +6760,7 @@ function ebConT(b,m){const T=ebSet(),O=ebCtOpt(m.tp),M=b.meta||{},dt=ebDt(M.date
   let h=vis('hdrShow')==null?'':`<div class="ch"${vis('hdrShow')}>${AFT?'':`<div class="h0">${esc(T.en||b.camp||'')}</div>`}${O.hdrKo?`<div class="h1">${esc(m.ko||((b.camp||'')+' '+b.name))}</div>`:''}<div class="h2">${esc(m.en||ebConTtl(b))}</div></div>`;
   const inf=W('dateShow',`<div>일시: ${esc(dk)}</div>${O.dateEn&&de?`<div${ind}>${esc(de)}</div>`:''}`)+W('placeShow',pk?(O.placeEn==='inline'||!pe?`<div>장소: ${esc(pk)}${pe?' '+esc(pe):''}</div>`:`<div>장소: ${esc(pk)}</div><div${ind}>${esc(pe)}</div>`):'')+(AFT?W('mcShow',`진행: ${(M.mc||[]).length?esc(M.mc.join(O.mcSep===','?', ':' '))+' 선생님':''}`):(M.mc||[]).length?W('mcShow',`사회 및 진행: ${esc(M.mc.join(O.mcSep===','?', ':' '))} 선생님`):'');
   /* 12-20 사용자: 일시 · 장소 · 진행 머리 정보를 한 묶음으로 — 위 여백 · 줄 사이 · 가로 위치(왼쪽 정렬은 왼쪽에서, 오른쪽 정렬은 오른쪽에서) · 글자 크기 */
-  const ix=+O.infX||0,ifs=+O.infFs||0,ixs=ix?(O.infoAlign==='l'?`margin-left:${ix}mm;width:auto;`:`margin-right:${ix}mm;`):'';
+  const ix=+O.infX||0,ifs=+O.infFs||0,ixs=ix?`margin-right:${ix}mm!important;`:'';   /* 묶음은 늘 오른쪽 → 가로 위치 = 오른쪽에서 떨어진 거리 */
   if(inf)h+=`<div class="inf ${O.infoAlign}" style="margin-top:${+O.hdrGap||0}mm;--ig:${+O.infGap||0}mm;${ixs}${ifs?`font-size:${ifs}pt;`:''}">${inf}</div>`;
   h+=`<div style="height:${+O.topGap||0}mm"></div>`;
   const sep=O.sep===':'?' : ':' - ',gap={tight:1.2,normal:3,blank:5,wide:8,fill:3}[O.gap]||3;

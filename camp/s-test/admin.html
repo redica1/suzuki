@@ -1057,7 +1057,7 @@ function render(){if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;do
   const st=stats();
   const VT=visTabs();if(!VT.some(([k])=>k===S.tab))S.tab=VT.length?VT[0][0]:'home';
   if(!VT.length){tabs.innerHTML='';document.getElementById('tabs2').innerHTML='';app.innerHTML='<div class="panel hint">아직 볼 수 있는 메뉴가 없어요. 총관리자에게 권한을 받아 주세요.</div>';return}
-  const vis=new Set(VT.map(x=>x[0])),cntOf=k=>k==='rp'?st.rp:k==='cx'?st.cx:k==='lnk'?lnkRows().filter(x=>x.st==='new').length:k==='q'?st.q:k==='room'?famReqOpen()+ROOM.rqUnread()+NRG.count('room'):k==='tt'?NRG.count('lesson'):0,badge=n=>n?`<span class="cnt">${n}</span>`:'';
+  const vis=new Set(VT.map(x=>x[0])),cntOf=k=>k==='rp'?st.rp:k==='cx'?st.cxW:k==='lnk'?lnkRows().filter(x=>x.st==='new').length:k==='q'?st.q:k==='room'?famReqOpen()+ROOM.rqUnread()+NRG.count('room'):k==='tt'?NRG.count('lesson'):0,badge=n=>n?`<span class="cnt">${n}</span>`:'';
   const cur=groupOf(S.tab);S.lastSub=S.lastSub||{};S.lastSub[cur[0]]=S.tab;
   const G=GROUPS.map(([g,l,ks])=>[g,l,ks.filter(k=>vis.has(k))]).filter(x=>x[2].length);
   tabs.innerHTML=G.map(([g,l,ks])=>`<button type="button" role="tab" data-g="${g}"${GROUPS.find(x=>x[0]===g)[2].length===1?` data-tab="${ks[0]}"`:''} aria-selected="${cur[0]===g}">${l}${badge(ks.reduce((t,k)=>t+cntOf(k),0))}</button>`).join('');

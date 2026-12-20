@@ -5445,9 +5445,9 @@ const liveTeach=()=>{const m=liveTypes();return T_TEACH.reduce((t,k)=>t+(m[k]||0
 const tile=(k,v,s,cls)=>`<div class="tile ${cls||''}"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${s||''}</span></div>`;
 const nIn=(attr,v,w,ph)=>`<input type="text" inputmode="decimal" class="num" ${attr} value="${esc(fmt(v))}" style="width:${w||110}px"${ph?` placeholder="${esc(ph)}"`:''}>`;
 const pill=()=>dirty()?'<span class="pill due">저장 안 한 변경 있음</span><button class="btn small ghost" type="button" data-breset="1">되돌리기</button>':'<span class="pill ok">저장됨</span>';
-function bar(title,sub){return `<div class="panel"><div class="spread"><div><b>${title}</b> <span class="hint">${sub}</span></div>
+function bar(title,sub,quiet){return `<div class="panel"><div class="spread"><div><b>${title}</b>${sub?` <span class="hint">${sub}</span>`:''}</div>
   <div class="row" style="gap:6px"><span id="bDirty" class="row" style="gap:6px">${pill()}</span><button class="btn small" type="button" data-breload="1">새로 불러오기</button><button class="btn small primary" type="button" data-bsave="1">저장</button></div></div>
-  ${B.D.seeded?'<p class="hint" style="margin:8px 0 0">아직 저장한 예산이 없어서 <b>2027 겨울 리솜 견적(26.10.21)</b> + <b>26 겨울 결산 실지출</b>로 채운 초안을 보여 드려요. 고친 뒤 「저장」을 누르면 시트 「예산결산」에 남아요.</p>':''}
+  ${B.D.seeded&&!quiet?'<p class="hint" style="margin:8px 0 0">아직 저장한 예산이 없어서 <b>2027 겨울 리솜 견적(26.10.21)</b> + <b>26 겨울 결산 실지출</b>로 채운 초안을 보여 드려요. 고친 뒤 「저장」을 누르면 시트 「예산결산」에 남아요.</p>':''}
   ${B.D.err?`<p class="err">${esc(B.D.err)} · 초안을 대신 보여 드려요.</p>`:''}</div>`}
 function view(kind){
   if(!B.D){if(!B.L&&!B.err)setTimeout(load,0);return B.err?`<div class="panel"><span class="err">예산 · 결산을 불러오지 못했어요 · ${esc(B.err)}</span> <button class="btn small" type="button" data-breload="1">다시</button></div>`:'<div class="panel hint">예산 · 결산을 불러오고 있어요…</div>'}
@@ -5577,21 +5577,25 @@ function payRows(){const Y=B.P.pay,D=B.D.pay||{},per=id=>Y.per[id]||{};
   return {T,P,all:P.concat(T)}}
 function memoOf(r){const Y=B.P.pay;return r.its.filter(x=>x.cnt).map(x=>{const it=Y.items.find(i=>i.id===x.id);return it.name+' '+x.cnt}).concat(r.k==='교수'&&!r.noLes?[r.ln?'개인레슨 '+r.ln:'',r.mn?'마스터클래스 '+r.mn+'명':''].filter(Boolean):[]).concat(r.adj?['조정 '+(r.adj>0?'+':'')+r.adj.toLocaleString('ko-KR')+(r.why?' ('+r.why+')':'')]:[]).concat(r.fin!==''?['최종 '+r.fin.toLocaleString('ko-KR')]:[]).join(' · ')}
 function vPay(){const Y=B.P.pay,D=B.D.pay||{};if(D.err)return `<div class="panel"><span class="err">정산 자료를 읽지 못했어요 · ${esc(D.err)}</span></div>`;
-  const {T,P,all}=payRows(),q=(B.pq||'').trim(),kf=B.pk||'',f=r=>(!q||r.n.includes(q)||(r.acad||'').includes(q))&&(!kf||(kf==='교수'?r.k==='교수':kf==='miss'?!(r.acct&&r.rrn):r.k!=='교수'));
+  const {T,P,all}=payRows(),q=(B.pq||'').trim(),kf=B.pk==='miss'?'miss':'';
+  /* 12-20 사용자: 교사 · 교수 · 외국교수 탭으로 나눔 (외국교수 = 교수 중 영문 이름) */
+  const isF=r=>r.k==='교수'&&/^[\x00-\x7f]+$/.test(String(r.n||'').trim()),pt=B.pt||'t',grp=r=>pt==='t'?r.k!=='교수':pt==='p'?r.k==='교수'&&!isF(r):isF(r),G=all.filter(grp),PG=P.filter(grp);
+  const f=r=>grp(r)&&(!q||r.n.includes(q)||(r.acad||'').includes(q))&&(!kf||!(r.acct&&r.rrn));
   const sum=(L,k)=>L.reduce((t,r)=>t+(+r[k]||0),0);
   const roles=(D.roles||[]).slice();Y.items.forEach(i=>(i.roles||[]).forEach(k=>{if(!roles.includes(k)&&ORCH_R.indexOf(k)<0&&!/보조/.test(k))roles.push(k)}));
   const tot=k=>Object.values(D.cnt||{}).reduce((t,o)=>t+(o[k]||0),0)+(Y.reh?Object.values(D.reh||{}).reduce((t,o)=>t+(o[k]||0),0):0),totR=k=>Object.values(D.reh||{}).reduce((t,o)=>t+(o[k]||0),0);
-  const teachL=B.P.lines.find(l=>l.auto==='teach'),miss=all.filter(r=>r.g>0&&!(r.acct&&r.rrn));
+  const teachL=B.P.lines.find(l=>l.auto==='teach'),miss=G.filter(r=>r.g>0&&!(r.acct&&r.rrn));
   const R=all.filter(f).sort((a,b)=>(a.k==='교수'?0:1)-(b.k==='교수'?0:1)||b.g-a.g||a.n.localeCompare(b.n,'ko'));
   const C=' style="text-align:center"',Lf=' style="text-align:left"';
   const incSel=r=>`<select data-bpp="${esc(r.id)}|inc" aria-label="${esc(r.n)} 소득 구분"><option value="3.3" ${r.inc==='3.3'?'selected':''}>사업 3.3%</option><option value="8.8" ${r.inc==='8.8'?'selected':''}>기타 8.8%</option><option value="0" ${r.inc==='0'?'selected':''}>없음</option></select>${r.mInc==='기타소득'?'<br><small class="faint">본인: 교수</small>':''}`;
   const ok=v=>v?'<span class="pill ok">✓</span>':'<span class="pill due">없음</span>';
-  return bar('활동비','교사 일정 · 개인레슨 · 마스터클래스 신청에서 횟수를 자동으로 세요 · 단가 · 조정 · 소득 구분을 고친 뒤 「저장」, 다 맞으면 「회원관리로 보내기」')+
-  `<div class="tiles">${tile('지급 합계 (세전)',W(sum(all,'g')),`${all.filter(r=>r.g).length}명 · 교수 ${W(sum(P,'g'))} · 교사 ${W(sum(T,'g'))}`)}
-    ${tile('세금 (원천세)',W(sum(all,'tax')),`사업 ${all.filter(r=>r.g&&r.rate==='3.3').length}명 · 기타 ${all.filter(r=>r.g&&r.rate==='8.8').length}명 · 없음 ${all.filter(r=>r.g&&r.rate==='0').length}명`)}
-    ${tile('실지급 합계',W(sum(all,'net')),'계좌로 보낼 돈')}
+  const PT=[['t','교사',all.filter(r=>r.k!=='교수').length],['p','교수',P.filter(r=>!isF(r)).length],['f','외국교수',P.filter(isF).length],['s','교사 활동비 설정','']];   /* 12-20 사용자: 설정(단가표 · 정산 기준)과 정산(사람별)을 나눔 */
+  return bar(`<nav class="tabs2" style="display:inline-flex;border:0;margin:0">${PT.map(([k,l,n])=>`<button type="button" data-bpt="${k}" aria-selected="${pt===k}">${l}${n!==''?` <small class="faint">${n}</small>`:''}</button>`).join('')}</nav>`,'',1)+
+  `${pt==='s'?'<style>.bud .ptHide{display:none!important}</style>':''}<div class="tiles ptHide">${tile('지급 합계 (세전)',W(sum(G,'g')),`${G.filter(r=>r.g).length}명 · 세 탭 모두 ${W(sum(all,'g'))}`)}
+    ${tile('세금 (원천세)',W(sum(G,'tax')),`사업 ${G.filter(r=>r.g&&r.rate==='3.3').length}명 · 기타 ${G.filter(r=>r.g&&r.rate==='8.8').length}명 · 없음 ${G.filter(r=>r.g&&r.rate==='0').length}명`)}
+    ${tile('실지급 합계',W(sum(G,'net')),'계좌로 보낼 돈')}
     ${tile('지금 안 되는 사람',miss.length+'명',`계좌 또는 주민번호 없음 · ${W(sum(miss,'g'))}`,miss.length?'warn':'')}</div>
-  <div class="panel tbl"><div class="spread"><b>정산 항목 · 단가표</b><button class="btn small ghost" type="button" data-bpiadd="1">＋ 항목</button></div>
+  ${pt==='s'?`<div class="panel tbl"><div class="spread"><b>정산 항목 · 단가표</b><button class="btn small ghost" type="button" data-bpiadd="1">＋ 항목</button></div>
     <table class="pft" style="margin-top:8px"><thead><tr><th${Lf}>항목</th><th${C}>1회 단가</th><th${C}>셈 기준</th><th${C}>N</th><th${C}>연수생 지급</th><th${Lf}>묶는 역할 (교사 일정 구분 · 역할)</th><th${C}>셈한 횟수</th><th${C}>금액</th><th></th></tr></thead><tbody>
     ${Y.items.map(it=>{const cn=all.reduce((t,r)=>t+((r.its.find(x=>x.id===it.id)||{}).cnt||0),0),pa=all.reduce((t,r)=>t+((r.its.find(x=>x.id===it.id)||{}).pay||0),0);
       return `<tr><td><input type="text" data-bpi="${it.id}|name" value="${esc(it.name)}" maxlength="20" style="width:100px"></td><td${C}>${nIn(`data-bpi="${it.id}|rate"`,it.rate,90,'0')}</td>
@@ -5602,21 +5606,21 @@ function vPay(){const Y=B.P.pay,D=B.D.pay||{};if(D.err)return `<div class="panel
         <td class="num"${C}>${cn}</td><td class="r num">${W(pa)}</td><td><button class="btn small ghost" type="button" data-bpidel="${it.id}">빼기</button></td></tr>`}).join('')}
     </tbody></table>
     <p class="hint" style="margin:8px 0 4px"><b>역할 → 항목</b> · 교사 일정에 나온 역할을 어느 항목으로 셀지 골라요 (「마스터클래스」 일정은 아래 「개인레슨 · 마스터클래스」로 따로)</p>
-    <div class="row" style="flex-wrap:wrap;gap:6px">${roles.map(k=>{const it=itemOf(k);return `<label class="row" style="gap:4px;border:1px solid var(--line);border-radius:8px;padding:3px 6px"><span>${esc(rk(k))} <b class="num">${tot(k)}</b>${!Y.reh&&totR(k)?` <small class="faint">+리허설 ${totR(k)}</small>`:''}</span><select data-bprole="${esc(k)}"><option value="">지급 안 함</option>${Y.items.map(i=>`<option value="${i.id}" ${it&&it.id===i.id?'selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`}).join('')||'<span class="hint">교사 일정에 사람이 들어간 칸이 아직 없어요.</span>'}</div></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">${roles.map(k=>{const it=itemOf(k);return `<label class="row" style="gap:4px;border:1px solid var(--line);border-radius:8px;padding:3px 6px"><span>${esc(rk(k))} <b class="num">${tot(k)}</b>${!Y.reh&&totR(k)?` <small class="faint">+리허설 ${totR(k)}</small>`:''}</span><select data-bprole="${esc(k)}"><option value="">지급 안 함</option>${Y.items.map(i=>`<option value="${i.id}" ${it&&it.id===i.id?'selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`}).join('')||'<span class="hint">교사 일정에 사람이 들어간 칸이 아직 없어요.</span>'}</div></div>`:''}
   <div class="g2">
-  <div class="panel"><b>정산 기준</b>
+  ${pt==='s'?`<div class="panel"><b>정산 기준</b>
     <div style="display:grid;gap:8px;margin-top:8px">
       <label class="row" style="gap:6px">지급 내용 <input type="text" data-bpy="what" value="${esc(Y.what||'')}" maxlength="40" placeholder="예: 27W 겨울캠프 강사료" style="width:220px"></label>
       <label class="row" style="gap:6px"><input type="checkbox" data-bpy="reh" ${Y.reh?'checked':''}> 공연 리허설 · 무대 세팅도 횟수에 넣기</label>
       <label class="row" style="gap:6px">세금 없는 금액 ${nIn('data-bpy="free"',Y.free,96)} 원 이하 <span class="hint">넘으면 소득 구분대로</span></label>
       <p class="hint" style="margin:0">소득 구분 기본 = 사업소득 3.3%. 회원관리 「내 정보」에서 <b>본인이 교수라고 체크한 분만</b> 기타소득 8.8%로 시작해요.</p>
-    </div></div>
-  <div class="panel tbl"><b>개인레슨 · 마스터클래스</b> <span class="hint">개인레슨 1회 ${nIn('data-bpy="lesRate"',Y.lesRate,86)} · 마스터클래스 1명당 ${nIn('data-bpy="mcRate"',Y.mcRate,86,'0')} <label class="row" style="gap:4px;display:inline-flex"><input type="checkbox" data-bpy="mcFee" ${Y.mcFee?'checked':''}> 교수진 마스터클래스 금액 그대로</label></span>
+    </div></div>`:''}
+  ${pt==='p'||pt==='f'?`<div class="panel tbl"><b>개인레슨 · 마스터클래스</b> <span class="hint">개인레슨 1회 ${nIn('data-bpy="lesRate"',Y.lesRate,86)} · 마스터클래스 1명당 ${nIn('data-bpy="mcRate"',Y.mcRate,86,'0')} <label class="row" style="gap:4px;display:inline-flex"><input type="checkbox" data-bpy="mcFee" ${Y.mcFee?'checked':''}> 교수진 마스터클래스 금액 그대로</label></span>
     <table class="pft" style="margin-top:8px"><thead><tr><th${Lf}>교수</th><th${C}>개인레슨</th><th${C}>1회 단가</th><th${C}>마스터클래스</th><th${C}>1명당</th><th${C}>제외</th><th${C}>레슨비</th></tr></thead><tbody>
-    ${P.map(r=>`<tr><td>${esc(r.n)}</td><td class="num"${C}>${r.ln}</td><td${C}>${nIn(`data-bpp="${esc(r.id)}|les"`,(Y.per[r.id]||{}).les,80,fmt(Y.lesRate))}</td><td class="num"${C}>${r.mn}</td><td${C}>${nIn(`data-bpp="${esc(r.id)}|mc"`,(Y.per[r.id]||{}).mc,80,fmt(Y.mcFee?r.fee:Y.mcRate))}</td><td${C}><input type="checkbox" data-bpp="${esc(r.id)}|noLes" ${r.noLes?'checked':''} title="해외 교수 등 레슨비를 따로 드리는 분"></td><td class="r num">${W(r.les)}</td></tr>`).join('')||'<tr><td colspan="7" class="hint">개인레슨 · 마스터클래스가 있는 교수가 없어요.</td></tr>'}
-    </tbody></table></div></div>
-  <div class="panel tbl"><div class="spread"><b>사람별 정산 ${R.length}명</b><span class="row" style="gap:6px;flex-wrap:wrap">
-      ${[['','전체 '+all.length],['교수','교수 '+P.length],['교사','교사 '+T.length],['miss','지금 안 됨 '+miss.length]].map(([k,l])=>`<button class="btn small ${kf===k?'primary':''}" type="button" data-bpk="${k}">${l}</button>`).join('')}
+    ${PG.map(r=>`<tr><td>${esc(r.n)}</td><td class="num"${C}>${r.ln}</td><td${C}>${nIn(`data-bpp="${esc(r.id)}|les"`,(Y.per[r.id]||{}).les,80,fmt(Y.lesRate))}</td><td class="num"${C}>${r.mn}</td><td${C}>${nIn(`data-bpp="${esc(r.id)}|mc"`,(Y.per[r.id]||{}).mc,80,fmt(Y.mcFee?r.fee:Y.mcRate))}</td><td${C}><input type="checkbox" data-bpp="${esc(r.id)}|noLes" ${r.noLes?'checked':''} title="해외 교수 등 레슨비를 따로 드리는 분"></td><td class="r num">${W(r.les)}</td></tr>`).join('')||'<tr><td colspan="7" class="hint">개인레슨 · 마스터클래스가 있는 교수가 없어요.</td></tr>'}
+    </tbody></table></div>`:''}</div>
+  <div class="panel tbl ptHide"><div class="spread"><b>사람별 정산 ${R.length}명</b><span class="row" style="gap:6px;flex-wrap:wrap">
+      ${[['','전체 '+G.length],['miss','지금 안 됨 '+miss.length]].map(([k,l])=>`<button class="btn small ${kf===k?'primary':''}" type="button" data-bpk="${k}">${l}</button>`).join('')}
       <input type="search" id="b_pq" value="${esc(B.pq||'')}" placeholder="이름 · 학원으로 찾기" style="width:180px"></span></div>
     <table class="pft" style="margin-top:8px"><thead><tr><th${Lf}>이름</th>${Y.items.map(i=>`<th${C}>${esc(i.name)}</th>`).join('')}<th${C}>레슨비</th><th${C}>소계</th><th${C}>조정 (±)</th><th${Lf}>사유</th><th${C}>지급총계</th><th${C}>최종 금액<br><small class="faint">합계 맞추기</small></th><th${C}>소득 구분</th><th${C}>세금</th><th${C}>실지급</th><th${C}>계좌</th><th${C}>주민번호</th></tr></thead><tbody>
     ${R.map(r=>`<tr class="${r.g&&!(r.acct&&r.rrn)?'warnrow':''}"><td><b>${esc(r.n)}</b> ${r.k!=='교사'?`<span class="pill mute">${esc(r.k)}</span>`:''}${r.cx?' <span class="pill bad">취소</span>':''}<br><small class="faint">${esc(r.acad||'')}${r.tid?'':' · 회원 명단 밖'}</small></td>
@@ -5627,7 +5631,7 @@ function vPay(){const Y=B.P.pay,D=B.D.pay||{};if(D.err)return `<div class="panel
       <td${C}>${incSel(r)}</td><td class="r num">${W(r.tax)}${r.rate==='0'&&r.inc!=='0'&&r.g?'<br><small class="faint">기준 이하</small>':''}</td><td class="r num"><b>${W(r.net)}</b></td><td${C}>${ok(r.acct)}</td><td${C}>${ok(r.rrn)}</td></tr>`).join('')||`<tr><td colspan="${13+Y.items.length}" class="hint">해당하는 사람이 없어요.</td></tr>`}
     <tr class="foot"><td><b>합계</b></td>${Y.items.map(i=>`<td class="num"${C}>${R.reduce((t,r)=>t+((r.its.find(x=>x.id===i.id)||{}).cnt||0),0)}</td>`).join('')}<td class="r num">${W(sum(R,'les'))}</td><td class="r num">${W(sum(R,'sub'))}</td><td class="r num">${W(sum(R,'adj'))}</td><td></td><td class="r num">${W(sum(R,'sum'))}</td><td class="r num"><b>${W(sum(R,'g'))}</b></td><td></td><td class="r num">${W(sum(R,'tax'))}</td><td class="r num"><b>${W(sum(R,'net'))}</b></td><td colspan="2"></td></tr></tbody></table>
     <p class="hint">숫자 칸: 위 = 셈한 횟수 (괄호 = 실제 횟수), 아래 = 금액. 계좌 · 주민번호는 회원관리 「내 정보」에 넣었는지만 보여요 (값은 회원관리에만).</p></div>
-  <div class="panel"><div class="spread"><div><b>회원관리로 보내기</b> <span class="hint">${D.sent?'마지막으로 보낸 때: '+esc(D.sent):'아직 안 보냈어요'}</span></div>
+  <div class="panel ptHide"><div class="spread"><div><b>회원관리로 보내기</b> <span class="hint">${D.sent?'마지막으로 보낸 때: '+esc(D.sent):'아직 안 보냈어요'}</span></div>
     <span class="row" style="gap:6px">${teachL?`<button class="btn small" type="button" data-bpaytol="teach|${sum(T,'g')}">교사 합계 → 「${esc(teachL.name)}」 확정</button>`:''}<button class="btn small" type="button" data-bpaytol="plesson|${sum(P,'g')}">교수 합계 → 「교수 인건비」 확정</button><button class="btn small primary" type="button" data-bpsend="1">회원관리로 보내기 (${all.filter(r=>r.g>0).length}명)</button></span></div>
     <p class="hint" style="margin:6px 0 0">보내면 이 시트 「정산」 탭이 새로 써지고, 회원관리 통장 › 지급 › 「캠프 정산 불러오기」로 지급 결정이 돼요. 이체 리스트(계좌 있는 사람) · 세금신고 리스트(주민번호 있는 사람)는 회원관리에서 뽑아요. 계좌 · 주민번호가 없는 ${miss.length}명은 거기서 「지금 안 되는 사람」으로 따로 보여요.</p></div>`}
 
@@ -5658,6 +5662,7 @@ let seq=0;const nid=p=>{let id;do{id=p+Date.now().toString(36).slice(-4)+(++seq)
 function click(b,d){if(S.tab!=='bplan'&&S.tab!=='bset'&&S.tab!=='bpay')return false;
   if(d.bsub){B.sub=d.bsub;render();return true}
   if(d.bss){B.ss=d.bss;render();return true}
+  if(d.bpt){B.pt=d.bpt;B.pk='';render();return true}
   if(d.bpk!==undefined){B.pk=d.bpk;render();return true}
   if(d.bpiadd){B.P.pay.items.push({id:'i'+Date.now().toString(36).slice(-5),name:'새 항목',rate:0,rule:'count',n:1,train:false,roles:[]});render();return true}
   if(d.bpidel){const it=B.P.pay.items.find(x=>x.id===d.bpidel);const go=()=>{B.P.pay.items=B.P.pay.items.filter(x=>x.id!==d.bpidel);render()};if(it&&(it.roles||[]).length)ask('이 항목을 뺄까요?',`<b>${esc(it.name)}</b>에 묶인 역할은 「지급 안 함」이 돼요.`,go,'빼기');else go();return true}

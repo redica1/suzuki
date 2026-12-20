@@ -5322,7 +5322,7 @@ const NT_SH={'교사':'교사','해외 교사':'교사','소속없는 중급연�
 const ntKind=t=>NT_SH[t]||(/15개월/.test(t)?'돌전아기':/보호자/.test(t)?'보호자':/동반|가족/.test(t)?'동반가족':/교사/.test(t)?'교사':/학생/.test(t)?'학생':t||'');
 const NT_KO={'교수':0,'교사':1,'연수교사':2,'학생':3,'회원자녀':4,'보호자':5,'동반가족':6,'돌전아기':7};
 const ntInst=i=>{i=String(i||'');return /바이올린|violin|^vln|^vn/i.test(i)?'Vn':/첼로|cello|^vc/i.test(i)?'Vc':/비올라|viola|^va/i.test(i)?'Va':/플루트|flute|^fl/i.test(i)?'Fl':/피아노|piano|^pf/i.test(i)?'Pf':/없음|^-$/.test(i)?'':i};
-function ntPeople(){return statRows().map(x=>({a:prNoAcad(x.acad||''),n:x.p.name||'',i:ntInst(x.inst),k:ntKind(x.type),id:x.p.id}))}
+/* 12-20 사용자: 교수진(교수진 목록 이름)은 이름표 안 만듦 */function ntPeople(){const PF=chkProfs();return statRows().filter(x=>!PF[chkNz(x.p.name)]).map(x=>({a:prNoAcad(x.acad||''),n:x.p.name||'',i:ntInst(x.inst),k:ntKind(x.type),id:x.p.id}))}
 function ntList(){const col=new Intl.Collator('ko');return ntPeople().filter(p=>!NT.a||p.a===NT.a).sort((x,y)=>{return col.compare(x.a,y.a)||(NT.o==='kind'?(NT_KO[x.k]??9)-(NT_KO[y.k]??9):0)||col.compare(x.n,y.n)})}
 const ntLat=n=>/^[\x00-\x7f]+$/.test(n);
 function ntSize(n,w){const len=[...n].length;if(ntLat(n)){const P=n.trim().split(/\s+/),m=Math.max(...P.map(x=>x.length));return Math.max(3,Math.min(P.length>2?4.2:5,(w-25)/(m*.7)))}return Math.max(3.8,Math.min(7.6,(w-25)/len))}   /* 12-20 사용자: 영어 이름은 적당히 작게 */

@@ -6429,6 +6429,7 @@ main.wrap:has(.ebw),main.wrap:has(.dg){max-width:1600px}
 /* 음악회 프로그램 */
 /* 12-15 사용자: 함께 연주 무대에서 곡이 다른 학생 줄 (cont) 은 앞 곡에 붙여 */.it:has(+ .it.cont),.cti:has(+ .cti.cont){margin-bottom:.5mm!important}.bls .it{display:grid;grid-template-columns:6mm minmax(0,auto) 1fr minmax(0,auto);column-gap:1.2mm;align-items:start;margin:0 0 1.3mm;break-inside:avoid}
 /* 12-20 사용자: 연주자 이름이 여러 줄이어도 영어 곡명은 한글 곡명 바로 밑에 (연주자 칸이 두 줄을 같이 씀) · 이름(나이)는 줄바꿈으로 떨어지지 않게 */.bls .it:has(> .pp):not(:has(> .pp ~ .pp)):not(:has(> .pp2:not(:empty))){grid-template-rows:auto 1fr}.bls .it:has(> .pp):not(:has(> .pp ~ .pp)):not(:has(> .pp2:not(:empty)))>.pp{grid-row:1 / span 2;grid-column:4}.bls .it .pp,.bls .it .pp2{word-break:keep-all!important}
+/* 12-20 사용자: 개회(오프닝) 음악회 연주자 이름은 모두 굵게 */.bls.con.copen .it .pp,.bls.con.copen .it .pp2,.bls.con.copen .it .pp *,.bls.con.copen .it .pp2 *{font-weight:700!important}
 .bls .it .no{font-size:8.2pt;line-height:1.45}.bls .it .ld{align-self:start;height:1.12em;font-size:8.2pt;margin-bottom:0}.bls .it .pp{padding-top:.6pt}
 .bls .it .no{font-weight:700}
 .bls .csp{visibility:hidden;pointer-events:none;user-select:none}
@@ -6618,7 +6619,7 @@ function ebConW(b,tp){const T=ebSet(),m=ebCwOf(b),it=b.items||[],ko=m.ko||((b.ca
 const conNoCode=v=>String(v==null?'':v).replace(/^\s*[A-Za-z]{1,2}\d{1,2}-\d{1,3}[A-Za-z]?\s*[.·:]?\s*/,'');
 const conAft=b=>!!b;   /* 12-17 사용자: 곡 번호(V08-11 등)는 오후음악회만 말고 모든 음악회 책자 · 인쇄 · 미리보기에서 빼기 */
 const conStrip=b=>b&&conAft(b)?Object.assign({},b,{items:(b.items||[]).map(i=>Object.assign({},i,{ko:conNoCode(i.ko),en:conNoCode(i.en)}))}):b;
-function ebCon(b){return ebCon0(conStrip(b))}
+function ebCon(b){const h=ebCon0(conStrip(b));return /개회|오프닝|opening/i.test(String((b&&b.name)||''))?String(h).replace(/<section class="bls con\b/g,'<section class="bls con copen'):h}   /* 12-20 사용자: 개회(오프닝) 음악회는 연주자 이름 모두 굵게 */
 function ebCon0(b){const m0=ebCtOf('con:'+b.id);if(m0)return ebConT(b,m0);const T=ebSet(),it=b.items||[];if(T.conSt==='여름'&&b.meta)return ebConS(b);if(T.conSt!=='여름'){const w=ebCwK(b);if(w!=='base')return ebConW(b,w)}
   return `<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(b.name)}</div>${(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>
     ${it.length?it.map(x=>{if(x.h)return ebConH(x);const L=x.lines.length?x.lines:[''];

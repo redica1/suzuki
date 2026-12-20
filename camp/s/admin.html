@@ -6895,9 +6895,14 @@ function ebFitHtml(html,k){html=String(html||'');S.ebFitC=S.ebFitC||new Map();co
           else{let zz=Math.floor(z*1000)/1000;const W=[];secs.forEach(s=>{const cs=getComputedStyle(s),cw=s.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),w=document.createElement('div');w.className='fitz';w.append(...s.childNodes);s.appendChild(w);W.push([w,cw])});
             const setZ=()=>W.forEach(([w,cw])=>w.setAttribute('style',`zoom:${zz};width:${(cw/zz).toFixed(1)}px`));setZ();
             while(over()&&zz>0.8){zz=Math.max(0.8,Math.round((zz-0.02)*1000)/1000);setZ()}r={z:zz,lv:3};if(over())r.fail=1}}}
-      out=d.innerHTML}}catch(e){}finally{d.remove()}
+      out=d.innerHTML}
+    /* 12-20 사용자: 교수진 쪽은 맞춤을 켜면 짧을 때 교수 표 줄 간격을 늘려 쪽 아래까지 꽉 채움 (글자 크기 그대로) */
+    else if(secs.length&&/^fac$/.test(k)){let any=0;const FR=s=>{const z=ebEffZ(s)||1,r=s.getBoundingClientRect(),cs=getComputedStyle(s);let b=r.top+parseFloat(cs.paddingTop)*z;[...s.children].forEach(c=>{const ccs=getComputedStyle(c);if(ccs.position==='absolute'||ccs.position==='fixed')return;const q=c.getBoundingClientRect(),mb=(parseFloat(ccs.marginBottom)||0)*z;if(q.bottom+mb>b)b=q.bottom+mb});return r.top+Math.max(A5,r.height)-parseFloat(cs.paddingBottom)*z-b};
+      secs.forEach(s=>{const free=FR(s)-3;if(free<6)return;const T=[...s.querySelectorAll('table')].filter(x=>!(x.parentElement&&x.parentElement.closest('table')));if(!T.length)return;
+        const zf=ebEffZ(s)||1,hs=T.map(x=>x.getBoundingClientRect().height),tot=hs.reduce((p,q)=>p+q,0)||1;T.forEach((x,i)=>{x.style.height=((hs[i]+free*hs[i]/tot)/zf).toFixed(1)+'px'});any=1});
+      if(any){let g=0;while(secs.some(s=>FR(s)<-1)&&g++<30)secs.forEach(s=>s.querySelectorAll('table[style*="height"]').forEach(x=>{const h=parseFloat(x.style.height)||0;x.style.height=(h*0.99).toFixed(1)+'px'}));r.fill=1;out=d.innerHTML}}}catch(e){}finally{d.remove()}
   if(S.ebFitC.size>40)S.ebFitC.clear();S.ebFitC.set(ck,{h:out,r});S.ebFitR=S.ebFitR||{};S.ebFitR[k]=r;return out}
-function ebFitLab(k){const r=(S.ebFitR||{})[k];if(!r)return '맞춤';return r.fail?'맞춤 안 됨 · 너무 길어요':r.lv===0?'맞춤 (이미 한 쪽)':r.lv===1?'맞춤 · 여백':r.lv===2?'맞춤 · 여백 · 행간':`맞춤 ${Math.round(r.z*100)}%`}
+function ebFitLab(k){const r=(S.ebFitR||{})[k];if(!r)return '맞춤';return r.fail?'맞춤 안 됨 · 너무 길어요':r.lv===0?(r.fill?'맞춤 · 아래까지 채움':'맞춤 (이미 한 쪽)'):r.lv===1?'맞춤 · 여백':r.lv===2?'맞춤 · 여백 · 행간':`맞춤 ${Math.round(r.z*100)}%`}
 /* ---- 오후 음악회 = 펼침 2쪽 (11-06): 왼쪽(짝수 쪽) 머리 + 앞 곡 · 오른쪽(홀수 쪽) 위는 머리 높이만큼 빈 칸(.csp = 보이지 않는 머리) · 왼쪽부터 채우고 곡 단위로 넘김 · 안 들어가면 두 쪽 같이 줄임 ---- */
 function ebIsSprB(b){const sp=b&&b.id!=null?ebCwOf(b).spr:undefined;if(sp===1||sp===0)return sp===1;   /* 12-19 사용자: 음악회마다 「펼침 2쪽」 직접 고름 (개회 음악회 2쪽) */
   return /afternoon|오후/i.test(String(b&&b.name||''))||(ebSet().conSt!=='여름'&&ebCwK(b)==='ens')}   /* 12-06 앙상블도 작년처럼 펼침 2쪽 */
@@ -7600,7 +7605,7 @@ function ebMeasure(){if(S.tab!=='book')return;const pr=document.getElementById('
     c.querySelectorAll('section.bls').forEach(s=>{ebSide(s,x.on?n+k+1:0);const z=parseFloat(getComputedStyle(c).zoom)||1,hh=s.getBoundingClientRect().height,r=hh/(ph*z),p=Math.max(1,Math.ceil(r-.005)),mm=Math.max(1,Math.round((r-1)*ebPaper().h)),xm=ebSideOver(s);s.classList.toggle('ovf',p>1);s.classList.toggle('ovx',xm>0);s.classList.toggle('okf',p<2&&!xm);s.setAttribute('data-ov',[p>1?`${ebPaper().n} 넘침 +${mm}mm · ${p}쪽으로 나뉘어 찍혀요`:'',xm?`옆으로 넘침 +${Math.round(xm*ebPaper().k)}mm`:''].filter(Boolean).join(' · ')||ebPaper().n+' 1쪽 ✓');k+=p});
     if(!c.querySelector('section.bls'))k=1;
     const spr=ebIsSpr(x),bad=spr&&x.on&&(n+1)%2===1,sr=spr&&(S.ebSprR||{})[x.k];document.querySelectorAll(`[data-ebblank="${CSS.escape(x.k)}"]`).forEach(e=>e.style.display=bad?'':'none');
-    S.ebPgC=S.ebPgC||{};S.ebPgC[x.k]=k;const lab=(x.on?(k>1?`${n+1}–${n+k}쪽`:`${n+1}쪽`):'빠짐')+(spr?' 펼침'+(sr&&sr.lv?' · 맞춤 '+(sr.fail?'안 들어감':sr.lv===1?'여백':sr.lv===2?'여백·행간':Math.round(sr.z*100)+'%'):'')+(bad?' · ⚠ 펼침 어긋남(홀수 쪽 시작)':''):'')+(ebFitOn(x.k)&&(S.ebFitR||{})[x.k]?' · 맞춤 '+(r=>r.fail?'안 들어감':r.lv===0?'필요 없음':r.lv===1?'여백':r.lv===2?'여백·행간':Math.round(r.z*100)+'%')(S.ebFitR[x.k]):'');if(x.on){n+=k;tot+=k}
+    S.ebPgC=S.ebPgC||{};S.ebPgC[x.k]=k;const lab=(x.on?(k>1?`${n+1}–${n+k}쪽`:`${n+1}쪽`):'빠짐')+(spr?' 펼침'+(sr&&sr.lv?' · 맞춤 '+(sr.fail?'안 들어감':sr.lv===1?'여백':sr.lv===2?'여백·행간':Math.round(sr.z*100)+'%'):'')+(bad?' · ⚠ 펼침 어긋남(홀수 쪽 시작)':''):'')+(ebFitOn(x.k)&&(S.ebFitR||{})[x.k]?' · 맞춤 '+(r=>r.fail?'안 들어감':r.lv===0?(r.fill?'아래까지':'필요 없음'):r.lv===1?'여백':r.lv===2?'여백·행간':Math.round(r.z*100)+'%')(S.ebFitR[x.k]):'');if(x.on){n+=k;tot+=k}
     document.querySelectorAll(`[data-ebpg="${CSS.escape(x.k)}"],[data-ebpg2="${CSS.escape(x.k)}"]`).forEach(e=>e.textContent=lab+(k>1&&x.on&&!spr?` (${k}쪽)`:''))});
   try{ebSprGuide(document.querySelector('.ebprev'))}catch(e){}
   const t=document.getElementById('ebTot');if(t)t.textContent=`모두 약 ${tot}쪽${tot%4?` · 책으로 묶으려면 4의 배수(${Math.ceil(tot/4)*4}쪽)가 좋아요`:''}`}

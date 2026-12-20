@@ -6916,7 +6916,7 @@ function ebOrch(){const OB=S.EB.orchBook;if(!OB)return ebOrchOld();const L=OB.fi
   const sec=o=>{const m=o.main[0],when=m?`${(ebDayD(m.d)?EB_WD[ebDayD(m.d).getDay()]:'')} ${ebPM(m.s)}`:'',r=o.reh;
     const RG=[];o.roles.forEach(([r0,ns])=>{const r=String(r0||'').trim();if(/^(진행\s*팀장|사회)$/.test(r))return;const k=/^악장$/.test(r)?'1바이올린':r.replace(/\s*수석$/,'');let g=RG.find(x=>x[0]===k);if(!g)RG.push(g=[k,[]]);ns.forEach(n=>{if(!g[1].includes(n))g[1].push(n)})});   /* 12-20 사용자: 오케 명단은 진행팀장 · 사회 빼고, 악장 → 1바이올린 · ○ 수석 → ○ 와 한 줄 (수석 · 악장 이름이 앞) */
     const rows=RG.map(([role,names])=>`<tr><th>${esc(role)}</th><td colspan="${N}" class="onm">${names.map(esc).join(', ')}</td></tr>`).join('');   /* 12-20 사용자: 지휘 · 악장처럼 모든 파트를 한 칸에 이름 나열 (쉼표) */
-    return `<div class="oh2"><u>${esc(o.k)}</u>${o.sub||when.trim()?` <span>(${esc(o.sub)}${o.sub&&when.trim()?'_':''}${esc(when.trim())})</span>`:''}</div>
+    return `<div class="oh2"><u>${esc(o.k)}</u>${o.sub?` <span>(${esc(o.sub)})</span>`:''}</div>
       ${r.length?`<div class="or2"><b>리허설</b><b>날짜 및 시간</b><span>${r.map(x=>esc(ebDayKo(x.d)+' '+x.s+'-'+x.e)).join(', ')}</span><b>장소:</b><span>${esc([...new Set(r.map(x=>x.room).filter(Boolean))].join(', '))}</span></div>`:''}
       <table class="ot2"><colgroup><col style="width:14%">${'<col>'.repeat(N)}</colgroup><tbody>${rows}</tbody></table>`};
   return `<section class="bls orc"><h2>오케스트라 명단 <small style="font-weight:700;font-size:.85em">Orchestra Members</small></h2>${L.map(sec).join('')||'<p style="color:#888">(교사 일정에 지휘 · 악장 · Vln 1 같은 파트 역할이 들어간 공연이 없어요)</p>'}</section>`}

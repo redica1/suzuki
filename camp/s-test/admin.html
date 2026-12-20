@@ -6473,7 +6473,7 @@ function mlTicket(x,no){const k=String(x.kind).length===1?x.kind:mlKind(x.kind),
     <div class="qr">${QRSVG(no)}</div><div class="vt">[ 식권 이용 가능 시간 ]</div><div class="tm" style="top:48.3mm">시작: ${esc(s.join(' '))}</div><div class="tm" style="top:51.7mm">마감: ${esc(e.join(' '))}</div>
     <div class="hr"></div><div class="og">한국스즈키음악협회</div><div class="no">NO. ${esc(no)}</div></div>`}
 function vMeal(){const M=S.ML;if(!M){if(!S.MLL)setTimeout(mlLoad,0);return '<div class="panel hint">식권을 불러오고 있어요…</div>'}
-  const B=mlBase(),R=mlRows(),F=S.mlf,ro=RO(),nOf=r=>r.n==null?(F.base||B.n):+r.n||0,on=R.filter(r=>r.on),tot=on.reduce((t,r)=>t+nOf(r),0),sel=S.mlSel||(S.mlSel={});
+  const B=mlBase(),R=mlRows(),F=S.mlf,ro=RO(),nOf=r=>r.n==null?(F.base||36):+r.n||0,on=R.filter(r=>r.on),tot=on.reduce((t,r)=>t+nOf(r),0),sel=S.mlSel||(S.mlSel={});
   const nSel=Object.keys(sel).filter(k=>sel[k]).length,selN=(M.batches||[]).filter(b=>sel[b.id]).reduce((t,b)=>t+b.n,0);
   const pv=on[0]||R[0];
   const tr=(r,i)=>`<tr class="${r.on?'':'off'}"><td><input type="checkbox" data-mlon="${i}" ${r.on?'checked':''} aria-label="만들기 선택"></td>
@@ -6484,8 +6484,8 @@ function vMeal(){const M=S.ML;if(!M){if(!S.MLL)setTimeout(mlLoad,0);return '<div
     <td class="r"><input type="number" min="1" max="1500" data-mlf="${i}|n" value="${nOf(r)}"></td>
     <td>${r.done?'<span class="pill ok">만듦</span>':''}${r.key?'':` <button class="btn small ghost" type="button" data-mlrm="${i}">빼기</button>`}</td></tr>`;
   return `<div class="panel"><div class="spread"><div><b>식권 만들기</b> <span class="hint">캠프 설정 「식사 시간」 × 교사 일정 날짜 · 이용 시간은 식권에 보이기만 해요(스캔할 때 검사 안 함)</span></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><label class="hint" style="display:flex;gap:6px;align-items:center">기본 매수 <input type="number" id="mlBaseN" min="1" max="1500" value="${F.base||B.n}" style="width:80px;text-align:right"></label><button class="btn small" type="button" id="mlBaseAll">모든 줄에 넣기</button></div></div>
-    <p class="hint" style="margin:6px 0 10px">지금 참가 인원 <b>${B.L}명</b>(취소 빼고 · 통계와 같은 기준) + 교수진 <b>${B.P}명</b> = <b>${B.n}장</b>이 기본이에요. 스태프 · 여분을 생각해 고쳐 주세요.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><label class="hint" style="display:flex;gap:6px;align-items:center">기본 매수 <input type="number" id="mlBaseN" min="1" max="1500" value="${F.base||36}" style="width:80px;text-align:right"></label><button class="btn small" type="button" id="mlBaseAll">모든 줄에 넣기</button></div></div>
+    <p class="hint" style="margin:6px 0 10px">지금 참가 인원 <b>${B.L}명</b>(취소 빼고 · 통계와 같은 기준) + 교수진 <b>${B.P}명</b> = ${B.n}명 · 기본 매수는 <b>36장(A4 3장)</b>이에요. 모자라면 고쳐 주세요.</p>
     <div class="tbl"><table class="mlt"><thead><tr><th></th><th>날짜</th><th>구분</th><th>라벨 (식권 맨 위)</th><th>이용 가능 시간</th><th class="r">매수</th><th></th></tr></thead><tbody>${R.map(tr).join('')||'<tr><td colspan="7" class="hint">식사 목록이 없어요. 캠프 설정 「식사 시간」과 교사 일정 「날짜 · 장소」를 확인해 주세요.</td></tr>'}</tbody></table></div>
     <div class="spread" style="margin-top:10px"><button class="btn small ghost" type="button" id="mlAdd">＋ 줄 더하기 (공연 입장권 등)</button>
       <button class="btn primary" type="button" id="mlMake" ${on.length&&!ro?'':'disabled'}>고른 ${on.length}줄 식권 만들기 · ${tot.toLocaleString()}장</button></div>

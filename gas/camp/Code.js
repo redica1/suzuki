@@ -4249,13 +4249,10 @@ function adminTableSheet(token, name, rows) {
   const a = adm_(token), C = camp_();
   if (!Array.isArray(rows) || !rows.length) throw new Error('보낼 표가 없어요.');
   const W = Math.max(1, ...rows.map(r => (r || []).length)), V = rows.slice(0, 5000).map(r => (r || []).map(v => String(v == null ? '' : v)).concat(Array(W).fill('')).slice(0, W));
-  let ss = null, id = setting_('표 보내기 시트');
-  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (x) { ss = null; } }
-  if (!ss) {
-    ss = SpreadsheetApp.create(C.base.name + ' 관리자 표 (관리자에서 보내면 덮어씀)');
-    ensureSettings_(); const st = SpreadsheetApp.getActive().getSheetByName('설정'); const r = rows_('설정').find(x => String(x['항목']) === '표 보내기 시트');
-    if (r) st.getRange(r._row, 2).setValues([[ss.getId()]]); else st.appendRow(['표 보내기 시트', ss.getId(), '관리자 › 「구글 시트로」 결과 파일 (지우면 새로 만듦)']);
-  }
+  /* 이 서버는 새 시트 파일을 못 만들어서, 미리 만든 파일에 씀 (설정 「표 보내기 시트」에 ID를 넣으면 그 파일로) */
+  let ss = null; const id = setting_('표 보내기 시트') || '1r8wOYXsYGfHH5Il_Zi4267JveO7WMTIliTUOg-7OrlM';
+  try { ss = SpreadsheetApp.openById(id); } catch (x) { if (x && x.need) throw x; ss = null; }
+  if (!ss) throw new Error('보낼 구글 시트 파일을 열지 못했어요.');
   const tab = String(name || '표').replace(/[\/\\?*:\[\]]/g, '.').slice(0, 90) || '표';
   let sh = ss.getSheetByName(tab); if (!sh) sh = ss.insertSheet(tab); else { sh.clear(); try { sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart(); } catch (x) {} }
   sh.getRange(1, 1, V.length, W).setValues(V);

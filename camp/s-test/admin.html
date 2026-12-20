@@ -1671,7 +1671,7 @@ const CHK_STU=['학생','회원의 악기하는 자녀','비회원 학생','해�
 function chkNz(v){return String(v||'').replace(/\s+/g,'')}
 function chkProfs(){const M={};(S.D.profs||[]).filter(p=>p.on!==false&&p.name).forEach(p=>{const k=chkNz(p.name);if(!M[k])M[k]=p.name});return M}
 /* 12-20 사용자: 가족방 신청한 가족은 학원과 따로 체크인 (개별 체크인에 「가족방」 줄 · 대표 이름 가족) */
-function chkFams(){const M={};let L=[];try{L=famRooms()}catch(e){L=[]}L.forEach(x=>{const id=x.nw?x.sb.no:x.sb.no+'|'+x.rep.name,fm={id,rep:x.rep.name,acad:String(x.sb.acad||'').trim(),n:x.n,names:x.mem.map(m=>m.name)};x.mem.forEach(m=>{const k=(x.nw?'*':x.sb.no)+'|'+chkNz(m.name);if(!M[k])M[k]=fm})});return M}
+function chkFams(){const M={};let L=[];try{L=ROOM.famRooms()}catch(e){L=[]}L.forEach(x=>{const id=x.nw?x.sb.no:x.sb.no+'|'+x.rep.name,fm={id,rep:x.rep.name,acad:String(x.sb.acad||'').trim(),n:x.n,names:x.mem.map(m=>m.name)};x.mem.forEach(m=>{const k=(x.nw?'*':x.sb.no)+'|'+chkNz(m.name);if(!M[k])M[k]=fm})});return M}
 function chkGroups(all){const G={},PF=chkProfs(),FM=chkFams(),mk=(k,acad,o)=>G[k]=G[k]||Object.assign({k,acad,nos:[],own:[],stu:0,tch:0,fam:0,famRoom:0,bill:0,paid:0,ppl:[]},o||{});
   (S.D.subs||[]).forEach(sb=>{const a=String(sb.acad||'').trim(),solo=!a||/^소속\s*없음$/.test(a),k=solo?'접수 '+sb.no:a;
   const IN=(sb.form&&sb.form.info)||{};(sb.ppl||[]).forEach(p=>{const pf=PF[chkNz(p.name)],fm=pf?null:FM[sb.no+'|'+chkNz(p.name)]||FM['*|'+chkNz(p.name)],gk=pf?'개인:'+pf:fm?'가족:'+fm.id:k,g=mk(gk,pf?pf:fm?fm.rep+' 가족':solo?'소속 없음':a,pf?{ind:1,kind:'교수진',from:solo?'':a}:fm?{ind:1,kind:'가족방',from:fm.acad||(solo?'':a),fi:fm}:solo?{ind:1,kind:'소속 없음'}:{});if(fm&&!solo&&!pf){const ag=mk(k,a,{});ag.famOut=ag.famOut||[];if(!ag.famOut.includes(fm.rep))ag.famOut.push(fm.rep)}if(!g.nos.includes(sb.no))g.nos.push(sb.no);if(sb.owner&&!g.own.includes(sb.owner))g.own.push(sb.owner);
@@ -3917,7 +3917,7 @@ document.addEventListener('click',ev=>{if(S.tab!=='room')return;const b=ev.targe
   if(b.id==='rc_save'||b.id==='rc_pubSave'){const all=document.getElementById('rc_all').checked,at=(document.getElementById('rc_at').value||'').replace('T',' '),names=(R.cfg||{}).names||[];A.cfgOpen=true;
     const colors={mode:(document.querySelector('[name=rc_mode]:checked')||{}).value||'kind',kind:{},main:{}};document.querySelectorAll('.rc_col').forEach(x=>{colors[x.dataset.t][x.dataset.k]=x.value});
     run('roomCfgSave',[{pubAll:all,pubAt:at,names,colors}],r=>{R=r;render();toast(all?(at?at+'에 방이 공개돼요':'방을 일괄 공개했어요'):'일괄 공개를 껐어요 (방마다 공개한 방은 보여요)')},m=>toast('저장하지 못했어요 · '+m));return}});
-return {view,rqUnread};
+return {view,rqUnread,famRooms};   /* 12-20: 체크인이 가족방 신청 가족을 씀 */
 })();
 
 

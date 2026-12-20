@@ -6906,14 +6906,15 @@ function ebFacGrp(f){return ebFacGrps(f)[0]||f.g||({바이올린:'바이올린 V
 /* 12-06 사용자: 책자 교수진은 「사용」 ON 인 교수만 (책자 칸 협회 · 초청 + ON) — ON 여부는 관리자 데이터 S.D.profs 에서 이름 · 악기로 */
 function ebFacL(E){const P=(S.D&&S.D.profs)||null,on=P?new Set(P.filter(p=>p.on!==false).map(p=>p.name+'|'+p.inst)):null;return ((E&&E.fac)||[]).filter(f=>(f.b==='협회'||f.b==='초청')&&(!on||on.has(f.n+'|'+f.i)))}
 function ebFacPre(f){const P=(S.D&&S.D.profs)||[],q=P.find(p=>p.name===f.n&&p.inst===f.i),t=/회장/.test(f.ti||'')?'':String(f.ti||'').trim(),pre=[q&&q.mc?'Masterclass/':'',t].filter(Boolean).join(' ');return pre?`<small class="fpre" style="display:block;font-weight:400;font-size:.78em;line-height:1.15">${esc(pre)}</small>`:''}
+/* 12-20 사용자: 초청 교수진은 한글 이름 가나다순 → 영문 이름 알파벳순 */
 function ebFac(){const E=S.EB,T=ebSet(),C=E.camp||{},F=ebFacL(E);
   const head=F.find(f=>f.b==='협회'&&/회장/.test(f.ti||'')),bio=s=>String(s||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).join(', ');
-  const part=L=>{const G={};L.filter(f=>f!==head).forEach(f=>ebFacGrps(f).forEach(g=>{(G[g]=G[g]||[]).push(f)}));
+  const part=(L,al)=>{const G={};L.filter(f=>f!==head).forEach(f=>ebFacGrps(f).forEach(g=>{(G[g]=G[g]||[]).push(f)}));
     const gk=Object.keys(G).sort((a,b)=>{const ia=EB_FGO.findIndex(x=>a.indexOf(x)===0),ib=EB_FGO.findIndex(x=>b.indexOf(x)===0);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'ko')});
-    return gk.map(g=>`<div class="oh">${esc(g)}</div><table class="ot"><tbody>${G[g].sort((a,b)=>(a.o||999)-(b.o||999)).map(f=>`<tr><th>${ebFacPre(f)}${esc(f.n)}</th><td>${esc(bio(f.bio))||'<span style="color:#b4423a">(약력 없음)</span>'}</td></tr>`).join('')}</tbody></table>`).join('')};
+    return gk.map(g=>`<div class="oh">${esc(g)}</div><table class="ot"><tbody>${G[g].sort(al?((a,b)=>{const ka=/^[가-힣]/.test(a.n)?0:1,kb=/^[가-힣]/.test(b.n)?0:1;return ka-kb||String(a.n).localeCompare(String(b.n),ka?'en':'ko',{sensitivity:'base'})}):((a,b)=>(a.o||999)-(b.o||999))).map(f=>`<tr><th>${ebFacPre(f)}${esc(f.n)}</th><td>${esc(bio(f.bio))||'<span style="color:#b4423a">(약력 없음)</span>'}</td></tr>`).join('')}</tbody></table>`).join('')};
   const A=F.filter(f=>f.b==='협회'),B=F.filter(f=>f.b==='초청');
   return `<section class="bls txt fac"><div class="eh"><div class="c1">${esc(T.en||'')}</div><div class="c2">${esc(C.name||'')} 참가 교수진</div><div class="c3">- 한국스즈키음악협회 교수진 - KSA Faculty Members -</div>${head?`<div class="c3">${esc(head.ti)} ${esc(head.n)}${head.en?` (${esc(head.en)})`:''}</div>`:''}</div>${part(A)||'<p style="color:#888">(협회 교수진이 없어요 · 설정 › 교수진에서 「책자」를 「협회」로)</p>'}</section>`+
-    (B.length?`<section class="bls txt fac"><h2>- 초청 교수진 - <small style="font-size:.7em;font-weight:600">Guest Faculty</small></h2>${part(B)}</section>`:'')}
+    (B.length?`<section class="bls txt fac"><h2>- 초청 교수진 - <small style="font-size:.7em;font-weight:600">Guest Faculty</small></h2>${part(B,1)}</section>`:'')}
 /* ---- 표 줄 단위 검사 (11-05): 머리에 「권」 칸이 있으면 같은 줄의 곡과 권을 짝지어 비교 · 「대기」 시각이 「리허설」보다 늦은 줄 · 시간 칸(13:30~14:15)이 앞 줄과 겹치는 줄 ---- */
 function ebRowChecks(root){const out=[];if(!root)return out;const hm=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
   root.querySelectorAll('table').forEach(tb=>{const R=[...tb.rows];if(R.length<2)return;let hi=R.findIndex(r=>r.cells.length>=2&&[...r.cells].some(c=>/권|bk|대기|리허설|시간|time/i.test(ebTx(c))));if(hi<0||hi>3)return;

@@ -3732,7 +3732,7 @@ function progBuild_(opt) {
   const orchBook = Object.keys(G).filter(k => /^orch/i.test(k) || G[k].some(e => e.ppl.some(p => isPart_(p.r)))).map(k => {
     const L = G[k].slice().sort((x, y) => x.d * 1440 + mm(x.s) - (y.d * 1440 + mm(y.s))), main = L.filter(e => !e.stage || e.stage === '본공연'), reh = L.filter(e => e.stage === '리허설');
     const order = ORCH_PARTS.slice(); ((c.roleSets || {})['레슨'] || []).concat((c.roleSets || {})['공연'] || []).forEach(r => { if (!order.includes(r)) order.push(r); }); L.forEach(e => e.ppl.forEach(p => { if (!order.includes(p.r)) order.push(p.r); }));
-    const by = main.concat(L.filter(e => !main.includes(e))), roles = order.map(r => { const N = []; by.forEach(e => e.ppl.forEach(p => { if (p.r === r) { const n = nameOf(p.n); if (!N.includes(n)) N.push(n); } })); return [r, N]; }).filter(x => x[1].length);
+    const by = main.concat(L.filter(e => !main.includes(e))), roles = order.map(r => { const N = []; by.forEach(e => e.ppl.forEach(p => { if (p.r === r) { const n = nameOf(p.n); if (!N.includes(n)) N.push(n); } })); const pm = String(by.map(e => (e.pm || {})[r]).find(v => String(v || '').trim()) || '').trim().slice(0, 60); return pm ? [r, N, pm] : [r, N]; }).filter(x => x[1].length);   /* 12-20 사용자: 교사 일정 「인쇄 메모」(역할별)가 있으면 책자 오케스트라 보조교사 쪽에도 이름 대신 그 글 */
     const anyT = L.find(e => e.tg && Object.keys(e.tg).length);
     return { k, sub: ((main[0] || L[0]) || {}).sub || '', tgt: anyT ? progCellS_(anyT, c, nameOf, anyT.s, anyT.e).h.filter(h => h !== k && !/^Orch/i.test(h)).join(' · ') : '', main: main.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), reh: reh.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), roles };
   });

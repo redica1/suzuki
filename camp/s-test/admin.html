@@ -7042,9 +7042,9 @@ function ebSprMark(h,b){if(!ebIsSprB(b)||(ebSet().tplm||{})['con:'+b.id]==='base
   const w=document.createElement('div');w.appendChild(t);return w.innerHTML}
 function ebIsSpr(x){const h=x&&(x.h||x.auto)||'';if(x&&(ebSet().tplm||{})[x.k]==='base')return false;return /class="[^"]*\bspl\b/.test(h)&&/class="[^"]*\bspr\b/.test(h)}
 function ebSpreadHtml(html,k){html=String(html||'');S.ebSpC=S.ebSpC||new Map();const FX=Math.max(0,Math.round(+((ebSet().sprAt||{})[k])||0)),CK=html+'|'+FX;const c0=S.ebSpC.get(CK);   /* 12-20 사용자: 펼침 나누는 자리(오른쪽 첫 줄)를 설정으로 저장 · 원본이 바뀌어도 그대로 */if(c0){(S.ebSprR=S.ebSprR||{})[k]=c0.r;return c0.h}
-  const d=document.createElement('div');d.className='ebc';d.style.cssText='--ebz:1;zoom:1;position:absolute;left:-14000px;top:0;pointer-events:none';d.innerHTML=html;ebHost().appendChild(d);let out=html,r={lv:0,z:1};
+  const d=document.createElement('div');d.className='ebc';d.style.cssText='--ebz:1;zoom:1;position:absolute;left:-14000px;top:0;pointer-events:none';d.innerHTML=html;ebHost().appendChild(d);let out=html,r={lv:0,z:1},bad=0;
   try{const L=d.querySelector('section.spl'),R=d.querySelector('section.spr');
-    if(L&&R&&!R.querySelector('.it,.cti')){const pr=document.createElement('div');pr.style.cssText='height:210mm;width:1px';d.appendChild(pr);const A5=pr.getBoundingClientRect().height;pr.remove();
+    if(L&&R&&!R.querySelector('.it,.cti')){const pr=document.createElement('div');pr.style.cssText='height:210mm;width:1px';d.appendChild(pr);const A5=pr.getBoundingClientRect().height;pr.remove();if(!(A5>100)||!(L.getBoundingClientRect().height>1)){bad=1;throw 0}   /* 12-20 사용자: 잴 수 없는 때(화면이 그려지는 중 등) 잰 값으로 펼침이 풀리던 것 — 이때는 저장하지 않고 다시 그림 */
       const H=s=>{const m=s.style.minHeight;s.style.minHeight='0';const h=s.getBoundingClientRect().height;s.style.minHeight=m;return h};
       const box=s=>s.querySelector(':scope>.fitz')||s,unwrap=s=>{const f=s.querySelector(':scope>.fitz');if(f)f.replaceWith(...f.childNodes)};
       const cw=s=>{const cs=getComputedStyle(s);return s.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)},wL=cw(L),wR=cw(R);
@@ -7062,7 +7062,7 @@ function ebSpreadHtml(html,k){html=String(html||'');S.ebSpC=S.ebSpC||new Map();c
       const LV=[[[],1],[['fit1'],1],[['fit1','fit2'],1]];for(let z=98;z>=80;z-=2)LV.push([['fit1','fit2'],z/100]);
       let ok=0;for(let i=0;i<LV.length;i++){if(lay(LV[i][0],LV[i][1])){r={lv:Math.min(i,3),z:LV[i][1]};ok=1;break}}if(!ok)r={lv:3,z:.8,fail:1};
       out=d.innerHTML}}catch(e){}finally{d.remove()}
-  if(S.ebSpC.size>40)S.ebSpC.clear();S.ebSpC.set(CK,{h:out,r});(S.ebSprR=S.ebSprR||{})[k]=r;return out}
+  if(bad){if(!S.ebSprRe&&(S.ebSprReN=(S.ebSprReN||0)+1)<=5){S.ebSprRe=1;setTimeout(()=>{S.ebSprRe=0;render()},400)}return html}S.ebSprReN=0;if(S.ebSpC.size>40)S.ebSpC.clear();S.ebSpC.set(CK,{h:out,r});(S.ebSprR=S.ebSprR||{})[k]=r;return out}
 /* 앞에 빈 쪽(MEMO) 넣기 = 펼침을 짝수 쪽에서 시작하게 */
 function ebBlankBefore(k){const L=ebItems(),x=L.find(y=>y.k===k);if(!x)return;const nk='text:'+Date.now().toString(36),nx={k:nk,kind:'text',t:'빈 쪽 (MEMO)',ord:x.ord-.5,on:true};
   const rows=ebReorder(L.concat([nx]).sort((a,c)=>a.ord-c.ord)).map(r=>r.k===nk?Object.assign(r,{h:'<section class="bls txt"><h2>MEMO</h2></section>',src:''}):r);ebSend(rows,[],null,null,'빈 쪽을 넣고 있어요…')}

@@ -6467,7 +6467,7 @@ main.wrap:has(.ebw),main.wrap:has(.dg){max-width:1600px}
 .bls table.ot{width:100%;font-size:8pt !important}.bls table.ot th{width:16mm;background:#f1f4f5;text-align:center}
 .bls .oh2{font-size:10.5pt;font-weight:800;margin:3mm 0 1mm}.bls .oh2 u{text-underline-offset:2px}.bls .oh2 span{font-size:.85em}
 .bls .or2{display:flex;gap:3mm;align-items:baseline;font-size:7.8pt;margin:0 0 1mm}
-.bls table.ot2{width:100%;border-collapse:collapse;font-size:7.6pt !important;margin:0 0 2mm}.bls table.ot2 th,.bls table.ot2 td{border:.6px solid #444;padding:.5mm 1mm !important}.bls table.ot2 tbody th{text-align:left;font-weight:700}
+.bls table.ot2{width:100%;border-collapse:collapse;font-size:7.6pt !important;margin:0 0 2mm}.bls table.ot2 th,.bls table.ot2 td{border:.6px solid #444;padding:.5mm 1mm !important}.ot2 td.onm{text-align:left;word-break:keep-all;line-height:1.5}.bls table.ot2 tbody th{text-align:left;font-weight:700}
 .bls .orc table.ot2:not(.oa) td{border-left:0;border-right:0}.bls table.oa th{text-align:center !important}.bls table.oa th.r{font-weight:700}
 .bls table.op td,.bls table.mcb td{text-align:center;font-weight:700}.bls table.op td.pc,.bls table.mcb td.pc{font-weight:700}.bls table.op th,.bls table.mcb th{text-align:center;background:none}
 .bls table.ot2 th.t1{font-size:10.5pt !important;font-weight:800}.bls table.ot2 th.t1 span{font-size:.8em}.bls table.ot2 th.t2{font-size:8.6pt !important;text-align:right}.bls table.mcb th.t2{text-align:center;font-size:9.5pt !important}.bls table.mcb th.t3{font-size:8.6pt !important}
@@ -6738,8 +6738,9 @@ function ebPM(s){const m=String(s||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return 
 /* 오케스트라 명단 (11-05 새 모양): 공연마다 「이름 (세부_요일 시각)」 · 리허설 날짜 및 시간 · 장소 · 역할 | 이름 칸 7개씩. Orch A~D(학생 오케)는 「보조교사」 쪽으로 */
 function ebOrch(){const OB=S.EB.orchBook;if(!OB)return ebOrchOld();const L=OB.filter(o=>!/^orch\s*[a-z]?$/i.test(o.k)&&o.roles.length);const N=7;
   const sec=o=>{const m=o.main[0],when=m?`${(ebDayD(m.d)?EB_WD[ebDayD(m.d).getDay()]:'')} ${ebPM(m.s)}`:'',r=o.reh;
-    const rows=o.roles.map(([role,names])=>{const ch=[];for(let i=0;i<names.length;i+=N)ch.push(names.slice(i,i+N));return ch.map((c,ci)=>`<tr>${ci?'':`<th${ch.length>1?` rowspan="${ch.length}"`:''}>${esc(role)}</th>`}${c.map(n=>`<td>${esc(n)}</td>`).join('')}${'<td></td>'.repeat(N-c.length)}</tr>`).join('')}).join('');
-    return `<div class="oh2"><u>${esc(o.k)}</u>${o.sub||when.trim()?` <span>(${esc(o.sub)}${o.sub&&when.trim()?'_':''}${esc(when.trim())})</span>`:''}</div>
+    const RG=[];o.roles.forEach(([r0,ns])=>{const r=String(r0||'').trim();if(/^(진행\s*팀장|사회)$/.test(r))return;const k=/^악장$/.test(r)?'1바이올린':r.replace(/\s*수석$/,'');let g=RG.find(x=>x[0]===k);if(!g)RG.push(g=[k,[]]);ns.forEach(n=>{if(!g[1].includes(n))g[1].push(n)})});   /* 12-20 사용자: 오케 명단은 진행팀장 · 사회 빼고, 악장 → 1바이올린 · ○ 수석 → ○ 와 한 줄 (수석 · 악장 이름이 앞) */
+    const rows=RG.map(([role,names])=>`<tr><th>${esc(role)}</th><td colspan="${N}" class="onm">${names.map(esc).join(', ')}</td></tr>`).join('');   /* 12-20 사용자: 지휘 · 악장처럼 모든 파트를 한 칸에 이름 나열 (쉼표) */
+    return `<div class="oh2"><u>${esc(o.k)}</u>${o.sub?` <span>(${esc(o.sub)})</span>`:''}</div>
       ${r.length?`<div class="or2"><b>리허설</b><b>날짜 및 시간</b><span>${r.map(x=>esc(ebDayKo(x.d)+' '+x.s+'-'+x.e)).join(', ')}</span><b>장소:</b><span>${esc([...new Set(r.map(x=>x.room).filter(Boolean))].join(', '))}</span></div>`:''}
       <table class="ot2"><colgroup><col style="width:14%">${'<col>'.repeat(N)}</colgroup><tbody>${rows}</tbody></table>`};
   return `<section class="bls orc"><h2>오케스트라 명단 <small style="font-weight:700;font-size:.85em">Orchestra Members</small></h2>${L.map(sec).join('')||'<p style="color:#888">(교사 일정에 지휘 · 악장 · Vln 1 같은 파트 역할이 들어간 공연이 없어요)</p>'}</section>`}
@@ -6757,7 +6758,7 @@ function ebOasst(){const T=ebSet(),L=(S.EB.orchBook||[]).filter(o=>/^orch/i.test
   const body=L.map(o=>{const cond=(o.roles.find(r=>/지휘/.test(r[0]))||[,[]])[1],G=o.roles.filter(r=>!/지휘/.test(r[0]));
     const rows=[];G.forEach(([r,ns,pm])=>{const bo=/보조/.test(r);if(pm){rows.push([bo?'':r,[],pm]);return}const IG=new Map();ns.forEach(n=>{const k=(bo&&ebOInst(n))||(bo?'':r);if(!IG.has(k))IG.set(k,[]);IG.get(k).push(n)});
       [...IG.keys()].sort((x,y)=>ebOIo(x)-ebOIo(y)).forEach(k=>{const L2=IG.get(k);for(let i=0;i<L2.length;i+=N)rows.push([i?'':k,L2.slice(i,i+N)])})});   /* 12-20 사용자: 작년 책자처럼 보조교사는 악기(Vn · Vc · Fl)별 줄 */   /* 12-20 사용자: 교사 일정 인쇄 메모가 있으면 이름 대신 그 글 (예: Vn. 초급교사 전원) */if(!rows.length)rows.push(['',[]]);
-    return rows.map((x,i)=>`<tr>${i?'':`<th rowspan="${rows.length}">${esc(o.k)}${o.tgt?`<br><small>(${esc(o.tgt)})</small>`:''}${cond.length?`<br>${esc(cond.join(', '))}`:''}</th>`}${i&&x[0]===''?'':(()=>{let n=1;while(rows[i+n]&&rows[i+n][0]==='')n++;return `<th class="r"${n>1?` rowspan="${n}"`:''}>${esc(x[0])}</th>`})()}${x[2]?`<td colspan="${N}">${esc(x[2])}</td>`:x[1].map(n=>`<td>${esc(n)}</td>`).join('')+'<td></td>'.repeat(N-x[1].length)}</tr>`).join('')}).join('');
+    return rows.map((x,i)=>`<tr>${i?'':`<th rowspan="${rows.length}">${esc(o.k)}${o.tgt&&/교사/.test(o.tgt)?`<br><small>(${esc(o.tgt)})</small>`:''}${cond.length?`<br>${esc(cond.join(', '))}`:''}</th>`}${i&&x[0]===''?'':(()=>{let n=1;while(rows[i+n]&&rows[i+n][0]==='')n++;return `<th class="r"${n>1?` rowspan="${n}"`:''}>${esc(x[0])}</th>`})()}${x[2]?`<td colspan="${N}">${esc(x[2])}</td>`:x[1].map(n=>`<td>${esc(n)}</td>`).join('')+'<td></td>'.repeat(N-x[1].length)}</tr>`).join('')}).join('');
   const nt=String(T.oaNote||'보조교사도 악기를 가져와서 함께 켭니다.|*Perform at the Farewell Concert').split('|');
   return `<section class="bls orc oasst"><div class="oh2"><u>오케스트라 보조교사</u> <span style="font-size:.8em">Assistant Teachers for Orchestra Classes</span></div>
     <div style="display:flex;justify-content:space-between;font-size:7.6pt;font-weight:700;margin:0 0 1mm"><u>${esc(nt[0]||'')}</u><span>${esc(nt[1]||'')}</span></div>

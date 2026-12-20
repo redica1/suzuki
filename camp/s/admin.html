@@ -6551,7 +6551,7 @@ function ebConS(b){const T=ebSet(),it=b.items||[],M=b.meta||{},dt=ebDt(M.date),W
   if(M.room){L.push(['장소:',M.room+(M.loc?` (${M.loc})`:'')]);if(M.en)L.push(['',`(${M.en})`])}if((M.mc||[]).length)L.push(['사회 및 진행:',M.mc.join(', ')+' 선생님']);
   const meta=L.length?`<div class="cmeta">${L.map(([a,v])=>a==='사회 및 진행:'?`<span class="full">${esc(a)} ${esc(v)}</span>`:`<span class="k">${esc(a)}</span><span>${esc(v)}</span>`).join('')}</div>`:(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('');
   const nm=x=>x.kc&&x.kt&&!/곡 미정/.test(x.ko)?x.kc+' - '+x.kt:x.ko;
-  return `<section class="bls con csum"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(ebConTtl(b))}</div>${meta}</div>
+  return `<section class="bls con csum"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${ebConTtlH(b)}</div>${meta}</div>
     ${it.length?it.map(x=>{if(x.h)return ebConH(x);const Ls=x.lines.length?x.lines:[''];
       return `<div class="it ${T.conNo===false?'nono':''}${x.cont?' cont':''}"><span class="no">${T.conNo===false||!x.no?'':x.no+'.'}</span><span class="ko">${esc(nm(x))}</span><span class="ld"></span><span class="pp">${esc(Ls[0])}</span><span class="en">${esc(x.en||'')}</span><span class="pp2">${esc(Ls[1]||'')}</span>${Ls.slice(2).map(l=>`<span></span><span></span><span></span><span class="pp2">${esc(l)}</span>`).join('')}</div>`}).join(''):'<p style="text-align:center;color:#888;margin-top:20mm">(연주 순서가 아직 없어요)</p>'}</section>`}
 /* ===== 11-22 음악회 템플릿 (종류별 · 2026 여름 인쇄본 5가지 기본) : set.ctm[쪽키]={tp,ko,en} · set.cto[tp]={옵션 바꾼 것} ===== */
@@ -6605,6 +6605,9 @@ function ebCwAuto(b){const n=String(b&&b.name||'');return /이브닝|evening|트
 function ebCwK(b){const m=ebCwOf(b);return m.tp&&EB_CW[m.tp]?m.tp:ebCwAuto(b)}
 /* 12-20 사용자: 음악회 제목은 영어로 통일 — Opening · Afternoon A/B · Evening A/B · Ensemble · Farewell Concert (책자 모든 모양 · 모르는 이름은 그대로) */
 function ebConTtl(b){const n=ebCwName(b),e=ebCwEn(b);return e&&e!==n?e:(b&&b.name)||''}
+/* 12-20 사용자: 한글 제목 줄은 두되 오후음악회만 한글 줄 없음 → 머리 제목 = 「한글 제목<br>영어 제목」 (오후는 영어만) */
+const ebIsAft=b=>/오후/.test(String(b&&b.name||''));
+function ebConTtlH(b){const en=ebConTtl(b),ko=ebIsAft(b)?'':((b.camp||'')+' '+ebCwName(b)).trim();return ko&&en&&ko!==en?esc(ko)+'<br>'+esc(en):esc(en||ko)}
 function ebCwName(b){return String(b.name||'').replace(/\s*\d{1,2}일\s*$/,'').trim()}
 function ebCwEn(b){const n=ebCwName(b),x=n.match(/(?:^|[\s가-힣])([A-Z0-9])$/),suf=x?' '+x[1]:'';   /* 12-20: 「오후 음악회A」처럼 붙여 쓴 A · B 도 */const M=[[/이브닝/,'Evening Concert'],[/트와일라잇/,'Twilight Concert'],[/앙상블/,'Ensemble Concert'],[/폐회/,'Farewell Concert'],[/개회|오프닝/,'Opening Concert'],[/환영|웰컴/,'Welcome Concert'],[/오후/,'Afternoon Concert']].find(([r])=>r.test(n));return M?M[1]+suf:n}
 function ebCwPeople(x,withAge){const P=x.P||[];if(!P.length)return esc((x.lines||[]).join(' '));const G=[];P.forEach(([n,a,i,g])=>{i=String(i||'').trim();let k=G[G.length-1];if(!k||k.i!==i)G.push(k={i,N:[]});k.N.push(esc(n)+(withAge&&g?'('+esc(String(g).replace(/\D/g,''))+')':''))});return G.map(k=>(k.i?k.i+'. ':'')+k.N.join(' ')).join(' · ')}
@@ -6616,7 +6619,7 @@ function coTmEns(t){const P=String(t||'').split(' · '),tm=P.length>1?P[0].trim(
 /* 12-20 사용자: 개회 · 폐회 · 이브닝 · 앙상블 머리의 일시 · 장소 · 사회도 오후음악회(작년 인쇄본) 모양 — 「2027년 1월 11일 (월) 7:30 PM」 · 「(Mon. Jan. 11th, 2027 7:30 PM)」 · 장소 · 「진행:」 왼쪽 들여 */
 function ebAftInf(b){const M=b.meta||{},dt=ebDt(M.date);if(!dt)return '';const pm=t=>{const x=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!x)return '';const h=+x[1];return ((h+11)%12+1)+':'+x[2]+(h<12?' AM':' PM')},WDL=['Sun.','Mon.','Tues.','Wed.','Thurs.','Fri.','Sat.'],ord=n=>n+((n%100>=11&&n%100<=13)?'th':['th','st','nd','rd'][n%10]||'th');const L=[`<div class="c3">일시: ${esc(`${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일 (${EB_KW[dt.getDay()]}) ${pm(M.t)}`)}</div>`,`<div class="c3 ind">${esc(`(${WDL[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${ord(dt.getDate())}, ${dt.getFullYear()} ${pm(M.t)})`)}</div>`];const pk=(M.room||'')+(M.loc?` (${M.loc})`:'');L.push(`<div class="c3">장소: ${esc(pk)}</div>`);if(M.en)L.push(`<div class="c3 ind">(${esc(M.en)})</div>`);L.push(`<div class="c3">진행: ${(M.mc||[]).length?esc(M.mc.join(' '))+' 선생님':''}</div>`);return `<div class="cinf">${L.join('')}</div>`}
 function ebConW(b,tp){const T=ebSet(),m=ebCwOf(b),it=b.items||[],ko=m.ko||((b.camp||'')+' '+ebCwName(b)).trim(),en=m.en||ebCwEn(b);
-  let h=`<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(ko)}<br>${esc(en)}</div>${ebAftInf(b)||(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>`;
+  let h=`<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${ebIsAft(b)?esc(en):esc(ko)+'<br>'+esc(en)}</div>${ebAftInf(b)||(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>`;
   if(m.orch||m.cond)h+=`<p style="text-align:center">${m.orch?`<b>${esc(m.orch)}</b>`:''}${m.orch&&m.cond?' · ':''}${m.cond?'Cond. '+esc(m.cond):''}</p>`;
   const nm=x=>x.kc&&x.kt&&!/곡 미정/.test(x.ko)?x.kc+' - '+x.kt:x.ko;
   if(!it.length)h+='<p style="text-align:center;color:#888;margin-top:20mm">(연주 순서가 아직 없어요)</p>';
@@ -6631,7 +6634,7 @@ const conAft=b=>!!b;   /* 12-17 사용자: 곡 번호(V08-11 등)는 오후음�
 const conStrip=b=>b&&conAft(b)?Object.assign({},b,{items:(b.items||[]).map(i=>Object.assign({},i,{ko:conNoCode(i.ko),en:conNoCode(i.en)}))}):b;
 function ebCon(b){const h=ebItFix(ebCon0(conStrip(b)));return /개회|오프닝|opening/i.test(String((b&&b.name)||''))?String(h).replace(/<section class="bls con\b/g,'<section class="bls con copen'):h}   /* 12-20 사용자: 개회(오프닝) 음악회는 연주자 이름 모두 굵게 */
 function ebCon0(b){const m0=ebCtOf('con:'+b.id);if(m0)return ebConT(b,m0);const T=ebSet(),it=b.items||[];if(T.conSt==='여름'&&b.meta)return ebConS(b);if(T.conSt!=='여름'){const w=ebCwK(b);if(w!=='base')return ebConW(b,w)}
-  return `<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${esc(ebConTtl(b))}</div>${(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>
+  return `<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${ebConTtlH(b)}</div>${(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>
     ${it.length?it.map(x=>{if(x.h)return ebConH(x);const L=x.lines.length?x.lines:[''];
       return `<div class="it${x.cont?' cont':''}"><span class="no">${x.no?x.no+'.':''}</span><span class="ko">${esc(x.ko)}</span><span class="ld"></span><span class="pp">${esc(L[0])}</span><span class="en">${esc(x.en||'')}</span><span class="pp2">${esc(L[1]||'')}</span>${L.slice(2).map(l=>`<span></span><span></span><span></span><span class="pp2">${esc(l)}</span>`).join('')}</div>`}).join(''):'<p style="text-align:center;color:#888;margin-top:20mm">(연주 순서가 아직 없어요)</p>'}</section>`}
 function ebOrchOld(){const O=S.EB.orch||[];let h='',tb=null;const close=()=>{if(tb!=null){h+=`<table class="ot">${tb}</table>`;tb=null}};

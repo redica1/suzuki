@@ -1562,7 +1562,7 @@ function ctPanel(x){const m=ebCtOf(x.k),tp=m?m.tp:'',O=tp?ebCtOpt(tp):{};const c
   const seg=(k,V)=>`<span class="seg2">${V.map(([v,t])=>`<button type="button" data-cto="${k}|${v}" aria-pressed="${String(O[k]??'on')===String(v)}">${t}</button>`).join('')}</span>`;
   return cw+`<div class="panel ctpan"><div class="spread"><b>음악회 템플릿</b><select data-ctp="${esc(x.k)}"><option value="">기본 (지금 책자 모양)</option>${Object.entries(EB_CTPL).map(([k,v])=>`<option value="${k}" ${tp===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
   ${tp?`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px">한글 제목 <input type="text" data-ctt="ko" value="${esc(m.ko||'')}" placeholder="${esc((S.EB.camp||{}).name||'')} …" style="width:16em"></label><label class="row" style="gap:4px">영어 제목 <input type="text" data-ctt="en" value="${esc(m.en||'')}" placeholder="${esc(x.t)}" style="width:12em"></label></div>
-  ${EB_COPT.map(([g,L])=>`<div class="ctg">${g}</div>`+L.map(([k,l,V])=>`<div class="cto"><span>${l}</span>${V==='mm'?`<span><input type="number" min="0" max="80" step="1" data-ctn="${k}" value="${+O[k]||0}" style="width:5em"> mm</span>`:seg(k,V==='show'?EB_SHOW:V)}</div>`).join('')).join('')}
+  ${EB_COPT.map(([g,L])=>`<div class="ctg">${g}</div>`+L.map(([k,l,V])=>`<div class="cto"><span>${l}</span>${V==='mm'||V==='pt'?`<span><input type="number" min="0" max="80" step="0.5" data-ctn="${k}" value="${+O[k]||0}" style="width:5em"> ${V}</span>`:seg(k,V==='show'?EB_SHOW:V)}</div>`).join('')).join('')}
   <p class="hint" style="margin:6px 0 0">「${EB_CTPL[tp][0]}」 템플릿 옵션은 이 템플릿을 쓰는 음악회 쪽 모두에 같이 적용돼요 · 자리만 = 인쇄 안 함(자리는 남김)</p>`:'<p class="hint" style="margin:6px 0 0">음악회 종류에 맞는 템플릿을 고르면 머리 · 정보 · 곡 줄 · 간격을 정할 수 있어요.</p>'}</div>`}
 /* 12-06 사용자: 책자 음악회 쪽은 줄바꿈만 고침 (곡명 · 이름 같은 입력 정보는 「음악회 순서」에서) — set.cbr[쪽 키][글 해시#몇째] = [줄 바꿀 자리] · 글이 바뀌면 그 줄바꿈은 저절로 빠짐 */
 const ebBrH=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
@@ -6733,7 +6733,8 @@ const EB_CTPL={ens:['앙상블',{hdrShow:'on',hdrKo:1,dateShow:'on',placeShow:'o
 const EB_COPT=[['머리',[['hdrShow','제목','show'],['hdrKo','한글 이름 줄',[[1,'있음'],[0,'없음']]]]],
  ['정보',[['dateShow','일시 줄','show'],['placeShow','장소 줄','show'],['mcShow','사회 줄','show'],['infoAlign','정렬',[['r','오른쪽'],['l','왼쪽(들여)']]],['dateEn','일시 영어 줄',[[1,'있음'],[0,'없음']]],['placeEn','장소 영어',[['inline','같은 줄'],['next','다음 줄']]],['mcSep','사회자 이름 사이',[[',','쉼표'],[' ','띄어쓰기']]]]],
  ['곡 줄',[['first','먼저 쓰는 말',[['ko','한글'],['orig','원어']]],['second','다른 말',[['next','다음 줄'],['inline','같은 줄 /']]],['sep','작곡가 구분',[[':',':'],['-','-']]],['leader','점선',[[1,'있음'],[0,'없음']]]]],
- ['간격',[['hdrGap','제목 아래 여백','mm'],['infGap','일시 · 장소 · 사회 줄 사이','mm'],['gap','곡 사이',[['tight','좁게'],['normal','보통'],['blank','빈 줄'],['wide','넓게'],['fill','쪽 꽉']]],['topGap','곡 순서 위 여백','mm'],['botGap','쪽 아래 여백','mm']]]];
+ ['머리 정보 묶음 (일시 · 장소 · 진행)',[['hdrGap','묶음 위 여백 (제목 아래)','mm'],['infGap','묶음 안 줄 사이','mm'],['infX','묶음 가로 위치 (0 = 기본)','mm'],['infFs','묶음 글자 크기 (0 = 기본 9.4)','pt']]],
+ ['간격',[['gap','곡 사이',[['tight','좁게'],['normal','보통'],['blank','빈 줄'],['wide','넓게'],['fill','쪽 꽉']]],['topGap','곡 순서 위 여백','mm'],['botGap','쪽 아래 여백','mm']]]];
 const EB_SHOW=[['on','보임'],['sp','자리만'],['off','없음']];
 function ebCtOf(k){const m=(ebSet().ctm||{})[k];return m&&EB_CTPL[m.tp]?m:null}
 function ebCtOpt(tp){return Object.assign({},EB_CTPL[tp][1],(ebSet().cto||{})[tp]||{})}
@@ -6748,7 +6749,9 @@ function ebConT(b,m){const T=ebSet(),O=ebCtOpt(m.tp),M=b.meta||{},dt=ebDt(M.date
   const W=(k,inner)=>vis(k)==null||!inner?'':`<div${vis(k)}>${inner}</div>`;
   let h=vis('hdrShow')==null?'':`<div class="ch"${vis('hdrShow')}>${AFT?'':`<div class="h0">${esc(T.en||b.camp||'')}</div>`}${O.hdrKo?`<div class="h1">${esc(m.ko||((b.camp||'')+' '+b.name))}</div>`:''}<div class="h2">${esc(m.en||b.name)}</div></div>`;
   const inf=W('dateShow',`<div>일시: ${esc(dk)}</div>${O.dateEn&&de?`<div${ind}>${esc(de)}</div>`:''}`)+W('placeShow',pk?(O.placeEn==='inline'||!pe?`<div>장소: ${esc(pk)}${pe?' '+esc(pe):''}</div>`:`<div>장소: ${esc(pk)}</div><div${ind}>${esc(pe)}</div>`):'')+(AFT?W('mcShow',`진행: ${(M.mc||[]).length?esc(M.mc.join(O.mcSep===','?', ':' '))+' 선생님':''}`):(M.mc||[]).length?W('mcShow',`사회 및 진행: ${esc(M.mc.join(O.mcSep===','?', ':' '))} 선생님`):'');
-  if(inf)h+=`<div class="inf ${O.infoAlign}" style="margin-top:${+O.hdrGap||0}mm;--ig:${+O.infGap||0}mm">${inf}</div>`;
+  /* 12-20 사용자: 일시 · 장소 · 진행 머리 정보를 한 묶음으로 — 위 여백 · 줄 사이 · 가로 위치(왼쪽 정렬은 왼쪽에서, 오른쪽 정렬은 오른쪽에서) · 글자 크기 */
+  const ix=+O.infX||0,ifs=+O.infFs||0,ixs=ix?(O.infoAlign==='l'?`margin-left:${ix}mm;width:auto;`:`margin-right:${ix}mm;`):'';
+  if(inf)h+=`<div class="inf ${O.infoAlign}" style="margin-top:${+O.hdrGap||0}mm;--ig:${+O.infGap||0}mm;${ixs}${ifs?`font-size:${ifs}pt;`:''}">${inf}</div>`;
   h+=`<div style="height:${+O.topGap||0}mm"></div>`;
   const sep=O.sep===':'?' : ':' - ',gap={tight:1.2,normal:3,blank:5,wide:8,fill:3}[O.gap]||3;
   const song=x=>{const ko=x.ko||'',or=x.kc&&x.kt&&!/곡 미정/.test(x.ko)?x.kc+sep+x.kt:(x.en||'');return O.first==='ko'?[ko,or]:[or||ko,or?ko:'']};

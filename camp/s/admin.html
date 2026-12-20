@@ -6557,11 +6557,13 @@ function ebConT(b,m){const T=ebSet(),O=ebCtOpt(m.tp),M=b.meta||{},dt=ebDt(M.date
   const vis=k=>(O[k]||'on')==='off'?null:(O[k]||'on')==='sp'?' style="color:transparent"':'';
   const pm=t=>{const x=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!x)return '';const h=+x[1];return ((h+11)%12+1)+':'+x[2]+(h<12?' AM':' PM')};
   const WDE=['Sun.','Mon.','Tue.','Wed.','Thu.','Fri.','Sat.'];
-  const dk=dt?`${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일(${O.dateEn?EB_KW[dt.getDay()]:WDE[dt.getDay()]}) ${pm(M.t)}`:(b.when||[])[0]||'',de=dt?`(${WDE[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}, ${pm(M.t)})`:'';
+  /* 12-20 사용자: 오후음악회 템플릿은 작년 인쇄본 그대로 — 맨 위 행사 이름 줄 없음 · 「2027년 1월 12일 (화) 1:20 PM / (Tues. Jan. 12th, 2027 1:20 PM)」 · 「진행:」(비어도 보임) */
+  const AFT=m.tp==='aft',WDL=['Sun.','Mon.','Tues.','Wed.','Thurs.','Fri.','Sat.'],ord=n=>n+((n%100>=11&&n%100<=13)?'th':['th','st','nd','rd'][n%10]||'th');
+  const dk=dt?(AFT?`${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일 (${EB_KW[dt.getDay()]}) ${pm(M.t)}`:`${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일(${O.dateEn?EB_KW[dt.getDay()]:WDE[dt.getDay()]}) ${pm(M.t)}`):(b.when||[])[0]||'',de=dt?(AFT?`(${WDL[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${ord(dt.getDate())}, ${dt.getFullYear()} ${pm(M.t)})`:`(${WDE[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}, ${pm(M.t)})`):'';
   const pk=(M.room||'')+(M.loc?` (${M.loc})`:''),pe=M.en?`(${M.en})`:'',ind=O.infoAlign==='l'?' class="ind"':'';
   const W=(k,inner)=>vis(k)==null||!inner?'':`<div${vis(k)}>${inner}</div>`;
-  let h=vis('hdrShow')==null?'':`<div class="ch"${vis('hdrShow')}><div class="h0">${esc(T.en||b.camp||'')}</div>${O.hdrKo?`<div class="h1">${esc(m.ko||((b.camp||'')+' '+b.name))}</div>`:''}<div class="h2">${esc(m.en||b.name)}</div></div>`;
-  const inf=W('dateShow',`<div>일시: ${esc(dk)}</div>${O.dateEn&&de?`<div${ind}>${esc(de)}</div>`:''}`)+W('placeShow',pk?(O.placeEn==='inline'||!pe?`<div>장소: ${esc(pk)}${pe?' '+esc(pe):''}</div>`:`<div>장소: ${esc(pk)}</div><div${ind}>${esc(pe)}</div>`):'')+((M.mc||[]).length?W('mcShow',`사회 및 진행: ${esc(M.mc.join(O.mcSep===','?', ':' '))} 선생님`):'');
+  let h=vis('hdrShow')==null?'':`<div class="ch"${vis('hdrShow')}>${AFT?'':`<div class="h0">${esc(T.en||b.camp||'')}</div>`}${O.hdrKo?`<div class="h1">${esc(m.ko||((b.camp||'')+' '+b.name))}</div>`:''}<div class="h2">${esc(m.en||b.name)}</div></div>`;
+  const inf=W('dateShow',`<div>일시: ${esc(dk)}</div>${O.dateEn&&de?`<div${ind}>${esc(de)}</div>`:''}`)+W('placeShow',pk?(O.placeEn==='inline'||!pe?`<div>장소: ${esc(pk)}${pe?' '+esc(pe):''}</div>`:`<div>장소: ${esc(pk)}</div><div${ind}>${esc(pe)}</div>`):'')+(AFT?W('mcShow',`진행: ${(M.mc||[]).length?esc(M.mc.join(O.mcSep===','?', ':' '))+' 선생님':''}`):(M.mc||[]).length?W('mcShow',`사회 및 진행: ${esc(M.mc.join(O.mcSep===','?', ':' '))} 선생님`):'');
   if(inf)h+=`<div class="inf ${O.infoAlign}" style="margin-top:${+O.hdrGap||0}mm;--ig:${+O.infGap||0}mm">${inf}</div>`;
   h+=`<div style="height:${+O.topGap||0}mm"></div>`;
   const sep=O.sep===':'?' : ':' - ',gap={tight:1.2,normal:3,blank:5,wide:8,fill:3}[O.gap]||3;

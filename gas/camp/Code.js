@@ -1270,6 +1270,11 @@ function withdrawCx(token, no, pid) {
     sb.ppl.forEach(p => { if (ids.includes(p.id) && p.status === '취소요청') { p.status = '정상'; delete p.cxReqAt; p.cxWithdrawn = stamp_(); } });
     sb.rev = (+sb.rev || 0) + 1; writeSub_(sb, false); writeTeams_(all);
     markCx_(no, pid, '요청', '철회', '선생님이 취소 요청을 거둠');
+    { const fsh = famSheet_(); famRooms_().filter(x => x.st === '취소요청' && x.mem.some(m => ids.includes(m.id))).forEach(rm => {   /* 12-20 함께 낸 가족방 취소 요청도 거둠 */
+        const sh = SpreadsheetApp.getActive().getSheetByName(SH.CX), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+        if (rows_(SH.CX).some(x => String(x['참가자ID']) === 'ROOM:' + rm.id && String(x['처리'] || '요청') !== '요청')) return;
+        rows_(SH.CX).filter(x => String(x['참가자ID']) === 'ROOM:' + rm.id && String(x['처리'] || '요청') === '요청').forEach(x => { sh.getRange(x._row, h.indexOf('처리') + 1).setValues([['철회']]); sh.getRange(x._row, h.indexOf('처리일') + 1).setValues([[today_()]]); });
+        rm.st = '정상'; famWrite_(fsh, rm); }); }
     log_(u.name, '취소 요청 철회', no + ' · ' + r['참가자']);
   } finally { lock.releaseLock(); }
   return Object.assign({ ok: true }, bundle_(who_(token).acads, who_(token).name));
@@ -2491,7 +2496,8 @@ function famSave(token, room) {
     const { cap, fee } = famRate_(kind), mx = Math.max(+C.roomMax || 6, cap), nm = kind ? '묶음방' : '가족방';
     if (room.id && !cur) throw new Error('가족방을 찾지 못했어요. 새로 고쳐 주세요.');
     if (cur && !famMine_(u, cur)) throw new Error(cur.owner + ' 선생님이 신청한 가족방이라 고칠 수 없어요.');
-    if (cur && cur.pay === '신고') throw new Error('입금 신고 중인 가족방은 협회가 확인한 뒤에 고칠 수 있어요.');   /* 11-27 입금 확인 뒤에도 고치기 (차액은 화면에 더 냄 · 모자람) */
+    if (cur && cur.pay === '신고') throw new Error('입금 신고 중인 가족방은 협회가 확인한 뒤에 고칠 수 있어요.');
+    if (cur && cur.st === '취소요청') throw new Error('취소 요청 중인 가족방이에요. 협회가 확인한 뒤에 고칠 수 있어요.');   /* 11-27 입금 확인 뒤에도 고치기 (차액은 화면에 더 냄 · 모자람) */
     const rep = P[room.rep]; if (!rep) throw new Error('대표를 캠프 신청한 사람 중에서 골라 주세요.');
     if (!u.acads.includes(rep.acad)) throw new Error('대표는 우리 학원 사람이어야 해요.');
     if (rep.acad === NOACAD && rep.owner !== u.name) throw new Error('소속 없음 접수는 내가 신청한 사람만 대표로 고를 수 있어요.');   /* 12-08 */
@@ -2542,6 +2548,7 @@ function famAutoFromParent_(u, ids) {
 function famDel(token, id) { const u = who_(token); const lock = lock_();
   try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.');
     if (!famMine_(u, r)) throw new Error('신청한 선생님만 취소할 수 있어요.');
+    if (r.st === '취소요청') throw new Error('이미 취소 요청 중인 가족방이에요.');
     if (r.pay !== '전') throw new Error('입금 신고한 가족방은 운영진에게 취소를 요청해 주세요.');
     r.st = '취소'; famWrite_(sh, r); log_(u.name, '가족방 취소', r.id + ' · ' + r.repName); famSync_();
   } finally { lock.releaseLock(); } return famList(token); }
@@ -2893,6 +2900,18 @@ function cancelReq(token, req) {
     req.acct = acct;
   }
   if (!String(req.why || '').trim()) throw new Error('취소 사유를 골라 주세요.');
+  /* 12-20 사용자 (중계 이서우): 가족방에 든 사람이 캠프를 취소하면 가족방 전체도 함께 취소 요청 · 방에 든 사람 누구나 · 가족방 환불 금액은 관리자가 정함 */
+  let rm = null, rmSb = null, rmPaid = 0;
+  if (req.room) {
+    rm = famRooms_().find(x => x.id === String(req.room));
+    if (!rm || rm.st === '취소') throw new Error('가족방을 찾지 못했어요. 새로 고쳐 주세요.');
+    if (rm.st === '취소요청') throw new Error('이 가족방은 이미 취소 요청 중이에요.');
+    if (!rm.mem.some(m => (req.ids || []).includes(m.id))) throw new Error('이 사람이 든 가족방이 아니에요. 새로 고쳐 주세요.');
+    const AM = adminMap_(); rmSb = loadSubs_().find(x => x.ppl.some(q => q.id === rm.rep));
+    if (rmSb) { applyAdmin_(rmSb, AM); const rp = rmSb.ppl.find(q => q.id === rm.rep); if (rp) rmPaid = Math.max(0, Math.min(rm.amt, (+rp.paidAmt || 0) - (amt_(rp) - rm.amt))); }
+    if (rmPaid > 0 && !(req.amt > 0)) { const acct = String(req.acct || '').replace(/[^\d-]/g, ''), n = acct.replace(/-/g, '').length;
+      if (!req.bank || n < 6 || n > 20 || !String(req.holder || '').trim()) throw new Error('가족방 환불 받을 은행·계좌번호(6~20자리)·예금주를 확인해 주세요.'); req.acct = acct; }
+  }
   let link = '';
   if (req.file && req.file.data) {
     link = drivePut_('진단서', `${req.acad}-${req.names.join('_')}-${Utilities.formatDate(new Date(), TZ, 'yyyyMMdd')}-${req.file.name}`, req.file.type || 'application/octet-stream', req.file.data, false).url;   /* 12-03 드라이브 다리 */
@@ -2901,6 +2920,14 @@ function cancelReq(token, req) {
   SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), req.no, req.acad, u.name, req.names.join(', '), req.why, req.amt || 0,
     req.bank || '', req.acct ? "'" + req.acct : '', req.holder || '', link, '요청', '', '', (req.ids || []).join(','), baseAmt, paidAmt, String(req.rule || '').slice(0, 60)]);
   log_(u.name, '환불 요청', req.no + ' · ' + req.names.join(', '));
+  if (rm) {
+    if (rm.amt > 0 || rmPaid > 0) {
+      SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), rmSb ? rmSb.no : req.no, rmSb ? rmSb.acad : req.acad, u.name, rm.repName + ' 가족방 (' + rm.mem.map(m => m.name).join(', ') + ')', '가족방 취소 · ' + String(req.why).trim(), rmPaid,
+        req.bank || '', req.acct ? "'" + req.acct : '', req.holder || '', '', '요청', '', req.names.join(', ') + ' 취소와 함께 · 가족방 금액 ' + rm.amt + '원 · 환불 금액은 협회가 정함', 'ROOM:' + rm.id, rm.amt, rmPaid, '가족방 · 관리자가 금액 정함']);
+      rm.st = '취소요청';
+    } else rm.st = '취소';   /* 낼 금액 없는 가족방은 바로 취소 */
+    famWrite_(famSheet_(), rm); log_(u.name, rm.st === '취소' ? '가족방 취소' : '가족방 취소 요청', rm.id + ' · ' + rm.repName + ' · ' + req.names.join(', ') + ' 취소와 함께'); if (rm.st === '취소') famSync_();
+  }
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
@@ -5181,6 +5208,11 @@ function adminRefund(token, row, action, date, memo, amt) {
       });
       writeSub_(sb, false); writeTeams_(all);
     }
+    const rmId = (ids.find(x => /^ROOM:/.test(x)) || '').slice(5);   /* 12-20 가족방 함께 취소: 접수 · 완료 → 방 취소 (대표 청구에서 빠짐) · 완료 → 대표 입금액에서 환불액 뺌 · 반려 → 방 그대로 */
+    if (rmId) { const fsh = famSheet_(), rm = famRooms_().find(x => x.id === rmId);
+      if (rm) { if (action === '반려') { if (rm.st === '취소요청') { rm.st = '정상'; famWrite_(fsh, rm); } }
+        else { if (action === '완료' && money > 0) { const am = adminMap_(), a0 = am[rm.rep]; if (a0) setAdminCols_(rm.rep, [a0.date || date, Math.max(0, (+a0.amt || 0) - money), (a0.memo ? a0.memo + ' / ' : '') + '가족방 환불 ' + money + '원 ' + date]); }
+          if (rm.st !== '취소') { rm.st = '취소'; famWrite_(fsh, rm); } famSync_(); } } }
     log_('관리자 ' + a.name, { 접수: money > 0 ? '취소 접수' : '취소 확정', 완료: quick ? '취소 접수 + 환불 완료(송금)' : '환불 완료(송금)', 반려: '환불 요청 반려' }[action], String(r['접수번호']) + ' · ' + r['참가자'] + ' · ' + money + (date ? ' · ' + date : ''));
   } finally { lock.releaseLock(); }
   return adminData(token);

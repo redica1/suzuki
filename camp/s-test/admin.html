@@ -6278,7 +6278,7 @@ document.addEventListener('input',e=>{const t=e.target;if(S.tab!=='con'||!t.data
 .mlt td,.mlt th{vertical-align:middle}.mlt input[type=text]{width:120px}.mlt input[type=time]{width:124px}.mlt input[type=number]{width:72px;text-align:right}.mlt select{width:auto}
 .mlt tr.off td{opacity:.55}.mlt .k1{color:#b45309}.mlt .k2{color:#047857}.mlt .k3{color:#4f46e5}.mlt .k4{color:#334155}
 .mlprev{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.mlprev .mt{box-shadow:0 2px 10px rgba(0,0,0,.15);zoom:1.35}
-.mla4{zoom:.62}.mla4 .mpg{width:210mm;height:296mm;box-sizing:border-box;padding:36.7mm 5mm 0;display:grid;grid-template-columns:repeat(4,50mm);grid-auto-rows:74.5mm;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.18)}.mla4 .mt{outline:.2mm dashed #c8c8c8;outline-offset:-.1mm}.mlprev .mla4 .mt{box-shadow:none;zoom:1}   /* 12-20 사용자: 식권 A4 미리보기 */
+.mla4{zoom:.62}.mla4 .mpg{width:210mm;height:296mm;box-sizing:border-box;padding:2.7mm 7.5mm 0;display:grid;grid-template-columns:repeat(3,65mm);grid-auto-rows:96.85mm;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.18)}.mla4 .mt{outline:.2mm dashed #c8c8c8;outline-offset:-.1mm}.mlprev .mla4 .mt{box-shadow:none;zoom:1.3}   /* 12-20 사용자: 식권 A4 미리보기 */
 .mt{width:50mm;height:74.5mm;box-sizing:border-box;position:relative;background:#fff;color:#1e293b;font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;text-align:center;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .mt .in{position:absolute;inset:1.7mm;border:.17mm solid #cbd5e1}
 .mt .lb{position:absolute;left:2.5mm;right:2.5mm;top:4.3mm;font-weight:800;font-size:10.5pt;line-height:1.2;white-space:nowrap;overflow:hidden;letter-spacing:-.02em}
@@ -6294,9 +6294,9 @@ document.addEventListener('input',e=>{const t=e.target;if(S.tab!=='con'||!t.data
 @media print{
   body.mprint>*:not(#mealPrintRoot){display:none !important}
   body.mprint #mealPrintRoot{display:block !important}
-  #mealPrintRoot .mpg{page:meal;width:210mm;height:296mm;box-sizing:border-box;padding:36.7mm 5mm 0;display:grid;grid-template-columns:repeat(4,50mm);grid-auto-rows:74.5mm;break-after:page;overflow:hidden}
+  #mealPrintRoot .mpg{page:meal;width:210mm;height:296mm;box-sizing:border-box;padding:2.7mm 7.5mm 0;display:grid;grid-template-columns:repeat(3,65mm);grid-auto-rows:96.85mm;break-after:page;overflow:hidden}
   #mealPrintRoot .mpg:last-child{break-after:auto}
-  #mealPrintRoot .mt{outline:.2mm dashed #c8c8c8;outline-offset:-.1mm}
+  #mealPrintRoot .mt{outline:.2mm dashed #c8c8c8;outline-offset:-.1mm;zoom:1.3}   /* 12-20 사용자: 식권 크게 — A4 3 × 3 = 9장 (65 × 97mm) */
   html:has(body.mprint),body.mprint{background:#fff !important;margin:0 !important;padding:0 !important}
 }
 </style>
@@ -6473,7 +6473,7 @@ function mlTicket(x,no){const k=String(x.kind).length===1?x.kind:mlKind(x.kind),
     <div class="qr">${QRSVG(no)}</div><div class="vt">[ 식권 이용 가능 시간 ]</div><div class="tm" style="top:48.3mm">시작: ${esc(s.join(' '))}</div><div class="tm" style="top:51.7mm">마감: ${esc(e.join(' '))}</div>
     <div class="hr"></div><div class="og">한국스즈키음악협회</div><div class="no">NO. ${esc(no)}</div></div>`}
 function vMeal(){const M=S.ML;if(!M){if(!S.MLL)setTimeout(mlLoad,0);return '<div class="panel hint">식권을 불러오고 있어요…</div>'}
-  const B=mlBase(),R=mlRows(),F=S.mlf,ro=RO(),nOf=r=>r.n==null?(F.base||36):+r.n||0,on=R.filter(r=>r.on),tot=on.reduce((t,r)=>t+nOf(r),0),sel=S.mlSel||(S.mlSel={});
+  const B=mlBase(),R=mlRows(),F=S.mlf,ro=RO(),nOf=r=>r.n==null?(F.base||27):+r.n||0,on=R.filter(r=>r.on),tot=on.reduce((t,r)=>t+nOf(r),0),sel=S.mlSel||(S.mlSel={});
   const nSel=Object.keys(sel).filter(k=>sel[k]).length,selN=(M.batches||[]).filter(b=>sel[b.id]).reduce((t,b)=>t+b.n,0);
   const pv=on[0]||R[0];
   const tr=(r,i)=>`<tr class="${r.on?'':'off'}"><td><input type="checkbox" data-mlon="${i}" ${r.on?'checked':''} aria-label="만들기 선택"></td>
@@ -6484,12 +6484,12 @@ function vMeal(){const M=S.ML;if(!M){if(!S.MLL)setTimeout(mlLoad,0);return '<div
     <td class="r"><input type="number" min="1" max="1500" data-mlf="${i}|n" value="${nOf(r)}"></td>
     <td>${r.done?'<span class="pill ok">만듦</span>':''}${r.key?'':` <button class="btn small ghost" type="button" data-mlrm="${i}">빼기</button>`}</td></tr>`;
   return `<div class="panel"><div class="spread"><div><b>식권 만들기</b> <span class="hint">캠프 설정 「식사 시간」 × 교사 일정 날짜 · 이용 시간은 식권에 보이기만 해요(스캔할 때 검사 안 함)</span></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><label class="hint" style="display:flex;gap:6px;align-items:center">기본 매수 <input type="number" id="mlBaseN" min="1" max="1500" value="${F.base||36}" style="width:80px;text-align:right"></label><button class="btn small" type="button" id="mlBaseAll">모든 줄에 넣기</button></div></div>
-    <p class="hint" style="margin:6px 0 10px">지금 참가 인원 <b>${B.L}명</b>(취소 빼고 · 통계와 같은 기준) + 교수진 <b>${B.P}명</b> = ${B.n}명 · 기본 매수는 <b>36장(A4 3장)</b>이에요. 모자라면 고쳐 주세요.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><label class="hint" style="display:flex;gap:6px;align-items:center">기본 매수 <input type="number" id="mlBaseN" min="1" max="1500" value="${F.base||27}" style="width:80px;text-align:right"></label><button class="btn small" type="button" id="mlBaseAll">모든 줄에 넣기</button></div></div>
+    <p class="hint" style="margin:6px 0 10px">지금 참가 인원 <b>${B.L}명</b>(취소 빼고 · 통계와 같은 기준) + 교수진 <b>${B.P}명</b> = ${B.n}명 · 기본 매수는 <b>27장(A4 3장)</b>이에요. 모자라면 고쳐 주세요.</p>
     <div class="tbl"><table class="mlt"><thead><tr><th></th><th>날짜</th><th>구분</th><th>라벨 (식권 맨 위)</th><th>이용 가능 시간</th><th class="r">매수</th><th></th></tr></thead><tbody>${R.map(tr).join('')||'<tr><td colspan="7" class="hint">식사 목록이 없어요. 캠프 설정 「식사 시간」과 교사 일정 「날짜 · 장소」를 확인해 주세요.</td></tr>'}</tbody></table></div>
     <div class="spread" style="margin-top:10px"><button class="btn small ghost" type="button" id="mlAdd">＋ 줄 더하기 (공연 입장권 등)</button>
       <button class="btn primary" type="button" id="mlMake" ${on.length&&!ro?'':'disabled'}>고른 ${on.length}줄 식권 만들기 · ${tot.toLocaleString()}장</button></div>
-    ${pv?`<div class="mlprev" style="margin-top:14px"><div>${mlTicket({kind:pv.kind,label:pv.label,s:pv.sd+' '+pv.st,e:pv.ed+' '+pv.et},pv.kind+'-'+String(pv.sd).slice(2).replace(/-/g,'')+'-123456')}</div><p class="hint" style="max-width:300px">미리보기 (크게) · 실제 인쇄는 가로 50mm × 세로 74.5mm, A4 한 장에 12장이에요. QR 에는 고유번호만 들어가요(라벨은 그림에만 · 바코드건 인식이 쉬움).</p><div><b class="hint" style="display:block;margin-bottom:6px">A4 한 장 미리보기 (점선 = 자르는 선)</b><div class="mla4"><div class="mpg">${Array.from({length:12},(_,j)=>mlTicket({kind:pv.kind,label:pv.label,s:pv.sd+' '+pv.st,e:pv.ed+' '+pv.et},pv.kind+'-'+String(pv.sd).slice(2).replace(/-/g,'')+'-'+String(123456+j))).join('')}</div></div></div></div>`:''}</div>
+    ${pv?`<div class="mlprev" style="margin-top:14px"><div>${mlTicket({kind:pv.kind,label:pv.label,s:pv.sd+' '+pv.st,e:pv.ed+' '+pv.et},pv.kind+'-'+String(pv.sd).slice(2).replace(/-/g,'')+'-123456')}</div><p class="hint" style="max-width:300px">미리보기 (크게) · 실제 인쇄는 가로 65mm × 세로 97mm, A4 한 장에 9장(3 × 3)이에요. QR 에는 고유번호만 들어가요(라벨은 그림에만 · 바코드건 인식이 쉬움).</p><div><b class="hint" style="display:block;margin-bottom:6px">A4 한 장 미리보기 (점선 = 자르는 선)</b><div class="mla4"><div class="mpg">${Array.from({length:9},(_,j)=>mlTicket({kind:pv.kind,label:pv.label,s:pv.sd+' '+pv.st,e:pv.ed+' '+pv.et},pv.kind+'-'+String(pv.sd).slice(2).replace(/-/g,'')+'-'+String(123456+j))).join('')}</div></div></div></div>`:''}</div>
   <div class="panel"><div class="spread"><div><b>만든 식권</b> <span class="hint">발급 ${M.total.iss.toLocaleString()}장 · 제출 ${M.total.sub.toLocaleString()}장 · 스캔 ${M.total.scans.toLocaleString()}번</span></div>
       <div class="row" style="gap:6px"><button class="btn small" type="button" id="mlRe">새로 불러오기</button><a class="btn small" href="${esc(M.sheet)}" target="_blank" rel="noopener">시트 열기</a><button class="btn small primary" type="button" id="mlPrint" ${nSel?'':'disabled'}>고른 ${nSel}묶음 인쇄 · ${selN.toLocaleString()}장</button></div></div>
     ${(M.batches||[]).length?`<div class="tbl" style="margin-top:8px"><table class="mlt"><thead><tr><th><input type="checkbox" id="mlSelAll" aria-label="모두 고르기" ${M.batches.every(b=>sel[b.id])?'checked':''}></th><th>라벨</th><th>구분</th><th>이용 가능 시간</th><th class="r">발급</th><th class="r">제출</th><th class="r">중복 스캔</th><th>만든 날 · 사람</th><th></th></tr></thead><tbody>
@@ -6502,7 +6502,7 @@ function vMeal(){const M=S.ML;if(!M){if(!S.MLL)setTimeout(mlLoad,0);return '<div
     <p class="hint" style="margin:6px 0 0">발급 기록에 없는 번호만 「등록되지 않은 QR」, 나머지는 판정 없이 「제출 완료」(여름과 같음). 여러 대를 쓰면 스캐너 화면 아래 「자리 이름」을 넣어 두세요. 처음 한 번 화면을 눌러야 소리가 나요.</p>
     ${(M.recent||[]).length?`<div class="tbl" style="margin-top:8px"><table><thead><tr><th>최근 스캔</th><th>구분 · 라벨</th><th>고유번호</th><th>자리</th></tr></thead><tbody>${M.recent.slice(0,12).map(x=>`<tr><td class="hint">${esc(String(x.at).slice(5))}</td><td>${esc(x.kind)} · ${esc(x.label)}</td><td>${esc(x.no)}</td><td class="hint">${esc(x.dev)}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}
 function mlPrint(ids){if(!ids.length)return;call('mealTickets',[ids],r=>{const L=r.list||[];if(!L.length){toast('인쇄할 식권이 없어요');return}
-  const T=[];L.forEach(b=>b.nos.forEach(no=>T.push(mlTicket(b,no))));const pages=[];for(let i=0;i<T.length;i+=12)pages.push(`<div class="mpg">${T.slice(i,i+12).join('')}</div>`);
+  const T=[];L.forEach(b=>b.nos.forEach(no=>T.push(mlTicket(b,no))));const pages=[];for(let i=0;i<T.length;i+=9)pages.push(`<div class="mpg">${T.slice(i,i+9).join('')}</div>`);
   let root=document.getElementById('mealPrintRoot');if(!root){root=document.createElement('div');root.id='mealPrintRoot';document.body.appendChild(root)}root.innerHTML=pages.join('');
   document.body.classList.add('mprint');const t0=document.title;document.title='식권_'+(L.length===1?L[0].label:L[0].label+' 외 '+(L.length-1))+'_'+T.length+'장'+dStamp();
   const fr=(document.fonts&&document.fonts.ready)||Promise.resolve();fr.then(()=>{try{window.print()}finally{setTimeout(()=>{document.title=t0},500)}})},'식권 '+ids.length+'묶음을 준비하고 있어요…')}
@@ -6521,7 +6521,7 @@ document.addEventListener('click',e=>{if(!MLON())return;const b=e.target.closest
   if(b.id==='mlPrint'){mlPrint((S.ML.batches||[]).filter(x=>S.mlSel[x.id]).map(x=>x.id));return}
   if(d.mldel){const x=(S.ML.batches||[]).find(y=>y.id===d.mldel);ask('이 묶음을 지울까요?',`${esc(x?x.label:'')} · ${x?x.n:0}장 — 인쇄해서 나눠 준 식권이면 지우지 마세요(스캔하면 「등록되지 않은 QR」이 돼요).`,()=>call('mealDel',[d.mldel],r=>{S.ML=r;delete S.mlSel[d.mldel];render();toast('지웠어요')},'지우고 있어요…'),'지우기');return}
   if(b.id==='mlMake'){const B=mlBase(),on=mlRows().filter(r=>r.on);
-    const list=on.map(r=>({label:r.label.trim(),kind:r.kind,sdate:r.sd,stime:r.st,edate:r.ed,etime:r.et,n:r.n==null?(F.base||36):+r.n}));
+    const list=on.map(r=>({label:r.label.trim(),kind:r.kind,sdate:r.sd,stime:r.st,edate:r.ed,etime:r.et,n:r.n==null?(F.base||27):+r.n}));
     const bad=list.find(x=>!x.label||!x.sdate||!x.edate||!x.stime||!x.etime||!(x.n>=1));if(bad){toast((bad.label||'라벨 없는 줄')+': 라벨 · 시간 · 매수를 확인해 주세요');return}
     const dupL=[...new Set(list.filter((x,i)=>(S.ML.batches||[]).some(y=>y.label===x.label)||list.findIndex(y=>y.label===x.label)!==i).map(x=>x.label))];
     const tot=list.reduce((t,x)=>t+x.n,0);
@@ -6529,7 +6529,7 @@ document.addEventListener('click',e=>{if(!MLON())return;const b=e.target.closest
       ()=>call('mealIssue',[list],r=>{S.ML=r;S.mlSel={};(r.made||[]).forEach(id=>S.mlSel[id]=true);mlRows().forEach(x=>x.on=null);render();toast(`${list.length}묶음 ${tot.toLocaleString()}장을 만들었어요 · 「인쇄」를 눌러 주세요`)},'고유번호를 만들고 있어요…'),'만들기');return}},true);
 document.addEventListener('input',e=>{const t=e.target;if(!MLON()||!t.dataset||t.dataset.mlf==null||t.tagName==='SELECT')return;const [i,k]=t.dataset.mlf.split('|'),r=mlRows()[+i];if(!r)return;
   r[k]=k==='n'?(t.value===''?null:Math.max(0,Math.round(+t.value||0))):t.value;if(k==='sd'&&!r.key)r.ed=r.ed<t.value?t.value:r.ed;
-  if(k==='kind'||k==='sd')render();else{const btn=document.getElementById('mlMake');if(btn){const B=mlBase(),on=mlRows().filter(x=>x.on),tot=on.reduce((s,x)=>s+(x.n==null?(S.mlf.base||36):+x.n||0),0);btn.textContent=`고른 ${on.length}줄 식권 만들기 · ${tot.toLocaleString()}장`}}});
+  if(k==='kind'||k==='sd')render();else{const btn=document.getElementById('mlMake');if(btn){const B=mlBase(),on=mlRows().filter(x=>x.on),tot=on.reduce((s,x)=>s+(x.n==null?(S.mlf.base||27):+x.n||0),0);btn.textContent=`고른 ${on.length}줄 식권 만들기 · ${tot.toLocaleString()}장`}}});
 document.addEventListener('change',e=>{const t=e.target;if(!MLON())return;if(t.dataset&&t.dataset.mlf&&t.tagName==='SELECT'){const [i,k]=t.dataset.mlf.split('|'),r=mlRows()[+i];if(r){const old=ML_K[r.kind];r.kind=t.value;if(r.label.endsWith(old))r.label=r.label.slice(0,-old.length)+ML_K[t.value];render()}}});
 </script>
 <style>

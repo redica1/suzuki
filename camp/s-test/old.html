@@ -8,7 +8,13 @@
   window.__SUPA_STG = T;
   function call(fn, args, ok, bad, uo, tries){
     var body = JSON.stringify({ fn: fn, args: Array.prototype.slice.call(args).map(function(a){ return a === undefined ? null : a; }) });
-    fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
+    /* 12-20 사용자 「왜 느리지」: 서버 처리기가 도중에 꺼지면 답이 영영 안 와서 「확인하고 있어요…」에서 멈춤 → 읽기는 25초, 저장은 60초 기다리고
+       읽기(불러오기 · 로그인)는 다시 부르고, 저장은 다시 부르지 않고 알려 줌 (두 번 저장되지 않게) */
+    var rd = /(^|admin|member)(data|login|get|list|load|find|stats|ping|check|notices|search|view|read)|(data|list|sum|login)$/i.test(String(fn));
+    var ac = typeof AbortController === 'function' ? new AbortController() : null, late = false;
+    var tm = ac ? setTimeout(function(){ late = true; ac.abort(); }, rd ? 25000 : 60000) : 0;
+    fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body, signal: ac ? ac.signal : undefined })
+      .then(function(r){ clearTimeout(tm); return r; })
       .then(function(r){ return r.json().catch(function(){ return { ok: false, e: { message: '서버 응답을 읽지 못했어요 (' + r.status + ')' } }; }).then(function(j){ j = j || {}; j.__st = r.status; return j; }); })
       .then(function(j){
         /* 서버가 잠깐 바빠서(5xx · 연결 모자람) 처리 못 했으면 조금 쉬었다 다시 — 접수는 reqId 로 두 번 안 들어감 */
@@ -19,6 +25,12 @@
         if (bad) bad(e, uo); else console.error(e);
       })
       .catch(function(x){
+        clearTimeout(tm);
+        if (late) {
+          if (rd && (tries || 0) < 2) { call(fn, args, ok, bad, uo, (tries || 0) + 1); return; }
+          var e0 = new Error(rd ? '서버가 답을 하지 않아요. 잠시 뒤 새로고침해 주세요.' : '서버가 답을 하지 않아요. 새로고침한 뒤 저장됐는지 확인해 주세요.'); e0.name = 'TimeoutError';
+          if (bad) bad(e0, uo); else console.error(e0); return;
+        }
         if ((tries || 0) < 2) { setTimeout(function(){ call(fn, args, ok, bad, uo, (tries || 0) + 1); }, 800 * ((tries || 0) + 1)); return; }
         var e = new Error('인터넷 연결을 확인해 주세요. (' + (x && x.message || x) + ')'); e.name = 'NetworkError';
         if (bad) bad(e, uo); else console.error(e);

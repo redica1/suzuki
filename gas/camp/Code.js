@@ -2891,7 +2891,10 @@ function cancelReq(token, req) {
   req.acad = sb.acad; req.names = ps.map(p => p.name);
   applyAdmin_(sb, adminMap_());
   const baseAmt = ps.reduce((t, p) => t + amt_(p), 0), paidAmt = ps.reduce((t, p) => t + (+p.paidAmt || 0), 0);
-  const maxAmt = ps.reduce((t, p) => t + Math.max(0, (+p.paidAmt || 0) - (+p.dues || 0)), 0);
+  /* 12-20 사용자: 가족방은 요청하는 사람이 고름 (req.room = 가족방도 취소하고 환불 · req.roomKeep = 가족방 그대로) · 대표 줄의 가족방 금액은 참가비 환불에서 빼고 가족방 줄로 따로 */
+  const rm0 = req.room ? famRooms_().find(x => x.id === String(req.room)) : null;
+  if (!req.room && req.roomKeep) { const k0 = famRooms_().find(x => x.id === String(req.roomKeep)); if (k0 && ps.some(p => p.id === k0.rep)) throw new Error('대표가 취소하면 가족방도 함께 취소해야 해요.'); }
+  const maxAmt = ps.reduce((t, p) => t + Math.max(0, (+p.paidAmt || 0) - (+p.dues || 0) - (rm0 && p.id === rm0.rep ? (+p.room || 0) : 0)), 0);
   req.amt = Math.max(0, Math.min(+req.amt || 0, maxAmt));
   if (req.amt > 0) {
     const acct = String(req.acct || '').replace(/[^\d-]/g, ''), n = acct.replace(/-/g, '').length;
@@ -2901,7 +2904,9 @@ function cancelReq(token, req) {
   }
   if (!String(req.why || '').trim()) throw new Error('취소 사유를 골라 주세요.');
   /* 12-20 사용자 (중계 이서우): 가족방에 든 사람이 캠프를 취소하면 가족방 전체도 함께 취소 요청 · 방에 든 사람 누구나 · 가족방 환불 금액은 관리자가 정함 */
-  let rm = null, rmSb = null, rmPaid = 0;
+  let rm = null, rmSb = null, rmPaid = 0, rmRf = 0, keepNote = '';
+  const rmRate = req.room && req.roomRate !== undefined && req.roomRate !== '' && isFinite(+req.roomRate) ? Math.max(0, Math.min(100, Math.round(+req.roomRate))) : -1;   /* -1: 예전 화면 (금액은 관리자가 정함) */
+  if (!req.room && req.roomKeep) { const k = famRooms_().find(x => x.id === String(req.roomKeep)); if (k) keepNote = '가족방(대표 ' + k.repName + ') 그대로 둠 · 이 사람은 방에서 빼 주세요'; }
   if (req.room) {
     rm = famRooms_().find(x => x.id === String(req.room));
     if (!rm || rm.st === '취소') throw new Error('가족방을 찾지 못했어요. 새로 고쳐 주세요.');
@@ -2909,7 +2914,8 @@ function cancelReq(token, req) {
     if (!rm.mem.some(m => (req.ids || []).includes(m.id))) throw new Error('이 사람이 든 가족방이 아니에요. 새로 고쳐 주세요.');
     const AM = adminMap_(); rmSb = loadSubs_().find(x => x.ppl.some(q => q.id === rm.rep));
     if (rmSb) { applyAdmin_(rmSb, AM); const rp = rmSb.ppl.find(q => q.id === rm.rep); if (rp) rmPaid = Math.max(0, Math.min(rm.amt, (+rp.paidAmt || 0) - (amt_(rp) - rm.amt))); }
-    if (rmPaid > 0 && !(req.amt > 0)) { const acct = String(req.acct || '').replace(/[^\d-]/g, ''), n = acct.replace(/-/g, '').length;
+    if (rmRate >= 0) rmRf = Math.round(rmPaid * rmRate / 100);
+    if ((rmRate >= 0 ? rmRf : rmPaid) > 0 && !(req.amt > 0)) { const acct = String(req.acct || '').replace(/[^\d-]/g, ''), n = acct.replace(/-/g, '').length;
       if (!req.bank || n < 6 || n > 20 || !String(req.holder || '').trim()) throw new Error('가족방 환불 받을 은행·계좌번호(6~20자리)·예금주를 확인해 주세요.'); req.acct = acct; }
   }
   let link = '';
@@ -2918,12 +2924,12 @@ function cancelReq(token, req) {
   }
   ensureHead_(SH.CX, CX_HEAD);
   SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), req.no, req.acad, u.name, req.names.join(', '), req.why, req.amt || 0,
-    req.bank || '', req.acct ? "'" + req.acct : '', req.holder || '', link, '요청', '', '', (req.ids || []).join(','), baseAmt, paidAmt, String(req.rule || '').slice(0, 60)]);
+    req.bank || '', req.acct ? "'" + req.acct : '', req.holder || '', link, '요청', '', keepNote, (req.ids || []).join(','), baseAmt, paidAmt, String(req.rule || '').slice(0, 60)]);
   log_(u.name, '환불 요청', req.no + ' · ' + req.names.join(', '));
   if (rm) {
     if (rm.amt > 0 || rmPaid > 0) {
-      SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), rmSb ? rmSb.no : req.no, rmSb ? rmSb.acad : req.acad, u.name, rm.repName + ' 가족방 (' + rm.mem.map(m => m.name).join(', ') + ')', '가족방 취소 · ' + String(req.why).trim(), rmPaid,
-        req.bank || '', req.acct ? "'" + req.acct : '', req.holder || '', '', '요청', '', req.names.join(', ') + ' 취소와 함께 · 가족방 금액 ' + rm.amt + '원 · 환불 금액은 협회가 정함', 'ROOM:' + rm.id, rm.amt, rmPaid, '가족방 · 관리자가 금액 정함']);
+      SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), rmSb ? rmSb.no : req.no, rmSb ? rmSb.acad : req.acad, u.name, rm.repName + ' 가족방 (' + rm.mem.map(m => m.name).join(', ') + ')', '가족방 취소 · ' + String(req.why).trim(), rmRate >= 0 ? rmRf : rmPaid,
+        req.bank || '', req.acct ? "'" + req.acct : '', req.holder || '', '', '요청', '', req.names.join(', ') + ' 취소와 함께 · 가족방 금액 ' + rm.amt + '원' + (rmRate >= 0 ? ' · 낸 ' + rmPaid + '원 × ' + rmRate + '% (관리자가 고칠 수 있음)' : ' · 환불 금액은 협회가 정함'), 'ROOM:' + rm.id, rm.amt, rmPaid, rmRate >= 0 ? '가족방 · ' + rmRate + '%' : '가족방 · 관리자가 금액 정함']);
       rm.st = '취소요청';
     } else rm.st = '취소';   /* 낼 금액 없는 가족방은 바로 취소 */
     famWrite_(famSheet_(), rm); log_(u.name, rm.st === '취소' ? '가족방 취소' : '가족방 취소 요청', rm.id + ' · ' + rm.repName + ' · ' + req.names.join(', ') + ' 취소와 함께'); if (rm.st === '취소') famSync_();

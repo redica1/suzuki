@@ -7780,7 +7780,7 @@ function ebPrint(){const L=ebItems().filter(x=>x.on);if(!L.length){toast('넣은
   const H=L.map(x=>ebClean(ebPg(x),true,true));ebNeedImgs(H.join(''),()=>ebPrint2(H))}
 function ebPrint2(H){
   const T=ebSet();let r=document.getElementById('ebPrintRoot');if(!r){r=document.createElement('div');r.id='ebPrintRoot';document.body.appendChild(r)}
-  let st=document.getElementById('ebPgStyle');if(!st){st=document.createElement('style');st.id='ebPgStyle';document.head.appendChild(st)}
+  let st=document.getElementById('ebPgStyle');if(!st){st=document.createElement('style');st.id='ebPgStyle'}document.body.appendChild(st);   /* 12-20 사용자 「PDF 위 여백 없음 · 표지 작게」: body 안 공문용 @page{size:A4;margin:0}이 뒤에 있어 책자 쪽 크기 · 여백을 덮었음 → 책자 쪽 설정을 body 맨 끝에 */
   r.innerHTML=ebImgSrc(H.join(''));   /* 12-20: 책자 전체 인쇄는 쪽 번호를 @page 가 찍음 (화면용 번호를 넣으면 두 번 · 엉뚱한 자리에 찍혔음) */
   st.textContent=ebPageCss(T)+ebCspPg(r,T);
   document.body.classList.add('ebprint');try{ebCtFill(r)}catch(e){}const t0=document.title;document.title=((S.EB.camp||{}).name||'캠프')+' 책자 ('+ebPaper().n+')'+dStamp();

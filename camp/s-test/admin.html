@@ -6775,8 +6775,8 @@ function ebConH(x,lt){return `<h3 style="line-height:1">${esc(lt||'')}${esc(x.ko
 function ebCwOf(b){return (ebSet().cwm||{})['con:'+b.id]||{}}
 function ebCwAuto(b){const n=String(b&&b.name||'');return /이브닝|evening|트와일라잇|twilight/i.test(n)?'eve':/앙상블|ensemble/i.test(n)?'ens':/폐회|farewell/i.test(n)?'fare':/개회|오프닝|opening/i.test(n)?'open':'base'}
 function ebCwK(b){const m=ebCwOf(b);return m.tp&&EB_CW[m.tp]?m.tp:ebCwAuto(b)}
-/* 12-20 사용자: 오후음악회 제목은 「Afternoon Concert A · B」로 통일 (책자 모든 모양) */
-function ebConTtl(b){return /오후/.test(String(b&&b.name||''))?ebCwEn(b):(b&&b.name)||''}
+/* 12-20 사용자: 음악회 제목은 영어로 통일 — Opening · Afternoon A/B · Evening A/B · Ensemble · Farewell Concert (책자 모든 모양 · 모르는 이름은 그대로) */
+function ebConTtl(b){const n=ebCwName(b),e=ebCwEn(b);return e&&e!==n?e:(b&&b.name)||''}
 function ebCwName(b){return String(b.name||'').replace(/\s*\d{1,2}일\s*$/,'').trim()}
 function ebCwEn(b){const n=ebCwName(b),x=n.match(/(?:^|[\s가-힣])([A-Z0-9])$/),suf=x?' '+x[1]:'';   /* 12-20: 「오후 음악회A」처럼 붙여 쓴 A · B 도 */const M=[[/이브닝/,'Evening Concert'],[/트와일라잇/,'Twilight Concert'],[/앙상블/,'Ensemble Concert'],[/폐회/,'Farewell Concert'],[/개회|오프닝/,'Opening Concert'],[/환영|웰컴/,'Welcome Concert'],[/오후/,'Afternoon Concert']].find(([r])=>r.test(n));return M?M[1]+suf:n}
 function ebCwPeople(x,withAge){const P=x.P||[];if(!P.length)return esc((x.lines||[]).join(' '));const G=[];P.forEach(([n,a,i,g])=>{i=String(i||'').trim();let k=G[G.length-1];if(!k||k.i!==i)G.push(k={i,N:[]});k.N.push(esc(n)+(withAge&&g?'('+esc(String(g).replace(/\D/g,''))+')':''))});return G.map(k=>(k.i?k.i+'. ':'')+k.N.join(' ')).join(' · ')}

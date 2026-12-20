@@ -5325,7 +5325,7 @@ const ntInst=i=>{i=String(i||'');return /바이올린|violin|^vln|^vn/i.test(i)?
 function ntPeople(){return statRows().map(x=>({a:prNoAcad(x.acad||''),n:x.p.name||'',i:ntInst(x.inst),k:ntKind(x.type),id:x.p.id}))}
 function ntList(){const col=new Intl.Collator('ko');return ntPeople().filter(p=>!NT.a||p.a===NT.a).sort((x,y)=>{return col.compare(x.a,y.a)||(NT.o==='kind'?(NT_KO[x.k]??9)-(NT_KO[y.k]??9):0)||col.compare(x.n,y.n)})}
 const ntLat=n=>/^[\x00-\x7f]+$/.test(n);
-function ntSize(n,w){const len=[...n].length;if(ntLat(n)&&n.trim().includes(' ')){const m=Math.max(...n.trim().split(/\s+/).map(x=>x.length));return Math.max(3.6,Math.min(6,(w-25)/(m*.62)))}return Math.max(3.8,Math.min(7.6,(w-25)/(len*(ntLat(n)?.62:1))))}
+function ntSize(n,w){const len=[...n].length;if(ntLat(n)){const P=n.trim().split(/\s+/),m=Math.max(...P.map(x=>x.length));return Math.max(3,Math.min(P.length>2?4.2:5,(w-25)/(m*.7)))}return Math.max(3.8,Math.min(7.6,(w-25)/len))}   /* 12-20 사용자: 영어 이름은 적당히 작게 */
 function ntQr(t){try{if(!window.qrcode)return '';qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(String(t));q.make();return q.createSvgTag({cellSize:2,margin:0,scalable:true})}catch(e){return ''}}
 function ntLib(){if(window.qrcode||NT.lib)return;NT.lib=1;const src=['https:\/\/cdnjs.cloudflare.com\/ajax\/libs\/qrcode-generator\/1.4.4\/qrcode.min.js','https:\/\/cdn.jsdelivr.net\/npm\/qrcode-generator@1.4.4\/qrcode.min.js'];
   const go=i=>{if(i>=src.length){NT.lib=2;ntDraw();return}const s=document.createElement('script');s.src=src[i];s.onload=()=>ntDraw();s.onerror=()=>{s.remove();go(i+1)};document.head.appendChild(s)};go(0)}

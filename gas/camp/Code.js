@@ -7345,6 +7345,77 @@ function payNoticeRead(token, k) { const u = who_(token); k = String(k || '');
   const lock = lock_(); try { const x = payNtList_().filter(y => y.at + '|' + y.acad === k && (u.acads || []).includes(y.acad)).pop(); if (!x || x.rd[u.name]) return { ok: true };
     x.rd[u.name] = stamp_().slice(5, 16); SpreadsheetApp.getActive().getSheetByName(PAYNT_).getRange(x.row, PAYNT_H_.indexOf('읽음') + 1).setValue(JSON.stringify(x.rd)); } finally { lock.releaseLock(); }
   return { ok: true }; }
+/* 12-21 사용자: 이브닝 협연비 청구서 — 관리자 「정산 › 협연비」에서 연주자마다 금액 · 받은 금액을 넣고, 통장 · 마감일을 정해 「청구서 보내기」.
+ * 보내면 그 학원 원장(해외는 단체 대표 화면)에게 첫 화면 카드 + 팝업 · 입금 신고. 캠프 참가비와 따로.
+ * 시트 「협연비」 한 줄 = 연주자 한 명 (함께 연주 팀도 사람마다 따로) · 설정 「협연비 설정」 = {bank, acct, owner, due, pub, at, by} */
+const EVF_ = '협연비', EVF_H_ = ['키', '공연', '날짜', '시간', '학원', '연주자', '곡', '금액', '받은 금액', '신고', '메모', '해외', '순서', '빠짐'];
+const evfCfg_ = () => { try { return JSON.parse(setting_('협연비 설정') || '{}') || {}; } catch (e) { return {}; } };
+function evfCfgPut_(o) { ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정'), row = rows_('설정').find(x => String(x['항목']) === '협연비 설정'), v = JSON.stringify(o);
+  if (row) sh.getRange(row._row, 2).setValue(v); else sh.appendRow(['협연비 설정', v, '이브닝 협연비 청구서 통장 · 마감 · 보냄']); setMemoClear_(); }
+function evfRows_() { const sh = SpreadsheetApp.getActive().getSheetByName(EVF_); if (!sh) return [];
+  return rows_(EVF_).filter(r => String(r['키'] || '').trim()).map(r => { let rep = []; try { rep = JSON.parse(String(r['신고'] || '') || '[]') || []; } catch (e) {} if (!Array.isArray(rep)) rep = [rep];
+    return { row: r._row, k: String(r['키']).trim(), con: String(r['공연'] || ''), d: String(r['날짜'] || ''), t: String(r['시간'] || '').replace(/^'/, ''), acad: String(r['학원'] || ''), who: String(r['연주자'] || ''), song: String(r['곡'] || ''),
+      amt: +r['금액'] || 0, paid: +r['받은 금액'] || 0, rep, memo: String(r['메모'] || ''), intl: String(r['해외'] || '') === '예', ord: +r['순서'] || 0, out: String(r['빠짐'] || '') === '예' }; })
+    .sort((a, b) => a.ord - b.ord); }
+function evfWrite_(L) { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(EVF_); if (!sh) { sh = ss.insertSheet(EVF_); sh.appendRow(EVF_H_); }
+  const last = sh.getLastRow(); if (last > 1) sh.getRange(2, 1, last - 1, EVF_H_.length).clearContent();
+  if (L.length) sh.getRange(2, 1, L.length, EVF_H_.length).setValues(L.map(x => [x.k, x.con, x.d, "'" + (x.t || ''), x.acad, x.who, x.song, +x.amt || 0, +x.paid || 0, x.rep && x.rep.length ? JSON.stringify(x.rep) : '', x.memo || '', x.intl ? '예' : '', x.ord, x.out ? '예' : ''])); }
+const evfPub_ = c => ({ bank: c.bank || '', acct: c.acct || '', owner: c.owner || '', due: c.due || '' });
+const evfLine_ = x => ({ k: x.k, con: x.con, d: x.d, t: x.t, acad: x.acad, who: x.who, song: x.song, amt: x.amt, paid: x.paid, rep: x.rep, memo: x.memo, intl: x.intl, out: x.out });
+/** 관리자: 협연비 화면 */
+function evfData(token) { const a = adm_(token); see_(a, ['evf', 'bset', 'bpay']);
+  const c = evfCfg_(); return { cfg: Object.assign(evfPub_(c), { pub: !!c.pub, at: c.at || '', by: c.by || '' }), rows: evfRows_().map(evfLine_), edit: a.sup || ['evf', 'bset'].some(t => a.perms[t] === '편집') }; }
+/** 음악회 순서(이브닝 공연)에서 불러오기 — 사람마다 한 줄 · 넣어 둔 금액 · 받은 금액 · 신고는 그대로 · 순서에서 빠진 사람은 돈 기록이 있으면 「빠짐」으로 남기고 없으면 지움 */
+function evfImport(token) { const a = adm_(token); need_(a, ['evf', 'bset']);
+  const lock = lock_(); try {
+    const c = actCfg_(), days = c.days || [], order = c.conorder || {}, info = {}, old = {}, out = [];
+    evfRows_().forEach(x => old[x.k] = x);
+    loadSubs_().forEach(sb => sb.ppl.forEach(p => { const k = p.id.slice(sb.no.length + 1); info[p.id] = { p, sb, i: (sb.form && sb.form.info && sb.form.info[k]) || {} }; }));
+    let ord = 0, add = 0; const seen = {};
+    conList_(c).filter(x => x.kind === 'eve' && !x.orph).forEach(x => (order[x.id] || []).forEach(pid => { if (/^m:/.test(pid) || seen[pid]) return; const s = info[pid]; if (!s || s.p.status === '취소') return; seen[pid] = 1;
+      const o = old[pid], song = s.i.other ? [s.i.oc, s.i.ot].filter(Boolean).join(' · ') : String(s.i.song || '');
+      if (!o) add++;
+      out.push({ k: pid, con: x.name, d: String(days[x.d] || ''), t: x.cs || '', acad: s.sb.acad, who: s.p.name, song, amt: o ? o.amt : 0, paid: o ? o.paid : 0, rep: o ? o.rep : [], memo: o ? o.memo : '', intl: !!s.sb.intl, ord: ++ord, out: false }); }));
+    let gone = 0; Object.values(old).forEach(o => { if (seen[o.k]) return; gone++; if (o.paid || (o.rep || []).length) out.push(Object.assign({}, o, { ord: ++ord, out: true })); });
+    evfWrite_(out); log_('관리자 ' + a.name, '협연비 불러오기', out.length + '줄 · 새로 ' + add + ' · 빠짐 ' + gone);
+    return Object.assign(evfData(token), { add, gone });
+  } finally { lock.releaseLock(); } }
+/** 관리자: 금액 · 받은 금액 · 메모 고침(list = [{k, amt, paid, memo, rmRep}]) · 설정(cfg) · 보내기/거두기(pub) */
+function evfSave(token, list, cfg) { const a = adm_(token); need_(a, ['evf', 'bset']);
+  const lock = lock_(); try {
+    const L = evfRows_(), M = {}; L.forEach(x => M[x.k] = x); let n = 0;
+    [].concat(list || []).slice(0, 500).forEach(v => { const x = v && M[String(v.k || '')]; if (!x) return;
+      if (v.amt != null) x.amt = Math.max(0, Math.round(+v.amt || 0)); if (v.paid != null) x.paid = Math.max(0, Math.round(+v.paid || 0)); if (v.memo != null) x.memo = String(v.memo).slice(0, 200);
+      if (v.del) { x.del = 1; } n++; });
+    if (n) evfWrite_(L.filter(x => !x.del));
+    if (cfg) { const c = evfCfg_(), t = (s, k) => String(s == null ? '' : s).trim().slice(0, k);
+      const o = { bank: t(cfg.bank != null ? cfg.bank : c.bank, 40), acct: t(cfg.acct != null ? cfg.acct : c.acct, 60), owner: t(cfg.owner != null ? cfg.owner : c.owner, 60), due: /^\d{4}-\d{2}-\d{2}$/.test(String(cfg.due != null ? cfg.due : c.due || '')) ? String(cfg.due != null ? cfg.due : c.due) : '', pub: cfg.pub != null ? !!cfg.pub : !!c.pub, at: c.at || '', by: c.by || '' };
+      if (o.pub && !c.pub) { if (!o.bank || !o.acct) throw new Error('통장(은행 · 계좌번호)을 먼저 넣어 주세요.'); o.at = stamp_().slice(0, 16); o.by = a.name; }
+      evfCfgPut_(o); if (!!o.pub !== !!c.pub) log_('관리자 ' + a.name, o.pub ? '협연비 청구서 보냄' : '협연비 청구서 거둠', ''); }
+    if (n) log_('관리자 ' + a.name, '협연비 고침', n + '줄');
+  } finally { lock.releaseLock(); }
+  return evfData(token); }
+/** 원장(또는 관리자가 학원 화면으로 연 것): 우리 학원 청구서 — 보낸 뒤에만 · 금액 0 인 줄은 뺌 */
+function evfMine_(acads) { const c = evfCfg_(); if (!c.pub || !acads.length) return null;
+  const rows = evfRows_().filter(x => !x.out && x.amt > 0 && acads.includes(x.acad)).map(evfLine_); if (!rows.length) return null;
+  return Object.assign(evfPub_(c), { rows }); }
+function evfMine(token) { const u = who_(token); return evfMine_(u.heads || []); }
+function evfReport_(rows, acads, keys, r, by) { const L = evfRows_(), K = [].concat(keys || []).map(String), at = stamp_().slice(0, 16);
+  const name = String((r || {}).name || '').trim().slice(0, 40), date = String((r || {}).date || '').slice(0, 10), m = Math.max(0, Math.round(+String((r || {}).amt || '').replace(/[^\d]/g, '') || 0));
+  if (!name) throw new Error('입금자명을 넣어 주세요.'); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('입금한 날을 넣어 주세요.'); if (!m) throw new Error('금액을 넣어 주세요.');
+  const T = L.filter(x => K.includes(x.k) && acads.includes(x.acad) && !x.out); if (!T.length) throw new Error('신고할 연주자를 골라 주세요.');
+  const left = T.reduce((t, x) => t + Math.max(0, x.amt - x.paid), 0) || 1; let rest = m;
+  T.forEach((x, i) => { const part = i === T.length - 1 ? rest : Math.round(m * Math.max(0, x.amt - x.paid) / left); rest -= part; x.rep = (x.rep || []).concat([{ n: name, d: date, m: part, at, by }]).slice(-10); });
+  evfWrite_(L); log_(by, '협연비 입금 신고', T.map(x => x.who).join(', ') + ' · ' + m.toLocaleString('ko-KR') + '원');
+  return T.length; }
+function evfReport(token, keys, r) { const u = who_(token), A = u.heads || []; if (!A.length) throw new Error('협연비 입금 신고는 원장님만 할 수 있어요.');
+  const lock = lock_(); try { evfReport_(null, A, keys, r, u.name + (u.admin ? ' (관리자 ' + u.admin + ')' : '')); } finally { lock.releaseLock(); }
+  return evfMine_(A); }
+/** 해외 단체 대표 */
+function intlEvf(token) { const u = intlWho_(token), g = intlGroups_().find(x => x.id === u.id); return g ? evfMine_([intlAcad_(g)]) : null; }
+function intlEvfReport(token, keys, r) { const u = intlWho_(token), g = intlGroups_().find(x => x.id === u.id); if (!g) throw new Error('Group not found.');
+  const lock = lock_(); try { evfReport_(null, [intlAcad_(g)], keys, r, '해외 ' + g.name); } finally { lock.releaseLock(); }
+  return evfMine_([intlAcad_(g)]); }
 /** 12-05 사용자: 접수 화면 「자료실」 — 로그인한 선생님은 Orch A~D 악보 · 음원 · 영상 모두 */
 function libFiles(token) { const u = who_(token); if (!u.tid && !u.admin) return [];
   const F = orfList_().filter(f => f.o !== NTC_ATT_), G = {}; F.forEach(f => { (G[f.o] = G[f.o] || []).push({ name: f.name, part: f.part, size: f.size, at: f.at, kind: f.kind, au: !!f.au, url: f.url }); });

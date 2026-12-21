@@ -1483,13 +1483,13 @@ function ensCard(t,mine){if(!t)return '';const L=(t.s||[]);return `<div class="p
 const OPN_SZ=['1/32','1/16','1/10','1/8','1/4','1/2','3/4','4/4'];
 const OPN_SG=['멘델스존 3악장','바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린','고섹 가보트','작은별 A,C&Theme (만6세이하)'];   /* 12-11 사용자: 오프닝 곡 5개로 */
 function opnSubs(){return (S.subs||[]).filter(sb=>sb.acad===ACAD)}
-function opnCands(){const L=[];opnSubs().forEach(sb=>{const IN=(sb.form&&sb.form.info)||{};(sb.ppl||[]).forEach(p=>{if(p.status==='취소'||!/^바이올린/.test(String(p.inst||'')))return;const k=String(p.id).slice(String(sb.no).length+1),i=IN[k]||{},ty=String(p.type||i.type||''),t=p.kind==='교사'||ty==='교사';if(!t&&!(['학생','회원의 악기하는 자녀','비회원 학생','해외 학생'].includes(ty)||(!ty&&p.kind==='학생')))return;   /* 12-11 사용자: 학생 + 바이올린 교사(멘델스존) · 교수 · 연수생 · 가족 안 불러옴 */
+function opnCands(){const L=[];opnSubs().forEach(sb=>{const IN=(sb.form&&sb.form.info)||{};(sb.ppl||[]).forEach(p=>{const k=String(p.id).slice(String(sb.no).length+1),i=IN[k]||{};if(p.status==='취소'||!/바이올린|violin|^vn$/i.test(String(p.inst||i.inst||'')))return;const ty=String(p.type||i.type||''),t=p.kind==='교사'||ty==='교사';if(!t&&!(/학생|자녀/.test(ty)||(!ty&&p.kind!=='가족')))return;   /* 12-21 사용자: 신청한 학생이 접수창에서 안 보임 → 악기는 p.inst 없으면 info.inst · 구분은 학생/자녀 들어간 것 모두 */   /* 12-11 사용자: 학생 + 바이올린 교사(멘델스존) · 교수 · 연수생 · 가족 안 불러옴 */
   L.push({pid:p.id,no:sb.no,n:p.name,t,age:t?'':(i.man||(i.by?String(new Date().getFullYear()-(+i.by)):''))})})});return L}
 function opnSaved(){const L=[];let at='';opnSubs().forEach(sb=>{const o=sb.form&&sb.form.opn;if(!o)return;(o.L||[]).forEach(x=>L.push({pid:x.pid,sz:x.sz||'',sg:x.sg||''}));if(o.at&&o.at>at)at=o.at});return {L,at}}
-function opnInit(f){if(!f&&S.OP&&S.OP.acad===ACAD)return;const v=opnSaved(),C=opnCands(),B=[];v.L.filter(x=>C.some(c=>c.pid===x.pid)).forEach(x=>{let b=B.find(y=>y.sg===x.sg);if(!b)B.push(b={sg:x.sg,L:[],op:false});b.L.push({pid:x.pid,sz:x.sz})});if(!B.length)B.push({sg:'',L:[],op:true});S.OP={acad:ACAD,B,dr:v.L.length>0,at:v.at,err:'',dirty:false}}
+function opnInit(f){if(!f&&S.OP&&S.OP.acad===ACAD)return;const v=opnSaved(),C=opnCands(),B=[];v.L.filter(x=>opnSubs().some(sb=>(sb.ppl||[]).some(p=>p.id===x.pid&&p.status!=='취소'))).forEach(x=>{let b=B.find(y=>y.sg===x.sg);if(!b)B.push(b={sg:x.sg,L:[],op:false});b.L.push({pid:x.pid,sz:x.sz})});if(!B.length)B.push({sg:'',L:[],op:true});S.OP={acad:ACAD,B,dr:v.L.length>0,at:v.at,err:'',dirty:false}}
 /* 12-12 사용자: 곡 하나 = 박스 하나. 박스에서 곡을 먼저 고르고, 그 안에서 「이름 + 사이즈」 한 줄로 바로 담기 · 「＋ 곡 추가」로 박스를 계속 늘림 (한 사람이 여러 곡에 나가도 됨) */
 function opnFlat(){const L=[];S.OP.B.forEach(b=>b.L.forEach(x=>L.push({pid:x.pid,sz:x.sz,sg:b.sg})));return L}
-function vOpn(){if(!S.token)return vOpnPre();opnInit();const O=S.OP,C=opnCands(),P_=id=>C.find(c=>c.pid===id)||{pid:id,n:'?'};
+function vOpn(){if(!S.token)return vOpnPre();opnInit();const O=S.OP,C=opnCands(),P_=id=>C.find(c=>c.pid===id)||(()=>{let n='?';opnSubs().forEach(sb=>(sb.ppl||[]).forEach(p=>{if(p.id===id)n=p.name}));return {pid:id,n}})();
  const who=c=>`<span><b>${esc(c.n)}</b>${c.t?' <span class="pill ok">교사</span>':c.age?` <small class="hint">(${esc(c.age)})</small>`:''}</span>`,
   opt=(L,v,ph)=>`<option value="">${ph}</option>`+(v&&!L.includes(v)?L.concat(v):L).map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join(''),
   red=x=>O.err&&!x?' style="border-color:#c0463d"':'',
@@ -1510,7 +1510,7 @@ function vOpnPre(){return `<div class="panel"><div class="spread"><h2 style="mar
  <button type="button" class="btn pri wide" data-opa="login" style="margin-top:12px">로그인하고 신청하기</button></div>`}
 function opnSave(){const O=S.OP,L=opnFlat(),ns=O.B.filter(b=>b.L.length&&!b.sg).length,m=L.filter(x=>!x.sz).length;O.err=ns?'연주자를 담았는데 곡을 고르지 않은 박스가 있어요':m?'악기사이즈를 고르지 않은 연주자가 '+m+'명 있어요':L.length&&!O.dr?'의상 확인에 체크해 주세요':'';if(O.err){render();return}
  const C=opnCands(),at=nowTs(),out=[];
- opnSubs().forEach(sb=>{const mine=L.filter(x=>(C.find(c=>c.pid===x.pid)||{}).no===sb.no).map(x=>({pid:x.pid,sz:x.sz,sg:x.sg})),old=(sb.form&&sb.form.opn&&sb.form.opn.L)||[];
+ opnSubs().forEach(sb=>{const mine=L.filter(x=>(sb.ppl||[]).some(p=>p.id===x.pid)).map(x=>({pid:x.pid,sz:x.sz,sg:x.sg})),old=(sb.form&&sb.form.opn&&sb.form.opn.L)||[];
   if(JSON.stringify(mine)===JSON.stringify(old.map(x=>({pid:x.pid,sz:x.sz,sg:x.sg}))))return;const c=JSON.parse(JSON.stringify(sb));c.form=c.form||{};if(mine.length)c.form.opn={L:mine,by:WHO,at};else delete c.form.opn;out.push(c)});
  if(!out.length){O.dirty=false;render();toast('바뀐 내용이 없어요');return}
  if(!S.token||!(window.google&&google.script&&google.script.run)){out.forEach(c=>{const i=S.subs.findIndex(x=>x.no===c.no);if(i>=0)S.subs[i]=c});opnInit(1);render();toast('저장했어요 (미리보기)');return}

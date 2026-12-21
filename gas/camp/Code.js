@@ -7411,7 +7411,7 @@ function evfImport(token) { const a = adm_(token); need_(a, ['evf', 'bset']);
     evfRows_().forEach(x => old[x.k] = x);
     loadSubs_().forEach(sb => sb.ppl.forEach(p => { const k = p.id.slice(sb.no.length + 1); info[p.id] = { p, sb, i: (sb.form && sb.form.info && sb.form.info[k]) || {} }; }));
     let ord = 0, add = 0; const seen = {};
-    conList_(c).filter(x => x.kind === 'eve' && !x.orph).forEach(x => (order[x.id] || []).forEach(pid => { if (/^m:/.test(pid) || seen[pid]) return; const s = info[pid]; if (!s || s.p.status === '취소') return; seen[pid] = 1;
+    conList_(c).filter(x => (x.kind || conKind_(x.name)) === 'eve' && !x.orph)   /* 12-21 conList_ 줄에는 kind 가 없어서 0명 → 이름으로 판별 */.forEach(x => (order[x.id] || []).forEach(pid => { if (/^m:/.test(pid) || seen[pid]) return; const s = info[pid]; if (!s || s.p.status === '취소') return; seen[pid] = 1;
       const o = old[pid], song = s.i.other ? [s.i.oc, s.i.ot].filter(Boolean).join(' · ') : String(s.i.song || '');
       if (!o) add++;
       out.push({ k: pid, con: x.name, d: String(days[x.d] || ''), t: x.cs || '', acad: s.sb.acad, who: s.p.name, song, amt: o ? o.amt : 0, paid: o ? o.paid : 0, rep: o ? o.rep : [], memo: o ? o.memo : '', intl: !!s.sb.intl, ord: ++ord, out: false }); }));

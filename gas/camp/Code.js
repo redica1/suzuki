@@ -3772,6 +3772,8 @@ function songKo_(i) {
 /* 11-28 오후음악회 무대: 순서에서 같은 묶음(conmeta[공연].g[참가자] 가 같은 값)이 이어지면 한 무대 · 프로그램북 번호 · 리허설 · 연주 시각은 무대 단위 */
 function conStages_(ids, meta) { const g = (meta && meta.g) || {}, S = []; (ids || []).forEach(pid => { const k = String(g[pid] || ''), l = S[S.length - 1]; if (k && l && l.g === k) l.ids.push(pid); else S.push({ g: k, key: k || pid, ids: [pid] }); }); return S; }
 /* 무대 시간(분): 손으로 넣은 값 → 곡목록 「시간(분)」 → 신청 때 넣은 소요시간 */
+/* 12-21 곡 이름에서 파트 읽기 (「…제1Vln」 · 「1 바이올린」 · 1st) — 화면 coPart 와 같은 셈 */
+function conPart_(s) { s = String(s || ''); if (/제\s*1\s*(Vln|Vn|바이올린)|(^|[^\d])1\s*바이올린|\b1st\b|1바/i.test(s)) return '1st'; if (/제\s*2\s*(Vln|Vn|바이올린)|(^|[^\d])2\s*바이올린|\b2nd\b|2바/i.test(s)) return '2nd'; return ''; }
 function conStageMin_(st, meta, first) { const m = ((meta && meta.m) || {})[st.key]; if (m !== undefined && m !== '' && m !== null) return +m || 0; if (!first) return 0; const i = first.i || {};
   if (!i.other) { const x = songMeta_()[String(i.song || '').trim()]; if (x && +x.mn > 0) return +x.mn; } const d = parseFloat(String(i.dur || '').replace(/[^\d.]/g, '')); return d > 0 ? d : 0; }
 /* 12-19 책자 연주자 나이: 캠프 첫날 기준 만 나이 (생일을 모르면 출생연도로: 캠프 해 − 출생연도 − 1) — 관리자 화면 manAge 와 같은 셈 */
@@ -3796,7 +3798,8 @@ function progConcerts_(c, C, evs, nameOf, dayDate) {
         return { ko, en: so.en || EN[ko] || EN[ko0] || (!s.i.other && (songMeta_()[String(s.i.song || '').trim()] || {}).en) || '', kp: so.ko ? ['', so.ko] : songKoParts_(s.i) }; };
       const Pof = pid => { const q = info[pid]; return { n: q.p.name, a: q.sb.acad, ins: q.p.inst || q.i.inst || '', g: String(q.p.age || bookManAge_(q.i.by, C.base.start)) }; };   /* 12-19 사용자: 이브닝 책자 이름 옆 (나이) — 화면 미리보기(manAge)와 같은 캠프 첫날 기준 만 나이 */
       const G = []; st.ids.forEach(pid => { const o = one(pid), k = o.ko + '|' + o.en, g = G.find(z => z.k === k); if (g) g.ids.push(pid); else G.push({ k, o, ids: [pid] }); });
-      return G.map((g, j) => Object.assign({}, g.o, { cont: j ? 1 : 0, P: g.ids.map(Pof) })); }).reduce((a, v) => a.concat(v), []);
+      (((((c.conmeta || {})[x.id]) || {}).a || {})[st.key] || []).forEach(o => { if (!info[o.k] || info[o.k].p.status === '취소' || st.ids.includes(o.k)) return; const g = (o.p && G.find(z => conPart_(z.o.ko + ' ' + (z.o.kp || []).join(' ') + ' ' + String(info[z.ids[0]].i.song || '')) === o.p)) || G[G.length - 1]; (g.ex = g.ex || []).push(o.k); });   /* 12-21 추가 연주자: 파트 곡 줄(제1Vln · 제2Vln)에, 없으면 마지막 줄에 */
+      return G.map((g, j) => Object.assign({}, g.o, { cont: j ? 1 : 0, P: g.ids.concat(g.ex || []).map(Pof) })); }).reduce((a, v) => a.concat(v), []);
     const rows = [{ k: 'f', v: ['', C.base.name] }, { k: 't', v: ['', x.name] }];
     rows.push({ k: 'm', v: ['', '일시: ' + (dt ? `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일(${WD[dt.getDay()]}) ` : (c.days || [])[x.d] + ' ') + ampm(x.cs)] });
     rows.push({ k: 'm', v: ['', '장소: ' + hall + (room && room[1] ? ' (' + room[1] + ')' : '')] });
@@ -7044,7 +7047,8 @@ function conSave(token, b) {
       const SB = {}; order[x.id].filter(p => !/^m:/.test(p)).forEach(p => { const v = (M.sb || {})[p]; if (v != null) SB[p] = t(v, 160); });   /* 12-21 사용자: 오후음악회 순서 정할 때(확인할 때) 곡 = 기준 → 바뀌면 「바뀐 곡 모아 보기」 */
       const OUT = (Array.isArray(M.out) ? M.out : []).slice(-60).map(o => ({ pid: t((o || {}).pid, 60), n: t(o.n, 40), a: t(o.a, 60), no: Math.max(0, Math.min(999, +o.no || 0)) || '', sg: t(o.sg, 160), why: t(o.why, 60), at: t(o.at, 20) })).filter(o => o.pid);   /* 12-21 순서에서 저절로 빠진 사람 기록 */
       const B = {}; Object.keys(M.b || {}).forEach(k => { const v = +M.b[k]; if (keys.has(k) && isFinite(v) && v > 0) B[k] = Math.min(3600, Math.round(v)); });   /* 12-21 리허설 쉬는 시간(초) — 화면은 있었는데 저장이 빠졌던 것 */
-      if (Object.keys(g).length || Object.keys(m).length || Object.keys(X).length || Object.keys(SO).length || Object.keys(R).length || Object.keys(SB).length || OUT.length || Object.keys(B).length) meta[x.id] = { g, m, x: X, s: SO, r: R, sb: SB, out: OUT, b: B }; });
+      const AD = {}; Object.keys(M.a || {}).forEach(k => { if (!keys.has(k) || /^m:/.test(k)) return; const L = (Array.isArray(M.a[k]) ? M.a[k] : []).slice(0, 20).map(o => ({ k: t((o || {}).k, 60), p: ['1st', '2nd'].includes((o || {}).p) ? o.p : '' })).filter(o => o.k && !/^m:/.test(o.k)); if (L.length) AD[k] = L; });   /* 12-21 사용자: 함께 연주 무대에 신청 안 한 추가 연주자 (바흐 투바 1st · 2nd 맞추기) — 다른 무대 · 오후 안 하는 학생도 */
+      if (Object.keys(g).length || Object.keys(m).length || Object.keys(X).length || Object.keys(SO).length || Object.keys(R).length || Object.keys(SB).length || OUT.length || Object.keys(B).length || Object.keys(AD).length) meta[x.id] = { g, m, x: X, s: SO, r: R, sb: SB, out: OUT, b: B, a: AD }; });
     const put = (k, v) => { const s = JSON.stringify(v); if (s.length > 45000) throw new Error('내용이 너무 길어요.'); const r = rows_(SH.ACTCFG).find(x => String(x['항목']) === k); if (r) sh.cfg.getRange(r._row, 2).setValues([[s]]); else sh.cfg.appendRow([k, s]); };
     put('concerts', concerts); put('conorder', order); put('conmeta', meta); if (b.songClose !== undefined) { const sc = /^\d{4}-\d{2}-\d{2}$/.test(String(b.songClose || '')) ? String(b.songClose) : ''; put('songClose', sc); if (sc !== String(c.songClose || '')) songCloseNotice_(sc, a.name); }   /* 12-21 곡 고치기 마감 = 안내용(막지 않음) · 공지사항 「중요 · 팝업」 자동 */ put('conrev', (+c.conrev || 0) + 1);
     // 보기용 시트

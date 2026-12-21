@@ -6844,9 +6844,9 @@ function audList(token) {
   const a = adm_(token); if (!a.sup && !['보기', '편집'].includes(a.perms.aud)) throw new Error('음원 심사 권한이 없어요.');
   return { cfg: audCfg_(), rows: audAll_(loadSubs_()).map(x => { const o = Object.assign({}, x); delete o._row; return o; }) };
 }
-function audSet(token, id, st, memo, fb) {
+function audSet(token, id, st, memo, fb, stage) {   /* 12-21 사용자(송가연): 음악회 순서에서 이브닝 A ↔ B 옮기면 승인 무대도 같이 바꿈 */
   const a = adm_(token); need_(a, 'aud');
-  audSet_(a.name || '총관리자', '관리자 ' + (a.name || ''), id, st, memo, fb);
+  audSet_(a.name || '총관리자', '관리자 ' + (a.name || ''), id, st, memo, fb, stage);
   return audList(token);
 }
 /* 12-01 관리자 · 심사위원 공통: 음원 한 줄의 상태 · 메모 저장 */

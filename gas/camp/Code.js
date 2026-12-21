@@ -7134,8 +7134,9 @@ function budSave(token, plan, rev) {
   const py = p.pay || {}, per = {}, sn = v => { const x = opt(v); return x === '' ? '' : x; };
   const items = (Array.isArray(py.items) ? py.items : []).slice(0, 30).map(x => ({ id: s(x.id, 16) || 'i' + Utilities.getUuid().slice(0, 5), name: s(x.name, 20) || '항목', rate: Math.max(0, n(x.rate)), rule: ['count', 'once', 'max'].includes(x.rule) ? x.rule : 'count',
     n: Math.max(1, Math.min(20, Math.round(+x.n || 1))), train: !!x.train, roles: (Array.isArray(x.roles) ? x.roles : []).slice(0, 60).map(k => s(k, 60)).filter(Boolean) }));
-  Object.keys(py.per || {}).slice(0, 800).forEach(k => { const x = py.per[k] || {}, o = { adj: sn(x.adj), fin: sn(x.fin), les: sn(x.les), mc: sn(x.mc), why: s(x.why, 120), inc: ['3.3', '8.8', '0'].includes(String(x.inc)) ? String(x.inc) : '', noLes: !!x.noLes };
-    if (o.adj !== '' || o.fin !== '' || o.les !== '' || o.mc !== '' || o.why || o.inc || o.noLes) per[s(k, 80)] = o; });
+  Object.keys(py.per || {}).slice(0, 800).forEach(k => { const x = py.per[k] || {}, o = { adj: sn(x.adj), fin: sn(x.fin), les: sn(x.les), mc: sn(x.mc), why: s(x.why, 120), inc: ['3.3', '8.8', '0'].includes(String(x.inc)) ? String(x.inc) : '', noLes: !!x.noLes, cur: ['USD', 'JPY'].includes(String(x.cur)) ? String(x.cur) : '' };   /* 12-21 사용자: 외국교수 달러 · 엔화 금액 */
+    o.fa = o.cur ? sn(x.fa) : ''; if (!o.cur) delete o.cur; if (o.fa === '') delete o.fa;
+    if (o.adj !== '' || o.fin !== '' || o.les !== '' || o.mc !== '' || o.why || o.inc || o.noLes || o.cur) per[s(k, 80)] = o; });
   const pay = { items, reh: !!py.reh, lesRate: Math.max(0, n(py.lesRate == null ? 50000 : py.lesRate)), mcRate: Math.max(0, n(py.mcRate)), mcFee: !!py.mcFee, free: Math.max(0, n(py.free == null ? 50000 : py.free)), what: s(py.what, 40), per };
   const json = JSON.stringify({ base, mix, inc, lines, pay });
   const lock = lock_();

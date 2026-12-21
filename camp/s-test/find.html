@@ -135,7 +135,7 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px s
 .fbar button[aria-pressed="true"]{color:var(--accent,#0e8a86);background:var(--soft,#e6f4f3)}
 body.fbOn .wrap{padding-bottom:84px}
 </style></head><body>
-<div class="band"><h1 id="title">캠프 페이지</h1><p>공지 · 학생 시간표 · 수업표 · 교사 · 방 찾기 · 음악회 · 식사 · 분실물 · 문의</p></div>
+<div class="band"><h1 id="title">캠프 페이지</h1><p>공지 · 학생 시간표 · 수업표 · 교사 스케쥴 · 방 찾기 · 음악회 · 식사 · 분실물 · 문의</p></div>
 <div class="wrap">
   <div id="ntc"></div>
   <div id="pIn" class="card" hidden><h2 style="font-size:19px">들어가기</h2><p class="hint" style="margin:4px 0 10px">캠프 참가자(보호자 포함)만 봐요. 넣은 이름과 번호는 누가 봤는지 기록에만 남아요.</p>
@@ -149,7 +149,7 @@ body.fbOn .wrap{padding-bottom:84px}
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:14.5px;margin:4px 0 12px;cursor:pointer"><input id="inA" type="checkbox" style="width:20px;height:20px;margin:2px 0 0;flex:none"><span>캠프 참가자(보호자 포함)이며, 여기서 본 이름 · 일정 · 교실은 아이 찾기와 일정 확인에만 쓰고 다른 곳에 옮기거나 퍼뜨리지 않을게요.</span></label>
     <button type="button" id="inGo" class="btn1" style="width:100%;font-size:17px;padding:12px">들어가기</button><p class="err" id="inErr" style="margin:8px 0 0"></p></div>
   <div id="pMain" hidden>
-  <div id="home" class="tiles"><button type="button" data-tab="help" style="border-color:var(--brand,#0e8a86)"><b>사용법</b><small>처음이면 먼저 보세요</small></button><button type="button" data-tab="ntc"><b>공지사항</b><small id="ntcN">운영진 안내</small></button><button type="button" data-tab="kid"><b>학생 시간표 찾기</b><small>우리 아이 시간표 · 방</small></button><button type="button" data-tab="board"><b>수업표</b><small>전체 프로그램</small></button><button type="button" data-tab="name"><b>교사 · 교수 찾기</b><small>선생님 · 교수님 일정</small></button><button type="button" data-tab="room"><b>방 찾기</b><small>학원 · 아이 이름으로</small></button><button type="button" data-tab="con"><b>음악회</b><small>날짜 · 시간 · 장소</small></button><button type="button" data-tab="info"><b>식단 · 장소</b><small>식단표 · 식사 시간 · 위치 · 연락처</small></button><button type="button" data-tab="lost"><b>분실물</b><small>올리기 · 찾기</small></button><button type="button" data-tab="ask"><b>문의</b><small>운영진에게</small></button><a id="tLink" class="tile2" href="#" target="_top" hidden><b>선생님 화면</b><small>접수 · 수정 · 입금 · 우리 학원 (로그인)</small></a></div>
+  <div id="home" class="tiles"><button type="button" data-tab="help" style="border-color:var(--brand,#0e8a86)"><b>사용법</b><small>처음이면 먼저 보세요</small></button><button type="button" data-tab="ntc"><b>공지사항</b><small id="ntcN">운영진 안내</small></button><button type="button" data-tab="kid"><b>학생 시간표 찾기</b><small>우리 아이 시간표 · 방</small></button><button type="button" data-tab="board"><b>수업표</b><small>전체 프로그램</small></button><button type="button" data-tab="name"><b>교사 · 교수 스케쥴</b><small>선생님 · 교수님 일정</small></button><button type="button" data-tab="room"><b>방 찾기</b><small>학원 · 아이 이름으로</small></button><button type="button" data-tab="con"><b>음악회</b><small>날짜 · 시간 · 장소</small></button><button type="button" data-tab="info"><b>식단 · 장소</b><small>식단표 · 식사 시간 · 위치 · 연락처</small></button><button type="button" data-tab="lost"><b>분실물</b><small>올리기 · 찾기</small></button><button type="button" data-tab="ask"><b>문의</b><small>운영진에게</small></button><a id="tLink" class="tile2" href="#" target="_top" hidden><b>선생님 화면</b><small>접수 · 수정 · 입금 · 우리 학원 (로그인)</small></a></div>
   <div id="secHead" class="sechd" hidden><button type="button" data-tab="home">← 메뉴</button><b id="secT"></b></div>
   <div data-p="ntc" hidden><div id="nout"></div></div>
   <div data-p="kid" hidden><div id="kout"></div></div>
@@ -441,7 +441,7 @@ function navGo(st){NAVP=true;SEL=null;show((st&&st.t)||'home');NAVP=false}
 var NAV0=true;
 function meTile(){var h=$('home'),b=h.querySelector('[data-tab="me"]');if(ME&&!ANON){if(!b){b=document.createElement('button');b.type='button';b.setAttribute('data-tab','me');b.style.borderColor='var(--brand,#0e8a86)';h.insertBefore(b,h.firstChild)}b.innerHTML='<b>내 스케쥴</b><small>'+esc(ME)+' 선생님 일정</small>'}else if(b)b.remove()}
 function start(){fbar(true);meTile();run('campHome',null,function(r){if(!r.ok)return;HOME=r;if(r.name)$('title').textContent=r.name;var nn=(r.notices||[]).length;$('ntcN').textContent=nn?'새 소식 '+nn+'개':'운영진 안내';if(TAB==='ntc')notices();if(r.teacherUrl){$('tLink').href=r.teacherUrl;$('tLink').hidden=false}$('ntc').innerHTML=r.notice?'<div class="ntc"><b>알림</b> '+esc(r.notice)+'</div>':'';if(TAB==='con'||TAB==='info')show(TAB)});show(TAB)}
-var TITLES={me:'내 스케쥴',help:'사용법',ntc:'공지사항',kid:'학생 시간표 찾기',board:'수업표',name:'교사 · 교수 찾기',room:'방 찾기',con:'음악회',info:'식단 · 장소',lost:'분실물',ask:'문의'};
+var TITLES={me:'내 스케쥴',help:'사용법',ntc:'공지사항',kid:'학생 시간표 찾기',board:'수업표',name:'교사 · 교수 스케쥴',room:'방 찾기',con:'음악회',info:'식단 · 장소',lost:'분실물',ask:'문의'};
 function show(t){var ch=t!==TAB||NAV0;if(NAV0){navPush(t,true);NAV0=false}else if(ch&&!NAVP)navPush(t,false);TAB=t;document.querySelectorAll('#fbar [data-tab]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-tab')===t))});$('home').hidden=t!=='home';$('secHead').hidden=t==='home';$('secT').textContent=TITLES[t]||'';document.querySelectorAll('[data-p]').forEach(function(x){x.hidden=x.getAttribute('data-p')!==t});window.scrollTo(0,0);
   if(t==='me'){if(!ME||ANON){show('home');return}$('mout').innerHTML='<p class="hint">불러오는 중…</p>';run('findKid',ME,function(r){people(r,$('mout'),ME)},$('mout'))}if(t==='help')help();if(t==='ntc')notices();if(t==='kid')kids();if(t==='board')board();if(t==='con')concerts();if(t==='info')info();if(t==='ask')ask();
   $('outBtn').textContent=ANON?'이름 넣기 (문의 · 분실물)':'나가기';
@@ -552,7 +552,7 @@ var HELP={
   ['궁금한 것 · 불편한 것','「문의」에 적으면 운영진이 답해요. 급하면 「식단 · 장소」의 운영실 연락처로 전화해요.']]},
  t:{t:'선생님',L:[
   ['들어가기','회원관리 이메일 · 비밀번호(회원 로그인)로 들어가면 편해요. 이름 · 휴대전화로도 돼요.'],
-  ['내 일정','「선생님 화면 › 시간표 › 내 일정」에 오늘 할 일이 시간 순서로 나와요 (지금 · 다음 표시). 여기 「교사 · 교수 찾기」에 내 이름을 넣어도 돼요.'],
+  ['내 일정','「선생님 화면 › 시간표 › 내 일정」에 오늘 할 일이 시간 순서로 나와요 (지금 · 다음 표시). 여기 「교사 · 교수 스케쥴」에 내 이름을 넣어도 돼요.'],
   ['우리 학생 레슨','「선생님 화면 › 시간표 › 우리 학생 레슨」에 개인레슨 · 마스터클래스 시간 · 교수 · 방이 나와요. 학부모님께 알려 주세요.'],
   ['길 잃은 아이를 만나면','「학생 시간표 찾기」에 아이 이름 → 지금 가야 할 교실을 바로 알려 줄 수 있어요.'],
   ['접수 · 고치기 · 입금 신고','「선생님 화면」에서 해요 (캠프 페이지에서는 보기만).']]},
@@ -564,7 +564,7 @@ var HELP={
   ['선생님들께 알릴 것','공지는 여기 「공지사항」, 일정은 각자 「내 일정」을 보면 돼요.']]},
  f:{t:'교수님',L:[
   ['내 일정 · 레슨 학생','「선생님 화면 › 시간표 › 내 일정」에 공연 · 수업과 개인레슨 학생이 시간 순서로 나와요. 레슨실도 위에 보여요.'],
-  ['다른 선생님 일정','「교사 · 교수 찾기」에 이름을 넣어요.'],
+  ['다른 선생님 일정','「교사 · 교수 스케쥴」에 이름을 넣어요.'],
   ['전체 프로그램','「수업표」에서 날짜를 눌러요.']]}};
 function help(){var R=HELP[HROLE];
   $('hout').innerHTML='<div class="seg ttdays day" style="margin:0 0 12px">'+Object.keys(HELP).map(function(k){return '<button type="button" data-hrole="'+k+'" aria-pressed="'+(k===HROLE)+'">'+HELP[k].t+'</button>'}).join('')+'</div>'+

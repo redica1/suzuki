@@ -2748,6 +2748,17 @@ function famGate_(cur, sb) {
   const addJoin = Object.keys(f1.join || {}).some(k => f1.join[k] && oldJoin[k] !== f1.join[k]);
   if (addFam || addRoom || addJoin) throw new Error('가족 · 가족방 신청은 ' + fc.slice(5).replace('-', '월 ') + '일에 마감했어요. 더 넣으려면 운영진에게 문의해 주세요.');
 }
+/* 12-21 사용자: 오후음악회 곡 고치기 마감 — 음악회 순서 화면 「곡 고치기 마감」(교사 일정 설정 songClose)이 지나면 선생님 · 학부모 화면에서 이미 접수한 사람의 오후음악회 곡(음악회 · 곡 · 그외 곡)을 못 바꿈. 관리자가 「✎ 수정」으로 연 화면은 됨 · 새로 넣는 사람은 그대로 */
+function songGate_(u, cur, sb) {
+  if (!cur || (u && u.admin)) return;
+  let sc = ''; try { sc = String(actCfg_().songClose || ''); } catch (e) {}
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sc)) return;
+  if (Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd') <= sc) return;
+  const I0 = (cur.form || {}).info || {}, I1 = (sb.form || {}).info || {}, aft = v => /^오후/.test(String(v || '').trim());
+  const sig = i => [String(i.concert || '').trim(), i.other ? '' : String(i.song || '').trim(), i.other ? String(i.oc || '').trim() : '', i.other ? String(i.ot || '').trim() : ''].join('|');
+  const bad = (sb.ppl || []).filter(p => p.status !== '취소' && (cur.ppl || []).some(q => q.id === p.id)).filter(p => { const k = p.id.slice(sb.no.length + 1), a = I0[k] || {}, b = I1[k] || {}; return (aft(a.concert) || aft(b.concert)) && sig(a) !== sig(b); }).map(p => p.name);
+  if (bad.length) throw new Error('오후음악회 곡은 ' + (+sc.slice(5, 7)) + '월 ' + (+sc.slice(8)) + '일에 마감했어요 (' + bad.slice(0, 3).join(', ') + (bad.length > 3 ? ' 외' : '') + '). 곡을 바꾸려면 운영진에게 문의해 주세요.');
+}
 function saveSubs(token, subs) {
   pressAt_(Array.isArray(subs) && subs[0] && subs[0].pressAt); try { return saveSubs0_(token, subs); } finally { NOW_AT = null; }
 }
@@ -2768,7 +2779,7 @@ function saveSubs0_(token, subs) {
       if (sb.acad && sb.acad !== cur.acad) throw new Error(sb.no + '는 ' + cur.acad + ' 접수예요. ' + sb.acad + ' 학생은 새 접수로 신청해 주세요. (고친 내용은 저장하지 않았어요)');   /* 11-23 다른 학원 학생으로 덮어써서 원래 학생이 빠지던 것 막기 */
       sb.acad = cur.acad; sb.owner = cur.owner; if (cur.contact) sb.contact = cur.contact; else delete sb.contact; sb.createdAt = cur.createdAt; sb.no = cur.no; sb.reqId = cur.reqId; sb.rev = (+cur.rev || 0) + 1;
       pplUniq_(sb);   /* 12-07 사용자: 이미 있는 사람을 또 「캠프 신청」하면 같은 ID 두 줄로 저장되던 것 (인스즈키 배옥) */
-      famGate_(cur, sb);
+      famGate_(cur, sb); songGate_(u, cur, sb);
       sb.ppl.forEach(p => { const c = cur.ppl.find(x => x.id === p.id); p.addAt = !c ? stamp_() : (c.status === '취소' && p.status !== '취소' && !(+c.paidAmt > 0)) ? stamp_() : (c.addAt || p.addAt || ''); });   /* 11-23 추가 일시 = 누른 시각 (새 사람 · 되살린 사람) · 있던 사람은 그대로 */
       roomPen_(cur, sb); roomCredit_(cur, sb);
       recalc_(sb); mcCapChk_(all, [sb]); eveAudChk_(cur, sb);
@@ -6968,7 +6979,7 @@ function conGet(token) {
     actEvents_().filter(e => /^orch|오케스트라/i.test(e.title || '')).forEach(e => { (G[e.title] = G[e.title] || []).push(e); });
     orch = Object.keys(G).sort((a, b) => b.localeCompare(a)).map(k => { const L = G[k], cond = []; L.forEach(e => e.ppl.forEach(p => { if (/지휘|cond/i.test(String(p.r || ''))) { const x = pk(p.n); if (x && !cond.some(y => y.k === x.k)) cond.push(x); } }));
       const main = L.find(e => !e.stage || e.stage === '본공연') || L[0]; return { k, sub: String((main && main.sub) || ''), cond }; }); } catch (x) { }
-  return { days: c.days || [], concerts, order: c.conorder || {}, meta: c.conmeta || {}, rev: +c.conrev || 0, rooms: c.rooms || {}, eveOut, ens, orch };
+  return { days: c.days || [], concerts, order: c.conorder || {}, meta: c.conmeta || {}, rev: +c.conrev || 0, rooms: c.rooms || {}, eveOut, ens, orch, songClose: String(c.songClose || '') };
 }
 function conSave(token, b) {
   const a = adm_(token); need_(a, 'con');
@@ -6997,7 +7008,7 @@ function conSave(token, b) {
       const B = {}; Object.keys(M.b || {}).forEach(k => { const v = +M.b[k]; if (keys.has(k) && isFinite(v) && v > 0) B[k] = Math.min(3600, Math.round(v)); });   /* 12-21 리허설 쉬는 시간(초) — 화면은 있었는데 저장이 빠졌던 것 */
       if (Object.keys(g).length || Object.keys(m).length || Object.keys(X).length || Object.keys(SO).length || Object.keys(R).length || Object.keys(SB).length || OUT.length || Object.keys(B).length) meta[x.id] = { g, m, x: X, s: SO, r: R, sb: SB, out: OUT, b: B }; });
     const put = (k, v) => { const s = JSON.stringify(v); if (s.length > 45000) throw new Error('내용이 너무 길어요.'); const r = rows_(SH.ACTCFG).find(x => String(x['항목']) === k); if (r) sh.cfg.getRange(r._row, 2).setValues([[s]]); else sh.cfg.appendRow([k, s]); };
-    put('concerts', concerts); put('conorder', order); put('conmeta', meta); put('conrev', (+c.conrev || 0) + 1);
+    put('concerts', concerts); put('conorder', order); put('conmeta', meta); if (b.songClose !== undefined) put('songClose', /^\d{4}-\d{2}-\d{2}$/.test(String(b.songClose || '')) ? String(b.songClose) : '');   /* 12-21 곡 고치기 마감 */ put('conrev', (+c.conrev || 0) + 1);
     // 보기용 시트
     const ss = SpreadsheetApp.getActive(); let cs = ss.getSheetByName(SH.CON); if (!cs) { cs = ss.insertSheet(SH.CON); cs.appendRow(CON_HEAD); }
     const info = {}; loadSubs_().forEach(sb => sb.ppl.forEach(p => { const k = p.id.slice(sb.no.length + 1); const i = (sb.form && sb.form.info && sb.form.info[k]) || {}; info[p.id] = { p, sb, i }; }));

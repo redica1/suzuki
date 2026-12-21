@@ -979,7 +979,8 @@ function goTab(t){if(!t)return;if(window.UI&&UI.docEd&&UI.docEd.on()){if(!confir
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#hdrHome')||!S.D)return;const f=(visTabs()[0]||[])[0];if(f)goTab(f);window.scrollTo(0,0)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hdrHome')e.target.click()});
 /* 한글 입력: 글자를 조합하는 동안에는 다시 그리지 않음 (다시 그리면 「ㅎㅏㄴ」처럼 깨짐) → 조합이 끝나면 한 번 */
-document.addEventListener('input',e=>{if(e.isComposing&&e.target.matches&&e.target.matches('input[type=search],input[type=text]'))e.stopImmediatePropagation()},true);
+/* 12-21 사용자: 체크인 찾기는 줄만 숨기므로 한글 조합 중에도 바로 거름 (마지막 글자가 조합 중이라 「최수진」이 안 나오던 문제) */
+document.addEventListener('input',e=>{if(e.isComposing&&e.target.matches&&e.target.matches('input[type=search],input[type=text]')&&!['chkQ','chkRq','chkIq'].includes(e.target.id))e.stopImmediatePropagation()},true);
 document.addEventListener('compositionend',e=>{const t=e.target;if(t.matches&&t.matches('input[type=search],input[type=text]'))setTimeout(()=>{if(document.body.contains(t))t.dispatchEvent(new Event('input',{bubbles:true}))},0)},true);
 /* 12-07 사용자: 찾기칸이 약함 — 한글을 치는 동안(받침 전)에도 바로 후보 · 표 거르기, 띄어쓰기 · 대소문자 · 하이픈 무시, 초성(ㄱㄷㄱ), 전화번호 숫자만, 금액(550000 · 55만). 일치하는 학원이 맨 위 */
 const QCHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -1774,7 +1775,7 @@ document.addEventListener('change',e=>{if(S.tab!=='chk')return;const t=e.target,
 /* 12-21 사용자: 체크인 찾기 칸이 느림 → 글자마다 화면 전체를 다시 그리지 않고, 그려 둔 줄을 그 자리에서 숨기거나 보이기 (한글 입력 중에도 안 끊김) */
 const chkNq=v=>String(v||'').replace(/\s+/g,'').toLowerCase();
 function chkTr(h,t,q){const k=esc(chkNq(t)),hid=q&&!chkNq(t).includes(chkNq(q));return String(h).replace(/<tr\b/g,`<tr data-chkq="${k}"${hid?' hidden':''}`)}
-function chkQApply(inp){const q=chkNq(inp.value),pn=inp.closest('.panel'),tb=pn&&pn.nextElementSibling&&pn.nextElementSibling.querySelector('table.chkt tbody')||document.querySelector('table.chkt tbody');if(!tb)return;let n=0;tb.querySelectorAll('tr[data-chkq]').forEach(tr=>{const on=!q||tr.dataset.chkq.includes(q);tr.hidden=!on;if(on)n++});let em=tb.querySelector('tr.chkqnone');if(!n&&!em){em=document.createElement('tr');em.className='chkqnone';em.innerHTML='<td colspan="11" class="hint">찾는 이름이 없어요.</td>';tb.appendChild(em)}if(em)em.hidden=!!n}
+function chkQApply(inp){const q=chkNq(String(inp.value).replace(/[ㄱ-ㅎㅏ-ㅣ]+$/,'')),pn=inp.closest('.panel'),tb=pn&&pn.nextElementSibling&&pn.nextElementSibling.querySelector('table.chkt tbody')||document.querySelector('table.chkt tbody');if(!tb)return;let n=0;tb.querySelectorAll('tr[data-chkq]').forEach(tr=>{const on=!q||tr.dataset.chkq.includes(q);tr.hidden=!on;if(on)n++});let em=tb.querySelector('tr.chkqnone');if(!n&&!em){em=document.createElement('tr');em.className='chkqnone';em.innerHTML='<td colspan="11" class="hint">찾는 이름이 없어요.</td>';tb.appendChild(em)}if(em)em.hidden=!!n}
 document.addEventListener('input',e=>{if(S.tab!=='chk'||!e.target||(e.target.id!=='chkQ'&&e.target.id!=='chkRq'&&e.target.id!=='chkIq'))return;const id=e.target.id;if(id==='chkQ')S.chkQ=e.target.value;else if(id==='chkIq')S.chkIq=e.target.value;else S.chkRq=e.target.value;chkQApply(e.target)});
 function vFam(){if(!S.famR){if(!S.famL){S.famL=1;call('adminFam',[],r=>{S.famR=r;S.famL=0;render()},'가족방을 불러오고 있어요…')}return '<div class="panel hint">가족방을 불러오고 있어요…</div>'}
   const f=S.famF||'all',L=S.famR.filter(r=>f==='all'?r.st!=='취소':f==='rp'?r.st!=='취소'&&r.pay==='신고':f==='no'?r.st!=='취소'&&r.pay==='전'&&r.amt>0:f==='ok'?r.pay==='확인':r.st==='취소');

@@ -1030,7 +1030,8 @@ const GROUPS=[['fav','★ 내 대시보드',['dash']],['dash','대시보드',['h
 const SUBL={dash:'★ 내 대시보드',chk:'체크인',pq:'학부모 신청',jf:'제이폼',aud:'음원 심사',doc:'공문',mem:'회원 명단',home:'대시보드',subs:'접수 확인',rp:'입금',fam:'가족방',pmod:'행사 책자',tag:'명찰',lnk:'명단 연결',cx:'취소 · 환불',q:'문의사항',act:'교사 일정',tt:'개인레슨',ens:'앙상블',con:'음악회 신청',cord:'음악회 순서',mcs:'마스터클래스',meal:'식권',book:'책자 전체 보기',ntc:'공지사항',room:'방배정',stat:'통계',schol:'장학금',cons:'동의서',camp:'캠프 설정',prof:'교수진',staff:'담당자',bplan:'예산 계획',bset:'결산',bpay:'교사활동비'};
 const groupOf=t=>(GROUPS.find(g=>g[2].includes(t))||GROUPS[0]);
 const TABS=[['dash','★ 내 대시보드'],['home','한눈에'],['subs','접수 확인'],['chk','체크인'],['rp','입금'],['fam','가족방'],['pq','학부모 신청'],['jf','제이폼'],['lnk','명단 연결'],['cx','취소 · 환불'],['ens','앙상블'],['aud','음원 심사'],['prof','교수진'],['act','교사 일정'],['tt','개인레슨'],['cord','음악회 순서'],['room','방 배정'],['con','음악회 신청'],['mcs','마스터클래스'],['meal','식권'],['book','행사 책자'],['stat','통계'],['q','문의사항'],['ntc','공지사항'],['schol','장학금'],['mem','회원 명단'],['bpay','교사활동비'],['bplan','예산 계획'],['bset','결산'],['camp','캠프 설정'],['pmod','모듈별 인쇄'],['tag','명찰']];
-function render(){if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;document.body.classList.toggle('opsw',GROUPS.filter(g=>g[0]==='ops'||g[0]==='sch').some(g=>g[2].includes(S.tab)));   /* 12-02 사용자: 스케줄관리도 접수관리 넓이로 */   /* 12-02 사용자: 접수관리에서는 넓은 모니터 양옆 여백 줄임 *//* 공문을 미리보기에서 고치는 동안에는 화면을 다시 그리지 않음 (불러오기 · 자동 새로 고침에 지워지지 않게) */
+function ebPartFix(){const E=typeof S!=='undefined'&&S.EB;if(!E||!Array.isArray(E.concerts))return;E.concerts.forEach(c=>{if(c&&!c._pf&&Array.isArray(c.items)){c.items=coPartItems(c.items);c._pf=1}})}   /* 12-21 사용자: 책자 파트 곡 합치기 — 서버에서 받은 책자 자료에 한 번 */
+function render(){try{ebPartFix()}catch(e){}if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;document.body.classList.toggle('opsw',GROUPS.filter(g=>g[0]==='ops'||g[0]==='sch').some(g=>g[2].includes(S.tab)));   /* 12-02 사용자: 스케줄관리도 접수관리 넓이로 */   /* 12-02 사용자: 접수관리에서는 넓은 모니터 양옆 여백 줄임 *//* 공문을 미리보기에서 고치는 동안에는 화면을 다시 그리지 않음 (불러오기 · 자동 새로 고침에 지워지지 않게) */
 
   const app=document.getElementById('app'),tabs=document.getElementById('tabs');
   if(S.tab!=='pmod'){const w0=app&&app.closest('.wrap');if(w0)w0.style.maxWidth='';document.body.classList.remove('pmside')}
@@ -3925,7 +3926,7 @@ function coPrev(s,T0,coFareOpen,x){T0=T0||[];if(s.gone)return '';let t,H='';
           H=L((coFareOpen?'':s.no+'. ')+(M.ko||M.en||'(곡명)'),tmo||pw||'(연주자)',1)+(M.ko&&M.en||tmo&&pw?L(M.ko?M.en:'',tmo?pw:''):'')}}
   else{/* 12-17 사용자: 책자 줄 = 책자와 같게 — 곡마다 윗줄 「번호. 한글 곡명 …… Vc. 박이엘(7)」 · 아랫줄 영어 곡명 (서버 책자 progConcerts_ 와 같은 규칙) */
     const st=coBkSty(x),L2=(a,b,bo)=>`<div class="copv2"><span${bo?' style="font-weight:700"':''}>${esc(a)}</span><i></i><span>${esc(b)}</span></div>`;
-    H=coStG(s).map((g,j)=>L2((j?'':s.no+'. ')+g.ko,coPpl(g.R,st))+(g.en?L2(g.en,''):'')).join('')}
+    H=coPartG(coStG(s)).map((o,j)=>{const ln=o.parts.map(q=>(q.lab?q.lab+' ':'')+coPpl(q.g.R,st)),lf=[(j?'':s.no+'. ')+o.ko,o.en||''],n=Math.max(o.en?2:1,ln.length);let h='';for(let i=0;i<n;i++)h+=L2(lf[i]||'',ln[i]||'');return h}).join('')}   /* 12-21 사용자: 파트로 나눈 한 곡은 곡명 하나 · 연주자 1st · 2nd */
   return `<tr class="coprev"><td></td><td colspan="11"><span class="copvb">책자</span>${H?`<div class="copvw">${H}</div>`:esc(t)}</td></tr>`}
 /* 12-06 사용자: 교사 추가 = 학생 추가처럼 묶음(교수진 · 교사 / 학원별 / 악기별) → 여러 명 체크 → 앞말 · 넣을 줄 고르고 넣기 */
 function coTchPanel(x,T){const by=A.tby||'fac',L=coTch(),IO=['Vn','Va','Vc','Pf'],IN=t=>ia(t.inst)||'악기 없음';A.tpk=A.tpk||{};
@@ -6703,7 +6704,23 @@ function ebConW(b,tp){const T=ebSet(),m=ebCwOf(b),it=b.items||[],ko=m.ko||((b.ca
 const conNoCode=v=>String(v==null?'':v).replace(/^\s*[A-Za-z]{1,2}\d{1,2}-\d{1,3}[A-Za-z]?\s*[.·:]?\s*/,'');
 const conAft=b=>!!b;   /* 12-17 사용자: 곡 번호(V08-11 등)는 오후음악회만 말고 모든 음악회 책자 · 인쇄 · 미리보기에서 빼기 */
 const conStrip=b=>b&&conAft(b)?Object.assign({},b,{items:(b.items||[]).map(i=>Object.assign({},i,{ko:conNoCode(i.ko),en:conNoCode(i.en)}))}):b;
-function ebCon(b){const h=ebItFix(ebCon0(conStrip(b)));return /개회|오프닝|opening/i.test(String((b&&b.name)||''))?String(h).replace(/<section class="bls con\b/g,'<section class="bls con copen'):h}   /* 12-20 사용자: 개회(오프닝) 음악회는 연주자 이름 모두 굵게 */
+/* 12-21 사용자: 한 곡을 파트로 나눠 연주 (바흐 2개의 Vln 협주곡 「제1Vln」 · 「제 2 Vln」 / 「1st Violin」 · 「2nd Violin」) — 곡명 끝의 파트 표시를 떼고 같은 곡이면 곡명은 하나, 연주자는 1st · 2nd 로 나눔 */
+const CO_PL=['1st','2nd','3rd','4th'];
+function coPart(ko,en){let n=0,k=String(ko||''),e=String(en||'');
+  const mk=k.match(/\s*[,(·-]?\s*(?:제\s*)?([1-4])\s*(?:st|nd|rd|th)?\s*(?:Vln|Vn|바이올린|violin|파트|part)\.?\s*\)?\s*$/i);if(mk){n=+mk[1];k=k.slice(0,mk.index).trim()}
+  const me=e.match(/\s*[,(·-]?\s*(1st|2nd|3rd|4th|first|second|third)\s+(?:violin|vln|vn|part)\.?\s*\)?\s*$/i);if(me){const w=me[1].toLowerCase(),m={'1st':1,first:1,'2nd':2,second:2,'3rd':3,third:3,'4th':4}[w];if(!n)n=m;e=e.slice(0,me.index).trim()}
+  return {n,ko:k,en:e,key:(k+'|'+e).replace(/\s+/g,'').toLowerCase()}}
+/* 무대 하나의 곡 묶음 G([{ko,en,...}]) 중 같은 곡의 파트들을 하나로 — 돌려주는 것: [{ko,en,parts:[{lab,g}]}] (파트가 아니면 parts 하나 · lab 없음) */
+function coPartG(G){const O=[];G.forEach(g=>{const p=coPart(g.ko,g.en);const o=p.n?O.find(z=>z.pk===p.key&&z.parts.every(q=>q.n!==p.n)):null;if(o){o.parts.push({n:p.n,lab:CO_PL[p.n-1],g});const sp=v=>(String(v).match(/\s/g)||[]).length;if(sp(p.ko)>sp(o.ko))o.ko=p.ko;if(sp(p.en)>sp(o.en))o.en=p.en}else O.push(p.n?{pk:p.key,ko:p.ko,en:p.en,parts:[{n:p.n,lab:CO_PL[p.n-1],g}]}:{pk:'',ko:g.ko,en:g.en,parts:[{n:0,lab:'',g}]})});
+  return O.map(o=>{if(o.parts.length<2&&o.pk){const q=o.parts[0];return {ko:q.g.ko,en:q.g.en,parts:[{n:0,lab:'',g:q.g}]}}o.parts.sort((a,b)=>a.n-b.n);return o})}
+/* 책자 items(서버 · 미리보기 같은 모양: 번호 줄 + cont 줄)에서 같은 무대의 파트 곡을 한 줄로 */
+function coPartItems(it){const out=[];let i=0;while(i<(it||[]).length){const x=it[i];if(x.h||x.or||x.man||x.cont){out.push(x);i++;continue}const S=[x];let j=i+1;while(j<it.length&&it[j].cont&&!it[j].h&&!it[j].or){S.push(it[j]);j++}
+    if(S.length<2){out.push(x);i=j;continue}
+    coPartG(S).forEach((o,k)=>{const f=o.parts[0].g;if(o.parts.length<2){out.push(Object.assign({},f,{no:k?'':x.no,cont:k?1:0}));return}
+      const lines=[],P=[];o.parts.forEach(q=>{(q.g.lines||[]).forEach((l,li)=>lines.push((li?'':q.lab+' ')+l));(q.g.P||[]).forEach(p=>P.push([p[0],p[1],(q.lab+' '+String(p[2]||'').trim()).trim()+' ',p[3]]))});
+      out.push(Object.assign({},f,{no:k?'':x.no,cont:k?1:0,ko:o.ko,en:o.en,kc:'',kt:'',lines,P}))});i=j}
+  return out}
+function ebCon(b){if(b&&Array.isArray(b.items))b=Object.assign({},b,{items:coPartItems(b.items)});const h=ebItFix(ebCon0(conStrip(b)));return /개회|오프닝|opening/i.test(String((b&&b.name)||''))?String(h).replace(/<section class="bls con\b/g,'<section class="bls con copen'):h}   /* 12-20 사용자: 개회(오프닝) 음악회는 연주자 이름 모두 굵게 */
 function ebCon0(b){const m0=ebCtOf('con:'+b.id);if(m0)return ebConT(b,m0);const T=ebSet(),it=b.items||[];if(T.conSt==='여름'&&b.meta)return ebConS(b);if(T.conSt!=='여름'){const w=ebCwK(b);if(w!=='base')return ebConW(b,w)}
   return `<section class="bls con"><div class="eh"><div class="c1">${esc(T.en||b.camp||'')}</div><div class="c2">${ebConTtlH(b)}</div>${(b.when||[]).map(w=>`<div class="c3">${esc(w)}</div>`).join('')}</div>
     ${it.length?it.map(x=>{if(x.h)return ebConH(x);const L=x.lines.length?x.lines:[''];

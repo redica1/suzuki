@@ -2748,17 +2748,6 @@ function famGate_(cur, sb) {
   const addJoin = Object.keys(f1.join || {}).some(k => f1.join[k] && oldJoin[k] !== f1.join[k]);
   if (addFam || addRoom || addJoin) throw new Error('가족 · 가족방 신청은 ' + fc.slice(5).replace('-', '월 ') + '일에 마감했어요. 더 넣으려면 운영진에게 문의해 주세요.');
 }
-/* 12-21 사용자: 오후음악회 곡 고치기 마감 — 음악회 순서 화면 「곡 고치기 마감」(교사 일정 설정 songClose)이 지나면 선생님 · 학부모 화면에서 이미 접수한 사람의 오후음악회 곡(음악회 · 곡 · 그외 곡)을 못 바꿈. 관리자가 「✎ 수정」으로 연 화면은 됨 · 새로 넣는 사람은 그대로 */
-function songGate_(u, cur, sb) {
-  if (!cur || (u && u.admin)) return;
-  let sc = ''; try { sc = String(actCfg_().songClose || ''); } catch (e) {}
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(sc)) return;
-  if (Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd') <= sc) return;
-  const I0 = (cur.form || {}).info || {}, I1 = (sb.form || {}).info || {}, aft = v => /^오후/.test(String(v || '').trim());
-  const sig = i => [String(i.concert || '').trim(), i.other ? '' : String(i.song || '').trim(), i.other ? String(i.oc || '').trim() : '', i.other ? String(i.ot || '').trim() : ''].join('|');
-  const bad = (sb.ppl || []).filter(p => p.status !== '취소' && (cur.ppl || []).some(q => q.id === p.id)).filter(p => { const k = p.id.slice(sb.no.length + 1), a = I0[k] || {}, b = I1[k] || {}; return (aft(a.concert) || aft(b.concert)) && sig(a) !== sig(b); }).map(p => p.name);
-  if (bad.length) throw new Error('오후음악회 곡은 ' + (+sc.slice(5, 7)) + '월 ' + (+sc.slice(8)) + '일에 마감했어요 (' + bad.slice(0, 3).join(', ') + (bad.length > 3 ? ' 외' : '') + '). 곡을 바꾸려면 운영진에게 문의해 주세요.');
-}
 function saveSubs(token, subs) {
   pressAt_(Array.isArray(subs) && subs[0] && subs[0].pressAt); try { return saveSubs0_(token, subs); } finally { NOW_AT = null; }
 }
@@ -2779,7 +2768,7 @@ function saveSubs0_(token, subs) {
       if (sb.acad && sb.acad !== cur.acad) throw new Error(sb.no + '는 ' + cur.acad + ' 접수예요. ' + sb.acad + ' 학생은 새 접수로 신청해 주세요. (고친 내용은 저장하지 않았어요)');   /* 11-23 다른 학원 학생으로 덮어써서 원래 학생이 빠지던 것 막기 */
       sb.acad = cur.acad; sb.owner = cur.owner; if (cur.contact) sb.contact = cur.contact; else delete sb.contact; sb.createdAt = cur.createdAt; sb.no = cur.no; sb.reqId = cur.reqId; sb.rev = (+cur.rev || 0) + 1;
       pplUniq_(sb);   /* 12-07 사용자: 이미 있는 사람을 또 「캠프 신청」하면 같은 ID 두 줄로 저장되던 것 (인스즈키 배옥) */
-      famGate_(cur, sb); songGate_(u, cur, sb);
+      famGate_(cur, sb);
       sb.ppl.forEach(p => { const c = cur.ppl.find(x => x.id === p.id); p.addAt = !c ? stamp_() : (c.status === '취소' && p.status !== '취소' && !(+c.paidAmt > 0)) ? stamp_() : (c.addAt || p.addAt || ''); });   /* 11-23 추가 일시 = 누른 시각 (새 사람 · 되살린 사람) · 있던 사람은 그대로 */
       roomPen_(cur, sb); roomCredit_(cur, sb);
       recalc_(sb); mcCapChk_(all, [sb]); eveAudChk_(cur, sb);
@@ -7020,6 +7009,16 @@ function conGet(token) {
       const main = L.find(e => !e.stage || e.stage === '본공연') || L[0]; return { k, sub: String((main && main.sub) || ''), cond }; }); } catch (x) { }
   return { days: c.days || [], concerts, order: c.conorder || {}, meta: c.conmeta || {}, rev: +c.conrev || 0, rooms: c.rooms || {}, eveOut, ens, orch, songClose: String(c.songClose || '') };
 }
+/* 12-21 사용자: 오후음악회 곡 고치기 마감은 안내용 — 날짜를 넣으면 공지사항에 「중요 · 팝업」으로 올리고(이미 있으면 고침), 지우면 그 공지도 지움. 고치기는 막지 않음(바뀐 곡은 「바뀐 곡 모아 보기」로) */
+const SONG_NTC_ = '오후음악회 곡 마감 안내';
+function songCloseNotice_(sc, by) {
+  const sh = ntcSheet_(), r = rows_('공지사항').find(x => String(x['제목'] || '').indexOf(SONG_NTC_) === 0);
+  if (!sc) { if (r) sh.deleteRow(r._row); log_('관리자 ' + by, '곡 마감 공지 지움', ''); return; }
+  const m = +sc.slice(5, 7), d = +sc.slice(8), wd = '일월화수목금토'[new Date(Date.UTC(+sc.slice(0, 4), m - 1, d)).getUTCDay()];
+  const title = SONG_NTC_ + ' (' + m + '월 ' + d + '일)', body = '오후음악회 연주곡은 ' + m + '월 ' + d + '일(' + wd + ')까지 확정해 주세요.\n이날 이후 행사 책자 · 프로그램 인쇄를 준비해요. 그 뒤에도 접수 화면에서 곡을 고칠 수는 있지만, 인쇄물에 반영되지 않을 수 있으니 바꾸셨다면 운영진에게 꼭 알려 주세요.';
+  if (r) sh.getRange(r._row, 2, 1, 5).setValues([[title, body, '예', by, '예']]); else sh.appendRow([stamp_(), title, body, '예', by, '예', '']);
+  log_('관리자 ' + by, r ? '곡 마감 공지 고침' : '곡 마감 공지 올림', title);
+}
 function conSave(token, b) {
   const a = adm_(token); need_(a, 'con');
   const lock = lock_();
@@ -7047,7 +7046,7 @@ function conSave(token, b) {
       const B = {}; Object.keys(M.b || {}).forEach(k => { const v = +M.b[k]; if (keys.has(k) && isFinite(v) && v > 0) B[k] = Math.min(3600, Math.round(v)); });   /* 12-21 리허설 쉬는 시간(초) — 화면은 있었는데 저장이 빠졌던 것 */
       if (Object.keys(g).length || Object.keys(m).length || Object.keys(X).length || Object.keys(SO).length || Object.keys(R).length || Object.keys(SB).length || OUT.length || Object.keys(B).length) meta[x.id] = { g, m, x: X, s: SO, r: R, sb: SB, out: OUT, b: B }; });
     const put = (k, v) => { const s = JSON.stringify(v); if (s.length > 45000) throw new Error('내용이 너무 길어요.'); const r = rows_(SH.ACTCFG).find(x => String(x['항목']) === k); if (r) sh.cfg.getRange(r._row, 2).setValues([[s]]); else sh.cfg.appendRow([k, s]); };
-    put('concerts', concerts); put('conorder', order); put('conmeta', meta); if (b.songClose !== undefined) put('songClose', /^\d{4}-\d{2}-\d{2}$/.test(String(b.songClose || '')) ? String(b.songClose) : '');   /* 12-21 곡 고치기 마감 */ put('conrev', (+c.conrev || 0) + 1);
+    put('concerts', concerts); put('conorder', order); put('conmeta', meta); if (b.songClose !== undefined) { const sc = /^\d{4}-\d{2}-\d{2}$/.test(String(b.songClose || '')) ? String(b.songClose) : ''; put('songClose', sc); if (sc !== String(c.songClose || '')) songCloseNotice_(sc, a.name); }   /* 12-21 곡 고치기 마감 = 안내용(막지 않음) · 공지사항 「중요 · 팝업」 자동 */ put('conrev', (+c.conrev || 0) + 1);
     // 보기용 시트
     const ss = SpreadsheetApp.getActive(); let cs = ss.getSheetByName(SH.CON); if (!cs) { cs = ss.insertSheet(SH.CON); cs.appendRow(CON_HEAD); }
     const info = {}; loadSubs_().forEach(sb => sb.ppl.forEach(p => { const k = p.id.slice(sb.no.length + 1); const i = (sb.form && sb.form.info && sb.form.info[k]) || {}; info[p.id] = { p, sb, i }; }));

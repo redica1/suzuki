@@ -5595,7 +5595,7 @@ function payRows(){const Y=B.P.pay,D=B.D.pay||{},per=id=>Y.per[id]||{};
   const cntOf=id=>{const o=Object.assign({},(D.cnt||{})[id]||{});if(Y.reh)Object.entries((D.reh||{})[id]||{}).forEach(([k,v])=>o[k]=(o[k]||0)+v);return o};
   const byItem=(c,trainee)=>Y.items.map(it=>{const raw=(it.roles||[]).reduce((t,k)=>t+(c[k]||0),0),n=+it.n||1,cnt=!raw?0:it.rule==='once'?n:it.rule==='max'?Math.min(raw,n):raw,pay=trainee&&!it.train?0:cnt*(+it.rate||0);return {id:it.id,raw,cnt,pay}});
   const fin=o=>{const q=per(o.id);o.adj=q.adj===''||q.adj==null?0:+q.adj;o.why=q.why||'';o.sum=o.sub+o.adj;o.fin=q.fin===''||q.fin==null?'':+q.fin;o.g=Math.max(0,o.fin===''?o.sum:o.fin);
-    o.inc=q.inc||(o.mInc==='기타소득'?'8.8':'3.3');o.rate=o.g<=(+Y.free||0)?'0':o.inc;const t=ptax(o.g,o.rate);o.tax=t.t;o.net=t.net;return o};
+    o.cur=q.cur==='USD'||q.cur==='JPY'?q.cur:'';o.fa=o.cur&&q.fa!==''&&q.fa!=null?+q.fa||0:0;o.inc=q.inc||(o.mInc==='기타소득'?'8.8':'3.3');o.rate=o.g<=(+Y.free||0)?'0':o.inc;const t=ptax(o.g,o.rate);o.tax=t.t;o.net=t.net;return o};
   const PN=new Set((D.profs||[]).map(p=>p.n));
   const T=(D.ppl||[]).filter(p=>p.kind!=='교수'&&!PN.has(p.n)).map(p=>{const c=cntOf(p.id),its=byItem(c,p.kind==='연수생'),sub=its.reduce((t,x)=>t+x.pay,0);
     return fin({id:p.id,n:p.n,k:p.kind,acad:p.acad,cx:p.cx||p.out,tid:p.tid,acct:p.acct,rrn:p.rrn,mInc:p.inc,its,les:0,sub,raw:its.reduce((t,x)=>t+x.raw,0)})}).filter(r=>r.raw||r.adj||r.fin!=='');
@@ -5605,7 +5605,9 @@ function payRows(){const Y=B.P.pay,D=B.D.pay||{},per=id=>Y.per[id]||{};
     const les=q.noLes?0:ln*lr+mn*mr,sub=its.reduce((t,x)=>t+x.pay,0)+les;
     return fin({id,n:p.n,k:'교수',acad:p.org||'교수진',tid:p.tid,acct:p.acct,rrn:p.rrn,mInc:p.inc,its,ln,lr,mn,mr,fee:p.fee,noLes:!!q.noLes,les,sub,raw:its.reduce((t,x)=>t+x.raw,0)+ln+mn})}).filter(r=>r.raw||r.adj||r.fin!=='');
   return {T,P,all:P.concat(T)}}
-function memoOf(r){const Y=B.P.pay;return r.its.filter(x=>x.cnt).map(x=>{const it=Y.items.find(i=>i.id===x.id);return it.name+' '+x.cnt}).concat(r.k==='교수'&&!r.noLes?[r.ln?'개인레슨 '+r.ln:'',r.mn?'마스터클래스 '+r.mn+'명':''].filter(Boolean):[]).concat(r.adj?['조정 '+(r.adj>0?'+':'')+r.adj.toLocaleString('ko-KR')+(r.why?' ('+r.why+')':'')]:[]).concat(r.fin!==''?['최종 '+r.fin.toLocaleString('ko-KR')]:[]).join(' · ')}
+function memoOf(r){const Y=B.P.pay;return r.its.filter(x=>x.cnt).map(x=>{const it=Y.items.find(i=>i.id===x.id);return it.name+' '+x.cnt}).concat(r.k==='교수'&&!r.noLes?[r.ln?'개인레슨 '+r.ln:'',r.mn?'마스터클래스 '+r.mn+'명':''].filter(Boolean):[]).concat(r.adj?['조정 '+(r.adj>0?'+':'')+r.adj.toLocaleString('ko-KR')+(r.why?' ('+r.why+')':'')]:[]).concat(r.fin!==''?['최종 '+r.fin.toLocaleString('ko-KR')]:[]).concat(r.fa?[FXS(r.cur,r.fa)]:[]).join(' · ')}
+/* 12-21 사용자: 외국교수는 달러 · 엔화 금액을 따로 더 넣을 수 있게 (원화 정산 · 세금과 별개 · 환율은 예산 「환율」) */
+const FXS=(c,v)=>c==='USD'?'$'+(+v||0).toLocaleString('en-US'):c==='JPY'?'¥'+(+v||0).toLocaleString('ja-JP'):'';
 function vPay(){const Y=B.P.pay,D=B.D.pay||{};if(D.err)return `<div class="panel"><span class="err">정산 자료를 읽지 못했어요 · ${esc(D.err)}</span></div>`;
   const {T,P,all}=payRows(),q=(B.pq||'').trim(),kf=B.pk==='miss'?'miss':'';
   /* 12-20 사용자: 교사 · 교수 · 외국교수 탭으로 나눔 (외국교수 = 교수 중 영문 이름) */
@@ -5616,7 +5618,7 @@ function vPay(){const Y=B.P.pay,D=B.D.pay||{};if(D.err)return `<div class="panel
   const tot=k=>Object.values(D.cnt||{}).reduce((t,o)=>t+(o[k]||0),0)+(Y.reh?Object.values(D.reh||{}).reduce((t,o)=>t+(o[k]||0),0):0),totR=k=>Object.values(D.reh||{}).reduce((t,o)=>t+(o[k]||0),0);
   const teachL=B.P.lines.find(l=>l.auto==='teach'),miss=G.filter(r=>r.g>0&&!(r.acct&&r.rrn));
   const R=all.filter(f).sort((a,b)=>(a.k==='교수'?0:1)-(b.k==='교수'?0:1)||b.g-a.g||a.n.localeCompare(b.n,'ko'));
-  const C=' style="text-align:center"',Lf=' style="text-align:left"';
+  const C=' style="text-align:center"',Lf=' style="text-align:left"',fxT=pt==='f';
   const incSel=r=>`<select data-bpp="${esc(r.id)}|inc" aria-label="${esc(r.n)} 소득 구분"><option value="3.3" ${r.inc==='3.3'?'selected':''}>사업 3.3%</option><option value="8.8" ${r.inc==='8.8'?'selected':''}>기타 8.8%</option><option value="0" ${r.inc==='0'?'selected':''}>없음</option></select>${r.mInc==='기타소득'?'<br><small class="faint">본인: 교수</small>':''}`;
   const ok=v=>v?'<span class="pill ok">✓</span>':'<span class="pill due">없음</span>';
   const PT=[['t','교사',all.filter(r=>r.k!=='교수').length],['p','교수',P.filter(r=>!isF(r)).length],['f','외국교수',P.filter(isF).length],['s','교사 활동비 설정','']];   /* 12-20 사용자: 설정(단가표 · 정산 기준)과 정산(사람별)을 나눔 */
@@ -5652,14 +5654,14 @@ function vPay(){const Y=B.P.pay,D=B.D.pay||{};if(D.err)return `<div class="panel
   <div class="panel tbl ptHide"><div class="spread"><b>사람별 정산 ${R.length}명</b><span class="row" style="gap:6px;flex-wrap:wrap">
       ${[['','전체 '+G.length],['miss','지금 안 됨 '+miss.length]].map(([k,l])=>`<button class="btn small ${kf===k?'primary':''}" type="button" data-bpk="${k}">${l}</button>`).join('')}
       <input type="search" id="b_pq" value="${esc(B.pq||'')}" placeholder="이름 · 학원으로 찾기" style="width:180px"></span></div>
-    <table class="pft" style="margin-top:8px"><thead><tr><th${Lf}>이름</th>${Y.items.map(i=>`<th${C}>${esc(i.name)}</th>`).join('')}<th${C}>레슨비</th><th${C}>소계</th><th${C}>조정 (±)</th><th${Lf}>사유</th><th${C}>지급총계</th><th${C}>최종 금액<br><small class="faint">합계 맞추기</small></th><th${C}>소득 구분</th><th${C}>세금</th><th${C}>실지급</th><th${C}>계좌</th><th${C}>주민번호</th></tr></thead><tbody>
+    <table class="pft" style="margin-top:8px"><thead><tr><th${Lf}>이름</th>${Y.items.map(i=>`<th${C}>${esc(i.name)}</th>`).join('')}<th${C}>레슨비</th><th${C}>소계</th><th${C}>조정 (±)</th><th${Lf}>사유</th><th${C}>지급총계</th><th${C}>최종 금액<br><small class="faint">합계 맞추기</small></th><th${C}>소득 구분</th><th${C}>세금</th><th${C}>실지급</th>${fxT?`<th${C}>외화 (달러 · 엔)<br><small class="faint">원화와 따로</small></th>`:''}<th${C}>계좌</th><th${C}>주민번호</th></tr></thead><tbody>
     ${R.map(r=>`<tr class="${r.g&&!(r.acct&&r.rrn)?'warnrow':''}"><td><b>${esc(r.n)}</b> ${r.k!=='교사'?`<span class="pill mute">${esc(r.k)}</span>`:''}${r.cx?' <span class="pill bad">취소</span>':''}<br><small class="faint">${esc(r.acad||'')}${r.tid?'':' · 회원 명단 밖'}</small></td>
       ${r.its.map(x=>`<td class="num"${C}>${x.raw?`${x.cnt}${x.cnt!==x.raw?`<small class="faint">(${x.raw})</small>`:''}<br><small class="faint">${x.pay?x.pay.toLocaleString('ko-KR'):'0'}</small>`:'<span class="faint">-</span>'}</td>`).join('')}
       <td class="r num">${r.les?W(r.les):'<span class="faint">-</span>'}</td><td class="r num">${W(r.sub)}</td>
       <td${C}>${nIn(`data-bpp="${esc(r.id)}|adj"`,(Y.per[r.id]||{}).adj,90,'0')}</td><td><input type="text" data-bpp="${esc(r.id)}|why" value="${esc(r.why)}" maxlength="120" placeholder="사유" style="width:120px"></td>
       <td class="r num">${W(r.sum)}</td><td${C}>${nIn(`data-bpp="${esc(r.id)}|fin"`,(Y.per[r.id]||{}).fin,96,'그대로')}</td>
-      <td${C}>${incSel(r)}</td><td class="r num">${W(r.tax)}${r.rate==='0'&&r.inc!=='0'&&r.g?'<br><small class="faint">기준 이하</small>':''}</td><td class="r num"><b>${W(r.net)}</b></td><td${C}>${ok(r.acct)}</td><td${C}>${ok(r.rrn)}</td></tr>`).join('')||`<tr><td colspan="${13+Y.items.length}" class="hint">해당하는 사람이 없어요.</td></tr>`}
-    <tr class="foot"><td><b>합계</b></td>${Y.items.map(i=>`<td class="num"${C}>${R.reduce((t,r)=>t+((r.its.find(x=>x.id===i.id)||{}).cnt||0),0)}</td>`).join('')}<td class="r num">${W(sum(R,'les'))}</td><td class="r num">${W(sum(R,'sub'))}</td><td class="r num">${W(sum(R,'adj'))}</td><td></td><td class="r num">${W(sum(R,'sum'))}</td><td class="r num"><b>${W(sum(R,'g'))}</b></td><td></td><td class="r num">${W(sum(R,'tax'))}</td><td class="r num"><b>${W(sum(R,'net'))}</b></td><td colspan="2"></td></tr></tbody></table>
+      <td${C}>${incSel(r)}</td><td class="r num">${W(r.tax)}${r.rate==='0'&&r.inc!=='0'&&r.g?'<br><small class="faint">기준 이하</small>':''}</td><td class="r num"><b>${W(r.net)}</b></td>${fxT?`<td${C}><select data-bpp="${esc(r.id)}|cur" aria-label="${esc(r.n)} 외화"><option value="">없음</option><option value="USD" ${r.cur==='USD'?'selected':''}>달러 $</option><option value="JPY" ${r.cur==='JPY'?'selected':''}>엔 ¥</option></select>${r.cur?`<br>${nIn(`data-bpp="${esc(r.id)}|fa"`,(Y.per[r.id]||{}).fa,90,'0')}${r.fa&&fx(r.cur)?`<br><small class="faint">≈ ${W(Math.round(r.fa*fx(r.cur)))}</small>`:''}`:''}</td>`:''}<td${C}>${ok(r.acct)}</td><td${C}>${ok(r.rrn)}</td></tr>`).join('')||`<tr><td colspan="${13+Y.items.length+(fxT?1:0)}" class="hint">해당하는 사람이 없어요.</td></tr>`}
+    <tr class="foot"><td><b>합계</b></td>${Y.items.map(i=>`<td class="num"${C}>${R.reduce((t,r)=>t+((r.its.find(x=>x.id===i.id)||{}).cnt||0),0)}</td>`).join('')}<td class="r num">${W(sum(R,'les'))}</td><td class="r num">${W(sum(R,'sub'))}</td><td class="r num">${W(sum(R,'adj'))}</td><td></td><td class="r num">${W(sum(R,'sum'))}</td><td class="r num"><b>${W(sum(R,'g'))}</b></td><td></td><td class="r num">${W(sum(R,'tax'))}</td><td class="r num"><b>${W(sum(R,'net'))}</b></td>${fxT?`<td${C}>${['USD','JPY'].map(c=>{const v=R.filter(r=>r.cur===c).reduce((t,r)=>t+r.fa,0);return v?`<b>${FXS(c,v)}</b>`:''}).filter(Boolean).join('<br>')||'-'}</td>`:''}<td colspan="2"></td></tr></tbody></table>
     <p class="hint">숫자 칸: 위 = 셈한 횟수 (괄호 = 실제 횟수), 아래 = 금액. 계좌 · 주민번호는 회원관리 「내 정보」에 넣었는지만 보여요 (값은 회원관리에만).</p></div>
   <div class="panel ptHide"><div class="spread"><div><b>회원관리로 보내기</b> <span class="hint">${D.sent?'마지막으로 보낸 때: '+esc(D.sent):'아직 안 보냈어요'}</span></div>
     <span class="row" style="gap:6px">${teachL?`<button class="btn small" type="button" data-bpaytol="teach|${sum(T,'g')}">교사 합계 → 「${esc(teachL.name)}」 확정</button>`:''}<button class="btn small" type="button" data-bpaytol="plesson|${sum(P,'g')}">교수 합계 → 「교수 인건비」 확정</button><button class="btn small primary" type="button" data-bpsend="1">회원관리로 보내기 (${all.filter(r=>r.g>0).length}명)</button></span></div>
@@ -5678,8 +5680,8 @@ function onInput(el){const d=el.dataset;if(!B.P)return false;
   else if(d.bpi){const [id,k]=d.bpi.split('|'),it=B.P.pay.items.find(x=>x.id===id);if(it){if(k==='train')it.train=el.checked;else if(k==='name'||k==='rule')it[k]=el.value;else{const v=pn(el.value);it[k]=v===''?(k==='n'?1:0):Math.max(0,v)}}}
   else if(d.bprole!==undefined){B.P.pay.items.forEach(i=>i.roles=(i.roles||[]).filter(k=>k!==d.bprole));const it=B.P.pay.items.find(x=>x.id===el.value);if(it)it.roles.push(d.bprole)}
   else if(d.bpy){const Y=B.P.pay;if(el.type==='checkbox')Y[d.bpy]=el.checked;else if(d.bpy==='what')Y.what=el.value;else{const v=pn(el.value);Y[d.bpy]=v===''?0:Math.max(0,v)}}
-  else if(d.bpp){const i=d.bpp.lastIndexOf('|'),id=d.bpp.slice(0,i),k=d.bpp.slice(i+1),Y=B.P.pay,o=Y.per[id]=Y.per[id]||{};if(k==='noLes')o.noLes=el.checked;else if(k==='inc')o.inc=el.value;else if(k==='why')o.why=el.value;else o[k]=pn(el.value);
-    if(!o.noLes&&!o.inc&&!o.why&&['les','mc','adj','fin'].every(x=>o[x]===''||o[x]==null))delete Y.per[id]}
+  else if(d.bpp){const i=d.bpp.lastIndexOf('|'),id=d.bpp.slice(0,i),k=d.bpp.slice(i+1),Y=B.P.pay,o=Y.per[id]=Y.per[id]||{};if(k==='noLes')o.noLes=el.checked;else if(k==='inc')o.inc=el.value;else if(k==='why')o.why=el.value;else if(k==='cur'){if(el.value)o.cur=el.value;else{delete o.cur;delete o.fa}}else o[k]=pn(el.value);
+    if(!o.noLes&&!o.inc&&!o.why&&!o.cur&&['les','mc','adj','fin','fa'].every(x=>o[x]===''||o[x]==null))delete Y.per[id]}
   else if(d.bcp){const [i,j]=d.bcp.split('|'),p=B.P.base.cut.parts[+i];if(p)p[+j]=+j?(pn(el.value)===''?0:pn(el.value)):el.value}
   else return false;
   const p=document.getElementById('bDirty');if(p)p.innerHTML=pill();return true}

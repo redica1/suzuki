@@ -13,7 +13,19 @@ function poolUrl(): string {
     return u.toString();
   } catch (_e) { return raw; }
 }
-const sql = postgres(poolUrl(), { prepare: false, max: 3, idle_timeout: 10, connect_timeout: 10 });
+const sql0 = postgres(poolUrl(), { prepare: false, max: 3, idle_timeout: 10, connect_timeout: 10 });
+// 12-22 서버 멈춤 고침: 값(${})이 없는 조회는 답이 오기 전에 다음 조회가 같은 연결에 겹쳐 나감 → 트랜잭션 풀러가 앞 조회 뒤에 연결을 놓아 뒤 조회가 영영 멈춤.
+// 값이 하나라도 있으면 겹치지 않으므로, 값 없는 select 끝에 「limit null」(제한 없음)을 값으로 붙임
+const sql: any = new Proxy(sql0, {
+  apply(t: any, self: any, args: any[]) {
+    const st = args[0];
+    if (args.length === 1 && st && Array.isArray(st.raw) && /^\s*select\b/i.test(st[0])) {
+      const s2: any = [st[0] + ' limit ', '']; s2.raw = s2;
+      return Reflect.apply(t, self, [s2, null]);
+    }
+    return Reflect.apply(t, self, args);
+  },
+});
 const REPO = 'https://raw.githubusercontent.com/redica1/suzuki/';
 let loaded: { ref: string; at: number; server: any } | null = null;
 

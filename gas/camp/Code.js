@@ -6047,6 +6047,16 @@ function findMyKids(list, tok) {
     if (!H.length) miss.push({ name: q.name }); H.forEach(x => push(Object.assign({}, x), 'add')); });
   return Object.assign(G0, { ok: true, kids: out, miss });
 }
+/** 12-22 사용자 「모든게 개인스케쥴」: 음악회 하나의 출연 학생 — 신청한 무대 + 「직접 넣기」 줄(m:…)에 연결된 학생(pi = S:참가자) + 추가 연주자(a) · 번호는 책자와 같게 (그룹 이름 · 오케스트라 줄은 번호 없음) */
+function conHomeList_(ord, M, inf) {
+  M = M || {}; const X = M.x || {}, on = pid => inf[pid] && !inf[pid].x, L = []; let no = 0;
+  const ids = (ord || []).filter(k => /^m:/.test(k) ? !!X[k] : on(k));
+  conStages_(ids, M).forEach(st => { const m0 = /^m:/.test(st.ids[0]) ? X[st.ids[0]] : null, n = m0 && (m0.h || m0.or) ? '' : ++no, seen = {};
+    const add = (pid, song) => { if (!on(pid) || seen[pid]) return; seen[pid] = 1; const v = inf[pid]; L.push({ n, name: v.name, acad: v.acad, inst: v.inst, song: song || v.song }); };
+    st.ids.forEach(k => { if (!/^m:/.test(k)) { add(k); return; } const m = X[k]; if (m.h) return; (Array.isArray(m.pi) ? m.pi : []).forEach(p => { p = String(p || ''); if (/^S:/.test(p)) add(p.slice(2), String(m.ko || '')); }); });
+    ((M.a || {})[st.key] || []).forEach(o => add(String((o || {}).k || ''), inf[st.ids[0]] ? inf[st.ids[0]].song : '')); });
+  return L;
+}
 /** 캠프 페이지 첫 화면 정보: 공지 · 식사 · 장소 · 연락처 · 음악회 순서 */
 function campHome(tok) {
   const G0 = findGate_(); if (!G0.open) return G0; try { findTok_(tok); } catch (e) { return { ok: false, needIn: true, msg: '처음 화면에서 이름 · 휴대전화를 넣어 주세요.' }; }
@@ -6064,7 +6074,7 @@ function campHome(tok) {
   const share = setting_('공유주소') || 'https:\/\/app.suzukimusickorea.org/camp/';
   return Object.assign(G0, { ok: true, days, notices, notice: setting_('공지'), teacherUrl: share + (setting_('테스트 로그인') ? (share.indexOf('?') < 0 ? '?test' : '&test') : ''), meals: (c.meals || []).map(m => ({ d: m.d, day: String(days[m.d] || ''), s: m.s, e: m.e, t: m.t, k: m.k })), menu: (() => { try { return menuRows_(); } catch (x) { return []; } })(),
     places: Object.keys(places).map(n => ({ name: n, loc: places[n] })), info,
-    concerts: concerts.map(x => ({ name: x.name, d: x.d, day: String(days[x.d] || ''), cs: x.cs, room: x.room, list: (() => { const ids = (order[x.id] || []).filter(pid => inf[pid] && !inf[pid].x), L = []; conStages_(ids, (c.conmeta || {})[x.id]).forEach((st, i) => st.ids.forEach(pid => { const v = inf[pid]; L.push({ n: i + 1, name: v.name, acad: v.acad, inst: v.inst, song: v.song }); })); return L; })() })).filter(x => x.list.length) });   /* 11-28 번호 = 무대 */
+    concerts: concerts.map(x => ({ name: x.name, d: x.d, day: String(days[x.d] || ''), cs: x.cs, room: x.room, list: conHomeList_(order[x.id], (c.conmeta || {})[x.id], inf) })).filter(x => x.list.length) });   /* 11-28 번호 = 무대 */
 }
 /** 캠프 페이지 요청 · 문의: 일정 찾기 이름 · 번호로 글쓰기 / 내 글 보기 */
 function findIssue(d, tok) { let me; try { me = findWho_(tok); } catch (e) { return { ok: false, needIn: true, msg: '처음 화면에서 이름 · 휴대전화를 넣어 주세요.' }; }

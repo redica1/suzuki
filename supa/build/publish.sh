@@ -7,8 +7,8 @@ set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 MAIN=${MAIN:-$ROOT/../main-wt}
 case "$1" in
-  test) for a in camp member; do mkdir -p "$MAIN/$a/s-test"; cp "$ROOT/supa/pages/$a/"*.html "$MAIN/$a/s-test/"; done ;;
-  main) for a in camp member; do mkdir -p "$MAIN/$a/s"; cp "$MAIN/$a/s-test/"*.html "$MAIN/$a/s/"; done ;;
+  test) for a in camp member; do mkdir -p "$MAIN/$a/s-test"; cp "$ROOT/supa/pages/$a/"*.html "$MAIN/$a/s-test/"; cp "$ROOT/supa/build/dark.js" "$MAIN/$a/s-test/"; done ;;
+  main) for a in camp member; do mkdir -p "$MAIN/$a/s"; cp "$MAIN/$a/s-test/"*.html "$MAIN/$a/s/"; cp "$MAIN/$a/s-test/dark.js" "$MAIN/$a/s/"; done ;;
   *) echo "사용: publish.sh test|main"; exit 1 ;;
 esac
 cd "$MAIN" && git status --short

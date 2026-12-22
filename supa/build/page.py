@@ -106,10 +106,26 @@ def render(A, name):
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + shim + src + '\n</html>\n')
 
 
+# 12-22 다크모드: 머리 스타일 바로 뒤에 dark.js (supa/build/dark.js). 종이 미리보기(책자 · 공문 · 명찰)는 흰색 그대로
+DARK_PAPER = {'camp/admin.html': '.bls,.dp,.bk,.mt,.mpg,.ntsheet,.ptsheet,.pvwrap,#docPrintRoot,.dkpaper', 'member/admin.html': '.dp,#docPrintRoot'}
+
+
+def dark(key, s):
+    i = 0
+    for m in re.finditer(r'<script[^>]*>.*?</script>|</style>|<body|</head>', s, re.S):
+        if m[0] == '</style>': i = m.end()
+        elif m[0] in ('<body', '</head>'): break
+        elif i and len(m[0]) > 20000: break
+    if not i: raise SystemExit(key + ': dark.js 넣을 자리를 못 찾았어요')
+    p = DARK_PAPER.get(key)
+    return s[:i] + (f'<script>window.DK_PAPER={p!r}</script>' if p else '') + '<script src="dark.js"></script>' + s[i:]
+
+
 for key, A in APPS.items():
     outdir = os.path.join(ROOT, 'supa/pages', key)
     os.makedirs(outdir, exist_ok=True)
     for name, out in A['pages']:
         page = render(A, name)
+        if out != 'old.html': page = dark(key + '/' + out, page)
         open(os.path.join(outdir, out), 'w', encoding='utf-8').write(page)
         print(key + '/' + out, len(page))

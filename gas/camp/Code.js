@@ -4191,6 +4191,14 @@ function repSent_() {
 }
 /** 캠프가 받은 연회비(회원관리에 보낸 것) — 참가자ID 목록. recalc_ 에서 이 사람은 회원관리에 납부로 보여도 연회비를 그대로 둠 */
 function duesViaCamp_() { const o = {}; try { Object.values(repSent_()).forEach(x => { if (x.kind !== '회비') return; try { const v = JSON.parse(x.val); if (!v.취소 && v.참가자ID) o[v.참가자ID] = 1; } catch (e) { } }); } catch (e) { } return o; }
+/* 12-22 사용자: 보호자(f…)로 접수했다가 학생으로 바뀐 사람도 「명단에 없는 학생」(x…)처럼 회원관리에 자동 등록 · 번호 연결.
+ *  악기 · 권수 · 담당 교사 · 출생연도가 다 채워진 뒤에만 (「미정」이면 기다림) */
+function newStuKey_(sb, k, p) {
+  if (/^x\d/.test(k)) return true;
+  if (!/^f\d/.test(k) || !['학생', '회원의 악기하는 자녀'].includes(String(p.type || '')) || ((sb.form || {}).fam || []).some(x => x && x.id === k)) return false;
+  const i = (((sb.form || {}).info) || {})[k] || {}, has = v => { const t = String(v || '').trim(); return !!t && t !== '미정'; };
+  return has(p.inst || i.inst) && has(i.prog) && has(i.teacher) && /^(19|20)\d\d$/.test(String(i.by || '').trim());
+}
 function repWant_() {
   const c = camp_(), ev = (c.base.name || CAMP_NAME) + ' (' + (c.base.id || CAMP_ID) + ')', yr = String(c.base.start || '').slice(0, 4), per = c.base.start + '~' + c.base.end, out = {};
   /* 12-04 사용자: 소속 없는 선생님이 「이름 클래스」로 접수하면 회원관리 학원에 그 클래스를 바로 등록 (원장 = 그 선생님 · 확인 필요) */
@@ -4201,12 +4209,12 @@ function repWant_() {
   loadSubs_().forEach(sb => { if (sb.fake || sb.acad === GUEST_ACAD) return; (sb.ppl || []).forEach(p => {
     const k0 = p.id.slice(sb.no.length + 1);
     /* 12-01 사용자: 캠프에서 「명단에 없는 학생」으로 넣은 학생 → 회원관리 학생 명단에 「확인 필요」로 자동 추가 (회원관리가 같은 학원 · 같은 이름이면 건너뜀) */
-    if (/^x\d/.test(k0) && lnk_(sb, k0) === k0 && p.status !== '취소' && sb.acad && !/^(관계자|해외)/.test(sb.acad)) { const i = (((sb.form || {}).info) || {})[k0] || {}, ty = p.type || i.type || '';
+    if (newStuKey_(sb, k0, p) && lnk_(sb, k0) === k0 && p.status !== '취소' && sb.acad && !/^(관계자|해외)/.test(sb.acad)) { const i = (((sb.form || {}).info) || {})[k0] || {}, ty = p.type || i.type || '';
       if (['학생', '회원의 악기하는 자녀'].includes(ty)) out['새학생|' + p.id] = { kind: '새 학생', t: '학생', id: '', name: p.name, v: { 학원: sb.acad, 이름: p.name, ...(i.nolnk ? { 다른학생: true } : {}), 전공: String(p.inst || i.inst || ''), 출생연도: String(i.by || ''), 성별: String(i.gender || ''), 담당교사: String(i.teacher || ''), 시작: String(i.start || ''), 권수: String(i.prog || ''), 접수번호: sb.no, 참가자ID: p.id } }; }
     const m = memKey_(lnk_(sb, k0)); if (!m) return;
     const st = p.status === '취소' ? '취소' : p.status === '취소요청' ? '취소 요청' : '참가', pk = '참가|' + m.t + '|' + m.id, cur = out[pk];
     if (!cur || (cur.v.상태 !== '참가' && st === '참가')) out[pk] = { kind: '참가', t: m.t, id: m.id, name: p.name, v: { 행사: ev, 년도: yr, 기간: per, 역할: p.type || '', 상태: st, 메모: sb.no + ' · ' + sb.acad } };
-    if ((+p.dues || 0) > 0 && (+p.paidAmt || 0) > 0) out['회비|' + m.t + '|' + m.id] = { kind: '회비', t: m.t, id: m.id, name: p.name, v: { 행사: ev, 금액: +p.dues, 입금일: (p.rep && p.rep.ok) || today_(), 접수번호: sb.no, 참가자ID: p.id } };
+    if ((+p.dues || 0) > 0 && (+p.paidAmt || 0) > 0 && !(/^f\d/.test(k0) && (+p.paidAmt || 0) < (+p.fee || 0) + (+p.lesson || 0) + (+p.dues || 0) + (+p.room || 0))) out['회비|' + m.t + '|' + m.id] = { kind: '회비', t: m.t, id: m.id, name: p.name, v: { 행사: ev, 금액: +p.dues, 입금일: (p.rep && p.rep.ok) || today_(), 접수번호: sb.no, 참가자ID: p.id } };
   }); });
   return out;
 }
@@ -4232,7 +4240,7 @@ function newStuAutoLink_() {
     all.forEach(sb => {
       if (sb.fake) return; const add = [];
       sb.ppl.forEach(p => { const sid = map[p.id]; if (!sid || p.status === '취소') return; const k = p.id.slice(sb.no.length + 1);
-        if (!/^x\d/.test(k) || lnk_(sb, k) !== k || ((((sb.form || {}).info) || {})[k] || {}).noauto || used[sid]) return;
+        if (!newStuKey_(sb, k, p) || lnk_(sb, k) !== k || ((((sb.form || {}).info) || {})[k] || {}).noauto || used[sid]) return;
         add.push({ k, sid, p }); });
       if (!add.length) return;
       const F = sb.form = sb.form || {}, keep = JSON.stringify(F.link || null); F.link = F.link || {}; add.forEach(x => { F.link[x.k] = x.sid; });

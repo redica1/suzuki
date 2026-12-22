@@ -1459,7 +1459,7 @@ function ensCard(t,mine){if(!t)return '';const L=(t.s||[]);return `<div class="p
 /* 12-11 사용자: 개회(오프닝) 음악회 연주 신청 — 바이올린만 · 입장곡 연주 후 퇴장. 내 학원 접수의 바이올린 학생를 골라 사이즈 · 곡.
    저장 = 그 사람이 든 접수의 form.opn = {L:[{pid,sz,sg}],by,at} (saveSubs, 앙상블처럼 서버 안 바꿈) · 관리자 「음악회 신청 › 개회 신청」 */
 const OPN_SZ=['1/32','1/16','1/10','1/8','1/4','1/2','3/4','4/4'];
-const OPN_SG=['멘델스존 3악장','바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린','고섹 가보트','작은별 A,C&Theme (만6세이하)'];   /* 12-11 사용자: 오프닝 곡 5개로 */ const OPN_OFF=[];   /* 12-22 사용자 「잠시 다시 풀어 주세요」 — 다시 막으려면 ['바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린'] */   /* 12-22 사용자: 투 바이올린은 새 신청 막기 (이미 신청한 학생은 그대로 · 빼기만 됨) */
+const OPN_SG=['멘델스존 3악장','바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린','고섹 가보트','작은별 A,C&Theme (만6세이하)'];   /* 12-11 사용자: 오프닝 곡 5개로 */ const OPN_OFF=[];   /* 12-22 11:56 사용자 「잠시 다시 풀어 주세요」 — 다시 막으려면 ['바흐 투 바이올린 - 1 바이올린','바흐 투 바이올린 - 2 바이올린'] */   /* 12-22 사용자: 투 바이올린은 새 신청 막기 (이미 신청한 학생은 그대로 · 빼기만 됨) */
 function opnSubs(){return (S.subs||[]).filter(sb=>sb.acad===ACAD)}
 function opnCands(){const L=[];opnSubs().forEach(sb=>{const IN=(sb.form&&sb.form.info)||{};(sb.ppl||[]).forEach(p=>{const k=String(p.id).slice(String(sb.no).length+1),i=IN[k]||{};if(p.status==='취소'||!/바이올린|violin|^vn$/i.test(String(p.inst||i.inst||'')))return;const ty=String(p.type||i.type||''),t=p.kind==='교사'||ty==='교사';if(!t&&!(/학생|자녀/.test(ty)||(!ty&&p.kind!=='가족')))return;   /* 12-21 사용자: 신청한 학생이 접수창에서 안 보임 → 악기는 p.inst 없으면 info.inst · 구분은 학생/자녀 들어간 것 모두 */   /* 12-11 사용자: 학생 + 바이올린 교사(멘델스존) · 교수 · 연수생 · 가족 안 불러옴 */
   L.push({pid:p.id,no:sb.no,n:p.name,t,age:t?'':(i.man||(i.by?String(new Date().getFullYear()-(+i.by)):''))})})});return L}

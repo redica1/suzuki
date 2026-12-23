@@ -7056,7 +7056,7 @@ function cpBuild_() {
   const c = actCfg_(), C = camp_(), evs = actEvents_(), nm = {}; actPeople_(c.people).forEach(p => nm[p.id] = p.n);
   const start = String(C.base.start || ''), dt0 = /^\d{4}-\d{2}-\d{2}$/.test(start) ? new Date(start + 'T00:00:00+09:00') : null;
   return progConcerts_(c, C, evs, id => nm[id] || String(id).replace(/^[CP]:/, ''), d => dt0 ? new Date(dt0.getTime() + d * 864e5) : null)
-    .filter(x => /오후|afternoon/i.test(x.name)).map(x => ({ id: x.id, name: x.name, d: x.d, day: String((c.days || [])[x.d] || ''), t: x.book.meta.t, room: x.book.meta.room, loc: x.book.meta.loc,
+    .filter(x => /오후|afternoon/i.test(x.name)).map(x => ({ id: x.id, name: x.name.replace(/\s*\d+일$/, '') || x.name, d: x.d, day: String((c.days || [])[x.d] || ''), t: x.book.meta.t, room: x.book.meta.room, loc: x.book.meta.loc,
       items: x.book.items.map((it, i) => ({ no: it.no, cont: it.cont, h: it.h, ko: it.ko, en: it.en, lines: it.lines, ids: x.pids[i] })) }));
 }
 /** 사람마다 자리 { 참가자ID: [{ c, no, ko, t }] } — 한 사람이 여러 번 나올 수 있음 */

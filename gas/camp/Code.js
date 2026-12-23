@@ -3883,7 +3883,7 @@ function mcApps_() {
 /** 12-01 사용자: 마스터클래스 세션을 교사 일정 프로그램표에도 보이게 (읽기만) — 시작 + 줄마다 분(휴식 15 · 기본 1인 분), 줄 없으면 1인 분 */
 function mcSlots_(c) { const O = (c || actCfg_()).mcOrder || { s: [] }, mm = t => { const m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : 0; }, hm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
   return (O.s || []).filter(x => x && x.prof && /^\d{1,2}:\d{2}$/.test(String(x.s || ''))).map(x => { const a = mm(x.s); let t = 0; (x.rows || []).forEach(r => { if (r.t !== 'n') t += +r.min || (r.t === 'b' ? 15 : +x.min || 30); });
-    return { d: +x.d || 0, s: hm(a), e: hm(a + (t || +x.min || 30)), room: String(x.room || ''), prof: String(x.prof), n: (x.rows || []).filter(r => r.t === 'p').length }; }); }
+    return { d: +x.d || 0, s: hm(a), e: hm(a + (t || +x.min || 30)), room: String(x.room || ''), prof: String(x.prof), n: (x.rows || []).filter(r => r.t === 'p').length, pids: (x.rows || []).filter(r => r.t === 'p').map(r => String(r.pid || r.id || r.p || r.k || '')) }; }); }
 function mcData(token) {
   const a = adm_(token); if (!a.sup && !['mcs', 'book'].some(k => ['보기', '편집'].includes(a.perms[k]))) throw new Error('마스터클래스 권한이 있어야 볼 수 있어요.');
   const c = actCfg_(), C = camp_();
@@ -5990,7 +5990,7 @@ function findGate_() {
   const inPeriod = force === '예' || (force !== '아니오' && d0 && today >= d0 && (!en || today <= en));
   if (!inPeriod) return { ok: true, open: false, name, msg: '일정 찾기는 캠프 기간에만 열려요' + (st ? ' (' + st + ' ~ ' + en + ')' : '') + '.' };
   if (setting_('시간표 공개') !== '예') return { ok: true, open: false, name, msg: '아직 시간표가 정해지지 않았어요. 조금 뒤에 다시 찾아 주세요.' };
-  return { ok: true, open: true, name };
+  return { ok: true, open: true, name, start: st };   /* 12-23 「오늘」 셈 (날짜가 「11일(월)」 모양이라 달을 모름) */
 }
 /** 캠프 페이지 회원 로그인 (11-03): 회원관리 이메일 · 비밀번호 → 이름 · 번호 뒤 4자리로 같은 열쇠 */
 function findLoginPw(email, pw, agree) {
@@ -6039,7 +6039,7 @@ function kidCard_(x, K) {
   const G = {}; K.groupsOf(x.inst, x.prog).forEach(g => { const kk = g.sub + '|' + g.room + '|' + g.s + '|' + g.e; (G[kk] = G[kk] || { id: g.id, sub: g.sub, room: g.room, s: g.s, e: g.e, d: [] }).d.push(g.d); });
   const nz = v => String(v || '').replace(/\s+/g, '');
   const mc = (x.mc || []).map(m => ({ pr: m, at: K.mcs.filter(e => e.who.some(w => nz(w).includes(nz(m)) || nz(m).includes(nz(w)))).map(e => ({ id: e.id, d: e.d, day: K.dl(e.d), t: e.s, e: e.e, room: e.room })) }));
-  return { name: x.name, acad: x.acad, inst: x.inst, teacher: x.teacher, by: x.by, prog: x.prog, concert: x.concert, rooms: acadRooms_(x.acad),
+  return { name: x.name, acad: x.acad, inst: x.inst, teacher: x.teacher, by: x.by, prog: x.prog, concert: x.concert, rooms: K.rm ? (K.rm[x.acad] = K.rm[x.acad] || acadRooms_(x.acad)) : acadRooms_(x.acad),
     grp: Object.values(G).map(g => ({ id: g.id, sub: g.sub, room: g.room, time: g.s + (g.e ? '~' + g.e : ''), days: g.d.sort((a, b) => a - b).map(K.dl), d: g.d.slice().sort((a, b) => a - b), s: g.s, e: g.e })),
     les: K.L.filter(l => l.pid === x.id).sort((a, b) => a.d - b.d || String(a.t).localeCompare(String(b.t))).map(l => ({ d: l.d, day: K.dl(l.d), t: l.t, pr: l.pr, room: K.roomOf(l.pr) })), mc };
 }
@@ -6083,6 +6083,41 @@ function campHome(tok) {
   return Object.assign(G0, { ok: true, days, notices, notice: setting_('공지'), teacherUrl: share + (setting_('테스트 로그인') ? (share.indexOf('?') < 0 ? '?test' : '&test') : ''), meals: (c.meals || []).map(m => ({ d: m.d, day: String(days[m.d] || ''), s: m.s, e: m.e, t: m.t, k: m.k })), menu: (() => { try { return menuRows_(); } catch (x) { return []; } })(),
     places: Object.keys(places).map(n => ({ name: n, loc: places[n] })), info,
     concerts: concerts.map(x => ({ name: x.name, d: x.d, day: String(days[x.d] || ''), cs: x.cs, room: x.room, list: conHomeList_(order[x.id], (c.conmeta || {})[x.id], inf) })).filter(x => x.list.length) });   /* 11-28 번호 = 무대 */
+}
+/* 12-23 사용자: 캠프포털 「개인레슨 스케쥴」 — 교수별 · 시간별 학생 (이름 · 학원만) */
+function campLessons(tok) {
+  const G0 = findGate_(); if (!G0.open) return G0; try { findTok_(tok); } catch (e) { return { ok: false, needIn: true, msg: '처음 화면에서 이름 · 휴대전화를 넣어 주세요.' }; }
+  const days = actCfg_().days || [], by = {}; findStudents_().forEach(x => by[x.id] = x);
+  const rows = lessons_().filter(l => by[l.pid]).map(l => ({ d: l.d, t: String(l.t).replace(/^'+/, ''), pr: l.pr, n: by[l.pid].name, a: by[l.pid].acad }));
+  return Object.assign(G0, { days, rows, profs: profs_().filter(p => p.on && p.lesson).map(p => ({ n: p.name, i: p.inst, room: p.room || '' })) });
+}
+/* 12-23 사용자: 캠프포털에 회원 로그인한 선생님 — 내 스케쥴 · 우리 학원 선생님 · 학생 · 방 · 우리 학원이 들어간 일정 표시 (로그인한 본인 학원 것만) */
+function findMine(tok) {
+  const G0 = findGate_(); if (!G0.open) return G0; let v; try { v = String(findTok_(tok)).split('|'); } catch (e) { return { ok: false, needIn: true, msg: '처음 화면에서 이름 · 휴대전화를 넣어 주세요.' }; }
+  if (v[2] !== 'T') return Object.assign(G0, { ok: true, teacher: false });
+  const nm = x => String(x || '').replace(/\s+/g, '').toLowerCase();
+  const t = teachers_().find(x => nm(x.name) === nm(v[0]) && (x.p4 || '0000') === v[1]); if (!t) return Object.assign(G0, { ok: true, teacher: false });
+  const c = actCfg_(), days = c.days || [], evs = actEvents_(), ppl = actPeople_(c.people).filter(p => !p.cx), P = profs_(), L = lessons_(), all = findStudents_(), K = kidCtx_(); K.rm = {};
+  const inA = a => t.acads.includes(a), dl = d => String(days[d] || ''), roomOf = n => (P.find(p => p.name === n) || {}).room || '';
+  const sById = {}; all.forEach(x => sById[x.id] = x);
+  const isMe = p => p.tid ? p.tid === t.id : nm(p.n) === nm(t.name), meP = ppl.filter(isMe), prof = P.find(p => p.on && p.lesson && nm(p.name) === nm(t.name));
+  const items = (ids, pr) => { const it = evs.filter(e => e.ppl.some(x => ids.includes(x.n))).map(e => ({ id: e.id, d: e.d, t: e.s, e: e.e, room: e.room, title: evName_(e), role: (e.ppl.find(x => ids.includes(x.n)) || {}).r || '' }));
+    if (pr) L.filter(l => nm(l.pr) === nm(pr)).forEach(l => { const x = sById[l.pid]; it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: x ? x.name + ' (' + x.acad + ')' + (bkShort_(x.prog) ? ' · ' + bkShort_(x.prog) : '') : '' }); });
+    return it.sort((a, b) => a.d - b.d || String(a.t).localeCompare(String(b.t))).map(x => Object.assign(x, { day: dl(x.d) })); };
+  const mates = ppl.filter(p => inA(p.acad) && !meP.includes(p)), studs = all.filter(x => inA(x.acad));
+  /* ev[일정ID] = {me: 내 역할, t: [우리 학원 선생님], s: [우리 학원 학생]} */
+  const ev = {}, E = id => ev[id] || (ev[id] = { me: '', t: [], s: [] }), addS = (id, n) => { const o = E(id); if (!o.s.includes(n)) o.s.push(n); };
+  evs.forEach(e => e.ppl.forEach(x => { if (meP.some(p => p.id === x.n)) E(e.id).me = x.r || '내 일정'; else { const m = mates.find(p => p.id === x.n); if (m && !E(e.id).t.includes(m.n)) E(e.id).t.push(m.n); } }));
+  const mine = x => nm(x.teacher) === nm(t.name) ? 1 : 0;
+  studs.sort((a, b) => mine(b) - mine(a) || String(a.acad).localeCompare(String(b.acad)) || String(a.name).localeCompare(String(b.name)));
+  studs.forEach(x => K.groupsOf(x.inst, x.prog).forEach(g => addS(g.id, x.name)));
+  const ord = c.conorder || {}, meta = c.conmeta || {};
+  try { conList_(c, evs).filter(x => !x.orph && (ord[x.id] || []).length).forEach(x => { const M = (meta[x.id] || {}), ids = new Set((ord[x.id] || []).map(String)); Object.values(M.x || {}).forEach(m => (Array.isArray(m.pi) ? m.pi : []).forEach(q => ids.add(String(q || '').replace(/^S:/, '')))); Object.values(M.a || {}).forEach(A => (A || []).forEach(o => ids.add(String((o || {}).k || ''))));
+    const h = evs.find(e => e.id === x.ev); if (!h) return; studs.filter(z => ids.has(z.id)).forEach(z => evs.filter(e => e.title === h.title && e.d === h.d).forEach(e => addS(e.id, z.name))); }); } catch (e) {}
+  let mc = []; try { mc = mcSlots_(c).map(x => ({ me: nm(x.prof) === nm(t.name) ? '교수' : '', t: [], s: studs.filter(z => (x.pids || []).includes(z.id)).map(z => z.name) })); } catch (e) {}
+  let rooms = []; try { rooms = myRooms_({ name: t.name, acads: t.acads }).map(r => ({ no: r.no, bld: r.bld, fl: r.fl, type: r.type, days: r.days, who: r.occ.filter(o => o.mine).map(o => o.v).join(', ') })); } catch (e) {}
+  return Object.assign(G0, { ok: true, teacher: true, who: t.name, acads: t.acads, inst: t.inst, prof: prof ? { room: prof.room || '' } : null, mine: items(meP.map(p => p.id), prof ? prof.name : ''),
+    staff: mates.map(p => ({ name: p.n, acad: p.acad, inst: p.inst, prof: p.kind === '교수', items: items([p.id], p.kind === '교수' ? p.n : '') })), kids: studs.map(x => Object.assign(kidCard_(x, K), { mine: mine(x) })), ev, mc, rooms });
 }
 /** 캠프 페이지 요청 · 문의: 일정 찾기 이름 · 번호로 글쓰기 / 내 글 보기 */
 function findIssue(d, tok) { let me; try { me = findWho_(tok); } catch (e) { return { ok: false, needIn: true, msg: '처음 화면에서 이름 · 휴대전화를 넣어 주세요.' }; }

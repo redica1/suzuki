@@ -2351,7 +2351,7 @@ window.qwSel=x=>{const L=['접수가 안 돼요','방 요청','입금 · 취소 
 const QW2C={'방 요청':'가족방 · 숙소','입금 · 취소 · 환불':'입금 · 금액','앙상블 · 레슨 · 시간표':'레슨','접수가 안 돼요':'화면 오류'};
 document.addEventListener('change',e=>{const t=e.target;if(!t||!/^q[wc]_\d+$/.test(t.id||''))return;const row=+t.id.slice(3),kw=t.id[1]==='w',c=document.getElementById('qc_'+row),w=document.getElementById('qw_'+row),st=document.getElementById('qs_'+row),m=kw&&QW2C[t.value];if(c&&m)c.value=m;call('adminSetIssue',[row,st?st.value:'',''].concat([c?c.value:null]).concat(w?[w.value]:[]),r=>{setData(r);toast(kw?'글 종류를 「'+t.value+'」(으)로 바꿨어요':'분류를 「'+t.value+'」(으)로 바꿨어요')})});   /* 12-22 사용자: 바꿔도 안 바뀜 → 고르면 바로 저장 (전에는 「답글 달기」를 눌러야 저장) */
 const ISS_CATS_A=['로그인','명단 · 학생','가족방 · 숙소','레슨','음악회 · 곡','입금 · 금액','화면 오류','기타'];   /* 11-16: 글 저절로 분류 (서버 issCat_) · 여기서 바꿀 수 있음 */
-function vQ(){const L0=(S.D.issues||[]).slice().reverse(),f=S.qf||'open',cf=S.qcf||'';const F=[['open','안 끝난 것'],['all','전체'],['미해결','미해결'],['해결 중','해결 중'],['해결','해결']];
+function vQ(){const L0=(S.D.issues||[]).slice().reverse().sort((a,b)=>(S.qf||'open')==='open'?(b.need?1:0)-(a.need?1:0):0),f=S.qf||'open',cf=S.qcf||'';const F=[['open','안 끝난 것'],['all','전체'],['미해결','미해결'],['해결 중','해결 중'],['해결','해결']];
   const byS=x=>f==='all'||(f==='open'?x.state!=='해결':x.state===f),L=L0.filter(byS);
   const show=L.filter(x=>!cf||(x.cat||'기타')===cf);
   const cc=k=>L.filter(x=>(x.cat||'기타')===k).length;
@@ -2361,7 +2361,7 @@ function vQ(){const L0=(S.D.issues||[]).slice().reverse(),f=S.qf||'open',cf=S.qc
     <span class="hint">선생님이 접수 화면 오른쪽 아래 동그란 버튼(안 되는 것 알리기)이나 「게시판」로 올린 글이에요. 분류는 글 내용 · 화면을 보고 저절로 붙어요(틀리면 고르면 바로 바뀌어요). 상태를 바꾸고 답을 적어 「저장」하면 선생님 화면(내가 올린 글)에 보여요. 시트 「문의」 탭에도 남아요.</span></div>
   ${show.map(x=>`<div class="panel" style="display:grid;gap:8px"><div class="spread"><span><b class="num">${esc(x.no)}</b> · ${esc(String(x.at).slice(5,16))} · <b>${esc(x.name)}</b>${x.p4?` <small class="faint">(…${esc(x.p4)})</small>`:''}${x.email?` <small class="faint">${esc(x.email)}</small>`:''} · ${esc(x.acad)} · <span class="faint">${esc(x.where)}</span> · <span class="pill info">${esc(x.cat||'기타')}</span></span>${pill(x.state)}</div>
     <div style="white-space:pre-wrap">${esc(x.text)}</div>${x.pic?`<a href="${esc(x.pic)}" target="_blank" rel="noopener">사진 보기</a>`:''}<small class="faint" title="${esc(x.env)}">${esc(envShort(x.env))}</small>
-    ${qThread(x)}<div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap"><select id="qs_${x.row}">${['미해결','해결 중','해결'].map(o=>`<option ${o===x.state?'selected':''}>${o}</option>`).join('')}</select>${window.qwSel(x)}<select id="qc_${x.row}" title="분류">${ISS_CATS_A.map(o=>`<option ${o===(x.cat||'기타')?'selected':''}>${o}</option>`).join('')}</select>
+    ${window.cpIssGo(x)}${qThread(x)}<div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap"><select id="qs_${x.row}">${['미해결','해결 중','해결'].map(o=>`<option ${o===x.state?'selected':''}>${o}</option>`).join('')}</select>${window.qwSel(x)}<select id="qc_${x.row}" title="분류">${ISS_CATS_A.map(o=>`<option ${o===(x.cat||'기타')?'selected':''}>${o}</option>`).join('')}</select>
       <textarea id="qr_${x.row}" rows="2" style="flex:1;min-width:220px" placeholder="${(x.rps||[]).length?'답글 더 쓰기':'선생님께 보일 답글'} (비우고 누르면 상태만 저장 · 글 종류 · 분류는 고르면 바로 저장)"></textarea><button class="btn small primary" type="button" data-qsave="${x.row}">답글 달기</button></div>
     </div>`).join('')||'<div class="panel hint">해당하는 글이 없어요.</div>'}`}
 
@@ -3693,7 +3693,7 @@ function vFreq(head){const all=iqRoom().slice().reverse(),iun=all.filter(x=>!iqR
   ${L.map(x=>{const fm=fams.filter(y=>y.sb.owner===x.name),rd=iqRd(x),ut=(x.rps||[]).some(r=>r.k==='t');return `<div class="panel" style="display:grid;gap:8px${rd?'':';border-left:5px solid #c2410c'}"><div class="spread"><span><b class="num">${esc(x.no)}</b> · <span class="pill mute">${esc(x.where)}</span> · ${esc(String(x.at).slice(5,16))} · <b>${esc(x.name)}</b>${x.p4?` <small class="faint">(…${esc(x.p4)})</small>`:''} · ${esc(x.acad)}${rd?'':` <span class="pill new">${ut?'새 답글':'새 글'}</span>`}</span><span class="row" style="gap:6px;align-items:center">${rd?`<span class="pill ok">✓ 읽음</span><small class="faint">${esc(rd.by)} ${esc(String(rd.at).slice(5,16).replace('-','.'))}</small>${RO()?'':`<button class="btn small ghost" type="button" data-rqrd="${esc(iqKey(x))}" data-on="0" style="padding:0 6px">되돌리기</button>`}`:RO()?'<span class="pill due">안 읽음</span>':`<button class="btn small primary" type="button" data-rqrd="${esc(iqKey(x))}" data-on="1">읽음</button>`}${pill(x.state)}</span></div>
     <div>${reqChips(x.text)}</div><div style="white-space:pre-wrap">${esc(x.text)}</div>${x.pic?`<a href="${esc(x.pic)}" target="_blank" rel="noopener">사진 보기</a>`:''}
     ${fm.length?`<div class="hint">이분의 가족방: ${fm.map(y=>`${esc(y.rep.name)} ${y.bd?'묶음방':'가족'} ${y.n}명 · ${y.rs.length?y.rs.map(r=>esc(r.no)).join(', '):'방 미정'}`).join(' / ')}</div>`:''}
-    ${qThread(x)}<div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap"><select id="qs_${x.row}">${['미해결','해결 중','해결'].map(o=>`<option value="${o}" ${o===x.state?'selected':''}>${ST_LBL[o]}</option>`).join('')}</select>${window.qwSel(x)}
+    ${window.cpIssGo(x)}${qThread(x)}<div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap"><select id="qs_${x.row}">${['미해결','해결 중','해결'].map(o=>`<option value="${o}" ${o===x.state?'selected':''}>${ST_LBL[o]}</option>`).join('')}</select>${window.qwSel(x)}
       <textarea id="qr_${x.row}" rows="2" style="flex:1;min-width:220px" placeholder="${(x.rps||[]).length?'답글 더 쓰기':'올린 분께 보일 답글'} (비우고 누르면 상태만 저장 · 글 종류는 고르면 바로 저장)"></textarea><button class="btn small primary" type="button" data-qsave="${x.row}">답글 달기</button></div>
     </div>`}).join('')||`<div class="panel hint">${f==='un'?'안 읽은 방 요청 글이 없어요 · 모두 읽었어요':'해당하는 방 요청 글이 없어요.'}</div>`}</div>`}
 /* ---------- 배치도 ----------
@@ -4093,7 +4093,7 @@ function chgBar(){try{if(!C){if(!LOADING&&!ERR&&S.D&&S.D.subs&&permOf('con'))loa
   return `<div class="panel" style="background:#FFF4E6;border-color:#FFC078;margin-bottom:10px">⚠ 음악회 순서에서 아직 확인 안 한 오후음악회 바뀜 <b>${n}건</b>(곡 바뀜 ${nC} · 빠짐 ${n-nC})이 있어요 — 인쇄 전에 확인해 주세요. <button class="btn small" type="button" data-chgbook="1">바뀐 곡 모아 보기</button></div>`}catch(e){return ''}}
 function save(){CHG++;DIRTY=true;clearTimeout(TIMER);TIMER=setTimeout(flush,1200);stat()}
 function flush(){if(SAVING){setTimeout(flush,400);return}if(!DIRTY)return;SAVING=true;const sent=CHG;stat();
-  run('conSave',[{rev:C.rev,concerts:coWithRl(),order:C.order,meta:C.meta,songClose:C.songClose==null?undefined:C.songClose}],r=>{SAVING=false;if(r.conflict){toast(r.msg);C=coTmFix(r);C.meta=C.meta||{};DIRTY=false;render();return}C.rev=r.rev;DIRTY=CHG!==sent;if(DIRTY)TIMER=setTimeout(flush,600);stat()},m=>{SAVING=false;stat('저장 못 함');toast('저장하지 못했어요 · '+m)})}
+  run('conSave',[{rev:C.rev,concerts:coWithRl(),order:C.order,meta:C.meta,songClose:C.songClose==null?undefined:C.songClose}],r=>{SAVING=false;if(r.conflict){toast(r.msg);C=coTmFix(r);C.meta=C.meta||{};DIRTY=false;render();return}C.rev=r.rev;DIRTY=CHG!==sent;if(DIRTY)TIMER=setTimeout(flush,600);else if(window.cpStale)cpStale();stat()},m=>{SAVING=false;stat('저장 못 함');toast('저장하지 못했어요 · '+m)})}
 /* 12-06 사용자: 리허설 순서(팀별 시각)를 같이 저장 → 전체 스케줄의 그 공연 리허설 칸에 나옴 */
 const coRsch=x=>x.rsch===0||x.rsch===1?!!x.rsch:/앙상블|ensemble|개회|오프닝|opening|환영|welcome/i.test(x.name||'');   /* 12-06 기본: 앙상블 · 개회만 켬 */
 function coWithRl(){let RB={};try{RB=rbOf()}catch(e){}return C.concerts.map(x=>{if(x.norh||!x.rs||!coRsch(x))return Object.assign({},x,{rl:[],rsch:coRsch(x)?1:0});let T;try{T=stagesOf(x,RB)}catch(e){return x}
@@ -4317,7 +4317,7 @@ function view(){
         if(by==='acad'||by==='inst')return [...new Set(L.map(bkOf))].sort((a,b)=>(parseInt(a)||99)-(parseInt(b)||99)).map(b=>{const G=L.filter(r=>bkOf(r)===b).sort(sortBy.age);return gh(esc(b),G)+G.map(row).join('')}).join('');
         const G=L.slice().sort((a,b)=>String(a.acad).localeCompare(String(b.acad),'ko')||sortBy.age(a,b));return gh(esc(ksel),G)+[...new Set(G.map(r=>r.acad))].map(a=>`<div class="coac">${esc(String(a).replace(/스즈키$/,''))}</div>`+G.filter(r=>r.acad===a).map(row).join('')).join('')})()}</div></div>`:'<p class="hint" style="margin:6px 0 0">모두 넣었어요.</p>'}</div>`;
   /* 12-02 사용자: 이름 칸 = 위에 악기 칩, 아래 이름 · 나이 (악기 · 만 나이 칸은 뺌) */
-  const nm=(r)=>`<div class="sdchips">${r.inst?`<span class="sdin ${ia(r.inst)==='Vc'?'vc':''}">${esc(ia(r.inst))}</span>`:''}${EV.has(r.id)?'<span class="pill due" style="font-size:11px">이브닝 비승인</span>':''}</div><span class="sdnm"><b>${esc(r.name)}</b>${r.age!==''?`<span class="sdag">${r.age}</span>`:''}</span>${r.status==='취소요청'?' <span class="pill due">취소 요청</span>':''}`;
+  const nm=(r)=>`<div class="sdchips">${r.inst?`<span class="sdin ${ia(r.inst)==='Vc'?'vc':''}">${esc(ia(r.inst))}</span>`:''}${EV.has(r.id)?'<span class="pill due" style="font-size:11px">이브닝 비승인</span>':''}</div><span class="sdnm"><b>${esc(r.name)}</b>${r.age!==''?`<span class="sdag">${r.age}</span>`:''}</span>${r.status==='취소요청'?' <span class="pill due">취소 요청</span>':''}${coMulti(x)?window.cpIssPill(r.id):''}`;
   let band=-1;const id=esc(x.id);
   /* 12-12 사용자: 같은 팀 곡(붙어 있는 직접 넣기 줄 · 팀이 같음)은 한 칸 — 번호 하나 · 팀 · 연주자는 첫 줄에서만, 아래 줄은 곡만 */
   const {FO,GS,DN}=coDN(T.S);
@@ -4356,7 +4356,7 @@ function view(){
       ${T.live.length?`<tfoot><tr class="cofoot${over||(re!=null&&T.rend>re)?' over':''}"><td colspan="12">${rsum}${sum}${T.noMin?` · <span class="cobad">시간 없는 무대 ${T.noMin}개 (0분으로 셈)</span>`:''}${(()=>{const n=T.live.filter(z=>z.R&&z.R.length>1&&new Set(z.R.map(r=>songK(r))).size>1).length;return n?` · <span class="cobad">곡 다른 함께 연주 ${n}개</span>`:''})()}</td></tr></tfoot>`:''}</table></div><div style="margin-top:8px">${coBar}</div></div>`;
   setTimeout(()=>stat());
   /* 12-06 사용자: 오프닝은 교사만 연주 → 연주자 칸에서 교수진 · 접수한 교사 이름을 고르거나 직접 씀 */
-  return tabs+chgPanel(CHL)+addRow+set+ord+`<div class="co2">${addH}${coTchPanel(x,T)}</div>`}   /* 12-06 사용자: 왼쪽 학생 추가 · 오른쪽 교사 추가 */   /* 12-03 사용자: 순서표(넣은 학생) 위 · 학생 추가 아래 */
+  return tabs+(coMulti(x)?window.cpPanel():'')+chgPanel(CHL)+addRow+set+ord+`<div class="co2">${addH}${coTchPanel(x,T)}</div>`}   /* 12-06 사용자: 왼쪽 학생 추가 · 오른쪽 교사 추가 */   /* 12-03 사용자: 순서표(넣은 학생) 위 · 학생 추가 아래 */
 function tsv(){const RB=rbOf();const days=C.days||[];const H=['공연','날짜','공연 장소','공연 시작','번호','연주 시작','시간(분)','리허설','리허설 장소','이름(학원)','만 나이','악기','진도','곡'];const out=[H];
   C.concerts.forEach(x=>{const T=stagesOf(x,RB);T.live.forEach(s=>s.R.forEach(r=>out.push([x.name,days[x.d]||'',x.hall||x.room||'',x.cs,s.no,s.t!=null?fsT(s.t):'',s.min||'',s.rt||'',x.room,r.key,r.age,ia(r.inst),r.prog,songK(r)])))});
   return out.map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}
@@ -4520,7 +4520,7 @@ document.addEventListener('dragover',e=>{if(!CDG)return;const o=cdRow(e);if(!o||
 document.addEventListener('drop',e=>{if(!CDG)return;const o=cdRow(e),from=CDG;CDG=null;cdClr();if(!o)return;const [id,fi]=from.split('|'),[id2,ti]=o.k.split('|');if(id!==id2)return;e.preventDefault();
   const b=o.tr.getBoundingClientRect(),after=e.clientY>=b.top+b.height/2,x=C.concerts.find(y=>y.id===id);if(!x)return;const T=stagesOf(x,rbOf()).S,B=coBlocks(T),a=B.findIndex(bk=>bk.includes(T[+fi])),t=B.findIndex(bk=>bk.includes(T[+ti]));if(a<0||t<0||a===t)return;
   const blk=B.splice(a,1)[0];let at=B.indexOf(B.find(bk=>bk.includes(T[+ti])));if(after)at++;B.splice(at,0,blk);coSetB(id,B)});
-return {view,flush,pick:id=>{if(id)A.ci=id},chgBar};   /* 12-12 인쇄 → 연주 순서 그 음악회로 */
+return {view,flush,pick:id=>{if(id)A.ci=id},chgBar,settle:(cb,n)=>{n=n||0;if(!DIRTY&&!SAVING){cb();return}if(n>40){toast('순서를 아직 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요');return}if(!SAVING)flush();setTimeout(()=>CORD.settle(cb,n+1),400)}};   /* 12-12 인쇄 → 연주 순서 그 음악회로 */
 })();
 
 /* ---------- 마스터클래스 순서 (11-05) ----------
@@ -4871,7 +4871,7 @@ const visTabs=()=>TABS.concat(SUP_TABS).filter(([k])=>k!=='home'&&permOf(k));   
   new MutationObserver(()=>{if(!tm)tm=setTimeout(set,150)}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden','style']});
 })();
 const RO=()=>permOf(S.tab)==='보기';
-const WRITE_FN=/^(chkSet|libFolderAdd|libEdit|parentPilotSet|songRepUrlSet|bookCellSave|bookCellStySave|adminEnsReh|orchUpload|orchLink|orchFileDel|adminFamOk|adminFamCancel|adminFamKind|adminBundSave|adminLate|audEdit|audDel|devAud|devAudClear|audSet|audPub|devSummer|adminNoticeSave|adminMenuSave|scholSave|adminConfirm|adminAdjust|adminStuLink|adminStuNoLink|adminSetBankAcct|ogSave|ogToken|adminRejectReport|adminSaveEns|adminSaveProfs|adminRefund|adminCxAcct|adminSetIssue|adminEditReply|schedSave|lessonSet|adminSetSetting|roomSave|roomBundSave|conSave|campSave|staffSave|songEnSave|pvHideSave|roomCfgSave|layoutImport|roomMove|budSave|mealIssue|mealDel|bookSave|bookImgPut|bookTplSave|bookTplDel|bookSheetPut|songEnSave|mcSave)$/;
+const WRITE_FN=/^(conPub|conPubClose|chkSet|libFolderAdd|libEdit|parentPilotSet|songRepUrlSet|bookCellSave|bookCellStySave|adminEnsReh|orchUpload|orchLink|orchFileDel|adminFamOk|adminFamCancel|adminFamKind|adminBundSave|adminLate|audEdit|audDel|devAud|devAudClear|audSet|audPub|devSummer|adminNoticeSave|adminMenuSave|scholSave|adminConfirm|adminAdjust|adminStuLink|adminStuNoLink|adminSetBankAcct|ogSave|ogToken|adminRejectReport|adminSaveEns|adminSaveProfs|adminRefund|adminCxAcct|adminSetIssue|adminEditReply|schedSave|lessonSet|adminSetSetting|roomSave|roomBundSave|conSave|campSave|staffSave|songEnSave|pvHideSave|roomCfgSave|layoutImport|roomMove|budSave|mealIssue|mealDel|bookSave|bookImgPut|bookTplSave|bookTplDel|bookSheetPut|songEnSave|mcSave)$/;
 const roBlock=fn=>WRITE_FN.test(fn)&&permOf(S.tab)!=='편집';
 const RO_MSG='보기만 할 수 있는 메뉴예요. 바꾸려면 총관리자에게 「편집」 권한을 받아 주세요.';
 
@@ -8545,4 +8545,26 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(b.dataset.jlcp){const u=b.dataset.jlcp;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요'),()=>{prompt('링크를 복사해 주세요',u)});}});</script>
 <script>/* 12-01 접수관리 칸 제목 눌러 정렬 */
 document.addEventListener('click',e=>{const th=e.target.closest&&e.target.closest('table.cflt thead tr:first-child th.csort');if(!th||e.target.closest('.cfr'))return;const k=th.dataset.cf;const c=S.cs&&S.cs.k===k?S.cs:null;S.cs=!c?{k,d:'asc'}:c.d==='asc'?{k,d:'desc'}:null;render()});</script>
+<style>.cppT{width:100%;border-collapse:collapse}.cppT td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:middle}.cppT td:last-child{text-align:right;white-space:nowrap}</style><script>
+/* ===== 12-23 사용자: 오후음악회 순서를 신청자에게 공개 · 확인한 사람 · 의견 ===== */
+window.cpStale=()=>{if(S.CPB)S.CPBs=1;if(S.tab==='cord')cpGet()};
+function cpGet(){if(S.CPL)return;S.CPL=1;google.script.run.withSuccessHandler(r=>{S.CPL=0;S.CPBs=0;S.CPE='';S.CPB=r;cpDraw()}).withFailureHandler(e=>{S.CPL=0;S.CPBs=0;S.CPE=(e&&e.message)||String(e);cpDraw()}).conPubGet(S.tok)}
+function cpDraw(){const e=document.getElementById('cpP');if(e&&!e.contains(document.activeElement))e.outerHTML=cpPanel();else if(e&&document.activeElement.tagName!=='INPUT')e.outerHTML=cpPanel()}
+window.cpPanel=()=>{const B=S.CPB;if((!B&&!S.CPE)||S.CPBs)setTimeout(cpGet,0);
+ if(!B)return `<div class="panel" id="cpP"><b>신청자에게 공개</b> <span class="hint">${S.CPE?'불러오지 못했어요 · '+esc(S.CPE):'불러오고 있어요…'}</span></div>`;
+ const ed=permOf('con')==='편집',N=B.list.filter(x=>x.n&&(!x.on||x.diff)),W=B.wait||[];
+ return `<div class="panel" id="cpP"><div class="spread"><b>신청자에게 공개</b><span class="row" style="gap:8px;align-items:center"><label class="row" style="gap:4px;font-size:13px">의견 마감 <input type="date" id="cpClose" value="${esc(B.close||'')}" ${ed?'':'disabled'}></label>${ed&&N.length>1?`<button class="btn small primary" type="button" data-cppub="${esc(N.map(x=>x.id).join(','))}">${N.length}개 모두 공개</button>`:''}</span></div>
+ <table class="cppT" style="margin-top:8px"><tbody>${B.list.map(x=>`<tr><td><b>${esc(x.name)}</b> <small class="hint">${esc(x.day)} · ${x.n}곡</small></td><td>${!x.on?'<span class="pill">공개 안 함</span>':x.diff?'<span class="pill due">공개 뒤 바뀜</span>':'<span class="pill ok">공개 중</span>'} ${x.on?`<small class="hint">${esc(String(x.at).slice(5,16))} ${esc(x.by)} · 확인 ${x.ok}/${x.tot}명</small>`:''}</td><td>${ed?`${x.n&&(!x.on||x.diff)?`<button class="btn small primary" type="button" data-cppub="${esc(x.id)}">${x.on?'다시 공개':'공개'}</button> `:''}${x.on?`<button class="btn small ghost" type="button" data-cpoff="${esc(x.id)}">내리기</button>`:''}`:''}</td></tr>`).join('')}</tbody></table>
+ ${W.length?`<details style="margin-top:8px"${S.cpW?' open':''}><summary data-cpw="1" style="cursor:pointer;font-weight:700">아직 확인 안 한 곳 ${W.length}</summary><div style="margin-top:6px">${W.map(w=>`<div><b>${esc(w.a)}</b> <span class="hint">${w.L.map(esc).join(', ')}</span></div>`).join('')}</div></details>`:''}</div>`};
+const cpCon=x=>{const m=/^con:([^|\s]+)\|(\S+)/.exec(String((x&&x.env)||''));return m?{c:m[1],p:m[2]}:null};
+window.cpIssPill=id=>{const L=((S.D&&S.D.issues)||[]).filter(x=>x.state!=='해결'&&(cpCon(x)||{}).p===id);return L.length?` <button type="button" class="pill due" style="border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700" data-cpq="${esc(L[L.length-1].no)}" title="${esc(L.map(x=>x.text).join('\n\n'))}">의견 ${L.length}</button>`:''};
+window.cpIssGo=x=>{const c=cpCon(x);return c&&permOf('con')?`<div><button class="btn small" type="button" data-cpgo="${esc(c.c)}|${esc(c.p)}">음악회 순서에서 보기 →</button></div>`:''};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cppub],[data-cpoff],[data-cpw],[data-cpq],[data-cpgo]');if(!b)return;const d=b.dataset;
+ if(d.cpw){S.cpW=!b.parentNode.open;return}
+ if(d.cpq){S.qf='open';S.qcf='';goTab('q');setTimeout(()=>{const p=[...document.querySelectorAll('.panel b.num')].find(z=>z.textContent===d.cpq);if(p)p.closest('.panel').scrollIntoView({block:'center'})},150);return}
+ if(d.cpgo){const [c,p]=d.cpgo.split('|');CORD.pick(c);goTab('cord');let n=0;const f=()=>{const r=[...document.querySelectorAll('[data-cosel],[data-corm]')].find(z=>(z.dataset.corm||'').split('|')[1]===p||(z.dataset.cosel||'').split('|')[1]===p),t=r&&r.closest('tr');if(!t){if(n++<20)setTimeout(f,300);else toast('이 음악회에서 빠진 학생이에요');return}t.scrollIntoView({block:'center'});t.style.outline='3px solid var(--accent)';setTimeout(()=>t.style.outline='',3000)};setTimeout(f,200);return}
+ const on=!!d.cppub,ids=(d.cppub||d.cpoff).split(','),nm=ids.map(i=>(S.CPB.list.find(x=>x.id===i)||{}).name).join(', ');
+ ask(on?'신청자에게 공개할까요?':'공개를 내릴까요?',esc(nm)+(on?'<br>지금 순서가 신청 페이지에 보여요.':'<br>신청 페이지에서 이 순서가 안 보여요.'),()=>CORD.settle(()=>call('conPub',[ids,on],r=>{S.CPB=r;render();toast(on?'공개했어요':'내렸어요')})),on?'공개':'내리기')});
+document.addEventListener('change',e=>{if(e.target.id!=='cpClose')return;const v=e.target.value;call('conPubClose',[v],r=>{S.CPB=r;render();toast(v?'의견 마감일을 저장했어요':'의견 마감을 없앴어요')})});
+</script>
 </body></html>

@@ -533,7 +533,7 @@ body.mact .hdr{position:static}body.mact main.wrap{padding-top:8px}
 .mgq{display:flex;gap:8px;margin-top:6px;align-items:center}.mgq input{flex:1;height:44px;border-radius:10px;padding:0 12px;font-size:16px;box-sizing:border-box}.mgq output{font-weight:700;white-space:nowrap;font-size:15px}
 .mgr{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -10px 0;padding:0 10px}.mgr::-webkit-scrollbar{display:none}.mgr .mb{flex:none;min-height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:15px;display:flex;align-items:center}.mgr .mb[aria-pressed=true]{background:var(--ink);color:var(--surface)}
 .mgh{display:grid;margin:8px -6px -8px;text-align:center}.mgh .mb{padding:2px 0 7px;font-size:13px;line-height:1.15;font-weight:700;letter-spacing:-.04em;text-align:center;overflow:hidden}
-.mgb{margin:0 -12px;min-height:50vh}.mgl{padding:0 6px}
+.mgb{margin:0 -12px;min-height:50vh}.mday{padding-bottom:18px}.mday:last-child{min-height:calc(100vh - 190px)}.mdh{margin:0 0 4px;padding:12px 10px 4px;font-size:18px;font-weight:800;line-height:1.2;border-top:2px solid var(--line)}.mday:first-child .mdh{border-top:0}.mrm+.mrm{margin-top:18px}.mrh{margin:0 6px 2px;padding:6px 0 0;font-size:16.5px;font-weight:800;color:var(--accent)}.mday:last-child .mrm:last-child{min-height:calc(100vh - 210px)}.mgl{padding:0 6px}
 .mmap{position:relative;margin-top:6px}.mmap .t{position:absolute;left:0;width:34px;font-size:13px;font-weight:600;letter-spacing:-.05em;color:var(--mmut);line-height:1;font-variant-numeric:tabular-nums}.mmap .ln{position:absolute;left:36px;right:0;border-top:1px solid var(--line)}
 .mmap .ml{position:absolute;left:36px;right:2px;background:var(--sunk);border-radius:6px;font-size:13px;font-weight:600;color:var(--mmut);line-height:1.2;overflow:hidden;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .mmap .c{position:absolute;z-index:1;border-radius:6px;padding:4px 0 0 5px;overflow:hidden;display:flex;flex-direction:column;line-height:1.16;font-size:13px;letter-spacing:-.075em;color:var(--ink);box-shadow:inset 3px 0 var(--l);background:var(--f)}.mmap .c b{flex:none;font-weight:800;word-break:keep-all;overflow-wrap:anywhere}.mmap .c b.lg{font-size:11.5px;letter-spacing:-.09em}.mmap .c i{flex:none;font-style:normal;font-size:12px;white-space:nowrap;overflow:hidden}.mmap .c i.no,.mg .no{color:var(--mbad);font-weight:700}
@@ -3189,19 +3189,33 @@ const mRow=(e,l)=>`<button type="button" class="mb r ${mK(e)}" data-mev="${esc(e
 const mNone='<p class="cap" style="padding:16px 4px">찾는 일정이 없어요</p>';
 function mTime(){const L=mEvs(A.day).filter(mHit),K=[...new Set(L.map(e=>e.s+'|'+e.e))].map(k=>({t:mins(k.split('|')[0]),k})).concat(mNorm(A.mQ)?[]:D.meals.filter(m=>m.d===A.day).map(m=>({t:mins(m.s),m}))).sort((a,b)=>a.t-b.t),R=(D.rooms[A.day]||[]).map(r=>r[0]),o=e=>{const i=R.indexOf(e.room);return i<0?99:i};
   return `<div class="mgl">${K.map(x=>x.m?`<button type="button" class="mb meal" data-amlrow="${D.meals.indexOf(x.m)}">${x.m.s}~${x.m.e} ${esc(x.m.t)}</button>`:`<h3>${hhmm(x.t)}<small>~${x.k.split('|')[1]}</small></h3><section>${L.filter(e=>e.s+'|'+e.e===x.k).sort((a,b)=>o(a)-o(b)).map(e=>mRow(e,esc(e.room||'장소 없음'))).join('')}</section>`).join('')||(mNorm(A.mQ)?mNone:'<p class="cap" style="padding:16px 4px">아직 일정이 없어요</p>')}</div>`}
-function mRoom(){const R=D.rooms[A.day]||[];if(!R.length)return '';const r=(R[A.mR]||R[0])[0],i=R.findIndex(x=>x[0]===r),L=mEvs(A.day).filter(e=>e.room===r&&mHit(e)),q=mNorm(A.mQ);let p=0,h='';
-  L.forEach(e=>{if(p&&mins(e.s)-p>=30&&!q&&!RO())h+=`<button type="button" class="mb gap" data-mnew="${i}|${hhmm(p)}|${e.s}"><span>${hhmm(p)}~${e.s} 비어 있음</span><span>＋</span></button>`;h+=mRow(e,`${e.s}<small>~${e.e}</small>`);p=Math.max(p,mins(e.e))});
-  if(!q&&!RO())h+=L.length?`<button type="button" class="mb gap" data-mnew="${i}|${hhmm(p)}|"><span>${hhmm(p)} 뒤</span><span>＋</span></button>`:`<button type="button" class="mb gap" data-mnew="${i}|09:00|"><span>이날 일정 없음</span><span>＋</span></button>`;
-  return `<div class="mgl rl">${h||mNone}</div>`}
-const mBody=()=>({map:mMap,time:mTime,room:mRoom})[A.mV]();
-const mCnt=()=>mNorm(A.mQ)?mEvs(A.day).filter(mHit).length+'개':'';
-function vGridM(){if(!A.mV){let v='';try{v=localStorage.getItem('campActView')||''}catch(x){}A.mV=MV.some(([k])=>k===v)?v:'map';const t=mToday();if(t>=0)A.day=t}
-  const d=A.day,R=D.rooms[d]||[],rc=roomClash(d);if(!R[A.mR])A.mR=0;
-  const head=A.mV==='map'?`<div class="mgh" style="grid-template-columns:36px repeat(${R.length||1},minmax(0,1fr))"><span></span>${R.map((r,i)=>`<button type="button" class="mb" data-mroom="${i}">${esc(r[0]).replace(' ','<br>')}</button>`).join('')}</div>`:A.mV==='room'?`<div class="mgr">${R.map((r,i)=>`<button type="button" class="mb" data-mroom="${i}" aria-pressed="${A.mR===i}">${esc(r[0])}</button>`).join('')}</div>`:'';
-  return `${A.swap?`<div class="note"><b>바꾸기</b> · ${esc(LB(evById(A.swap.eid).ppl[A.swap.i].n))} 선생님과 바꿀 분이 있는 일정을 누르고 이름을 누르세요. <button class="btn small" type="button" id="a_swapX">취소</button></div>`:''}${rc.length?`<details class="note warn" style="margin:0 0 6px"><summary><b>장소 겹침 ${rc.length}건</b></summary>${rc.map(x=>esc(clashTxt(x))).join('<br>')}</details>`:''}${editor()}
+/* 12-23 사용자: 장소별도 내리면 모든 장소가 이어지고, 끝나면 다음 날짜로 */
+function mRoom(){const R=D.rooms[A.day]||[],q=mNorm(A.mQ),E=mEvs(A.day);
+  return R.map(([r],i)=>{const L=E.filter(e=>e.room===r&&mHit(e));if(q&&!L.length)return '';let p=0,h='';
+    L.forEach(e=>{if(p&&mins(e.s)-p>=30&&!q&&!RO())h+=`<button type="button" class="mb gap" data-mnew="${i}|${hhmm(p)}|${e.s}"><span>${hhmm(p)}~${e.s} 비어 있음</span><span>＋</span></button>`;h+=mRow(e,`${e.s}<small>~${e.e}</small>`);p=Math.max(p,mins(e.e))});
+    if(!q&&!RO())h+=L.length?`<button type="button" class="mb gap" data-mnew="${i}|${hhmm(p)}|"><span>${hhmm(p)} 뒤</span><span>＋</span></button>`:`<button type="button" class="mb gap" data-mnew="${i}|09:00|"><span>이날 일정 없음</span><span>＋</span></button>`;
+    return `<div class="mrm" data-mrn="${esc(r)}"><h3 class="mrh">${esc(r)}</h3><div class="mgl rl">${h||'<p class="cap" style="padding:4px">아직 일정이 없어요</p>'}</div></div>`}).join('')||'<p class="cap" style="padding:16px 10px">아직 일정이 없어요</p>'}
+/* 12-23 사용자: 아래로 내리면 자연스럽게 다음 날짜로 — 모든 날짜를 이어서 그리고, 보이는 날짜에 맞춰 위 날짜 · 장소 줄이 바뀜 (일정 고치는 중에는 그날만) */
+const mDays=()=>A.sel?[A.day]:D.days.map((_,i)=>i);
+function mBody(){const k=A.day,f={map:mMap,time:mTime,room:mRoom}[A.mV],q=mNorm(A.mQ);let h='';
+  mDays().forEach(i=>{if(q&&A.mV!=='map'&&!mEvs(i).some(mHit))return;A.day=i;const rc=roomClash(i);
+    h+=`<section class="mday" data-mdi="${i}"><h2 class="mdh">${esc(D.days[i])}</h2>${rc.length?`<details class="note warn" style="margin:0 6px 6px"><summary><b>장소 겹침 ${rc.length}건</b></summary>${rc.map(x=>esc(clashTxt(x))).join('<br>')}</details>`:''}${f()}</section>`});
+  A.day=k;return h||mNone}
+const mCnt=()=>mNorm(A.mQ)?mDays().reduce((n,d)=>n+mEvs(d).filter(mHit).length,0)+'개':'';
+function mHead(){const R=D.rooms[A.day]||[];return A.mV==='map'?`<div class="mgh" style="grid-template-columns:36px repeat(${R.length||1},minmax(0,1fr))"><span></span>${R.map((r,i)=>`<button type="button" class="mb" data-mroom="${i}">${esc(r[0]).replace(' ','<br>')}</button>`).join('')}</div>`:A.mV==='room'?`<div class="mgr">${R.map((r,i)=>`<button type="button" class="mb" data-mroom="${i}" aria-pressed="${A.mRn===r[0]}">${esc(r[0])}</button>`).join('')}</div>`:''}
+function mMark(i,rn){if(i===A.day&&(rn===undefined||rn===A.mRn))return;A.day=i;if(rn!==undefined)A.mRn=rn;document.querySelectorAll('.mgd [data-mday]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.mday===i)));const h=document.getElementById('m_head');if(h){h.innerHTML=mHead();mFit()}}
+/* 지금 보이는 날짜 (위 고정 줄 바로 밑) */
+function mSpy(){if(S.tab!=='act'||!D||A.sel||A.mSh||A.mJ||!mOn())return;const g=document.querySelector('.mgp'),L=[...document.querySelectorAll('#m_body .mday')];if(!g||!L.length)return;const y=g.getBoundingClientRect().bottom+60;let k=+L[0].dataset.mdi;L.forEach(x=>{if(x.getBoundingClientRect().top<=y)k=+x.dataset.mdi});if(A.mV!=='room'){mMark(k);return}let rn;document.querySelectorAll(`#m_body .mday[data-mdi="${k}"] .mrm`).forEach((x,i)=>{if(!i||x.getBoundingClientRect().top<=y)rn=x.dataset.mrn});mMark(k,rn)}
+function mJump(rn){const g=document.querySelector('.mgp'),x0=document.querySelector(`#m_body .mday[data-mdi="${A.day}"]`);if(!g||!x0)return;const rm=rn&&A.mV==='room'?[...x0.querySelectorAll('.mrm')]:[],x=rm.find((r,i)=>i&&r.dataset.mrn===rn)||x0;const f=x===x0&&x===x.parentElement.firstElementChild,p=g.parentElement.getBoundingClientRect().top+scrollY,y=x.getBoundingClientRect().top+scrollY-g.offsetHeight;if(!f||scrollY>p)scrollTo(0,f?p:y)}
+window.addEventListener('scroll',()=>{if(!mSpy.r)mSpy.r=requestAnimationFrame(()=>{mSpy.r=0;mSpy()})},{passive:true});
+function vGridM(){if(!A.mV){let v='';try{v=localStorage.getItem('campActView')||''}catch(x){}A.mV=MV.some(([k])=>k===v)?v:'map';const t=mToday();if(t>=0)A.day=t;A.mGo=1}
+  const d=A.day,R=D.rooms[d]||[];if(!A.mRn||!D.days.some((_,i)=>(D.rooms[i]||[]).some(r=>r[0]===A.mRn)))A.mRn=(R[0]||[''])[0];
+  /* 그린 뒤: 처음 열 때(오늘) · 일정 고치기를 닫은 뒤에는 그 날짜 자리로 */
+  if(A.sel){A.mOne=1;A.mJ=0}else if(A.mOne||A.mGo){A.mOne=0;A.mGo=0;A.mJ=1;setTimeout(()=>{if(A.day)mJump();A.mJ=0})}
+  return `${A.swap?`<div class="note"><b>바꾸기</b> · ${esc(LB(evById(A.swap.eid).ppl[A.swap.i].n))} 선생님과 바꿀 분이 있는 일정을 누르고 이름을 누르세요. <button class="btn small" type="button" id="a_swapX">취소</button></div>`:''}${editor()}
   <div class="mg"><div class="mgp"><div class="mgd" role="group" aria-label="날짜">${D.days.map((x,i)=>{const m=String(x).match(/^(\d+)일\s*\((.+)\)$/);return `<button type="button" class="mb" data-mday="${i}" aria-pressed="${d===i}">${m?`${m[1]}<small>${esc(m[2])}</small>`:`<small>${esc(x)}</small>`}</button>`}).join('')}</div>
     <div class="mgv"><div role="group" aria-label="보기">${MV.map(([k,l])=>`<button type="button" class="mb" data-mview="${k}" aria-pressed="${A.mV===k}">${l}</button>`).join('')}</div><button type="button" class="mb" id="m_find" aria-label="찾기" aria-expanded="${A.mF?'true':'false'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
-    ${A.mF?`<div class="mgq"><input type="search" id="m_q" value="${esc(A.mQ||'')}" placeholder="선생님 · 반 · 곡" autocomplete="off" aria-label="선생님 · 반 · 곡 찾기"><output id="m_n">${mCnt()}</output></div>`:''}${head}</div>
+    ${A.mF?`<div class="mgq"><input type="search" id="m_q" value="${esc(A.mQ||'')}" placeholder="선생님 · 반 · 곡" autocomplete="off" aria-label="선생님 · 반 · 곡 찾기"><output id="m_n">${mCnt()}</output></div>`:''}<div id="m_head">${mHead()}</div></div>
   <div class="mgb" id="m_body">${mBody()}</div></div>`}
 /* 칸 높이에 안 들어가는 이름은 뺌 (누르면 모두 보임) · 고른 장소 칩이 보이게 */
 function mFit(){document.querySelectorAll('.mmap .c').forEach(c=>{const I=[...c.querySelectorAll('i:not(.no)')];while(I.length&&c.scrollHeight>c.clientHeight)I.pop().remove()});const b=document.querySelector('.mgr [aria-pressed=true]');if(b){const w=b.parentElement;w.scrollLeft=b.offsetLeft-w.offsetLeft-(w.clientWidth-b.offsetWidth)/2}}
@@ -3216,14 +3230,14 @@ function mSheet(){const s=A.mSh;if(!s)return '';let h='';const day=esc(D.days[A.
   return `<div class="mg" id="m_sh"><div class="msbg" data-mx="1"></div><div class="msheet" role="dialog" aria-modal="true"><button type="button" class="mb x" data-mx="1" aria-label="닫기">×</button>${h}</div></div>`}
 function mShow(s){A.mSh=s;const o=document.getElementById('m_sh');if(o)o.remove();const w=document.querySelector('.act');if(s&&w){w.insertAdjacentHTML('beforeend',mSheet());const x=document.querySelector('#m_sh .x');if(x)x.focus({preventScroll:true})}}
 function mTop(){const g=document.querySelector('.mgp');if(!g)return;const y=g.parentElement.getBoundingClientRect().top+scrollY;if(scrollY>y)scrollTo(0,y)}
-function mDay(i){if(i<0||i>=D.days.length)return;A.day=i;A.sel=null;render();mTop()}
+function mDay(i){if(i<0||i>=D.days.length)return;if(A.sel){A.day=i;A.sel=null;render();return}mMark(i,A.mV==='room'?((D.rooms[i]||[])[0]||[''])[0]:undefined);mJump()}
 document.addEventListener('click',ev=>{if(!A.mSh||!ev.target.closest)return;if(ev.target.closest('#m_sh')&&ev.target.closest('[data-atab],[data-achip],[data-anew],[data-mcgo],#a_prnPrev,#a_reload')){A.mSh=null;setTimeout(()=>{const o=document.getElementById('m_sh');if(o&&!A.mSh)o.remove()})}},true);
-document.addEventListener('click',ev=>{if(S.tab!=='act'||!D||!mOn()||!ev.target.closest)return;const b=ev.target.closest('[data-mx],[data-msh],[data-mev],[data-mnew],[data-mday],[data-mview],[data-mroom],[data-medit],#m_find');if(!b)return;const d=b.dataset;
+document.addEventListener('click',ev=>{if(S.tab!=='act'||!D||!mOn()||!ev.target.closest)return;const b=ev.target.closest('[data-mx],[data-msh],[data-mev],[data-mnew],[data-mday],[data-mview],[data-mroom],[data-medit],#m_find');if(!b)return;const d=b.dataset;{const x=b.closest('.mday');if(x)mMark(+x.dataset.mdi)}
   if(d.mx)mShow(null);else if(d.msh)mShow({k:d.msh});else if(d.mev)mShow({k:'ev',id:d.mev});
   else if(d.mnew){const [r,s,e]=d.mnew.split('|');mShow({k:'new',r:+r,s,e})}
   else if(d.mday)mDay(+d.mday);
-  else if(d.mview){A.mV=d.mview;try{localStorage.setItem('campActView',A.mV)}catch(x){}render();mTop()}
-  else if(d.mroom){A.mR=+d.mroom;A.mV='room';render();mTop()}
+  else if(d.mview){A.mV=d.mview;try{localStorage.setItem('campActView',A.mV)}catch(x){}A.mRn=((D.rooms[A.day]||[])[0]||[''])[0];render();mJump()}
+  else if(d.mroom){const rn=((D.rooms[A.day]||[])[+d.mroom]||[''])[0];if(A.mV!=='room'){A.mV='room';A.mRn=rn;render()}else mMark(A.day,rn);mJump(rn)}
   else if(d.medit){A.mSh=null;A.edTab=0;A.sel=d.medit;A.cp=null;A.pq='';A.pqOpen=false;A.addR='';A.names='';A.namesMsg='';A.pck={};render()}
   else{A.mF=!A.mF;if(!A.mF)A.mQ='';render();const q=document.getElementById('m_q');if(q)q.focus()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&A.mSh)mShow(null)});

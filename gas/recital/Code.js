@@ -18,6 +18,7 @@ const HEAD = {
   '뱃지구매': ['구매번호', '회차ID', '학원ID', '학원명', '신청자', '내용', '세트', '메모', '상태', '수정일시'],
   '자료실': ['자료ID', '분류', '악기', '제목', '주소', '상태', '수정일', '수정자'],
   '당일': ['회차ID', '내용', '수정일시', '수정자'],
+  '공연': ['회차ID', '내용', '번호', '수정일시', '수정자'],
   '기록': ['일시', '누가', '동작', '내용'],
 };
 const INSTS = ['바이올린', '첼로', '비올라', '플루트', '피아노'];
@@ -35,6 +36,14 @@ const ENS = {
   '바이올린': [['텔레만', ['1파트', '2파트', '3파트', '4파트']], ['바흐 투바', ['1파트', '2파트']], ['무궁동 / 알레그로', ['1파트', '2파트']]],
   '첼로': [['파사칼리아', ['1파트', '2파트', '3파트', '4파트']], ['투첼로', ['1파트', '2파트']], ['프랑스 민요', ['원곡', '2파트', '3파트']]],
   '비올라': [], '플루트': [['플루트 앙상블', ['참가']]], '피아노': [] };
+/* 곡 정보 (작곡가 co · 책자 제목 bt · 영어 제목 en · 영어 작곡가 ec · 시간 분 mn) — 겨울캠프 공개 곡 목록과 같은 표기 · 시간은 2025 큐시트 */
+const SM0 = (() => { const o = {}, a = (i, L) => L.forEach(x => o[i + '|' + x[0]] = { co: x[1], bt: x[2], en: x[3], ec: x[4], mn: x[5] });
+  a('바이올린', [['1권_고섹가보트', '고섹', '가보트', 'Gavotte', 'F. J. Gossec', 6], ['2권_미뇽가보트', '토마', '미뇽의 가보트', 'Gavotte from "Mignon"', 'A. Thomas', 7], ['2권_사냥꾼의합창', '베버', '사냥꾼의 합창', "Hunters' Chorus", 'C. M. von Weber', 2], ['3권_유모레스크', '드보르작', '유모레스크', 'Humoresque', 'A. Dvorak', 4],
+    ['4권_비발디 가단조 1악장', '비발디', '협주곡 가 단조 1악장', 'Violin Concerto in A minor, 1st mov.', 'A. Vivaldi', 7], ['4권_자이츠 2번 3악장', '자이츠', '협주곡 2번 3악장', 'Violin Concerto No. 2, 3rd mov.', 'F. Seitz', 4], ['5권_컨트리댄스', '베버', '컨트리 댄스', 'Country Dance', 'C. M. von Weber', 4], ['6권_피오코 알레그로', '피오코', '알레그로', 'Allegro', 'G. H. Fiocco', 5],
+    ['7권_바하 협주곡 가단조 1악장', '바흐', '협주곡 1번 가 단조 1악장', 'Violin Concerto No. 1 in A minor, 1st mov.', 'J. S. Bach', 5], ['8권_에클레스', '에클레스', '소나타 사 단조 1, 2악장', 'Sonata in G minor, 1st & 2nd mov.', 'H. Eccles', 6], ['10권_모차르트 4번 1악장', '모차르트', '협주곡 4번 1악장', 'Violin Concerto No. 4, 1st mov.', 'W. A. Mozart', 8], ['연구반_멘델스존', '멘델스존', '', '', 'F. Mendelssohn', 0]]);
+  a('첼로', [['1권_미뉴에트 2', '바흐', '미뉴에트 제2번', 'Minuet No. 2', 'J. S. Bach', 4], ['2권_요정의춤', '파가니니', '요정의 춤', 'Theme from "Witches\' Dance"', 'N. Paganini', 3], ['3권_스케르초', '웹스터', '스케르초', 'Scherzo', 'C. Webster', 5], ['4권_브레발 1악장', '브레발', '소나타 다 장조 1악장', 'Sonata in C Major, 1st mov.', 'J. B. Breval', 5], ['5권_댄스러스틱', '스콰이어', '댄스 러스틱', 'Danse Rustique, Op. 20 No. 5', 'W. H. Squire', 6],
+    ['6권_비발디 투첼로', '비발디', '두 대의 첼로를 위한 협주곡 사 단조 1악장', 'Concerto for Two Cellos in G minor, 1st mov.', 'A. Vivaldi', 8], ['7권_백조', '생상스', '백조', 'The Swan', 'C. Saint-Saens', 5], ['8권_삼마르티니 1악장', '삼마르티니', '소나타 사 장조 1악장', 'Sonata in G Major, 1st mov.', 'Sammartini', 0], ['9권_하이든 C 1악장', '하이든', '협주곡 다 장조 1악장', 'Cello Concerto in C Major, 1st mov.', 'J. Haydn', 0]]);
+  return o; })();
 const NOACAD = '@';   /* 소속 학원이 없는 선생님: 학원ID = '@' + 교사ID, 이름 「○○○ 클래스」 */
 
 class UserError extends Error {}
@@ -74,7 +83,7 @@ const test_ = () => set_('테스트 표시') === '예';
 function api(name, args) {
   T_RESET_();
   const fns = { hello, login, testLogin, logout, home, students, addStu, submit, savePerson, saveClass, cancelPerson, cancelBack, payReport, payDel, ticketSave, ticketDel, certUp, trophyReq, trophyDel, badgeSave,
-    aHello, aLogin, aData, aSaveSess, aNewSess, aSaveSongs, aTicketAdj, aTicketFix, aTicketOpen, aPay, aCancel, aTrophy, aLibSave, aLibDel, day, dayDone, aDaySave, aDayReset };
+    aHello, aLogin, aData, aSaveSess, aNewSess, aDelSess, aShowSave, aSaveSongs, aTicketAdj, aTicketFix, aTicketOpen, aPay, aCancel, aTrophy, aLibSave, aLibDel, day, dayDone, aDaySave, aDayReset };
   try { if (!Object.prototype.hasOwnProperty.call(fns, name)) fail('알 수 없는 요청이에요.'); return Object.assign({ ok: true }, fns[name].apply(null, args || [])); }
   catch (e) { if (e instanceof UserError) return { ok: false, msg: e.message }; throw e; }
 }
@@ -86,7 +95,7 @@ const SESS0 = { city: '', name: '', date: '', venue: '', open: '', close: '', ed
   tk: { on: true, open: '', openT: '', close: '', closeT: '', price: 20000, seats: 0, first: 0, cap: 2, base: 1, step: 6, mailMin: 10, mailFee: 4000, fixed: false },
   bdg: { price: 10000, set: 105000 }, refund: [] };
 function sess_() {
-  return tbl_('회차').list().map(r => { const o = js_(r['내용'], {}); return Object.assign({}, SESS0, o, { id: r['회차ID'], _i: r._i, types: Object.assign({}, SESS0.types, o.types || {}), tk: Object.assign({}, SESS0.tk, o.tk || {}), bdg: Object.assign({}, SESS0.bdg, o.bdg || {}), refund: Array.isArray(o.refund) ? o.refund : [] }); });
+  return tbl_('회차').list().filter(r => r['회차ID'] && !js_(r['내용'], {}).del).map(r => { const o = js_(r['내용'], {}); return Object.assign({}, SESS0, o, { id: r['회차ID'], _i: r._i, types: Object.assign({}, SESS0.types, o.types || {}), tk: Object.assign({}, SESS0.tk, o.tk || {}), bdg: Object.assign({}, SESS0.bdg, o.bdg || {}), refund: Array.isArray(o.refund) ? o.refund : [] }); });
 }
 function sessOf_(id) { const s = sess_().find(x => x.id === id); if (!s) fail('회차를 찾지 못했어요.'); return s; }
 const within_ = (a, b) => { const t = today_(); return (!a || a <= t) && (!b || t <= b); };
@@ -96,7 +105,7 @@ const tkOpenOf_ = s => s.on && s.tk.on && !s.tk.fixed && !!s.tk.open && tkIn_(s.
 /** 티켓 여는 시각 · 마감 시각까지 봄 (비우면 그날 0시 · 그날 끝) */
 function tkIn_(k) { const n = now_(); return n >= k.open + ' ' + (k.openT || '00:00') && (!k.close || n <= k.close + ' ' + (k.closeT || '23:59') + ':59'); }
 function sessPub_(s) { const o = Object.assign({}, s); delete o._i; o.isOpen = openOf_(s); o.canEdit = editOf_(s); o.tkOpen = tkOpenOf_(s); return o; }
-function songs_() { const j = js_(set_('곡 목록'), {}); return { songs: Object.assign({}, SONGS0, j.songs || {}), star: Object.assign({}, STAR0, j.star || {}), rhy: Object.assign({}, RHY0, j.rhy || {}) }; }
+function songs_() { const j = js_(set_('곡 목록'), {}); return { songs: Object.assign({}, SONGS0, j.songs || {}), star: Object.assign({}, STAR0, j.star || {}), rhy: Object.assign({}, RHY0, j.rhy || {}), sm: j.sm || SM0 }; }
 
 /* ---------- 로그인 (회원관리 계정 · 캠프와 같은 방식) ---------- */
 function hash_(pw, salt) { let h = salt + '|' + pw; for (let i = 0; i < 5000; i++) h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + salt, Utilities.Charset.UTF_8)); return 'S256x5000$' + h; }
@@ -204,7 +213,7 @@ function home(tok) {
       tk: tk ? { id: tk.id, want: tk.want, mail: tk.mail, at: tk.at, give: s.tk.fixed ? tk.give : null, fee: s.tk.fixed ? tkBill_(s, tk) : 0 } : null, bill: bill_(s.id, a.id, { apps: ap }), buy: (b => b && { q: b.q, set: b.set, memo: b.memo })(buys_(s.id).find(b => b.aid === a.id)) || null,
       pays: pays.filter(r => r['회차ID'] === s.id && r['학원ID'] === a.id).map(r => ({ id: r['입금번호'], date: r['입금일'], name: r['입금자명'], amt: num_(r['금액']), st: r['상태'] })),
       cx: cx.filter(r => ap.some(x => x.no === r['신청번호'])).map(r => ({ id: r['취소번호'], pid: r['참가자ID'], no: r['신청번호'], name: r['이름'], back: num_(r['환불예정액']), st: r['상태'] })) }); }));
-  return { me: { tid: u.tid, name: u.name, inst: t['전공'] || '' }, acads, sess: S.map(sessPub_), mine, lib: lib_(), acct: set_('입금 계좌'), test: test_(), now: today_(), nowT: now_(),
+  return { me: { tid: u.tid, name: u.name, inst: t['전공'] || '' }, acads, sess: S.map(sessPub_), mine, lib: lib_(), acct: set_('입금 계좌'), test: test_(), now: today_(), nowT: now_(), shows: showsPub_(S, acads, all),
     meta: Object.assign({ insts: INSTS, books: BOOKS, types: TYPES, chairs: CHAIRS, ens: ENS }, songs_()) };
 }
 function students(tok, aid, sid) {
@@ -450,9 +459,9 @@ function aLogin(id, pw, auto) {
 function adm_(tok) { const v = tok && cache_().get('ra_' + tok); if (!v) fail('LOGIN 로그인 시간이 지났어요. 다시 로그인해 주세요.'); return JSON.parse(v); }
 function aData(tok) {
   adm_(tok); const S = sess_(), pays = tbl_('입금').list(), cx = tbl_('취소').list();
-  return { test: test_(), today: today_(), lib: lib_(), libk: LIBK, meta: Object.assign({ insts: INSTS, books: BOOKS }, songs_()),
+  return { test: test_(), today: today_(), lib: lib_(), libk: LIBK, meta: Object.assign({ insts: INSTS, books: BOOKS, ens: ENS }, songs_()),
     sess: S.map(s => { const apps = apps_(s.id), tks = tks_(s.id), B = {}; apps.concat(tks.filter(t => t.st === '신청')).forEach(x => { if (!B[x.aid]) B[x.aid] = Object.assign({ aid: x.aid, acad: x.acad }, bill_(s.id, x.aid, { apps, tks })); });
-      return Object.assign(sessPub_(s), { apps: apps.map(x => ({ no: x.no, acad: x.acad, by: x.by, at: x.at, cls: x.cls || {}, ppl: x.ppl.map(p => Object.assign({}, p, { bdg: badges_(p) })) })), day: dayOf_(s.id), certs: certs_(s.id), buys: buys_(s.id).map(b => ({ acad: b.acad, by: b.by, q: b.q, set: b.set, memo: b.memo, amt: buyBill_(s, b) })), tks: tkCalc_(s).map(t => ({ id: t.id, acad: t.acad, by: t.by, at: t.at, want: t.want, n: t.n, mail: t.mail, ord: t.ord, way: t.way, calc: t.calc, adj: t.adj, give: s.tk.fixed ? t.saved : t.give })), bills: Object.keys(B).map(k => B[k]),
+      return Object.assign(sessPub_(s), { show: showOf_(s.id), apps: apps.map(x => ({ no: x.no, acad: x.acad, by: x.by, at: x.at, cls: x.cls || {}, ppl: x.ppl.map(p => Object.assign({}, p, { bdg: badges_(p) })) })), day: dayOf_(s.id), certs: certs_(s.id), buys: buys_(s.id).map(b => ({ acad: b.acad, by: b.by, q: b.q, set: b.set, memo: b.memo, amt: buyBill_(s, b) })), tks: tkCalc_(s).map(t => ({ id: t.id, acad: t.acad, by: t.by, at: t.at, want: t.want, n: t.n, mail: t.mail, ord: t.ord, way: t.way, calc: t.calc, adj: t.adj, give: s.tk.fixed ? t.saved : t.give })), bills: Object.keys(B).map(k => B[k]),
         pays: pays.filter(r => r['회차ID'] === s.id && r['상태'] !== '지움').map(r => ({ id: r['입금번호'], acad: r['학원명'], date: r['입금일'], name: r['입금자명'], amt: num_(r['금액']), st: r['상태'], by: r['신고자'] })),
         cx: cx.filter(r => r['회차ID'] === s.id && r['상태'] !== '거둠').map(r => ({ id: r['취소번호'], no: r['신청번호'], name: r['이름'], acad: r['학원명'], why: r['사유'], doc: r['진단서'] === '예', back: num_(r['환불예정액']), bank: [r['은행'], r['계좌번호'], r['예금주']].filter(Boolean).join(' '), st: r['상태'], at: r['요청일시'] })) }); }) };
 }
@@ -468,9 +477,61 @@ function aSaveSess(tok, id, d) {
   o.refund = (d.refund || []).filter(r => r && r.until).slice(0, 10).map(r => ({ until: dOk_(r.until, '환불'), rate: Math.min(100, nOk_(r.rate, '환불 %')) })).sort((x, y) => x.until.localeCompare(y.until));
   tbl_('회차').set(s._i, { '내용': JSON.stringify(o), '수정일': now_(), '수정자': a.name }); log_(a.name, '회차 설정', o.city + ' · 선착순 ' + s.tk.first + ' → ' + o.tk.first); clearMemo_(); return aData(tok);
 }
-function aNewSess(tok, city) { const a = adm_(tok); city = str_(city, 10); if (!city) fail('지역을 넣어 주세요.'); const id = rid_('R'); tbl_('회차').add({ '회차ID': id, '내용': JSON.stringify(Object.assign({}, SESS0, { city, name: city + ' 졸업연주' })), '수정일': now_(), '수정자': a.name }); log_(a.name, '회차 추가', city); clearMemo_(); return Object.assign({ id }, aData(tok)); }
-function aSaveSongs(tok, d) { const a = adm_(tok), G = songs_(); d = d || {}; const L = v => (Array.isArray(v) ? v : []).map(x => str_(x, 40)).filter(Boolean).slice(0, 60); INSTS.forEach(i => { if (d.songs && d.songs[i]) G.songs[i] = L(d.songs[i]); if (d.star && d.star[i]) G.star[i] = L(d.star[i]); });
-  const T = tbl_('설정'), r = T.list().find(x => x['항목'] === '곡 목록'), v = JSON.stringify(G); if (r) T.set(r._i, { '값': v }); else T.add({ '항목': '곡 목록', '값': v, '설명': '관리자 화면에서 고침' }); SET_ = null; log_(a.name, '곡 목록 고침', ''); clearMemo_(); return aData(tok); }
+/** 졸업연주 만들기: 만든 것만 화면에 나옴. from = 설정을 가져올 지난 졸업연주 · show = 공연 순서 · 무대 · 안내도 가져오기 (사람 자리는 빼고) */
+function aNewSess(tok, d) {
+  const a = adm_(tok); d = d || {}; const city = str_(d.city, 10), date = dOk_(d.date, '공연'); if (!city) fail('지역을 넣어 주세요.'); if (!date) fail('공연 날짜를 넣어 주세요.');
+  const S = sess_(), name = str_(d.name, 40) || date.slice(0, 4) + ' ' + city + ' 졸업연주'; if (S.some(s => s.city === city && s.date === date)) fail('같은 지역 · 날짜의 졸업연주가 이미 있어요.');
+  const from = d.from ? sessOf_(d.from) : null, o = Object.assign({}, SESS0); if (from) ['cert', 'duesAt', 'dues', 'first', 'extra', 'types', 'bdg', 'tk'].forEach(k => o[k] = from[k]);
+  Object.assign(o, { city, name, date, venue: str_(d.venue, 40), open: dOk_(d.open, '신청 시작'), close: dOk_(d.close, '신청 마감'), edit: '', on: !!d.on, refund: [] }); if (o.open && o.close && o.open > o.close) fail('신청 마감이 시작보다 앞이에요.');
+  o.tk = Object.assign({}, o.tk, { open: '', close: '', fixed: false }); const id = rid_('R'); tbl_('회차').add({ '회차ID': id, '내용': JSON.stringify(o), '수정일': now_(), '수정자': a.name });
+  if (from && d.show) { const w = showOf_(from.id); if (w) { delete w.rev; w.pub = false; (w.sc || []).forEach(c => c.seats = {}); tbl_('공연').add({ '회차ID': id, '내용': JSON.stringify(w), '번호': '1', '수정일시': now_(), '수정자': a.name }); } }
+  log_(a.name, '졸업연주 만듦', name); clearMemo_(); return Object.assign({ id }, aData(tok));
+}
+/** 졸업연주 지우기: 신청이 하나라도 있으면 못 지움. 시트 줄은 남기고 「지움」 표시만 */
+function aDelSess(tok, id) {
+  const a = adm_(tok), s = sessOf_(id), n = apps_(id).length + tks_(id).filter(t => t.st === '신청').length; if (n) fail('신청이 있어서 지울 수 없어요.');
+  const T = tbl_('회차'), o = js_(T.list().find(r => r['회차ID'] === id)['내용'], {}); o.del = true; o.on = false; T.set(s._i, { '내용': JSON.stringify(o), '수정일': now_(), '수정자': a.name }); log_(a.name, '졸업연주 지움', s.name || s.city); clearMemo_(); return aData(tok);
+}
+
+/* ---------- 공연 순서 · 무대 배치 · 안내 ----------
+ * 회차마다 한 줄(JSON): { start, cue:[줄], rstart, reh:[줄], stage:{w,d}, sc:[무대], guide:[{t,b}], pub }
+ * 줄: { id, k:'곡'|'진행', t, en, keys:['song|악기|곡' · 'star|…' · 'rhy|…' · 'ens|악기|앙상블'], min, at, gt(모이는 시간), gp(모이는 장소), lead, meet(끝나고 만나는 곳), memo, out:''|'all'|[keys], sc }
+ * 사람은 저장하지 않고 신청에서 그때그때 셈 (취소하면 저절로 빠짐). 자리(sc.seats)만 사람 ID 로 저장 */
+function showOf_(sid) { const r = tbl_('공연').list().find(x => x['회차ID'] === sid); if (!r) return null; const o = js_(r['내용'], null); if (!o) return null; o.rev = +r['번호'] || 0; return o; }
+function aShowSave(tok, sid, rev, w) {
+  const a = adm_(tok); sessOf_(sid); if (!w || typeof w !== 'object' || !Array.isArray(w.cue) || !Array.isArray(w.sc)) fail('저장할 내용이 없어요.');
+  const tm = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || '') ? v : '', key = L => (Array.isArray(L) ? L : []).map(x => str_(x, 90)).filter(Boolean).slice(0, 80), id = v => str_(v, 20).replace(/[^\w-]/g, ''), lim = (v, lo, hi, d) => { v = +v; return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  const row = c => ({ id: id(c.id), k: c.k === '진행' ? '진행' : '곡', t: str_(c.t, 80), en: str_(c.en, 120), keys: key(c.keys), min: lim(c.min, 0, 300, 0), at: tm(c.at), gt: tm(c.gt), gp: str_(c.gp, 60), lead: str_(c.lead, 60), meet: str_(c.meet, 60), memo: str_(c.memo, 400), out: c.out === 'all' ? 'all' : Array.isArray(c.out) ? key(c.out) : '', sc: id(c.sc), bow: !!c.bow });
+  const sc = c => { const o = { id: id(c.id), t: str_(c.t, 40), kind: ['chair', 'stand', 'arc'].indexOf(c.kind) < 0 ? 'chair' : c.kind, rows: lim(c.rows, 1, 40, 12), cols: lim(c.cols, 1, 40, 13), gap: lim(c.gap, 0.4, 3, 1.2), rg: lim(c.rg, 0.4, 3, 1.2), front: lim(c.front, 0, 10, 1.5), arc: (Array.isArray(c.arc) ? c.arc : []).slice(0, 12).map(q => [lim(q && q[0], 0, 40, 0), lim(q && q[1], 0, 40, 0)]), sets: str_(c.sets, 60), piano: c.piano !== false, seats: {} };
+    Object.keys(c.seats || {}).slice(0, 1200).forEach(k => { if (/^\d+-\d+$/.test(k)) o.seats[k] = str_(c.seats[k], 30); }); return o; };
+  const o = { start: tm(w.start) || '16:00', rstart: tm(w.rstart) || '14:00', cue: w.cue.slice(0, 200).map(row), reh: (w.reh || []).slice(0, 200).map(row), stage: { w: lim((w.stage || {}).w, 5, 60, 20), d: lim((w.stage || {}).d, 5, 60, 16) }, sc: w.sc.slice(0, 40).map(sc), guide: (w.guide || []).slice(0, 40).map(g => ({ t: str_(g.t, 60), b: str_(g.b, 2000) })), pub: !!w.pub };
+  const T = tbl_('공연'), r = T.list().find(x => x['회차ID'] === sid), cur = r ? +r['번호'] || 0 : 0; if (cur !== (+rev || 0)) fail('다른 사람이 먼저 고쳤어요. 「새로 고침」을 누르고 다시 고쳐 주세요.');
+  const v = { '내용': JSON.stringify(o), '번호': String(cur + 1), '수정일시': now_(), '수정자': a.name }; if (r) T.set(r._i, v); else T.add(Object.assign({ '회차ID': sid }, v)); return { rev: cur + 1 };
+}
+const isStar_ = p => p.type === '작은별만' || (p.type === '졸업' && (p.books || []).length === 1 && p.books[0] === '작은별');
+/** 그 줄에 나오는 사람인가 (화면 admin.html 의 inKey 와 같은 셈) */
+function inKey_(p, key) { const q = key.split('|'), g = q[0], v = q.slice(2).join('|'); if (p.kind !== '학생' || !live_(p) || p.inst !== q[1]) return false; if (g === 'ens') return !!(p.ens || {})[v]; if (p.type === '도움연주') return g === 'song' && p.help === v; const kind = p.type === '리듬치기' ? 'rhy' : isStar_(p) ? 'star' : 'song'; return g === kind && p.song === v; }
+const mm_ = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), hmS_ = m => ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + Math.round(m) % 60).slice(-2);
+/** 신청 화면에 보일 공연 안내: 관리자가 「신청 화면에 보이기」를 켠 회차만. 이름은 내 학원 사람만 */
+function showsPub_(S, acads, all) {
+  return S.map(s => { const w = showOf_(s.id); if (!w || !w.pub) return null; const P = all.filter(x => x.sid === s.id && acads.some(a => a.id === x.aid)).reduce((L, x) => L.concat(x.ppl), []);
+    const seat = {}; (w.sc || []).forEach(c => Object.keys(c.seats || {}).forEach(k => seat[c.id + '|' + c.seats[k]] = k.split('-')));
+    const rows = (L, st) => { let t = mm_(st), n = 0; return (L || []).map(c => { if (c.at) t = mm_(c.at); const a = hmS_(t); t += +c.min || 0; return { n: c.k === '곡' ? ++n : '', k: c.k, t: c.t, en: c.en, s: a, e: hmS_(t), gt: c.gt, gp: c.gp, meet: c.meet, mine: P.filter(p => c.keys.some(k => inKey_(p, k))).map(p => { const q = c.sc && seat[c.sc + '|' + p.id]; return p.name + (q ? ' (' + q[0] + '열 ' + q[1] + '번)' : ''); }) }; }); };
+    return { sid: s.id, cue: rows(w.cue, w.start), reh: rows(w.reh, w.rstart), guide: w.guide }; }).filter(Boolean);
+}
+/** 곡 목록 저장. ren = 이름을 바꾼 곡 [{ g, inst, from, to }] → 이미 낸 신청과 공연 순서의 곡 이름도 같이 바꿈 */
+function aSaveSongs(tok, d) {
+  const a = adm_(tok), G = songs_(); d = d || {}; const L = v => (Array.isArray(v) ? v : []).map(x => str_(x, 40)).filter((x, i, A) => x && A.indexOf(x) === i).slice(0, 80);
+  INSTS.forEach(i => ['songs', 'star', 'rhy'].forEach(g => { if (d[g] && d[g][i]) G[g][i] = L(d[g][i]); }));
+  if (d.sm) { const o = {}; Object.keys(d.sm).slice(0, 600).forEach(k => { const v = d.sm[k] || {}, q = { co: str_(v.co, 30), bt: str_(v.bt, 80), en: str_(v.en, 120), ec: str_(v.ec, 60), mn: Math.min(60, Math.max(0, +v.mn || 0)) }; if (q.co || q.bt || q.en || q.ec || q.mn) o[str_(k, 80)] = q; }); G.sm = o; }
+  const R = (d.ren || []).slice(0, 80).filter(x => x && x.from && x.to && x.from !== x.to && ['song', 'star', 'rhy'].indexOf(x.g) >= 0);
+  if (R.length) {
+    const to = (g, inst, v) => { const x = R.find(q => q.g === g && q.inst === inst && q.from === v); return x ? x.to : v; };
+    apps_().forEach(x => { let ch = 0; x.ppl.forEach(p => { if (p.kind !== '학생') return; const g = p.type === '리듬치기' ? 'rhy' : isStar_(p) ? 'star' : 'song', b = p.song && to(g, p.inst, p.song), h = p.help && to('song', p.inst, p.help); if (b && b !== p.song) { p.song = b; ch = 1; } if (h && h !== p.help) { p.help = h; ch = 1; } }); if (ch) saveApp_(x); });
+    const W = tbl_('공연'); W.list().forEach(r => { const w = js_(r['내용'], null); if (!w) return; const f = K => K.map(k => { const q = k.split('|'); return [q[0], q[1], to(q[0], q[1], q.slice(2).join('|'))].join('|'); }); (w.cue || []).concat(w.reh || []).forEach(c => { c.keys = f(c.keys || []); if (Array.isArray(c.out)) c.out = f(c.out); }); W.set(r._i, { '내용': JSON.stringify(w), '번호': String((+r['번호'] || 0) + 1) }); });
+  }
+  const T = tbl_('설정'), r = T.list().find(x => x['항목'] === '곡 목록'), v = JSON.stringify(G); if (r) T.set(r._i, { '값': v }); else T.add({ '항목': '곡 목록', '값': v, '설명': '관리자 화면에서 고침' }); SET_ = null; log_(a.name, '곡 목록 고침', R.map(x => x.from + ' → ' + x.to).join(', ')); clearMemo_(); return aData(tok);
+}
 function aTicketAdj(tok, id, v) { const a = adm_(tok), T = tbl_('티켓'), r = T.list().find(x => x['티켓번호'] === id && x['상태'] === '신청'); if (!r) fail('티켓 신청을 찾지 못했어요.'); if (sessOf_(r['회차ID']).tk.fixed) fail('배정을 확정했어요. 「확정 풀기」를 먼저 해 주세요.'); T.set(r._i, { '직접배정': v === '' || v == null ? '' : nOk_(v, '배정', 5000) }); log_(a.name, '티켓 직접 배정', r['학원명'] + ' · ' + (v === '' || v == null ? '자동' : v)); clearMemo_(); return aData(tok); }
 function tkFlag_(a, s, on) { const T = tbl_('회차'), o = js_(T.list().find(r => r['회차ID'] === s.id)['내용'], {}); o.tk = Object.assign({}, s.tk, { fixed: on }); T.set(s._i, { '내용': JSON.stringify(o), '수정일': now_(), '수정자': a.name }); }
 function aTicketFix(tok, sid) {

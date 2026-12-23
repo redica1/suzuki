@@ -6123,6 +6123,8 @@ function ttBoard(token) { const u = who_(token); if (setting_('시간표 공개'
     B.rooms = c.rooms || {}; } catch (x) {}
   return B; }
 function ttEventPeople(token, id) { who_(token); if (setting_('시간표 공개') !== '예') return { ok: false, msg: '아직 시간표가 공개되지 않았어요.' }; return campEventPeople_(id); }
+/** 진도 → 권수만 짧게 (12-23 사용자): 5권A ~ 비발디 … → 5권A · Pre-Twinkle 은 그대로 (관리자 화면 bkShort 와 같은 규칙) */
+function bkShort_(v) { const g = String(v || '').trim(); if (/^pre/i.test(g)) return g; const m = g.match(/^(\d+)\s*권\s*(이상|[AB](?![A-Za-z]))?/); return m ? m[1] + '권' + (m[2] === '이상' ? ' 이상' : m[2] || '') : ''; }
 function myTimetable(token) {
   const u = who_(token);
   if (setting_('시간표 공개') !== '예') return { open: false, rooms: myRooms_(u) };
@@ -6148,7 +6150,7 @@ function myTimetable(token) {
   const subs = loadSubs_(); const byPid = {};
   subs.forEach(sb => sb.ppl.forEach(p => { if (p.status !== '취소') { const k = p.id.slice(sb.no.length + 1); byPid[p.id] = { p, sb, i: (sb.form && sb.form.info && sb.form.info[k]) || {} }; } }));
   const L = lessons_(); const roomOf = n => (profs_().find(p => p.name === n) || {}).room || '';
-  if (prof) L.filter(x => x.pr === prof.name).forEach(x => { const s = byPid[x.pid]; if (!s) return; mine.push({ d: x.d, t: x.t, e: '', what: '개인레슨', title: '개인레슨', where: prof.room || '레슨실', loc: '', with: s ? s.p.name + ' (' + s.sb.acad + ')' : '' }); });
+  if (prof) L.filter(x => x.pr === prof.name).forEach(x => { const s = byPid[x.pid]; if (!s) return; mine.push({ d: x.d, t: x.t, e: '', what: '개인레슨', title: '개인레슨', where: prof.room || '레슨실', loc: '', with: s.p.name + ' (' + s.sb.acad + ')' + (bkShort_(s.i.prog) ? ' · ' + bkShort_(s.i.prog) : '') }); });
   const stu = [];
   const groupsOf = grpMatch_();
   Object.keys(byPid).forEach(id => { const s = byPid[id]; const type = s.p.type || s.i.type || '';

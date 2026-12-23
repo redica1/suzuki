@@ -7882,11 +7882,11 @@ function judgeSet(key, id, st, memo, fb, stage) {
 }
 
 /* ================= 12-19 사용자: 당일 마스터클래스 (학원별 링크) =================
- *  camp/mcday.html?a=suji (수지스즈키) · ?a=beulraekkaet (블랙캣스즈키) — 그 학원 원장이 회원관리 계정(이메일 · 비밀번호)으로 들어와 학생 1명을 신청
+ *  camp/mcday.html?a=suji (수지스즈키) · ?a=blackcat (블랙캣스즈키) — 그 학원 원장이 회원관리 계정(이메일 · 비밀번호)으로 들어와 학생 1명을 신청
  *  · 마스터클래스 교수 2명 (45분 · 15만 원씩) · 개인레슨은 원장이 같은 링크에서 추가 (45분 · 15만 원씩)
  *  · 참가비 · 회비 · 방 없음 · 날짜는 관리자가 마스터클래스 순서 · 개인레슨 시간표에서 배정
  *  · 학원당 1명 · 쓸 수 있는 학원 = 설정 「당일 마스터클래스 학원」(쉼표) · 없으면 수지스즈키 · 블랙캣스즈키 */
-const MCD_SLUG = { suji: '수지스즈키', beulraekkaet: '블랙캣스즈키' };
+const MCD_SLUG = { suji: '수지스즈키', blackcat: '블랙캣스즈키', beulraekkaet: '블랙캣스즈키' };  // 12-22 사용자: 블랙캣 주소 blackcat (예전 주소도 열림)
 function mcdAcads_() { let v = ''; try { v = String(setting_('당일 마스터클래스 학원') || '').trim(); } catch (e) {} return v ? v.split(/[,，]/).map(x => x.trim()).filter(Boolean) : ['수지스즈키', '블랙캣스즈키']; }
 function mcdAcad_(a) { a = String(a || '').trim(); const n = MCD_SLUG[a] || a; if (!mcdAcads_().includes(n)) throw new Error('이 링크로는 신청할 수 없어요. 협회에 문의해 주세요.'); return n; }
 function mcdSub_(acad, all) { return (all || loadSubs_()).find(sb => sb.acad === acad && sb.mcday && sb.ppl.some(p => p.status !== '취소')) || null; }

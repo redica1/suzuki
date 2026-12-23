@@ -2766,7 +2766,7 @@ function reqSave(){const el=document.getElementById('a_reqIn');if(!el)return;con
  * 교사 일정 사람 + 직접 넣은 사람(선발대 · 외부 방문 등, A.attx) — 캠프 첫날 전날(예: 1/10)부터 날짜마다 아침 · 점심 · 저녁(교수식당) · 숙박 체크
  * A.att[사람id][날짜키] = 글자 b 아침 · l 점심 · d 저녁 · s 숙박 (날짜키 'pre' = 전날, 0부터 = 캠프 날짜). 일정 칸은 교사 일정에서 그날 들어간 칸 수 */
 const ATT_M=[['b','아침'],['l','점심'],['d','저녁'],['s','숙박']],ATTX_K=['선발대','외부 방문','기타'];
-function preLbl(){const m=String(D.days[0]||'').match(/^(\d+)\/(\d+)\((.)\)/);if(!m||+m[2]<2)return '전날';const W='일월화수목금토',i=W.indexOf(m[3]);return m[1]+'/'+(+m[2]-1)+(i<0?'':'('+W[(i+6)%7]+')')}
+function preLbl(){const s=String(D.days[0]||''),W='일월화수목금토',wd=c=>{const i=W.indexOf(c);return i<0?'':'('+W[(i+6)%7]+')'},k=s.match(/^(\d+)일\((.)\)/);if(k&&+k[1]>1)return (+k[1]-1)+'일'+wd(k[2]);const m=s.match(/^(\d+)\/(\d+)\((.)\)/);if(!m||+m[2]<2)return '전날';return m[1]+'/'+(+m[2]-1)+wd(m[3])}
 const attDays=()=>[['pre',preLbl()]].concat(D.days.map((x,i)=>[String(i),x]));
 /* 12-19 사용자 (예전 교수식당 시트처럼): 전날은 저녁 · 숙박만, 마지막 날은 아침만, 나머지 날은 아침 · 점심 · 저녁 · 숙박 */
 /* 12-19 사용자: 숙박은 전날만 · 첫날은 아침 · 저녁만 · 일정 칸 뺌 */

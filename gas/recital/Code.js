@@ -14,10 +14,16 @@ const HEAD = {
   '티켓': ['티켓번호', '회차ID', '학원ID', '학원명', '신청자ID', '신청자', '신청장수', '우편', '순서시각', '상태', '직접배정', '배정', '수정일시'],
   '입금': ['입금번호', '회차ID', '학원ID', '학원명', '입금일', '입금자명', '금액', '상태', '신고자', '신고일시', '처리일시', '처리자'],
   '취소': ['취소번호', '회차ID', '신청번호', '참가자ID', '이름', '학원명', '사유', '진단서', '환불예정액', '남는금액', '은행', '계좌번호', '예금주', '상태', '요청자', '요청일시', '처리일시', '처리자'],
-  '수료증': ['회차ID', '참가자ID', '학원ID', '이름', '파일ID', '파일명', '올린날', '올린사람'],
+  '수료증': ['회차ID', '참가자ID', '학원ID', '이름', '파일ID', '파일명', '올린날', '올린사람', '수료일'],
   '뱃지구매': ['구매번호', '회차ID', '학원ID', '학원명', '신청자', '내용', '세트', '메모', '상태', '수정일시'],
   '자료실': ['자료ID', '분류', '악기', '제목', '주소', '상태', '수정일', '수정자'],
   '당일': ['회차ID', '내용', '수정일시', '수정자'],
+  '운영': ['회차ID', '내용', '수정일시', '수정자'],
+  '확인': ['회차ID', '종류', '대상', '이름', '시각', '누가'],
+  '공지': ['공지ID', '회차ID', '대상', '제목', '내용', '그림', '상태', '수정일', '수정자', '알림'],
+  '회원보고': ['참가자ID', '회차ID', '학원ID', '이름', '금액', '상태', '보낸때'],
+  '교사출결': ['회차ID', '교사ID', '이름', '학원명', '구분', '사유', '도착예정', '상태', '신고일'],
+  '학부모': ['접수ID', '회차ID', '학원ID', '학원명', '보호자', '휴대전화', '내용', '상태', '비번', '처음', '마지막', '담은때', '담은분'],
   '공연': ['회차ID', '내용', '번호', '수정일시', '수정자'],
   '기록': ['일시', '누가', '동작', '내용'],
 };
@@ -83,14 +89,14 @@ const test_ = () => set_('테스트 표시') === '예';
 function api(name, args) {
   T_RESET_();
   const fns = { hello, login, testLogin, logout, home, students, addStu, submit, savePerson, saveClass, cancelPerson, cancelBack, payReport, payDel, ticketSave, ticketDel, certUp, trophyReq, trophyDel, badgeSave,
-    aHello, aLogin, aData, aSaveSess, aNewSess, aDelSess, aShowSave, aSaveSongs, aTicketAdj, aTicketFix, aTicketOpen, aPay, aCancel, aTrophy, aLibSave, aLibDel, day, dayDone, aDaySave, aDayReset };
+    aHello, aLogin, aData, aSaveSess, aNewSess, aDelSess, aShowSave, aSaveSongs, aTicketAdj, aTicketFix, aTicketOpen, aPay, aCancel, aTrophy, aLibSave, aLibDel, day, dayDone, aDaySave, aDayReset, ckSet, aOpsSave, aNoteSave, aNoteDel, aDuesSend, pulse, pHello, pOpen, pSave, pDrop, parDrop, aParSet, aPromote, lateSave, lateDel };
   try { if (!Object.prototype.hasOwnProperty.call(fns, name)) fail('알 수 없는 요청이에요.'); return Object.assign({ ok: true }, fns[name].apply(null, args || [])); }
   catch (e) { if (e instanceof UserError) return { ok: false, msg: e.message }; throw e; }
 }
 function T_RESET_() { clearMemo_(); SET_ = null; }
 
 /* ---------- 회차 ---------- */
-const SESS0 = { city: '', name: '', date: '', venue: '', open: '', close: '', edit: '', on: false, cert: false, duesAt: 'apply', dues: 30000,
+const SESS0 = { city: '', name: '', date: '', venue: '', open: '', close: '', edit: '', on: false, cert: false, certDue: '', max: 0, duesAt: 'apply', dues: 30000,
   first: 50000, extra: 20000, types: { '작은별만': { on: true, fee: 50000 }, '단순참가': { on: true, fee: 40000 }, '리듬치기': { on: false, fee: 40000 }, '도움연주': { on: true, fee: 0 } },
   tk: { on: true, open: '', openT: '', close: '', closeT: '', price: 20000, seats: 0, first: 0, cap: 2, base: 1, step: 6, mailMin: 10, mailFee: 4000, fixed: false },
   bdg: { price: 10000, set: 105000 }, refund: [] };
@@ -186,13 +192,15 @@ function stuList_(a, s) {
 /* ---------- 신청 읽기 ---------- */
 function apps_(sid) { return tbl_('신청').list().filter(r => r['신청번호'] && (!sid || r['회차ID'] === sid)).map(r => Object.assign({ no: r['신청번호'], sid: r['회차ID'], aid: r['학원ID'], acad: r['학원명'], by: r['신청자'], byId: r['신청자ID'], at: r['신청일시'], _i: r._i, reqId: r['요청ID'] }, js_(r['내용'], { ppl: [], cls: {} }))); }
 function saveApp_(x) { tbl_('신청').set(x._i, { '내용': JSON.stringify({ ppl: x.ppl, cls: x.cls || {} }), '수정일시': now_() }); }
-const live_ = p => p.st !== '취소';
-function booked_(sid) { const o = {}; apps_(sid).forEach(x => x.ppl.forEach(p => { if (live_(p)) o[p.id] = { no: x.no, acad: x.acad, by: x.by, aid: x.aid }; })); return o; }
-function certs_(sid) { const o = {}; tbl_('수료증').list().filter(r => r['회차ID'] === sid).forEach(r => o[r['참가자ID']] = { name: r['파일명'], at: r['올린날'], aid: r['학원ID'], fid: r['파일ID'] }); return o; }
+const live_ = p => p.st !== '취소' && p.st !== '대기';   /* 대기자는 정원 · 금액 · 티켓 · 뱃지 · 인쇄물에 세지 않음 */
+/** 정원: 학생만 셈 (취소 요청 중인 자리는 환불이 끝날 때까지 찬 자리). 대기 순서 = 신청한 차례 */
+function seat_(s, A) { let on = 0; const W = []; (A || apps_(s.id)).forEach(x => x.ppl.forEach(p => { if (p.kind !== '학생') return; if (live_(p)) on++; else if (p.st === '대기') W.push({ no: x.no, id: p.id, wt: p.wt || x.at }); })); W.sort((a, b) => a.wt.localeCompare(b.wt)); const max = num_(s.max); return { on, max, W, left: max ? Math.max(0, max - on) : null }; }
+function booked_(sid) { const o = {}; apps_(sid).forEach(x => x.ppl.forEach(p => { if (p.st !== '취소') o[p.id] = { no: x.no, acad: x.acad, by: x.by, aid: x.aid }; })); return o; }
+function certs_(sid) { const o = {}; tbl_('수료증').list().filter(r => r['회차ID'] === sid).forEach(r => o[r['참가자ID']] = { name: r['파일명'], at: r['올린날'], aid: r['학원ID'], fid: r['파일ID'], done: r['수료일'] || '' }); return o; }
 
 /* ---------- 금액 ---------- */
 function play_(s, p) { if (p.kind === '교사') return 0; if (p.type === '졸업') return p.books.length ? s.first + s.extra * (p.books.length - 1) : 0; return (s.types[p.type] || {}).fee || 0; }
-const pTot_ = p => p.st === '취소' ? num_(p.keep) : num_(p.play) + num_(p.dues);
+const pTot_ = p => p.st === '대기' ? 0 : p.st === '취소' ? num_(p.keep) : num_(p.play) + num_(p.dues);
 /** 학원 × 회차 정산: 청구(참가비 + 연회비 + 확정된 티켓) − 확인된 입금 − 신고한 입금 */
 function bill_(sid, aid, X) {
   const apps = (X && X.apps || apps_(sid)).filter(x => x.aid === aid), tk = (X && X.tks || tks_(sid)).find(t => t.aid === aid && t.st === '신청'), pays = tbl_('입금').list().filter(r => r['회차ID'] === sid && r['학원ID'] === aid);
@@ -204,16 +212,17 @@ function bill_(sid, aid, X) {
 const tkBill_ = (s, t) => t.give ? t.give * s.tk.price + (t.mail ? num_(s.tk.mailFee) : 0) : 0;
 
 /* ---------- 홈 · 학생 ---------- */
+const room_ = (s, A) => { const q = seat_(s, A); return { max: q.max, left: q.left, waits: q.W.length }; };
 function home(tok) {
   const u = who_(tok), acads = acads_(u), t = tch_(u.tid), S = sess_().filter(s => s.on), A = {}, all = apps_(), cx = tbl_('취소').list(), pays = tbl_('입금').list();
   const mine = []; acads.forEach(a => S.forEach(s => {
     const ap = all.filter(x => x.aid === a.id && x.sid === s.id), tk = tks_(s.id).find(q => q.aid === a.id && q.st === '신청'); if (!ap.length && !tk) return;
     const ce = s.cert ? certs_(s.id) : {};
-    mine.push({ sid: s.id, aid: a.id, acad: a.name, apps: ap.map(x => ({ no: x.no, by: x.by, at: x.at, cls: x.cls || {}, ppl: x.ppl.map(p => Object.assign({}, p, { bdg: badges_(p), cert: ce[p.id] ? ce[p.id].name : '' })) })),
+    mine.push({ sid: s.id, aid: a.id, acad: a.name, apps: ap.map(x => ({ no: x.no, by: x.by, at: x.at, cls: x.cls || {}, ppl: x.ppl.map(p => Object.assign({}, p, { wn: p.st === '대기' ? 1 + seat_(s, all.filter(q => q.sid === s.id)).W.findIndex(w => w.no === x.no && w.id === p.id) : 0, bdg: badges_(p), cert: ce[p.id] ? ce[p.id].name : '' })) })),
       tk: tk ? { id: tk.id, want: tk.want, mail: tk.mail, at: tk.at, give: s.tk.fixed ? tk.give : null, fee: s.tk.fixed ? tkBill_(s, tk) : 0 } : null, bill: bill_(s.id, a.id, { apps: ap }), buy: (b => b && { q: b.q, set: b.set, memo: b.memo })(buys_(s.id).find(b => b.aid === a.id)) || null,
       pays: pays.filter(r => r['회차ID'] === s.id && r['학원ID'] === a.id).map(r => ({ id: r['입금번호'], date: r['입금일'], name: r['입금자명'], amt: num_(r['금액']), st: r['상태'] })),
       cx: cx.filter(r => ap.some(x => x.no === r['신청번호'])).map(r => ({ id: r['취소번호'], pid: r['참가자ID'], no: r['신청번호'], name: r['이름'], back: num_(r['환불예정액']), st: r['상태'] })) }); }));
-  return { me: { tid: u.tid, name: u.name, inst: t['전공'] || '' }, acads, sess: S.map(sessPub_), mine, lib: lib_(), acct: set_('입금 계좌'), test: test_(), now: today_(), nowT: now_(), shows: showsPub_(S, acads, all),
+  return { late: tbl_('교사출결').list().filter(r => r['교사ID'] === u.tid && r['상태'] !== '지움').map(r => ({ sid: r['회차ID'], kind: r['구분'], why: r['사유'], eta: r['도착예정'] })), par: parMine_(acads), parOn: acads.filter(a => parOk_(a.id)).map(a => a.id), me: { tid: u.tid, name: u.name, inst: t['전공'] || '' }, acads, sess: S.map(s => Object.assign(sessPub_(s), room_(s, all.filter(x => x.sid === s.id)))), mine, lib: lib_(), notes: notes_(), acct: set_('입금 계좌'), test: test_(), now: today_(), nowT: now_(), shows: showsPub_(S, acads, all),
     meta: Object.assign({ insts: INSTS, books: BOOKS, types: TYPES, chairs: CHAIRS, ens: ENS }, songs_()) };
 }
 function students(tok, aid, sid) {
@@ -273,11 +282,15 @@ function submit(tok, d) {
   (d.ppl || []).slice(0, 400).forEach(q => { const b = S[q.id]; if (!b || seen[q.id]) return; seen[q.id] = 1; if (B[q.id]) fail(b.name + ' 학생은 이미 신청돼 있어요 (' + B[q.id].acad + ').'); ppl.push(person_(s, a, q, b, T)); });
   (d.tch || []).slice(0, 60).forEach(id => { const t = T.find(x => x.id === id); if (!t || seen['t_' + id]) return; seen['t_' + id] = 1; if (B['t_' + id]) fail(t.name + ' 선생님은 이미 신청돼 있어요 (' + B['t_' + id].acad + ').'); ppl.push({ id: 't_' + id, kind: '교사', name: t.name, inst: t.inst, role: t.role, st: '정상', play: 0, dues: 0 }); });
   if (!ppl.length) fail('신청할 사람을 담아 주세요.');
-  if (s.cert) { const m = ppl.filter(p => !C[p.id]); if (m.length) fail('안전교육 수료증이 없어요: ' + m.map(p => p.name).slice(0, 5).join(', ') + (m.length > 5 ? ' 외 ' + (m.length - 5) + '명' : '')); }
+  if (s.cert && !s.certDue) { const m = ppl.filter(p => !C[p.id]); if (m.length) fail('안전교육 수료증이 없어요: ' + m.map(p => p.name).slice(0, 5).join(', ') + (m.length > 5 ? ' 외 ' + (m.length - 5) + '명' : '')); }
   const pre = ({ '서울': 'SE', '대전': 'DJ', '대구': 'DG' }[s.city] || 'RC') + String(s.date || today_()).slice(2, 4) + '-', n = apps_().filter(x => x.no.indexOf(pre) === 0).reduce((m, x) => Math.max(m, +x.no.slice(pre.length) || 0), 0) + 1, no = pre + String(n).padStart(3, '0');
+  /* 정원: 자리가 남고 기다리는 사람이 없을 때만 바로 확정, 나머지는 대기자 (한 신청 안에서는 담은 순서대로) */
+  const q = seat_(s); let left = q.left == null ? Infinity : q.W.length ? 0 : q.left, wait = 0; ppl.forEach((p, i) => { if (p.kind !== '학생') return; if (left > 0) left--; else { p.st = '대기'; p.wt = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss.SSS') + ('00' + i).slice(-3); wait++; } });
+  if (wait && !d.waitOk) return { ok: false, full: wait, msg: '그 사이 정원이 찼어요. ' + wait + '명은 대기자로 신청돼요. 확인하고 다시 눌러 주세요.' };
   tbl_('신청').add({ '신청번호': no, '회차ID': s.id, '학원ID': a.id, '학원명': a.name, '신청자ID': u.tid, '신청자': u.name, '내용': JSON.stringify({ ppl, cls: a.head ? cleanCls_(d.cls) : {} }), '신청일시': now_(), '수정일시': now_(), '요청ID': reqId });
+  parTaken_(u, a, s, d.par);
   log_(u.name, '새 신청', no + ' · ' + a.name + ' · ' + ppl.length + '명'); mailDone_(u, s, a, no, ppl);
-  clearMemo_(); return Object.assign({ no }, home(tok));
+  clearMemo_(); return Object.assign({ no, wait }, home(tok));
 }
 /** 완료 메일: 설정 「메일 보내기」 = 예 일 때만 (STG 는 실제 선생님께 가지 않게 꺼 둠) */
 function mailDone_(u, s, a, no, ppl) {
@@ -289,9 +302,9 @@ function mailDone_(u, s, a, no, ppl) {
 function mineApp_(u, no) { const x = apps_().find(q => q.no === no); if (!x) fail('신청을 찾지 못했어요.'); const a = acadOf_(u, x.aid); if (x.byId !== u.tid && !a.head) fail('신청한 선생님이나 원장님만 고칠 수 있어요.'); return { x, a, s: sessOf_(x.sid) }; }
 function savePerson(tok, no, pid, d) {
   const u = who_(tok), { x, a, s } = mineApp_(u, no); if (!editOf_(s)) fail('고칠 수 있는 기간이 지났어요. 협회에 문의해 주세요.');
-  const k = x.ppl.findIndex(p => p.id === pid && p.st === '정상' && p.kind === '학생'); if (k < 0) fail('고칠 수 없는 신청이에요.'); const old = x.ppl[k];
+  const k = x.ppl.findIndex(p => p.id === pid && (p.st === '정상' || p.st === '대기') && p.kind === '학생'); if (k < 0) fail('고칠 수 없는 신청이에요.'); const old = x.ppl[k];
   const b = stuList_(a, s).find(q => q.id === pid) || { id: old.id, name: old.name, tag: '', birth: old.birth, inst: old.inst, tid: old.tid };
-  const p = person_(s, a, d || {}, Object.assign({}, b, { paid: true }), teachersOf_(a)); p.dues = num_(old.dues); if (old.tro && p.type === '졸업') p.tro = old.tro; x.ppl[k] = p; saveApp_(x);   /* 연회비는 신청할 때 정한 대로 */
+  const p = person_(s, a, d || {}, Object.assign({}, b, { paid: true }), teachersOf_(a)); p.dues = num_(old.dues); if (old.st === '대기') { p.st = '대기'; p.wt = old.wt; } if (old.tro && p.type === '졸업') p.tro = old.tro; x.ppl[k] = p; saveApp_(x);   /* 연회비는 신청할 때 정한 대로 */
   log_(u.name, '신청 고침', no + ' · ' + p.name + ' · ' + num_(old.play) + ' → ' + p.play); clearMemo_(); return home(tok);
 }
 function saveClass(tok, no, cls) { const u = who_(tok), { x, a, s } = mineApp_(u, no); if (!a.head) fail('졸업장 표기는 원장님만 고칠 수 있어요.'); if (!editOf_(s)) fail('고칠 수 있는 기간이 지났어요.'); x.cls = cleanCls_(cls); saveApp_(x); log_(u.name, '졸업장 표기 고침', no); clearMemo_(); return home(tok); }
@@ -299,7 +312,7 @@ function saveClass(tok, no, cls) { const u = who_(tok), { x, a, s } = mineApp_(u
 /* ---------- 취소 · 환불 ---------- */
 function rate_(s) { const t = today_(), R = s.refund.slice().sort((a, b) => String(a.until).localeCompare(String(b.until))); if (!R.length) return 100; const r = R.find(x => t <= x.until); return r ? num_(r.rate) : 0; }
 function cancelPerson(tok, no, pid, d) {
-  const u = who_(tok), { x, s } = mineApp_(u, no); d = d || {}; const p = x.ppl.find(q => q.id === pid && q.st === '정상'); if (!p) fail('취소할 수 없는 신청이에요.');
+  const u = who_(tok), { x, s } = mineApp_(u, no); d = d || {}; const p = x.ppl.find(q => q.id === pid && (q.st === '정상' || q.st === '대기')); if (!p) fail('취소할 수 없는 신청이에요.');
   if (s.date && today_() >= s.date) fail('행사 날부터는 취소할 수 없어요.');
   const b = bill_(x.sid, x.aid), tot = pTot_(p), why = str_(d.why, 100); if (!why) fail('취소 사유를 넣어 주세요.');
   if (!tot || b.due >= tot) { p.st = '취소'; p.keep = 0; p.cxAt = now_(); saveApp_(x); log_(u.name, '취소', no + ' · ' + p.name + ' · ' + why); clearMemo_(); return Object.assign({ done: true }, home(tok)); }   /* 아직 안 낸 사람은 바로 취소 */
@@ -358,14 +371,17 @@ function relay_(act, x) {
   const r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(Object.assign({ key, act }, x)), muteHttpExceptions: true, followRedirects: true, wait: true }), j = js_(r.getContentText(), null);
   if (!j || !j.ok) fail((j && j.msg) || '파일을 저장하지 못했어요. 잠시 뒤 다시 해 주세요.'); return j;
 }
-function certUp(tok, sid, aid, pid, mime, b64) {
-  const u = who_(tok), a = acadOf_(u, aid), s = sessOf_(sid); if (!s.cert) fail('이 회차는 수료증을 받지 않아요.'); if (!editOf_(s)) fail('지금은 올릴 수 없어요.');
-  const ext = CERT_MIME[mime]; if (!ext) fail('사진(JPG · PNG)이나 PDF만 올릴 수 있어요.'); b64 = String(b64 || ''); if (!b64 || b64.length > 8000000) fail('파일이 비었거나 너무 커요. 5MB 아래로 올려 주세요.');
+/** 안전교육 수료증은 수료일부터 2년 동안만 쓸 수 있음 (공연장 규칙) → 행사 날까지 살아 있어야 함 */
+const certEnd_ = d => (+d.slice(0, 4) + 2) + d.slice(4);
+function certUp(tok, sid, aid, pid, mime, b64, done) {
+  const u = who_(tok), a = acadOf_(u, aid), s = sessOf_(sid); if (!s.cert) fail('이 회차는 수료증을 받지 않아요.'); if (!(s.on && (s.certDue ? today_() <= s.certDue : editOf_(s)))) fail('지금은 올릴 수 없어요.');
+  done = dOk_(done, '수료'); if (!done || done > today_()) fail('수료증에 적힌 수료일을 넣어 주세요.'); if (certEnd_(done) < (s.date || today_())) fail('수료한 지 2년이 지나는 수료증이에요 (' + certEnd_(done) + '까지). 다시 교육을 받고 올려 주세요.');
+  const ext = CERT_MIME[mime]; if (!ext) fail('사진(JPG · PNG)이나 PDF만 올릴 수 있어요.'); b64 = String(b64 || ''); if (!b64 || b64.length > 13500000) fail('파일이 비었거나 너무 커요. 10MB 아래로 올려 주세요.');
   const T = String(pid).indexOf('t_') === 0 ? teachersOf_(a).find(t => 't_' + t.id === pid) : stuList_(a, s).find(x => x.id === pid); if (!T) fail('이 학원 명단에 없는 사람이에요.');
   const folder = set_('수료증 폴더'); if (!folder) fail('수료증을 넣을 폴더가 아직 없어요. 협회에 알려 주세요.');
   const safe = t => String(t).replace(/[\\/:*?"<>|]/g, '').trim(), fname = safe(a.name) + '-' + safe(T.name) + '-' + today_().replace(/-/g, '') + ext;
   const f = relay_('put', { folder, kind: '졸업연주 수료증 ' + s.city + ' ' + String(s.date).slice(0, 4), name: fname, mime, b64, share: false }), C = tbl_('수료증'), old = C.list().find(r => r['회차ID'] === sid && r['참가자ID'] === pid);
-  const row = { '회차ID': sid, '참가자ID': pid, '학원ID': aid, '이름': T.name, '파일ID': f.id, '파일명': fname, '올린날': now_(), '올린사람': u.name }; if (old) C.set(old._i, row); else C.add(row);
+  const row = { '회차ID': sid, '참가자ID': pid, '학원ID': aid, '이름': T.name, '파일ID': f.id, '파일명': fname, '올린날': now_(), '올린사람': u.name, '수료일': done }; if (old) C.set(old._i, row); else C.add(row);
   log_(u.name, '수료증 올림', fname); return { pid, name: fname };
 }
 
@@ -420,16 +436,16 @@ function aLibDel(tok, id) { const a = adm_(tok), T = tbl_('자료실'), r = T.li
 
 /* ---------- 당일 진행 (큐시트 완료 누르기 · 교사 업무) ----------
  * 회차마다 한 줄: { rev, pub, run:[진행 담당 이름], rows:[큐시트], jobs:[업무] }. 완료(at · by)는 표를 고쳐도 남음. */
-const DAY0 = () => ({ rev: 0, pub: false, run: [], rows: [], jobs: [] });
+const DAY0 = () => ({ rev: 0, pub: false, run: [], rows: [], jobs: [], gather: [], gnote: '' });
 function dayRow_(sid) { return tbl_('당일').list().find(r => r['회차ID'] === sid); }
 function dayOf_(sid) { const r = dayRow_(sid); return Object.assign(DAY0(), r ? js_(r['내용'], {}) : {}); }
 function daySet_(sid, o, who) { const T = tbl_('당일'), r = dayRow_(sid), v = { '내용': JSON.stringify(o), '수정일시': now_(), '수정자': who }; if (r) T.set(r._i, v); else T.add(Object.assign({ '회차ID': sid }, v)); }
 const names_ = v => String(v || '').split(/[,\/·\s]+/).map(nm_).filter(Boolean);
 /** 이 선생님의 업무인지: 이름이 같고, 같은 이름 선생님이 또 있으면 학원까지 같아야 함 */
 function mineJob_(u, acads) { const me = nm_(u.name), dup = mem_('교사').list().filter(t => t['상태'] !== '탈퇴' && nm_(t['이름']) === me).length > 1, ac = acads.map(a => nm_(a.name)); return j => nm_(j.name) === me && (!dup || ac.indexOf(nm_(j.acad)) >= 0); }
-function dayView_(u, s) { const o = dayOf_(s.id), can = o.run.map(nm_).indexOf(nm_(u.name)) >= 0; if (!o.pub && !can) return { sid: s.id, pub: false, rows: [], jobs: [], can: false }; const mj = mineJob_(u, acads_(u)), me = nm_(u.name);
-  return { sid: s.id, pub: o.pub, can, rows: o.rows.map(r => Object.assign({}, r, { my: names_(r.lead).indexOf(me) >= 0 })), jobs: o.jobs.filter(mj) }; }
-function day(tok) { const u = who_(tok); return { days: sess_().filter(s => s.on).map(s => dayView_(u, s)), nowT: now_() }; }
+function dayView_(u, s) { const o = dayOf_(s.id), can = o.run.map(nm_).indexOf(nm_(u.name)) >= 0; const pk = pkMine_(u, s); if (!o.pub && !can) return { sid: s.id, pub: false, rows: [], jobs: [], can: false, pk }; const mj = mineJob_(u, acads_(u)), me = nm_(u.name);
+  return { sid: s.id, pub: o.pub, can, pk, gather: o.gather, gnote: o.gnote, stu: can ? stage_(s.id) : null, rows: o.rows.map(r => Object.assign({}, r, { my: names_(r.lead).indexOf(me) >= 0 })), jobs: o.jobs.filter(mj), all: o.jobs.map(j => Object.assign({ my: mj(j) }, j)) }; }
+function day(tok) { const u = who_(tok); return { days: sess_().filter(s => s.on).map(s => dayView_(u, s)), notes: notes_(), nowT: now_() }; }
 function dayDone(tok, sid, id, on) {
   const C = cache_(), a = C.get('ra_' + tok), u = a ? JSON.parse(a) : who_(tok), s = sessOf_(sid), o = dayOf_(sid), r = o.rows.find(x => x.id === id);
   if (!a && o.run.map(nm_).indexOf(nm_(u.name)) < 0) fail('진행 담당 선생님만 누를 수 있어요.'); if (!r) fail('순서를 찾지 못했어요. 새로 고쳐 주세요.');
@@ -439,14 +455,140 @@ function dayDone(tok, sid, id, on) {
 function aDaySave(tok, sid, d) {
   const a = adm_(tok), s = sessOf_(sid), o = dayOf_(sid); d = d || {}; if (+d.rev !== o.rev) fail('다른 분이 먼저 고쳤어요. 「새로 고침」을 누른 뒤 다시 고쳐 주세요.');
   if (d.rows) { const old = {}; o.rows.forEach(r => old[r.id] = r); const seen = {};
-    o.rows = d.rows.slice(0, 200).map((r, i) => { const x = { id: '', part: str_(r.part, 20), t: hm_(r.t, i), song: str_(r.song, 60), gt: hm_(r.gt, i), place: str_(r.place, 40), lead: str_(r.lead, 60), n: str_(r.n, 20), memo: str_(r.memo, 200) }; if (!x.song) { if (x.t || x.place || x.lead || x.memo) fail((i + 1) + '번째 줄에 순서 이름을 넣어 주세요.'); return null; } const k = old[r.id]; x.id = k && !seen[r.id] ? r.id : rid_('Q') + i; seen[x.id] = 1; if (k && x.id === r.id && k.at) { x.at = k.at; x.by = k.by; } return x; }).filter(Boolean); }
+    o.rows = d.rows.slice(0, 200).map((r, i) => { const x = { id: '', part: str_(r.part, 20), t: hm_(r.t, i), song: str_(r.song, 120), gt: hm_(r.gt, i), place: str_(r.place, 40), lead: str_(r.lead, 60), n: str_(r.n, 20), memo: str_(r.memo, 600), st: hm_(r.st, i), et: hm_(r.et, i), cum: str_(r.cum, 20), key: str_(r.key, 80), cat: str_(r.cat, 20), in: ox_(r.in), out: ox_(r.out), rep: ox_(r.rep), hn: str_(r.hn, 20), tp: str_(r.tp, 30) }; if (!x.song) { if (x.t || x.et || x.place || x.lead || x.memo) fail((i + 1) + '번째 줄에 순서 이름을 넣어 주세요.'); return null; } const k = old[r.id]; x.id = k && !seen[r.id] ? r.id : rid_('Q') + i; seen[x.id] = 1; if (k && x.id === r.id && k.at) { x.at = k.at; x.by = k.by; } return x; }).filter(Boolean); }
   if (d.jobs) o.jobs = d.jobs.slice(0, 500).map(j => ({ acad: str_(j.acad, 40), name: str_(j.name, 20), team: str_(j.team, 40), job: str_(j.job, 200), job2: str_(j.job2, 200) })).filter(j => j.name);
+  if (d.gather) o.gather = d.gather.slice(0, 80).map((g, i) => ({ inst: str_(g.inst, 10), song: str_(g.song, 80), rt: hm_(g.rt, i), rp: str_(g.rp, 40), mt: hm_(g.mt, i), place: str_(g.place, 200), back: str_(g.back, 60) })).filter(g => g.song);
+  if (d.gnote != null) o.gnote = str_(d.gnote, 1500);
   if (d.run) { const T = mem_('교사').list().filter(t => t['상태'] !== '탈퇴').map(t => nm_(t['이름'])); o.run = names_(d.run).filter((n, i, L) => L.indexOf(n) === i).slice(0, 30); o.run.forEach(n => { if (T.indexOf(n) < 0) fail(n + ' 선생님이 회원 명단에 없어요.'); }); }
   if (d.pub != null) o.pub = !!d.pub; o.rev++; daySet_(sid, o, a.name); log_(a.name, '당일 진행 고침', s.city + ' · ' + Object.keys(d).join(' ')); clearMemo_(); return aData(tok);
 }
 /** 「9:5」 「오후 2:00」 아닌 「14:00」 꼴로. 날짜 붙은 값은 받지 않음 */
+const ox_ = v => /^[Oo0○⭕◯ㅇ]/u.test(String(v || '').trim()) ? 'O' : /^[Xx×✕✖❌]/u.test(String(v || '').trim()) ? 'X' : '';
 function hm_(v, i) { v = String(v == null ? '' : v).trim(); if (!v) return ''; const m = /^(\d{1,2})[:.](\d{2})(:\d{2})?$/.exec(v); if (!m || +m[1] > 23 || +m[2] > 59) fail((i + 1) + '번째 줄 시각을 14:00처럼 넣어 주세요. (' + v.slice(0, 20) + ')'); return ('0' + m[1]).slice(-2) + ':' + m[2]; }
 function aDayReset(tok, sid) { const a = adm_(tok), s = sessOf_(sid), o = dayOf_(sid); o.rows.forEach(r => { delete r.at; delete r.by; }); daySet_(sid, o, a.name); log_(a.name, '완료 모두 지움', s.city); clearMemo_(); return aData(tok); }
+
+/* ---------- 연주회 준비: 피켓 · 대기실 · 무대 자리 ----------
+ * 회차마다 한 줄: { rev, pub, pk: { '악기|곡': { n, map:{ 학원ID: 'A' }, info:{ A:{ room, lead } } } }, seat: { 열쇠: { rows, cells:[참가자ID] } } }.
+ * 명단은 저장하지 않고 신청에서 읽음 → 신청이 바뀌면 같이 바뀜. */
+const PKL = 'ABCDEFGHIJ', SEATC = 20;
+function opsRow_(sid) { return tbl_('운영').list().find(r => r['회차ID'] === sid); }
+function opsOf_(sid) { const r = opsRow_(sid); return Object.assign({ rev: 0, pub: false, pk: {}, seat: {} }, r ? js_(r['내용'], {}) : {}); }
+const songKey_ = p => p.song ? p.inst + '|' + p.song : '';
+function pkOf_(o, p, aid) { const g = o.pk[songKey_(p)], k = g && g.map[aid]; return k ? Object.assign({ k }, g.info[k] || {}) : null; }
+/** 선생님 화면: 내 학원 학생이 어느 피켓 · 대기실인지 (관리자가 보이기를 켠 뒤) */
+function pkMine_(u, s) { const o = opsOf_(s.id); if (!o.pub) return []; const ids = acads_(u).map(a => a.id), L = []; apps_(s.id).forEach(x => { if (ids.indexOf(x.aid) >= 0) x.ppl.forEach(p => { const k = live_(p) && p.kind === '학생' && pkOf_(o, p, x.aid); if (k) L.push({ name: p.name, song: p.song, k: k.k, room: k.room || '', lead: k.lead || '' }); }); }); return L; }
+/** 진행 담당 선생님 화면: 학생 도착 · 인계 명단 */
+function stage_(sid) { const o = opsOf_(sid), C = ck_(sid), L = []; apps_(sid).forEach(x => x.ppl.forEach(p => { if (!live_(p) || p.kind !== '학생') return; const k = pkOf_(o, p, x.aid); L.push({ id: p.id, name: p.name, acad: x.acad, song: p.song || p.help || '', k: k ? k.k : '', in: !!(C['도착'] || {})[p.id], out: !!(C['인계'] || {})[p.id] }); })); return L; }
+function aOpsSave(tok, sid, d) {
+  const a = adm_(tok), s = sessOf_(sid), o = opsOf_(sid); d = d || {}; if (+d.rev !== o.rev) fail('다른 분이 먼저 고쳤어요. 「새로 고침」을 누른 뒤 다시 고쳐 주세요.');
+  const key = str_(d.key, 80), P = {}; apps_(sid).forEach(x => x.ppl.forEach(p => { if (live_(p) && p.kind === '학생') P[p.id] = x.aid; }));
+  if (d.pk) { if (!key) fail('곡을 골라 주세요.'); const n = nOk_(d.pk.n, '피켓 수', PKL.length); if (!n) fail('피켓 수를 넣어 주세요.'); const g = { n, map: {}, info: {} }, aids = {}; Object.keys(P).forEach(k => aids[P[k]] = 1);
+    Object.keys(d.pk.map || {}).forEach(k => { const v = d.pk.map[k], i = PKL.indexOf(v); if (aids[k] && v && v.length === 1 && i >= 0 && i < n) g.map[k] = v; }); PKL.slice(0, n).split('').forEach(k => { const v = (d.pk.info || {})[k] || {}; g.info[k] = { room: str_(v.room, 40), lead: str_(v.lead, 40) }; }); o.pk[key] = g; }
+  if (d.seat) { if (!key) fail('곡을 골라 주세요.'); const rows = nOk_(d.seat.rows, '줄 수', 20); if (!rows) fail('줄 수를 넣어 주세요.'); const seen = {}; o.seat[key] = { rows, cells: (d.seat.cells || []).slice(0, rows * SEATC).map(v => { if (!P[v] || seen[v]) return ''; seen[v] = 1; return v; }) }; }
+  if (d.pub != null) o.pub = !!d.pub; o.rev++;
+  const T = tbl_('운영'), r = opsRow_(sid), v = { '내용': JSON.stringify(o), '수정일시': now_(), '수정자': a.name }; if (r) T.set(r._i, v); else T.add(Object.assign({ '회차ID': sid }, v));
+  log_(a.name, d.seat ? '무대 자리 고침' : d.pk ? '피켓 고침' : '피켓 보이기', s.city + ' · ' + key); clearMemo_(); return aData(tok);
+}
+/* 확인 표시: 학생마다 도착 · 인계, 학원마다 졸업장 · 뱃지 · 티켓 전달. 한 칸에 한 줄 (여러 명이 같이 눌러도 섞이지 않게) */
+const CK1 = ['도착', '인계'], CK2 = ['졸업장', '뱃지', '티켓'];
+function ck_(sid) { const o = {}; tbl_('확인').list().forEach(r => { if (r['회차ID'] === sid && r['시각']) (o[r['종류']] = o[r['종류']] || {})[r['대상']] = { at: r['시각'], by: r['누가'] }; }); return o; }
+function ckSet(tok, sid, kind, key, on) {
+  const v = cache_().get('ra_' + tok), u = v ? JSON.parse(v) : who_(tok), s = sessOf_(sid); if (!v && (CK1.indexOf(kind) < 0 || dayOf_(sid).run.map(nm_).indexOf(nm_(u.name)) < 0)) fail('진행 담당 선생님만 누를 수 있어요.');
+  let name = ''; if (CK1.indexOf(kind) >= 0) apps_(sid).forEach(x => x.ppl.forEach(p => { if (p.id === key && live_(p)) name = p.name; })); else if (CK2.indexOf(kind) >= 0) { const x = apps_(sid).concat(tks_(sid)).find(q => q.aid === key); name = x ? x.acad : ''; } if (!name) fail('명단에 없어요. 새로 고쳐 주세요.');
+  const T = tbl_('확인'), r = T.list().find(q => q['회차ID'] === sid && q['종류'] === kind && q['대상'] === key), row = { '이름': name, '시각': on ? now_() : '', '누가': u.name };
+  if (r) { if (!!r['시각'] !== !!on) T.set(r._i, row); } else if (on) T.add(Object.assign({ '회차ID': sid, '종류': kind, '대상': key }, row));
+  if (!on) log_(u.name, kind + ' 확인 지움', s.city + ' · ' + name); clearMemo_(); return v ? aData(tok) : day(tok);
+}
+
+/* ---------- 공지 · 안내 ---------- */
+const NTK = ['모두', '학생 · 학부모', '선생님'], GUIDES = { stage: '무대 위 동선', back: '백스테이지 동선', hall: '홀 전체 동선', stu: '학생 복장', dress: '교사 복장', room: '분장실 · 팀별 미팅 장소' };
+function notes_() { return tbl_('공지').list().filter(r => r['공지ID'] && r['상태'] !== '지움').map(r => ({ id: r['공지ID'], sid: r['회차ID'], to: r['대상'], title: r['제목'], text: r['내용'], img: GUIDES[r['그림']] ? r['그림'] : '', at: r['수정일'], ring: r['알림'] || '' })).reverse(); }
+/** 화면이 몇 초마다 물어보는 것: 공지만 (가볍게). 새 「알림」이 있으면 화면이 바로 띄움 */
+function pulse(tok) { who_(tok); return { notes: notes_(), nowT: now_() }; }
+function aNoteSave(tok, d) {
+  const a = adm_(tok); d = d || {}; const title = str_(d.title, 80), text = str_(d.text, 3000); if (!title) fail('제목을 넣어 주세요.'); if (!text && !d.img) fail('내용을 넣거나 그림을 골라 주세요.'); if (NTK.indexOf(d.to) < 0) fail('볼 사람을 골라 주세요.'); if (d.sid) sessOf_(d.sid); if (d.img && !GUIDES[d.img]) fail('그림을 다시 골라 주세요.');
+  const T = tbl_('공지'), row = { '회차ID': d.sid || '', '대상': d.to, '제목': title, '내용': text, '그림': d.img || '', '수정일': now_(), '수정자': a.name }; if (d.ring) row['알림'] = now_();
+  if (d.id) { const r = T.list().find(x => x['공지ID'] === d.id && x['상태'] !== '지움'); if (!r) fail('공지를 찾지 못했어요.'); T.set(r._i, row); } else T.add(Object.assign({ '공지ID': rid_('N'), '상태': '' }, row));
+  log_(a.name, (d.id ? '공지 고침' : '공지 추가') + (d.ring ? ' · 알림' : ''), title); clearMemo_(); return aData(tok);
+}
+function aNoteDel(tok, id) { const a = adm_(tok), T = tbl_('공지'), r = T.list().find(x => x['공지ID'] === id && x['상태'] !== '지움'); if (!r) fail('공지를 찾지 못했어요.'); T.set(r._i, { '상태': '지움', '수정일': now_(), '수정자': a.name }); log_(a.name, '공지 지움', r['제목']); clearMemo_(); return aData(tok); }
+
+/* ---------- 교사 불참 · 지각 신고: 사유는 본인과 관리자만 봄 ---------- */
+function lateSave(tok, sid, d) {
+  const u = who_(tok), s = sessOf_(sid); d = d || {}; if (!s.on) fail('지금은 신고할 수 없어요.'); if (s.date && today_() > s.date) fail('이미 끝난 행사예요.'); if (['지각', '불참'].indexOf(d.kind) < 0) fail('지각과 불참 가운데 골라 주세요.'); const why = str_(d.why, 200); if (!why) fail('사유를 적어 주세요.'); const eta = d.kind === '지각' ? tOk_(d.eta, '도착 예정') : ''; if (d.kind === '지각' && !eta) fail('도착 예정 시각을 넣어 주세요.');
+  const T = tbl_('교사출결'), r = T.list().find(x => x['회차ID'] === sid && x['교사ID'] === u.tid), row = { '회차ID': sid, '교사ID': u.tid, '이름': u.name, '학원명': acads_(u).map(a => a.name).join(', '), '구분': d.kind, '사유': why, '도착예정': eta, '상태': '', '신고일': now_() }; if (r) T.set(r._i, row); else T.add(row);
+  log_(u.name, '교사 ' + d.kind + ' 신고', s.city); clearMemo_(); return home(tok);
+}
+function lateDel(tok, sid) { const u = who_(tok), T = tbl_('교사출결'), r = T.list().find(x => x['회차ID'] === sid && x['교사ID'] === u.tid && x['상태'] !== '지움'); if (r) { T.set(r._i, { '상태': '지움' }); log_(u.name, '교사 출결 신고 거둠', sid); } clearMemo_(); return home(tok); }
+
+/* ---------- 학부모 신청 (캠프와 같은 방식) ----------
+ * 회원가입 없이 이름 · 휴대전화 · 비밀번호 4자리로 학원에 참가를 알림 → 선생님이 「담기」로 참가 신청에 옮겨 마무리. 돈은 학부모 → 학원 → 협회.
+ * 관리자가 학원마다 켬: 설정 「학부모 신청 학원」 = 전체 또는 학원ID 목록. 휴대전화는 그 학원 선생님만 다 보이고 관리자는 뒤 4자리만. */
+function parOk_(aid) { const v = set_('학부모 신청 학원'); return String(aid)[0] !== NOACAD && (v === '전체' || v.split(',').map(x => x.trim()).indexOf(aid) >= 0); }
+function parRows_() { return tbl_('학부모').list().filter(r => r['접수ID']).map(r => ({ _i: r._i, id: r['접수ID'], sid: r['회차ID'], aid: r['학원ID'], acad: r['학원명'], name: r['보호자'], phone: String(r['휴대전화']).replace(/\D/g, ''), d: Object.assign({ kids: [], memo: '' }, js_(r['내용'], {})), st: r['상태'], pin: r['비번'], at: r['마지막'], by: r['담은분'] })); }
+function parMine_(acads) { return parRows_().filter(r => r.st !== '지움' && acads.some(a => a.id === r.aid)).map(r => ({ id: r.id, sid: r.sid, aid: r.aid, name: r.name, phone: r.phone, st: r.st, at: r.at, by: r.by, kids: r.d.kids, memo: r.d.memo })).reverse(); }
+const parSess_ = a => sess_().filter(s => s.on && (!a['졸업연주지역'] || !s.city || a['졸업연주지역'] === s.city));
+const PAR_AGREE = ['보호자 이름 · 휴대전화와 아이 이름 · 출생연도 · 악기를 졸업연주 신청에 쓰고, 다니는 학원과 (사)한국스즈키음악협회가 함께 봐요.', '졸업연주가 끝나고 정산을 마치면 지워요. 동의하지 않아도 되지만, 그러면 이 화면으로 신청할 수 없어요. 학원 선생님께 직접 말씀해 주세요.', '만 14세 미만 아이의 보호자로서 동의해요.'];
+function pHello() {
+  const A = mem_('학원').list().filter(a => a['상태'] !== '탈퇴' && a['학원명'] && parOk_(a['학원ID']));
+  return { test: test_(), now: today_(), agree: PAR_AGREE, notes: notes_().filter(n => n.to !== NTK[2]), acads: A.map(a => ({ id: a['학원ID'], name: a['학원명'], sess: parSess_(a).map(s => s.id) })).sort((x, y) => x.name.localeCompare(y.name, 'ko')),
+    sess: sess_().filter(s => s.on).map(s => ({ id: s.id, city: s.city, date: s.date, venue: s.venue, close: s.close, open: s.open, isOpen: openOf_(s), full: (q => q.left != null && (q.left < 1 || q.waits > 0))(room_(s)), first: s.first, extra: s.extra, types: s.types, gather: (o => o.pub ? o.gather : [])(dayOf_(s.id)) })), meta: Object.assign({ insts: INSTS, books: BOOKS, types: TYPES }, songs_()) };
+}
+/** 이름 · 전화 · 비밀번호 확인 (15분에 5번 틀리면 막음 · 이미 있는지는 비밀번호가 맞을 때만 알려 줌) */
+function parWho_(d) {
+  d = d || {}; const name = str_(d.name, 20).replace(/\s+/g, ' '), phone = String(d.phone || '').replace(/\D/g, ''), pin = String(d.pin || ''), aid = String(d.aid || ''), sid = String(d.sid || '');
+  if (name.length < 2) fail('보호자 이름을 넣어 주세요.'); if (!/^01\d{8,9}$/.test(phone)) fail('휴대전화 번호를 확인해 주세요.'); if (!/^\d{4}$/.test(pin)) fail('비밀번호는 숫자 4자리예요.'); if (!parOk_(aid)) fail('다니는 학원을 목록에서 골라 주세요.');
+  const a = mem_('학원').list().find(x => x['학원ID'] === aid && x['상태'] !== '탈퇴'), s = sessOf_(sid); if (!a || !parSess_(a).some(x => x.id === sid)) fail('이 학원은 다른 회차로 신청해요.');
+  const C = cache_(), k = 'rp_' + phone, n = +(C.get(k) || 0); if (n >= 5) fail('여러 번 틀렸어요. 15분 뒤 다시 해 주세요.');
+  const r = parRows_().find(x => x.phone === phone && x.aid === aid && x.sid === sid && x.st !== '지움');
+  if (r && (nm_(r.name) !== nm_(name) || hash_(pin, r.id) !== r.pin)) { C.put(k, String(n + 1), 900); return { bad: true }; }
+  return { name, phone, pin, a, s, r };
+}
+const PBAD = { ok: false, msg: '이름이나 비밀번호가 처음 넣은 것과 달라요. 잊으셨으면 학원 선생님께 말씀해 주세요.' };
+const parOut_ = r => r ? { id: r.id, st: r.st, at: r.at, kids: r.d.kids, memo: r.d.memo } : null;
+function pOpen(d) { const w = parWho_(d); return w.bad ? PBAD : { req: parOut_(w.r) }; }
+function pSave(d) {
+  const w = parWho_(d); if (w.bad) return PBAD; if (!openOf_(w.s)) fail('지금은 신청 기간이 아니에요.'); if (!d.agree) fail('동의에 체크해 주세요.'); if (w.r && w.r.st === '담음') fail('선생님이 이미 담아서 고칠 수 없어요. 학원 선생님께 말씀해 주세요.');
+  const y = +today_().slice(0, 4), kids = (Array.isArray(d.kids) ? d.kids : []).slice(0, 6).map(k => { k = k || {}; const o = { name: str_(k.name, 20), birth: String(k.birth || '').trim(), inst: k.inst, type: k.type, books: [], song: str_(k.song, 40) }, bad = m => fail((o.name || '아이') + ': ' + m);
+    if (o.name.length < 2) bad('이름을 넣어 주세요.'); if (!/^\d{4}$/.test(o.birth) || +o.birth < 1950 || +o.birth > y) bad('출생연도 4자리를 넣어 주세요.'); if (INSTS.indexOf(o.inst) < 0) bad('악기를 골라 주세요.');
+    if (o.type !== '졸업' && !(TYPES.indexOf(o.type) > 0 && w.s.types[o.type] && w.s.types[o.type].on)) bad('참가 구분을 골라 주세요.'); if (o.type === '졸업') { o.books = BOOKS.filter(b => (k.books || []).indexOf(b) >= 0); if (!o.books.length) bad('졸업할 권을 골라 주세요.'); } return o; });
+  if (!kids.length) fail('아이를 한 명 이상 넣어 주세요.');
+  const T = tbl_('학부모'), body = JSON.stringify({ kids, memo: str_(d.memo, 300) });
+  if (w.r) T.set(w.r._i, { '내용': body, '마지막': now_(), '상태': '보냄' });
+  else { const id = rid_('P'); T.add({ '접수ID': id, '회차ID': w.s.id, '학원ID': w.a['학원ID'], '학원명': w.a['학원명'], '보호자': w.name, '휴대전화': w.phone.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'), '내용': body, '상태': '보냄', '비번': hash_(w.pin, id), '처음': now_(), '마지막': now_() }); }
+  log_('학부모(' + w.phone.slice(-4) + ')', w.r ? '학부모 신청 고침' : '학부모 신청', w.a['학원명'] + ' · 아이 ' + kids.length); clearMemo_(); return pOpen(d);
+}
+function pDrop(d) { const w = parWho_(d); if (w.bad) return PBAD; if (!w.r) fail('보낸 신청이 없어요.'); if (w.r.st === '담음') fail('선생님이 이미 담았어요. 학원 선생님께 말씀해 주세요.'); tbl_('학부모').set(w.r._i, { '상태': '지움', '마지막': now_() }); log_('학부모(' + w.phone.slice(-4) + ')', '학부모 신청 거둠', w.a['학원명']); return { req: null }; }
+/** 선생님: 잘못 온 신청 지우기 */
+function parDrop(tok, id) { const u = who_(tok), r = parRows_().find(x => x.id === id && x.st !== '지움'); if (!r) fail('신청을 찾지 못했어요.'); acadOf_(u, r.aid); if (r.st === '담음') fail('이미 담은 신청이에요.'); tbl_('학부모').set(r._i, { '상태': '지움', '담은분': u.name, '담은때': now_() }); log_(u.name, '학부모 신청 지움', r.acad + ' · ' + r.name); clearMemo_(); return home(tok); }
+/** 참가 신청이 저장될 때 함께 담음 표시 */
+function parTaken_(u, a, s, ids) { if (!Array.isArray(ids) || !ids.length) return; const T = tbl_('학부모'); parRows_().forEach(r => { if (ids.indexOf(r.id) >= 0 && r.aid === a.id && r.sid === s.id && r.st === '보냄') T.set(r._i, { '상태': '담음', '담은때': now_(), '담은분': u.name }); }); }
+function aParSet(tok, v) {
+  const a = adm_(tok), ok = {}; mem_('학원').list().forEach(x => { if (x['상태'] !== '탈퇴') ok[x['학원ID']] = 1; }); const val = v === '전체' ? v : (Array.isArray(v) ? v : []).filter(x => ok[x]).join(','), T = tbl_('설정'), r = T.list().find(x => x['항목'] === '학부모 신청 학원');
+  if (r) T.set(r._i, { '값': val }); else T.add({ '항목': '학부모 신청 학원', '값': val, '설명': '전체 또는 학원ID를 쉼표로' }); log_(a.name, '학부모 신청 학원', val.slice(0, 200)); T_RESET_(); return aData(tok);
+}
+
+/* ---------- 받은 연회비 → 회원관리 「행사보고」 (캠프와 같은 길: 회원관리 표를 직접 고치지 않고 줄만 보냄) ----------
+ * 학원 참가비가 모두 확인되면 연회비가 붙은 학생을 보냄. 보낸 뒤 입금 확인을 되돌려 받은 돈이 보낸 연회비보다 적어지면 「취소」로 다시 보냄. */
+function sent_(sid) { const o = {}; tbl_('회원보고').list().forEach(r => { if (r['회차ID'] === sid) o[r['참가자ID']] = { aid: r['학원ID'], name: r['이름'], amt: num_(r['금액']), st: r['상태'], at: r['보낸때'], _i: r._i }; }); return o; }
+function duesSend_(sid) {
+  const s = sessOf_(sid), apps = apps_(sid), S = sent_(sid), A = {}, out = []; apps.forEach(x => A[x.aid] = 1);
+  Object.keys(A).forEach(aid => {
+    const b = bill_(sid, aid, { apps }), got = b.ok - b.refunded, pays = tbl_('입금').list().filter(r => r['회차ID'] === sid && r['학원ID'] === aid && r['상태'] === '확인').map(r => r['입금일']).sort(), W = {};
+    apps.filter(x => x.aid === aid).forEach(x => x.ppl.forEach(p => { if (/^S\d/.test(p.id) && num_(p.dues) > 0 && p.st !== '대기' && (p.st !== '취소' || num_(p.keep) >= num_(p.dues))) W[p.id] = { no: x.no, name: p.name, amt: num_(p.dues) }; }));
+    const on = Object.keys(S).filter(k => S[k].aid === aid && S[k].st === '보냄'), low = got < on.reduce((n, k) => n + S[k].amt, 0);
+    on.forEach(k => { if (low || !W[k]) out.push({ id: k, aid, name: S[k].name, amt: S[k].amt, no: (W[k] || {}).no || '', off: true }); });
+    if (got > 0 && got >= b.play) Object.keys(W).forEach(k => { if (!(S[k] && S[k].st === '보냄')) out.push(Object.assign({ id: k, aid, date: pays[pays.length - 1] || today_() }, W[k])); });
+  });
+  if (!out.length) return 0; const I = mem_('행사보고'), T = tbl_('회원보고'), at = now_(), ev = (s.name || s.city + ' 졸업연주') + ' (' + sid + ')';
+  out.forEach((x, i) => { const v = { 행사: ev, 금액: x.amt, 입금일: x.date || '', 접수번호: x.no, 참가자ID: x.id }; if (x.off) v.취소 = true;
+    I.add({ '보고ID': rid_('R') + ('00' + i).slice(-3), '보낸때': at, '보낸곳': '졸업연주 ' + sid, '종류': '회비', '대상': '학생', 'ID': x.id, '이름': x.name, '값': JSON.stringify(v) });
+    const row = { '학원ID': x.aid, '이름': x.name, '금액': x.amt, '상태': x.off ? '취소' : '보냄', '보낸때': at }; if (S[x.id]) T.set(S[x.id]._i, row); else T.add(Object.assign({ '참가자ID': x.id, '회차ID': sid }, row)); });
+  log_('시스템', '연회비 회원관리로 보냄', s.city + ' · ' + out.length + '건'); return out.length;
+}
+/** 입금 확인은 회원관리로 보내지 못해도 저장함. 못 보낸 것은 입금 화면에 남아 다시 보낼 수 있음 */
+function duesTry_(sid) { clearMemo_(); try { duesSend_(sid); } catch (e) { if (!(e instanceof UserError)) throw e; log_('시스템', '연회비 못 보냄', e.message); } }
+function aDuesSend(tok, sid) { adm_(tok); const n = duesSend_(sid); clearMemo_(); return Object.assign({ n }, aData(tok)); }
 
 /* ---------- 관리자 ---------- */
 function aHello() { return { test: test_(), auto: test_() && set_('관리자 자동 로그인') === '예' }; }
@@ -459,9 +601,9 @@ function aLogin(id, pw, auto) {
 function adm_(tok) { const v = tok && cache_().get('ra_' + tok); if (!v) fail('LOGIN 로그인 시간이 지났어요. 다시 로그인해 주세요.'); return JSON.parse(v); }
 function aData(tok) {
   adm_(tok); const S = sess_(), pays = tbl_('입금').list(), cx = tbl_('취소').list();
-  return { test: test_(), today: today_(), lib: lib_(), libk: LIBK, meta: Object.assign({ insts: INSTS, books: BOOKS, ens: ENS }, songs_()),
+  return { par: set_('학부모 신청 학원'), aca: mem_('학원').list().filter(a => a['상태'] !== '탈퇴' && a['학원명']).map(a => ({ id: a['학원ID'], name: a['학원명'], head: a['원장명'] || '', city: a['졸업연주지역'] || '' })), pars: parRows_().filter(r => r.st !== '지움').map(r => ({ id: r.id, sid: r.sid, aid: r.aid, acad: r.acad, name: r.name, p4: r.phone.slice(-4), st: r.st, at: r.at, by: r.by, kids: r.d.kids })), test: test_(), today: today_(), lib: lib_(), libk: LIBK, notes: notes_(), ntk: NTK, guides: GUIDES, meta: Object.assign({ insts: INSTS, books: BOOKS, chairs: CHAIRS, ens: ENS }, songs_()),
     sess: S.map(s => { const apps = apps_(s.id), tks = tks_(s.id), B = {}; apps.concat(tks.filter(t => t.st === '신청')).forEach(x => { if (!B[x.aid]) B[x.aid] = Object.assign({ aid: x.aid, acad: x.acad }, bill_(s.id, x.aid, { apps, tks })); });
-      return Object.assign(sessPub_(s), { show: showOf_(s.id), apps: apps.map(x => ({ no: x.no, acad: x.acad, by: x.by, at: x.at, cls: x.cls || {}, ppl: x.ppl.map(p => Object.assign({}, p, { bdg: badges_(p) })) })), day: dayOf_(s.id), certs: certs_(s.id), buys: buys_(s.id).map(b => ({ acad: b.acad, by: b.by, q: b.q, set: b.set, memo: b.memo, amt: buyBill_(s, b) })), tks: tkCalc_(s).map(t => ({ id: t.id, acad: t.acad, by: t.by, at: t.at, want: t.want, n: t.n, mail: t.mail, ord: t.ord, way: t.way, calc: t.calc, adj: t.adj, give: s.tk.fixed ? t.saved : t.give })), bills: Object.keys(B).map(k => B[k]),
+      return Object.assign(sessPub_(s), room_(s, apps), { show: showOf_(s.id), wq: seat_(s, apps).W, apps: apps.map(x => ({ no: x.no, aid: x.aid, acad: x.acad, by: x.by, at: x.at, cls: x.cls || {}, ppl: x.ppl.map(p => Object.assign({}, p, { bdg: badges_(p) })) })), day: dayOf_(s.id), ops: opsOf_(s.id), ck: ck_(s.id), late: tbl_('교사출결').list().filter(r => r['회차ID'] === s.id && r['상태'] !== '지움').map(r => ({ tid: r['교사ID'], name: r['이름'], acad: r['학원명'], kind: r['구분'], why: r['사유'], eta: r['도착예정'], at: r['신고일'] })), sent: sent_(s.id), certs: certs_(s.id), buys: buys_(s.id).map(b => ({ acad: b.acad, by: b.by, q: b.q, set: b.set, memo: b.memo, amt: buyBill_(s, b) })), tks: tkCalc_(s).map(t => ({ id: t.id, aid: t.aid, acad: t.acad, by: t.by, at: t.at, want: t.want, n: t.n, mail: t.mail, ord: t.ord, way: t.way, calc: t.calc, adj: t.adj, give: s.tk.fixed ? t.saved : t.give })), bills: Object.keys(B).map(k => B[k]),
         pays: pays.filter(r => r['회차ID'] === s.id && r['상태'] !== '지움').map(r => ({ id: r['입금번호'], acad: r['학원명'], date: r['입금일'], name: r['입금자명'], amt: num_(r['금액']), st: r['상태'], by: r['신고자'] })),
         cx: cx.filter(r => r['회차ID'] === s.id && r['상태'] !== '거둠').map(r => ({ id: r['취소번호'], no: r['신청번호'], name: r['이름'], acad: r['학원명'], why: r['사유'], doc: r['진단서'] === '예', back: num_(r['환불예정액']), bank: [r['은행'], r['계좌번호'], r['예금주']].filter(Boolean).join(' '), st: r['상태'], at: r['요청일시'] })) }); }) };
 }
@@ -469,13 +611,18 @@ const dOk_ = (v, n) => { v = String(v || '').trim(); if (v && !/^\d{4}-\d{2}-\d{
 const tOk_ = (v, n) => { v = String(v || '').trim(); if (v && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) fail(n + ' 시각을 확인해 주세요.'); return v; };
 const nOk_ = (v, n, max) => { v = String(v == null ? '' : v).replace(/,/g, '').trim(); if (v === '') return 0; if (!/^\d+$/.test(v) || +v > (max || 10000000)) fail(n + ' 숫자를 확인해 주세요.'); return +v; };
 function aSaveSess(tok, id, d) {
-  const a = adm_(tok), s = sessOf_(id); d = d || {}; const k = d.tk || {}, o = { city: str_(d.city, 10), name: str_(d.name, 40), venue: str_(d.venue, 40), date: dOk_(d.date, '행사'), open: dOk_(d.open, '신청 시작'), close: dOk_(d.close, '신청 마감'), edit: dOk_(d.edit, '고치기 마감'), on: !!d.on, cert: !!d.cert, duesAt: d.duesAt === 'event' ? 'event' : 'apply', dues: nOk_(d.dues, '연회비'), first: nOk_(d.first, '졸업 1권'), extra: nOk_(d.extra, '한 권 더'), types: {}, bdg: { price: nOk_((d.bdg || {}).price, '뱃지 가격'), set: nOk_((d.bdg || {}).set, '교사용 세트 가격') }, refund: [] };
+  const a = adm_(tok), s = sessOf_(id); d = d || {}; const k = d.tk || {}, o = { city: str_(d.city, 10), name: str_(d.name, 40), venue: str_(d.venue, 40), date: dOk_(d.date, '행사'), open: dOk_(d.open, '신청 시작'), close: dOk_(d.close, '신청 마감'), edit: dOk_(d.edit, '고치기 마감'), on: !!d.on, cert: !!d.cert, certDue: dOk_(d.certDue, '수료증 기한'), max: nOk_(d.max, '정원', 100000), duesAt: d.duesAt === 'event' ? 'event' : 'apply', dues: nOk_(d.dues, '연회비'), first: nOk_(d.first, '졸업 1권'), extra: nOk_(d.extra, '한 권 더'), types: {}, bdg: { price: nOk_((d.bdg || {}).price, '뱃지 가격'), set: nOk_((d.bdg || {}).set, '교사용 세트 가격') }, refund: [] };
   if (!o.city) fail('지역을 넣어 주세요.'); if (o.open && o.close && o.open > o.close) fail('신청 마감이 시작보다 앞이에요.');
   TYPES.slice(1).forEach(t => { const x = (d.types || {})[t] || {}; o.types[t] = { on: !!x.on, fee: nOk_(x.fee, t) }; });
   o.tk = { on: !!k.on, open: dOk_(k.open, '티켓 시작'), openT: tOk_(k.openT, '티켓 시작'), close: dOk_(k.close, '티켓 마감'), closeT: tOk_(k.closeT, '티켓 마감'), price: nOk_(k.price, '티켓 가격'), seats: nOk_(k.seats, '전체 좌석'), first: nOk_(k.first, '선착순 장수'), cap: nOk_(k.cap, '1명당 최대 장수'), base: nOk_(k.base, '1명당 배분 장수'), step: nOk_(k.step, '추가 배분'), mailMin: nOk_(k.mailMin, '우편 기준') || 10, mailFee: nOk_(k.mailFee, '등기비'), fixed: s.tk.fixed };
   if (o.tk.open && o.tk.close && o.tk.open + (o.tk.openT || '00:00') >= o.tk.close + (o.tk.closeT || '24:00')) fail('티켓 마감이 시작보다 앞이에요.');
   o.refund = (d.refund || []).filter(r => r && r.until).slice(0, 10).map(r => ({ until: dOk_(r.until, '환불'), rate: Math.min(100, nOk_(r.rate, '환불 %')) })).sort((x, y) => x.until.localeCompare(y.until));
   tbl_('회차').set(s._i, { '내용': JSON.stringify(o), '수정일': now_(), '수정자': a.name }); log_(a.name, '회차 설정', o.city + ' · 선착순 ' + s.tk.first + ' → ' + o.tk.first); clearMemo_(); return aData(tok);
+}
+/** 대기자 올리기: 정원에 빈자리가 있을 때 (force = 정원을 넘겨서라도) */
+function aPromote(tok, sid, no, pid, force) {
+  const a = adm_(tok), s = sessOf_(sid), q = seat_(s); if (q.left != null && q.left < 1 && !force) fail('빈자리가 없어요.'); const x = apps_(sid).find(y => y.no === no), p = x && x.ppl.find(y => y.id === pid && y.st === '대기'); if (!p) fail('대기자를 찾지 못했어요. 새로 고쳐 주세요.');
+  p.st = '정상'; p.upAt = now_(); delete p.wt; saveApp_(x); log_(a.name, '대기자 확정', no + ' · ' + p.name); clearMemo_(); return aData(tok);
 }
 /** 졸업연주 만들기: 만든 것만 화면에 나옴. from = 설정을 가져올 지난 졸업연주 · show = 공연 순서 · 무대 · 안내도 가져오기 (사람 자리는 빼고) */
 function aNewSess(tok, d) {
@@ -539,9 +686,9 @@ function aTicketFix(tok, sid) {
   if (s.tk.seats && sum > s.tk.seats) fail('배정한 ' + sum + '장이 전체 좌석 ' + s.tk.seats + '석보다 많아요.'); const T = tbl_('티켓'); L.forEach(t => T.set(t._i, { '배정': t.give })); tkFlag_(a, s, true); log_(a.name, '티켓 배정 확정', s.city + ' · ' + sum + '장'); clearMemo_(); return aData(tok);
 }
 function aTicketOpen(tok, sid) { const a = adm_(tok), s = sessOf_(sid); if (!s.tk.fixed) fail('확정한 배정이 없어요.'); tkFlag_(a, s, false); log_(a.name, '티켓 확정 풂', s.city); clearMemo_(); return aData(tok); }
-function aPay(tok, id, st) { const a = adm_(tok), P = tbl_('입금'), r = P.list().find(x => x['입금번호'] === id); if (!r) fail('입금 신고를 찾지 못했어요.'); if (['확인', '신고', '반려'].indexOf(st) < 0) fail('잘못된 요청이에요.'); P.set(r._i, { '상태': st, '처리일시': now_(), '처리자': a.name }); log_(a.name, '입금 ' + st, r['학원명'] + ' · ' + r['금액']); clearMemo_(); return aData(tok); }
+function aPay(tok, id, st) { const a = adm_(tok), P = tbl_('입금'), r = P.list().find(x => x['입금번호'] === id); if (!r) fail('입금 신고를 찾지 못했어요.'); if (['확인', '신고', '반려'].indexOf(st) < 0) fail('잘못된 요청이에요.'); P.set(r._i, { '상태': st, '처리일시': now_(), '처리자': a.name }); log_(a.name, '입금 ' + st, r['학원명'] + ' · ' + r['금액']); duesTry_(r['회차ID']); clearMemo_(); return aData(tok); }
 function aCancel(tok, id, st) {
   const a = adm_(tok), C = tbl_('취소'), r = C.list().find(x => x['취소번호'] === id); if (!r || r['상태'] !== '요청') fail('처리할 취소 요청이 아니에요.'); if (['환불 완료', '반려'].indexOf(st) < 0) fail('잘못된 요청이에요.');
   const x = apps_().find(q => q.no === r['신청번호']), p = x && x.ppl.find(q => q.id === r['참가자ID'] && q.st === '취소요청'); if (!p) fail('신청에서 그 사람을 찾지 못했어요.');
-  if (st === '반려') p.st = '정상'; else { p.st = '취소'; p.keep = num_(r['남는금액']); p.cxAt = now_(); } saveApp_(x); C.set(r._i, { '상태': st, '처리일시': now_(), '처리자': a.name }); log_(a.name, '취소 ' + st, r['신청번호'] + ' · ' + r['이름']); clearMemo_(); return aData(tok);
+  if (st === '반려') p.st = '정상'; else { p.st = '취소'; p.keep = num_(r['남는금액']); p.cxAt = now_(); } saveApp_(x); C.set(r._i, { '상태': st, '처리일시': now_(), '처리자': a.name }); log_(a.name, '취소 ' + st, r['신청번호'] + ' · ' + r['이름']); duesTry_(r['회차ID']); clearMemo_(); return aData(tok);
 }

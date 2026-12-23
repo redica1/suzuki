@@ -3792,14 +3792,14 @@ function progConcerts_(c, C, evs, nameOf, dayDate) {
     const live = (order[x.id] || []).filter(pid => /^m:/.test(pid) || (info[pid] && info[pid].p.status !== '취소'));   /* 12-06 m:… = 직접 넣은 줄 (conmeta[공연].x) */
     const MX = (((c.conmeta || {})[x.id]) || {}).x || {};
     /* 11-28 사용자: 프로그램북 번호 = 「함께 연주」로 묶은 무대 하나 (따로 연주하면 같은 곡이어도 번호가 따로) */
-    const items = conStages_(live, (c.conmeta || {})[x.id]).map(st => { if (/^m:/.test(st.ids[0])) { const m = MX[st.ids[0]] || {}; return { man: 1, h: m.h ? 1 : 0, ko: String(m.ko || ''), en: String(m.en || ''), pp: String(m.pp || ''), tm: [m.nt ? '' : String(m.tm || ''), m.sac && m.ac ? String(m.ac) : ''].filter(Boolean).join(' · '),   /* 12-06 앙상블 팀 이름 · 함께하는 학원 넣기 고름 */ or: m.or ? 1 : 0, cond: m.or ? String(m.pp || m.cond || '') : '', mv: Array.isArray(m.mv) ? m.mv.map(String) : [], kp: ['', ''], P: [] }; }
+    const items = conStages_(live, (c.conmeta || {})[x.id]).map(st => { if (/^m:/.test(st.ids[0])) { const m = MX[st.ids[0]] || {}; return { man: 1, h: m.h ? 1 : 0, ko: String(m.ko || ''), en: String(m.en || ''), pp: String(m.pp || ''), tm: [m.nt ? '' : String(m.tm || ''), m.sac && m.ac ? String(m.ac) : ''].filter(Boolean).join(' · '),   /* 12-06 앙상블 팀 이름 · 함께하는 학원 넣기 고름 */ or: m.or ? 1 : 0, cond: m.or ? String(m.pp || m.cond || '') : '', mv: Array.isArray(m.mv) ? m.mv.map(String) : [], kp: ['', ''], P: [], ids: (Array.isArray(m.pi) ? m.pi : []).filter(k => /^S:/.test(k)).map(k => String(k).slice(2)) }; }
       /* 12-15 사용자: 함께 연주라도 학생마다 곡이 다르면 곡마다 한글 · 원어 줄 + 그 학생 이름 줄 (번호는 첫 줄만, 나머지는 cont) */
       const one = pid => { const s = info[pid], so = ((((c.conmeta || {})[x.id]) || {}).s || {})[pid] || {}, ko0 = songKo_(s.i) || '(곡 미정)', ko = so.ko || ko0;
         return { ko, en: so.en || EN[ko] || EN[ko0] || (!s.i.other && (songMeta_()[String(s.i.song || '').trim()] || {}).en) || '', kp: so.ko ? ['', so.ko] : songKoParts_(s.i) }; };
       const Pof = pid => { const q = info[pid]; return { n: q.p.name, a: q.sb.acad, ins: q.p.inst || q.i.inst || '', g: String(q.p.age || bookManAge_(q.i.by, C.base.start)) }; };   /* 12-19 사용자: 이브닝 책자 이름 옆 (나이) — 화면 미리보기(manAge)와 같은 캠프 첫날 기준 만 나이 */
       const G = []; st.ids.forEach(pid => { const o = one(pid), k = o.ko + '|' + o.en, g = G.find(z => z.k === k); if (g) g.ids.push(pid); else G.push({ k, o, ids: [pid] }); });
       (((((c.conmeta || {})[x.id]) || {}).a || {})[st.key] || []).forEach(o => { if (!info[o.k] || info[o.k].p.status === '취소' || st.ids.includes(o.k)) return; const g = (o.p && G.find(z => conPart_(z.o.ko + ' ' + (z.o.kp || []).join(' ') + ' ' + String(info[z.ids[0]].i.song || '')) === o.p)) || G[G.length - 1]; (g.ex = g.ex || []).push(o.k); });   /* 12-21 추가 연주자: 파트 곡 줄(제1Vln · 제2Vln)에, 없으면 마지막 줄에 */
-      return G.map((g, j) => Object.assign({}, g.o, { cont: j ? 1 : 0, P: g.ids.concat(g.ex || []).map(Pof) })); }).reduce((a, v) => a.concat(v), []);
+      return G.map((g, j) => Object.assign({}, g.o, { cont: j ? 1 : 0, P: g.ids.concat(g.ex || []).map(Pof), ids: g.ids.concat(g.ex || []) })); }).reduce((a, v) => a.concat(v), []);
     const rows = [{ k: 'f', v: ['', C.base.name] }, { k: 't', v: ['', x.name] }];
     rows.push({ k: 'm', v: ['', '일시: ' + (dt ? `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일(${WD[dt.getDay()]}) ` : (c.days || [])[x.d] + ' ') + ampm(x.cs)] });
     rows.push({ k: 'm', v: ['', '장소: ' + hall + (room && room[1] ? ' (' + room[1] + ')' : '')] });
@@ -3819,7 +3819,7 @@ function progConcerts_(c, C, evs, nameOf, dayDate) {
     /* 프로그램북(B5) 화면용 (11-04): 같은 내용을 줄 대신 묶음으로 */
     const book = { id: x.id, camp: C.base.name, name: x.name, when: rows.filter(r => r.k === 'm').map(r => r.v[1]), items: items.map(it => ({ no: it.no, cont: it.cont || 0, h: it.h || 0, or: it.or || 0, cond: it.cond || '', mv: it.mv || [], tm: it.tm || '', ko: it.ko, en: it.en, kc: it.kp[0], kt: it.kp[1], lines: linesOf(it), P: it.P.map(q => [q.n, q.a, INST_PF[q.ins] || '', q.g]) })),   // 12-06 겨울 이브닝 「Vn. 이름(나이)」 · 앙상블 팀(학원)
       meta: { date: dt ? Utilities.formatDate(dt, TZ, 'yyyy-MM-dd') : '', t: x.cs || '', room: hall, loc: room && room[1] || '', en: room && room[3] || '', mc } };   // 여름 모양(11-05): 한글 · 영어 일시 · 장소 줄
-    return { id: x.id, name: x.name, rows, songs: items.map(it => it.ko), book };
+    return { id: x.id, name: x.name, rows, songs: items.map(it => it.ko), book, d: x.d, pids: items.map(it => it.ids || []) };   /* 12-23 pids = 줄마다 참가자 ID (오후음악회 순서 공개용) */
   });
 }
 /** 오후음악회 › 프로그램북 (B5 인쇄, 11-04): 「연주 순서」 그대로 · 같은 곡은 한 번호 · 영어 곡명은 songEn */
@@ -5548,7 +5548,7 @@ function submitIssue(token, d) {
   log_(name, '문의', no);
   return { ok: true, no, mine: u ? myIssues_(u) : [] };
 }
-function myIssues_(u) { return issues_().filter(x => (x.tid && u.tid ? x.tid === u.tid : x.name === u.name) || (!!u.admin && (u.acads || []).some(a => a && String(x.acad || '').split(',').map(y => y.trim()).includes(a))))   /* 12-05 관리자로 학원 화면을 열면 그 학원 선생님들 문의도 */   /* 교사ID 있으면 교사ID로, 예전 글 · 비회원은 이름으로 */.reverse().map(x => ({ no: x.no, at: x.at, where: x.where, text: x.text, pic: !!x.pic, state: x.state, reply: x.reply, done: x.done, cat: x.cat, rps: x.rps, unread: x.rps.filter(p => p.k === 'a' && !p.old && String(p.at) > String(x.seen || '')).length })); }
+function myIssues_(u) { return issues_().filter(x => (x.tid && u.tid ? x.tid === u.tid : x.name === u.name) || (!!u.admin && (u.acads || []).some(a => a && String(x.acad || '').split(',').map(y => y.trim()).includes(a))))   /* 12-05 관리자로 학원 화면을 열면 그 학원 선생님들 문의도 */   /* 교사ID 있으면 교사ID로, 예전 글 · 비회원은 이름으로 */.reverse().map(x => ({ no: x.no, at: x.at, where: x.where, text: x.text, pic: !!x.pic, state: x.state, reply: x.reply, done: x.done, cat: x.cat, con: cpEnv_(x.env), rps: x.rps, unread: x.rps.filter(p => p.k === 'a' && !p.old && String(p.at) > String(x.seen || '')).length })); }
 /** 12-01 사용자: 선생님이 내 글에 답글 더 달기 · 답글 읽음 표시 */
 function issueReply(token, no, text) { const u = who_(token); text = String(text || '').trim(); if (text.length < 1) throw new Error('답글을 적어 주세요.'); if (text.length > 2000) throw new Error('2000자까지 적을 수 있어요.');
   const lock = lock_(); try { const sh = issSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), r = rows_(ISS).find(x => String(x['번호']) === String(no));
@@ -7039,6 +7039,99 @@ function songCloseNotice_(sc, by) {
   const title = SONG_NTC_ + ' (' + m + '월 ' + d + '일)', body = '오후음악회 연주곡은 ' + m + '월 ' + d + '일(' + wd + ')까지 확정해 주세요.\n이날 이후 행사 책자 · 프로그램 인쇄를 준비해요. 그 뒤에도 접수 화면에서 곡을 고칠 수는 있지만, 인쇄물에 반영되지 않을 수 있으니 바꾸셨다면 운영진에게 꼭 알려 주세요.';
   if (r) sh.getRange(r._row, 2, 1, 5).setValues([[title, body, '예', by, '예']]); else sh.appendRow([stamp_(), title, body, '예', by, '예', '']);
   log_('관리자 ' + by, r ? '곡 마감 공지 고침' : '곡 마감 공지 올림', title);
+}
+/* ================= 12-23 사용자: 오후음악회 순서 공개 · 신청자 확인 · 의견 =================
+ * 관리자가 「공개」를 누른 때의 순서(공개본)만 신청자에게 보임 — 고친 뒤에는 「다시 공개」.
+ * 시트 「음악회공개」: 키(공연 ID · _pos = 사람마다 지금 자리와 바뀌기 전 자리 · _close = 의견 마감일) · 공개 · 내용(JSON) · 일시 · 사람
+ * 시트 「음악회확인」: 참가자ID · 자리(확인한 때의 자리 — 지금 자리와 다르면 다시 확인) · 일시 · 사람
+ * 의견은 「문의」 시트에 그대로 (화면 = CP_W · 환경 = con:공연ID|참가자ID) → 답글 · 알림은 「나의 문의」와 같음 */
+const CP_SH = '음악회공개', CP_HEAD = ['키', '공개', '내용', '일시', '사람'], CPA_SH = '음악회확인', CPA_HEAD = ['참가자ID', '자리', '일시', '사람'];
+const CP_W = '오후음악회 순서', CP_KIND = ['곡명 · 이름 · 악기가 틀려요', '날짜 · 순서를 바꾸고 싶어요', '기타'];
+function cpEnv_(e) { const m = /^con:([^|\s]+)\|(\S+)/.exec(String(e || '')); return m ? { c: m[1], p: m[2] } : null; }
+function cpSh_(name, head) { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(name); if (!sh) { sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1); } return sh; }
+function cpRows_() { const o = {}; rows_(CP_SH).forEach(r => { let v = null; try { v = JSON.parse(String(r['내용'] || 'null')); } catch (e) {} o[String(r['키'])] = { row: r._row, on: String(r['공개']) === '예', v, at: pdt_(r['일시']), by: String(r['사람'] || '') }; }); return o; }
+function cpPut_(k, on, v, by) { const sh = cpSh_(CP_SH, CP_HEAD), r = rows_(CP_SH).find(x => String(x['키']) === k), row = [k, on ? '예' : '아니오', JSON.stringify(v), stamp_(), by]; if (r) sh.getRange(r._row, 1, 1, row.length).setValues([row]); else sh.appendRow(row); }
+/** 지금 연주 순서로 만든 오후음악회 (공개본과 같은 모양) */
+function cpBuild_() {
+  const c = actCfg_(), C = camp_(), evs = actEvents_(), nm = {}; actPeople_(c.people).forEach(p => nm[p.id] = p.n);
+  const start = String(C.base.start || ''), dt0 = /^\d{4}-\d{2}-\d{2}$/.test(start) ? new Date(start + 'T00:00:00+09:00') : null;
+  return progConcerts_(c, C, evs, id => nm[id] || String(id).replace(/^[CP]:/, ''), d => dt0 ? new Date(dt0.getTime() + d * 864e5) : null)
+    .filter(x => /오후|afternoon/i.test(x.name)).map(x => ({ id: x.id, name: x.name, d: x.d, day: String((c.days || [])[x.d] || ''), t: x.book.meta.t, room: x.book.meta.room, loc: x.book.meta.loc,
+      items: x.book.items.map((it, i) => ({ no: it.no, cont: it.cont, h: it.h, ko: it.ko, en: it.en, lines: it.lines, ids: x.pids[i] })) }));
+}
+/** 사람마다 자리 { 참가자ID: [{ c, no, ko, t }] } — 한 사람이 여러 번 나올 수 있음 */
+function cpPosOf_(L) { const P = {}; L.forEach(x => { let no = ''; x.items.forEach(it => { if (it.no) no = it.no; it.ids.forEach(id => (P[id] = P[id] || []).push({ c: x.id, no, ko: it.ko, t: x.day + ' ' + x.name + (no ? ' ' + no + '번째' : '') })); }); }); return P; }
+const cpKey_ = L => (L || []).map(z => z.t).join(' / ');
+/** 공개본이 바뀐 뒤: 사람마다 지금 자리(c) · 바뀌기 전 자리(p) 다시 셈 */
+function cpPosSave_(by) {
+  const R = cpRows_(), old = (R._pos && R._pos.v) || {}, now = cpPosOf_(Object.keys(R).filter(k => k[0] !== '_' && R[k].on && R[k].v).map(k => R[k].v)), o = {};
+  new Set(Object.keys(old).concat(Object.keys(now))).forEach(id => { const w = old[id] || { c: '', p: '' }, c = cpKey_(now[id]); let p = c === w.c ? w.p : (w.c || w.p); if (p === c) p = ''; if (c || p) o[id] = { c, p }; });
+  cpPut_('_pos', false, o, by); return o;
+}
+const cpAck_ = () => { const o = {}; rows_(CPA_SH).forEach(r => o[String(r['참가자ID'])] = String(r['자리'] || '')); return o; };
+const cpClose_ = R => { const v = R._close && R._close.v; return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : ''; };
+/** 관리자: 공연마다 공개 상태 · 공개 뒤 바뀐 것 · 확인한 사람 수 */
+function conPubGet(token) {
+  see_(adm_(token), ['con']);
+  const R = cpRows_(), pos = (R._pos && R._pos.v) || {}, ack = cpAck_(), who = {}; loadSubs_().forEach(sb => sb.ppl.forEach(p => { if (p.status !== '취소') who[p.id] = { n: p.name, a: sb.acad === GUEST_ACAD ? sb.owner : sb.acad }; }));
+  const list = cpBuild_().map(x => { const r = R[x.id], on = !!(r && r.on && r.v), ids = on ? [...new Set(r.v.items.reduce((a, it) => a.concat(it.ids), []))].filter(id => who[id]) : [];
+    return { id: x.id, name: x.name, day: x.day, n: x.items.filter(it => it.no).length, on, at: on ? r.at : '', by: on ? r.by : '', diff: on && JSON.stringify(r.v) !== JSON.stringify(x), tot: ids.length, ok: ids.filter(id => ack[id] && ack[id] === (pos[id] || {}).c).length }; });
+  const G = {}; Object.keys(pos).forEach(id => { if (who[id] && pos[id].c && ack[id] !== pos[id].c) (G[who[id].a] = G[who[id].a] || []).push(who[id].n); });
+  return { ok: true, list, close: cpClose_(R), wait: Object.keys(G).sort((a, b) => a.localeCompare(b, 'ko')).map(a => ({ a, L: G[a] })) };
+}
+/** 관리자: 공개 · 다시 공개(on) · 내리기 */
+function conPub(token, ids, on) {
+  const a = adm_(token); need_(a, 'con'); ids = (Array.isArray(ids) ? ids : []).map(String); const lock = lock_();
+  try { const R = cpRows_(), L = on ? cpBuild_() : [];
+    if (on) { const T = L.filter(x => ids.includes(x.id) && x.items.length); if (!T.length) throw new Error('공개할 순서가 없어요. 연주 순서를 먼저 정해 주세요.'); T.forEach(x => cpPut_(x.id, true, x, a.name)); }
+    else ids.forEach(k => { if (k[0] !== '_' && R[k]) cpPut_(k, false, R[k].v, a.name); });
+    cpPosSave_(a.name); log_('관리자 ' + a.name, on ? '오후음악회 순서 공개' : '오후음악회 순서 내림', ids.length + '개');
+  } finally { lock.releaseLock(); }
+  return conPubGet(token);
+}
+/** 관리자: 의견 마감일 (빈칸 = 마감 없음) */
+function conPubClose(token, d) {
+  const a = adm_(token); need_(a, 'con'); d = String(d || ''); if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('날짜를 확인해 주세요.');
+  const lock = lock_(); try { cpPut_('_close', false, d, a.name); log_('관리자 ' + a.name, '오후음악회 의견 마감', d || '없음'); } finally { lock.releaseLock(); }
+  return conPubGet(token);
+}
+/** 내가 볼 수 있는 참가자: 내가 낸 접수 · 우리 학원 접수 (비회원은 자기 접수만) */
+function cpMine_(u) { const o = {}; loadSubs_().forEach(sb => { if (!canEdit_(u, sb)) return; sb.ppl.forEach(p => { if (p.status === '취소') return; const i = (sb.form && sb.form.info && sb.form.info[p.id.slice(sb.no.length + 1)]) || {}; o[p.id] = { n: p.name, a: sb.acad, inst: INST_PF[p.inst || i.inst] || '', con: String(i.concert || '') }; }); }); return o; }
+/** 신청자: 공개된 오후음악회 전체 + 내 학생 자리 + 내가 남긴 의견. 다른 학생의 참가자 ID 는 보내지 않음 */
+function myCon(token) {
+  const u = who_(token), R = cpRows_(), M = cpMine_(u), pos = (R._pos && R._pos.v) || {}, ack = cpAck_();
+  const L = Object.keys(R).filter(k => k[0] !== '_' && R[k].on && R[k].v).map(k => Object.assign({ at: R[k].at }, R[k].v)).sort((a, b) => a.d - b.d || String(a.t).localeCompare(String(b.t)) || a.name.localeCompare(b.name, 'ko')), P = cpPosOf_(L);
+  const close = cpClose_(R);
+  return { ok: true, close, shut: !!close && today_() > close, kinds: CP_KIND,
+    list: L.map(x => Object.assign({}, x, { items: x.items.map(it => { const o = Object.assign({}, it, { me: it.ids.filter(id => M[id]) }); delete o.ids; return o; }) })),
+    mine: Object.keys(M).filter(id => P[id] || (pos[id] || {}).p || (L.length && /오후/.test(M[id].con))).map(id => { const q = pos[id] || { c: '', p: '' }; return { id, n: M[id].n, a: M[id].a, inst: M[id].inst, at: P[id] || [], was: ack[id] ? (ack[id] === q.c ? '' : ack[id]) : q.p, ok: !!q.c && ack[id] === q.c }; }).sort((a, b) => a.a.localeCompare(b.a, 'ko') || a.n.localeCompare(b.n, 'ko')),
+    iss: myIssues_(u).filter(x => x.con) };
+}
+/** 신청자: 「확인했어요」 — 지금 자리를 확인한 것으로 */
+function conAck(token, ids) {
+  const u = who_(token); if (u.admin) throw new Error('관리자로 연 화면에서는 대신 확인할 수 없어요.');
+  const lock = lock_();
+  try { const M = cpMine_(u), R = cpRows_(), pos = (R._pos && R._pos.v) || {}, sh = cpSh_(CPA_SH, CPA_HEAD), old = {}; rows_(CPA_SH).forEach(r => old[String(r['참가자ID'])] = r._row);
+    [...new Set((Array.isArray(ids) ? ids : []).map(String))].filter(id => M[id] && pos[id] && pos[id].c).forEach(id => { const row = [id, pos[id].c, stamp_(), u.name]; if (old[id]) sh.getRange(old[id], 1, 1, row.length).setValues([row]); else sh.appendRow(row); });
+  } finally { lock.releaseLock(); }
+  return myCon(token);
+}
+/** 신청자: 순서를 보고 의견 남기기 → 「문의」 시트 */
+function submitConIssue(token, d) {
+  const u = who_(token); d = d || {}; const text = String(d.text || '').trim(), id = String(d.pid || ''), cid = String(d.cid || ''), kind = String(d.kind || '');
+  if (!CP_KIND.includes(kind)) throw new Error('어떤 의견인지 골라 주세요.'); if (text.length < 2) throw new Error('의견을 적어 주세요.'); if (text.length > 1500) throw new Error('1500자까지 적을 수 있어요.');
+  const me = cpMine_(u)[id]; if (!me) throw new Error('내가 신청한 학생만 의견을 남길 수 있어요.');
+  const R = cpRows_(), close = cpClose_(R); if (close && today_() > close) throw new Error('의견 받는 기간이 끝났어요.');
+  const x = R[cid] && R[cid].on && R[cid].v, z = x && (cpPosOf_([x])[id] || [])[0]; if (!z) throw new Error('순서가 바뀌었어요. 새로 불러와 확인해 주세요.');
+  const C = CacheService.getScriptCache(), ck = 'cpi_' + [u.name, id, kind, text].join('|').replace(/\s/g, '').slice(0, 220); if (C.get(ck)) throw new Error('방금 같은 의견을 남겼어요.');
+  const lock = lock_(); let no;
+  try { const sh = issSheet_(), H = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), row = new Array(H.length).fill(''), put = (k, v) => { const j = H.indexOf(k); if (j >= 0) row[j] = v; };
+    no = 'Q' + String(rows_(ISS).reduce((m, r) => Math.max(m, +String(r['번호']).replace(/\D/g, '') || 0), 0) + 1).padStart(3, '0');
+    put('번호', no); put('일시', stamp_()); put('이름', u.name); put('학원', me.a); put('화면', CP_W); put('내용', z.t + ' · ' + me.n + ' · ' + z.ko + '\n[' + kind + ']\n' + text); put('상태', '미해결'); put('환경', 'con:' + cid + '|' + id); put('교사ID', u.tid || ''); put('분류', '음악회 · 곡');
+    sh.appendRow(row); C.put(ck, '1', 60);
+  } finally { lock.releaseLock(); }
+  log_(u.name, '문의', no + ' · ' + CP_W);
+  return Object.assign(myCon(token), { no });
 }
 function conSave(token, b) {
   const a = adm_(token); need_(a, 'con');

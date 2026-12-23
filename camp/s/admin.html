@@ -108,7 +108,7 @@ html{scroll-padding-top:var(--hdrH,0px)}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .tabs2{display:flex;gap:2px;flex-wrap:wrap;padding-top:4px;border-bottom:1px solid var(--line)}.tabs2:empty,.tabs2.none{display:none}.tabs2:not(:empty):not(.none)+main.wrap{padding-top:18px}
 .tabs2 button{all:unset;cursor:pointer;padding:6px 14px 7px;color:var(--muted);font-weight:600;font-size:16px;border-bottom:2px solid transparent;margin-bottom:-1px}
-.tabs2 .t2portal{margin-left:auto;padding:6px 14px 7px;color:var(--accent);font-weight:700;font-size:16px;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}.tabs2 .t2portal:hover{border-bottom-color:var(--accent)}
+.tabs .t2portal{margin-left:auto;align-self:center;padding:4px 12px;background:#fff;color:#0f766e;font-weight:700;font-size:15px;line-height:1.5;text-decoration:none;border-radius:8px;white-space:nowrap}.tabs .t2portal:hover{background:#e6f4f1}.tabs .t2portal:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tabs2 button:hover{color:var(--ink)}.tabs2 button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
 .tabs2 .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--rosin);color:#fff;font-size:13.5px;text-align:center}
 .tabs button:focus-visible,.tabs2 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -541,7 +541,7 @@ th .trz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;
 .mg{--mall:#ffe2c8;--malll:#c2410c;--maft:#fddcd6;--maftl:#e0533d;--meve:#f8d5e2;--mevel:#a61e4d;--mgrp:#dde8ff;--mgrpl:#1d4ed8;--mpri:#d5f1f7;--mpril:#0891b2;--medu:#e1e8ee;--medul:#54657a;--morc:#e5defc;--morcl:#5b4bb7;--mbad:#b3261e;--mmut:#4c6266}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mg{--mall:#573015;--malll:#ffa066;--maft:#5a2a22;--maftl:#ff8a75;--meve:#551f35;--mevel:#ff8db4;--mgrp:#1f3260;--mgrpl:#8fb0ff;--mpri:#133f4a;--mpril:#67d0e6;--medu:#2c3a44;--medul:#a9bccd;--morc:#372b66;--morcl:#b9a9ff;--mbad:#ff9d94;--mmut:#a9c4c2}}
 :root[data-theme="dark"] .mg{--mall:#573015;--malll:#ffa066;--maft:#5a2a22;--maftl:#ff8a75;--meve:#551f35;--mevel:#ff8db4;--mgrp:#1f3260;--mgrpl:#8fb0ff;--mpri:#133f4a;--mpril:#67d0e6;--medu:#2c3a44;--medul:#a9bccd;--morc:#372b66;--morcl:#b9a9ff;--mbad:#ff9d94;--mmut:#a9c4c2}
-@media (max-width:760px){.tabs2 .t2portal{white-space:nowrap;flex:none;margin-left:0}}
+@media (max-width:760px){.tabs .t2portal{flex:none;margin-left:0}}
 body.mact .hdr{position:static}body.mact main.wrap{padding-top:8px}
 .mg .mb{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}.mg .mb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .mgm{display:flex;gap:8px;align-items:center;margin-bottom:6px}.mgm .mb{min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 12px;font-weight:700;display:flex;align-items:center}.mgm .pick{flex:1;min-width:0;justify-content:space-between;font-size:17px;gap:6px}.mgm .pick span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mgm .pill{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
@@ -1094,9 +1094,9 @@ function render(){try{ebPartFix()}catch(e){}if(S.tab==='doc'&&window.UI&&UI.docE
   const vis=new Set(VT.map(x=>x[0])),cntOf=k=>k==='rp'?st.rp:k==='cx'?st.cxW:k==='lnk'?lnkRows().filter(x=>x.st==='new').length:k==='q'?st.q:k==='room'?famReqOpen()+ROOM.rqUnread()+NRG.count('room'):k==='tt'?NRG.count('lesson'):0,badge=n=>n?`<span class="cnt">${n}</span>`:'';
   const cur=groupOf(S.tab);S.lastSub=S.lastSub||{};S.lastSub[cur[0]]=S.tab;
   const G=GROUPS.map(([g,l,ks])=>[g,l,ks.filter(k=>vis.has(k))]).filter(x=>x[2].length);
-  tabs.innerHTML=G.map(([g,l,ks])=>`<button type="button" role="tab" data-g="${g}"${GROUPS.find(x=>x[0]===g)[2].length===1?` data-tab="${ks[0]}"`:''} aria-selected="${cur[0]===g}">${l}${badge(ks.reduce((t,k)=>t+cntOf(k),0))}</button>`).join('');
+  tabs.innerHTML=G.map(([g,l,ks])=>`<button type="button" role="tab" data-g="${g}"${GROUPS.find(x=>x[0]===g)[2].length===1?` data-tab="${ks[0]}"`:''} aria-selected="${cur[0]===g}">${l}${badge(ks.reduce((t,k)=>t+cntOf(k),0))}</button>`).join('')+(G.some(x=>x[0]==='sch')?portalLink():'');   /* 12-23 사용자: 식권 스캐너 · 캠프포털은 맨 위 메뉴 오른쪽에 — 어느 메뉴에서나 보임 */
   /* 2단: 묶음마다 만들어 두고 지금 묶음만 보임 (메뉴가 하나뿐인 묶음은 2단 없음) */
-  document.getElementById('tabs2').innerHTML=G.filter(([g,l,ks])=>ks.length>1||GROUPS.find(x=>x[0]===g)[2].length>1).map(([g,l,ks])=>`<span class="grp" data-grp="${g}" ${cur[0]===g?'':'hidden'} style="display:${cur[0]===g?'contents':'none'}">${ks.filter(k=>(k!=='book'||!ks.includes('pmod'))&&(k!=='ens'||!ks.includes('con'))).map(k=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab===k||(k==='pmod'&&S.tab==='book')||(k==='con'&&S.tab==='ens')}">${SUBL[k]}${badge(cntOf(k))}</button>`).join('')}${g==='sch'?portalLink():''}</span>`).join('');   /* 12-03 사용자: 행사 책자 · 모듈별 인쇄 합침 — 2단에는 「행사 책자」 하나, 전체 보기(book)는 그 안 버튼으로 */
+  document.getElementById('tabs2').innerHTML=G.filter(([g,l,ks])=>ks.length>1||GROUPS.find(x=>x[0]===g)[2].length>1).map(([g,l,ks])=>`<span class="grp" data-grp="${g}" ${cur[0]===g?'':'hidden'} style="display:${cur[0]===g?'contents':'none'}">${ks.filter(k=>(k!=='book'||!ks.includes('pmod'))&&(k!=='ens'||!ks.includes('con'))).map(k=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab===k||(k==='pmod'&&S.tab==='book')||(k==='con'&&S.tab==='ens')}">${SUBL[k]}${badge(cntOf(k))}</button>`).join('')}</span>`).join('');   /* 12-03 사용자: 행사 책자 · 모듈별 인쇄 합침 — 2단에는 「행사 책자」 하나, 전체 보기(book)는 그 안 버튼으로 */
   /* 지금 묶음에 2단이 없으면 빈칸으로 → 줄이 안 보임 */
   document.getElementById('tabs2').classList.toggle('none',!document.querySelector('#tabs2 .grp:not([hidden])'));hdrH();
   const ro=RO();app.classList.toggle('ro',ro);

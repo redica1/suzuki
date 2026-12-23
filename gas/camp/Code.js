@@ -7715,7 +7715,7 @@ function eatGuest(token, date, k, acad, name, phone) {
   const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k);
   acad = String(acad || '').trim(); name = String(name || '').trim().slice(0, 30); phone = String(phone || '').replace(/[^\d-]/g, '').slice(0, 20);
   let acads = []; try { acads = guestAcads_(); } catch (e) {} eatPeople_().forEach(p => { if (p.a && !acads.includes(p.a)) acads.push(p.a); });
-  if (!acads.includes(acad)) throw new Error('소속 학원을 목록에서 골라 주세요.');
+  if (acad !== '비회원' && !acads.includes(acad)) throw new Error('소속 학원을 목록에서 골라 주세요.');   /* 12-23 사용자: 게스트 비회원 */
   if (!name) throw new Error('이름을 넣어 주세요.');
   if (phone.replace(/\D/g, '').length < 9) throw new Error('전화번호를 확인해 주세요.');
   const t = Utilities.formatDate(new Date(), TZ, 'HH:mm:ss'), fee = eatFee_();

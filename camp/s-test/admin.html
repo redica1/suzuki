@@ -5154,6 +5154,7 @@ function eaCss(){if(document.getElementById('eaCss'))return;const st=document.cr
 #eaOv tr.eaNew td{animation:eaNw 1.2s ease-out}@keyframes eaNw{from{background:#dcfce7}}
 #eaOv label.f{display:grid;gap:4px;font-size:14px;color:#5d6680;font-weight:700;margin-top:10px}
 #eaOv label.f input,#eaOv label.f select{width:100%;font:inherit;font-size:21px;padding:11px;border:2px solid #dde2ec;border-radius:12px;background:#fff;color:#16203a;min-height:54px}
+#eaOv label.f[hidden]{display:none}#eaOv .eaRd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#eaOv .eaRd label{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 14px;border:2px solid #dde2ec;border-radius:12px;background:#fff;font-size:19px;font-weight:700;cursor:pointer}#eaOv .eaRd label:has(input:checked){border-color:#15a34a;background:#f0fdf4}#eaOv .eaRd input{width:24px;height:24px;accent-color:#15a34a;margin:0}
 #eaOv .crd{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #dde2ec;border-radius:12px;padding:12px;margin-top:8px}
 #eaOv .crd b{font-size:20px}#eaOv .crd .m{color:#5d6680;font-size:14px}#eaOv .crd .dn{color:#ea7a0c;font-weight:700;font-size:14px;white-space:nowrap}
 #eaOv .go{font:inherit;font-weight:900;font-size:17px;min-height:50px;padding:8px 18px;border:0;border-radius:12px;background:#15a34a;color:#fff;cursor:pointer;white-space:nowrap}
@@ -5173,7 +5174,7 @@ function eaDraw(full){const el=document.getElementById('eaOv');if(!el||!EA.D)ret
   if(full){const A=[...new Set(EA.D.people.map(p=>p.a||EA_NO))].sort((x,y)=>(x===EA_NO)-(y===EA_NO)||x.localeCompare(y,'ko'));
     el.innerHTML=`<div class="eah"><b>${esc(eaLb())} 식사 확인</b><button class="eax" type="button" data-ea="x">닫기</button></div><div class="eab sm" id="eaBody">
     <div id="eaFind"><label class="f">이름 또는 학원 검색<input id="eaQn" type="search" autocomplete="off" placeholder="이름 또는 학원 이름"></label><label class="f">학원<select id="eaQa"><option value="">전체 학원</option>${A.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label><div id="eaFound"></div><button class="gb" type="button" data-ea="g">캠프 참가자가 아니에요 · 게스트</button></div>
-    <form id="eaG" hidden><div style="font-weight:900;font-size:20px;margin-top:6px">게스트 식사</div><label class="f">소속 학원<select id="eaGa" required><option value="">학원 고르기</option>${EA.D.acads.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label><label class="f">이름<input id="eaGn" autocomplete="off" required></label><label class="f">전화번호<input id="eaGp" inputmode="numeric" placeholder="010-0000-0000" autocomplete="off" required></label>
+    <form id="eaG" hidden><div style="font-weight:900;font-size:20px;margin-top:6px">게스트 식사</div><div class="eaRd" role="radiogroup" aria-label="게스트 구분"><label><input type="radio" name="eaGk" value="acad" checked> 학원 소속</label><label><input type="radio" name="eaGk" value="non"> 비회원</label></div><label class="f" id="eaGaW">소속 학원<select id="eaGa" required><option value="">학원 고르기</option>${EA.D.acads.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label><label class="f">이름<input id="eaGn" autocomplete="off" required></label><label class="f">전화번호<input id="eaGp" inputmode="numeric" placeholder="010-0000-0000" autocomplete="off" required></label>
     <div style="display:flex;gap:8px;margin-top:14px"><button class="gb" style="margin:0;width:auto;padding:0 18px;border-style:solid" type="button" data-ea="gx">취소</button><button class="go" type="submit" style="flex:1">입력 완료</button></div></form></div>`}
   const f=document.getElementById('eaFound');if(!f)return;const n=EA.qn.trim();
   if(!EA.qa&&!n){f.innerHTML='';return}
@@ -5182,6 +5183,10 @@ function eaDraw(full){const el=document.getElementById('eaOv');if(!el||!EA.D)ret
   M.sort((x,y)=>(nh[x.id]||0)-(nh[y.id]||0)||x.a.localeCompare(y.a,'ko')||x.n.localeCompare(y.n,'ko'));const L=M.slice(0,80),done={};EA.rows.forEach(r=>{if(r.id&&r.st==='ok')done[r.id]=r.t});
   f.innerHTML=L.length?L.map(p=>`<div class="crd"><div><b>${esc(p.n)}</b><div class="m">${esc(p.a||EA_NO)} · ${esc(p.k)}</div></div>${p.baby?'<span class="dn" style="color:#6b7280">식사 대상 아님</span>':done[p.id]?`<span class="dn">${esc(String(done[p.id]).slice(0,5))} 확인됨</span>`:`<button class="go" type="button" data-ea-eat="${esc(p.id)}">식사 확인</button>`}</div>`).join('')+(M.length>L.length?`<div class="emp">${M.length-L.length}명 더 있어요 · 이름을 더 넣어 주세요</div>`:''):'<div class="emp">찾는 사람이 없어요 · 운영진에게 말해 주세요</div>'}
 const EA_NO='학원 없음';
+/* 12-23 사용자: 게스트는 「학원 소속 · 비회원」 라디오 — 비회원이면 학원을 묻지 않음 */
+const eaNon=()=>!!document.querySelector('#eaG input[name=eaGk][value=non]:checked');
+function eaGk(){const n=eaNon(),w=document.getElementById('eaGaW'),s=document.getElementById('eaGa');if(w)w.hidden=n;if(s)s.required=!n}
+document.addEventListener('change',e=>{if(e.target&&e.target.name==='eaGk')eaGk()});
 function eaPop(html,cls,ms){const t=document.createElement('div');t.className='eaPop '+(cls||'');t.innerHTML='<div role="alertdialog">'+html+'</div>';document.body.appendChild(t);const x=()=>{t.remove();const s=document.getElementById(EA.scr==='a'?'eaScan':'eaQn');if(s)s.focus()};t.querySelector('button').addEventListener('click',x);if(ms)setTimeout(x,ms)}
 function eaBeep(ok){try{EA.ac=EA.ac||new (window.AudioContext||window.webkitAudioContext)();const o=EA.ac.createOscillator(),g=EA.ac.createGain();o.frequency.value=ok?880:220;g.gain.value=.07;o.connect(g);g.connect(EA.ac.destination);o.start();o.stop(EA.ac.currentTime+(ok?.12:.3))}catch(e){}}
 function eaSend(v,how,cb){const {d,k}=eaSlot(),row={t:'',st:'wait',p:null,v:String(v).slice(0,40),fresh:1};EA.rows.unshift(row);eaDraw();
@@ -5190,7 +5195,7 @@ function eaSend(v,how,cb){const {d,k}=eaSlot(),row={t:'',st:'wait',p:null,v:Stri
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='eaScan'&&e.key==='Enter'){e.preventDefault();const v=e.target.value.trim();e.target.value='';if(v)eaSend(v,'qr')}});
 document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='eaQn'){EA.qn=t.value;eaDraw()}});
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='eaQa'){EA.qa=t.value;eaDraw()}if(t.dataset&&t.dataset.eaSlot!=null){EA.slot=t.value;EA.rows=[];EA.cnt=0;eaLog()}});
-document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='eaG')return;e.preventDefault();const {d,k}=eaSlot(),ga=document.getElementById('eaGa').value,gn=document.getElementById('eaGn').value.trim(),gp=document.getElementById('eaGp').value.trim();
+document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='eaG')return;e.preventDefault();const {d,k}=eaSlot(),ga=eaNon()?'비회원':document.getElementById('eaGa').value,gn=document.getElementById('eaGn').value.trim(),gp=document.getElementById('eaGp').value.trim();
   if(!ga){toast('소속 학원을 골라 주세요');return}
   call('eatGuest',[d,k,ga,gn,gp],r=>{EA.rows.unshift({t:r.t,st:'guest',p:{n:gn,a:ga,k:'게스트'},fresh:1});const b=r.bank||{};
     eaPop(`<div class="v">아래 계좌로 입금해 주세요</div><div class="nm">${esc(gn)} <span class="sub">${esc(ga)}</span></div><div class="ac"><div class="sub">${esc(b.bank||'')} · ${esc(b.holder||'')}</div><div class="no">${esc(b.acct||'계좌를 운영진에게 물어봐 주세요')}</div>${r.fee?`<div class="amt">${esc(eaLb())} 식사 ${(+r.fee).toLocaleString()}원</div>`:''}</div><div class="sub">입금자명은 「${esc(gn)}」으로 해 주세요</div><button type="button">확인</button>`,'pay');
@@ -5201,7 +5206,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(v==='a'||v==='b'){eaOpen(v);return}
   if(v==='x'){const el=document.getElementById('eaOv');if(el)el.remove();render();return}
   if(v==='g'){document.getElementById('eaFind').hidden=true;document.getElementById('eaG').hidden=false;document.getElementById('eaGa').focus();return}
-  if(v==='gx'){document.getElementById('eaG').reset();document.getElementById('eaG').hidden=true;document.getElementById('eaFind').hidden=false;return}
+  if(v==='gx'){document.getElementById('eaG').reset();eaGk();document.getElementById('eaG').hidden=true;document.getElementById('eaFind').hidden=false;return}
   if(v==='fee'){const n=document.getElementById('eaFee');call('eatFeeSave',[n?n.value:0],r=>{EA.D.fee=r.fee;toast('게스트 한 끼 금액을 저장했어요');render()},'저장하고 있어요…')}});
 function mealSubs(){const v=S.mealSub||'time';return `<div class="seg2t" role="tablist">${[['time','식사시간'],['ticket','식권'],['eat','식사 확인'],['menu','식사메뉴']].map(([k,l])=>`<button type="button" data-msub="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`}
 function mealMenuTab(){if(!S.ntc){if(!S.ntcLoading){S.ntcLoading=true;call('adminNotices',[],r=>{S.ntcLoading=false;S.ntc=r;render()},'식단표를 불러오고 있어요…')}return '<div class="panel hint">불러오는 중…</div>'}return menuPanel(S.ntc)}   /* 11-21: 공지사항 밑 식단표를 식사 설정 › 식사메뉴로 */

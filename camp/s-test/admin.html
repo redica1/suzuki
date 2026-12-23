@@ -3479,8 +3479,8 @@ function students(){const out=[];GONE={};(S.D.subs||[]).forEach(sb=>sb.ppl.forEa
   if(!['학생','회원의 악기하는 자녀','비회원 학생','해외 학생','마스터클래스 당일'].includes(type))return;out.push({id:p.id,name:p.name,acad:sb.acad,no:sb.no,inst:p.inst||i.inst||'',teacher:i.teacher||'',prog:i.prog||'',req:(i.noBase?0:1)+(+i.lessons||0),base:i.noBase?0:1,extra:+i.lessons||0,p1:String(i.p1||'').split(' · ')[0].trim(),p2:String(i.p2||'').split(' · ')[0].trim(),round:sb.round||''})}));return out}   /* 12-03 선호 교수는 「이름 · 악기」로 저장됨 → 이름만 */
 let SB={};const stuOf=id=>SB[id];
 const sh0=a=>String(a||'').replace(/스즈키$/,'');
-/* 12-23 사용자: 시간표 칸에 진도는 권수만 짧게 (5권A ~ 비발디 … → 5권A) */
-const bkShort=v=>{const g=String(v||'').trim();if(/^pre/i.test(g))return 'Pre';const m=g.match(/^(\d+)\s*권\s*(이상|[AB](?![A-Za-z]))?/);return m?m[1]+'권'+(m[2]==='이상'?' 이상':m[2]||''):''};
+/* 12-23 사용자: 시간표 칸에 진도는 권수만 짧게 (5권A ~ 비발디 … → 5권A · Pre-Twinkle 은 그대로) */
+const bkShort=v=>{const g=String(v||'').trim();if(/^pre/i.test(g))return g;const m=g.match(/^(\d+)\s*권\s*(이상|[AB](?![A-Za-z]))?/);return m?m[1]+'권'+(m[2]==='이상'?' 이상':m[2]||''):''};
 const at=(d,t,pr)=>L.rows.find(x=>x.d===d&&x.t===t&&x.pr===pr);
 const lessonsOf=id=>L.rows.filter(x=>x.pid===id);
 const pname=id=>((L.people||[]).find(p=>p.id===id)||{n:String(id).replace(/^[CP]:/,'')}).n;

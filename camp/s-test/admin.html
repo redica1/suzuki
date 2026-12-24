@@ -5351,7 +5351,7 @@ function prgPanel(){if(!S.prgEd){S.prgEd=prgLoad();S.prgDirty=false}const E=S.pr
 const EA={tst:false,trows:(()=>{try{return JSON.parse(sessionStorage.getItem('campEaT')||'[]')}catch(x){return []}})(),last:null,no:'',go:(new URLSearchParams(location.search).get('eat')||''),D:null,L:false,slot:'',rows:[],scr:'',qa:'',qn:'',g:false,cnt:0};
 /* 12-25 사용자: 끼니는 식사 시간표대로 저절로 넘어감(켜 둔 채로 아침 → 점심) · 손으로 고른 끼니는 다음 끼니 시간이 될 때까지 유지 */
 const eaNow=()=>new Date(Date.parse(EA.D.now.replace(' ','T')+':00Z')+(Date.now()-(EA.t0||Date.now()))).toISOString().slice(0,16).replace('T',' ');
-function eaTick(sc){if(!EA.D||EA.tst||!document.getElementById('eaOv'))return;const i=document.getElementById('eaScan');if(!sc&&i&&i.value)return;const a=eaSlotAuto();if(!a||a===EA.auto)return;EA.auto=a;if(a===EA.slot)return;EA.slot=a;EA.rows=[];EA.cnt=0;document.querySelectorAll('[data-ea-slot]').forEach(x=>{x.value=a});eaDraw();eaLog()}
+function eaTick(sc){if(!EA.D||EA.tst||!(document.getElementById('eaOv')||document.getElementById('eaAll')))return;const i=document.getElementById('eaScan');if(!sc&&i&&i.value)return;const a=eaSlotAuto();if(!a||a===EA.auto)return;EA.auto=a;if(a===EA.slot)return;EA.slot=a;EA.rows=[];EA.cnt=0;document.querySelectorAll('[data-ea-slot]').forEach(x=>{x.value=a});eaDraw();eaLog()}
 setInterval(()=>eaTick(),15000);
 function eaSlotAuto(){const D=EA.D;if(!D||!D.slots.length)return '';const [dd,tt]=eaNow().split(' '),T=D.slots.filter(s=>s.date===dd);
   const m=x=>{const [h,mm]=String(x||'00:00').split(':').map(Number);return h*60+mm},n=m(tt);
@@ -5361,15 +5361,29 @@ const eaLb=()=>{const {d,k}=eaSlot();if(!d)return '';const [,mo,da]=d.split('-')
 function eaLoad(){if(EA.L)return;EA.L=true;google.script.run.withSuccessHandler(r=>{EA.L=false;EA.D=r;EA.t0=Date.now();EA.auto=eaSlotAuto();if(!EA.slot)EA.slot=EA.auto;eaLog()}).withFailureHandler(e=>{EA.L=false;EA.err=(e&&e.message)||String(e);render()}).eatInit(S.tok)}
 function eaAuto(){if(!EA.go||!S.D||!S.tok)return;const g=EA.go;if(!/^([1-3]|self|test)$/.test(g)){EA.go='';return}if(!EA.D){if(!EA.L&&!EA.err)eaLoad();return}EA.go='';EA.no=/^\d$/.test(g)?g:'';EA.tst=g==='test';eaOpen(g==='self'?'b':'a')}
 const eaSel=()=>`<select data-ea-slot aria-label="끼니" style="font:inherit;font-weight:700;font-size:18px;border-radius:8px;padding:4px 8px;max-width:100%;background:#fff;color:#16203a">${EA.D.slots.map(s=>{const v=s.date+'|'+s.k,[,mo,da]=s.date.split('-').map(Number);return `<option value="${esc(v)}" ${v===EA.slot?'selected':''}>${mo}월 ${da}일 ${esc(s.k)}</option>`}).join('')}</select>`;
-function eaLog(){const {d,k}=eaSlot(),sl=EA.slot;if(!d){render();return}google.script.run.withSuccessHandler(r=>{if(sl!==EA.slot)return;EA.rows=EA.rows.filter(x=>x.st==='wait').concat((r||[]).slice().reverse().map(x=>({t:x.t,id:x.id,c:x.c,p:{n:x.n,a:x.a,k:x.k},st:x.st==='입금 전'?'guest':'ok',how:x.how})));EA.cnt=(r||[]).filter(x=>x.st==='확인').length;render();eaDraw();eaAuto()}).withFailureHandler(e=>toast((e&&e.message)||String(e))).eatLog(S.tok,d,k)}
+function eaLog(qt){const {d,k}=eaSlot(),sl=EA.slot;if(!d){render();return}google.script.run.withSuccessHandler(r=>{if(sl!==EA.slot)return;EA.rows=EA.rows.filter(x=>x.st==='wait').concat((r||[]).slice().reverse().map(x=>({t:x.t,id:x.id,c:x.c,p:{n:x.n,a:x.a,k:x.k},st:x.st==='입금 전'?'guest':'ok',how:x.how})));EA.cnt=(r||[]).filter(x=>x.st==='확인').length;if(qt){eaShow();return}render();eaDraw();eaAuto()}).withFailureHandler(e=>qt||toast((e&&e.message)||String(e))).eatLog(S.tok,d,k)}
 function vEat(){if(!EA.D){if(!EA.L)setTimeout(eaLoad,0);return EA.err?`<div class="panel err">식사 확인을 불러오지 못했어요 · ${esc(EA.err)}</div>`:'<div class="panel hint">식사 확인을 불러오고 있어요…</div>'}
-  const D=EA.D,b=D.bank||{},gst=EA.rows.filter(r=>r.st==='guest').length;
+  const D=EA.D,b=D.bank||{};
   return `<div class="panel"><div class="spread"><h3>식사 확인 <span class="hint">명찰 QR · 직접 입력 · 게스트 — 식권(판매용)과 따로</span></h3><button class="btn small" type="button" data-ea="re">새로 불러오기</button></div>
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><select data-ea-slot style="font-size:16px;min-height:40px">${D.slots.map(s=>{const v=s.date+'|'+s.k,[,mo,da]=s.date.split('-').map(Number);return `<option value="${esc(v)}" ${v===EA.slot?'selected':''}>${mo}월 ${da}일 ${esc(s.k)} (${esc(s.s)}~${esc(s.e)})</option>`}).join('')}</select>
-  <span class="hint">확인 <b>${EA.cnt}</b>명 · 게스트 ${gst}명</span></div>
+  <span class="hint" id="eaTot">${eaTot()}</span></div>
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><b>이름표 스캔</b>${[1,2,3].map(n=>`<button class="btn primary" type="button" data-ea="a" data-eano="${n}">${n}번</button>`).join('')}<button class="btn primary" type="button" data-ea="b" style="margin-left:12px">직접 입력</button><b style="margin-left:12px">식권 스캐너</b>${[1,2,3].map(n=>`<a class="btn" href="/camp/meal.html?${/[?&]test\b/i.test(location.search)?'test&':''}n=${n}" target="_blank" rel="noopener">${n}번 ↗</a>`).join('')}<button class="btn" type="button" data-ea="t" style="margin-left:12px">스캐너 연습</button></div>
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><span class="hint">게스트 한 끼</span><input id="eaFee" inputmode="numeric" value="${D.fee||''}" placeholder="0" style="width:110px" ${D.edit?'':'disabled'}><span class="hint">원</span>${D.edit?'<button class="btn small" type="button" data-ea="fee">저장</button>':''}<span class="hint">입금 안내 계좌: ${b.acct?esc((b.bank||'')+' '+b.acct+' '+(b.holder||'')):'없음 (입금 안내 통장을 정해 주세요)'}</span></div></div>
-  <div class="panel tbl"><table class="mtbl"><thead><tr><th>시각</th><th>이름</th><th>학원</th><th>참가자격</th><th>식사 횟수</th><th>결과</th></tr></thead><tbody>${EA.rows.length?EA.rows.map(eaRow).join(''):'<tr><td colspan="6" class="hint" style="text-align:center">아직 없어요</td></tr>'}</tbody></table></div>`}
+  <div class="panel tbl"><div id="eaSum">${eaSum()}</div><table class="mtbl"><thead><tr><th>시각</th><th>이름</th><th>학원</th><th>참가자격</th><th>식사 횟수</th><th>찍은 곳</th><th>결과</th></tr></thead><tbody id="eaAll">${eaAllRows()}</tbody></table></div>`}
+/* 12-25 사용자: 스캐너 1 · 2 · 3번 + 직접 입력 + 게스트를 한 표에 (찍은 곳으로 나눠 보기 · 8초마다 저절로 새로 받음 · 찾기와 정렬은 그대로) */
+const EA_SRC=['1번','2번','3번','직접 입력','게스트'];
+const eaSrc=r=>r.st==='guest'?'게스트':r.how==='직접 입력'?'직접 입력':(String(r.how||'').match(/[1-9]번$/)||['번호 없이'])[0];
+const eaDone=()=>EA.rows.filter(r=>r.st==='ok'||r.st==='guest');
+function eaSum(){const L=eaDone(),C={};L.forEach(r=>{const k=eaSrc(r);C[k]=(C[k]||0)+1});const K=EA_SRC.concat(C['번호 없이']?['번호 없이']:[]);if(EA.src&&!K.includes(EA.src))EA.src='';
+  return `<div class="seg2t" style="flex-wrap:wrap">${[['','전체',L.length]].concat(K.map(k=>[k,k,C[k]||0])).map(([k,l,n])=>`<button type="button" data-ea-src="${k}" aria-pressed="${(EA.src||'')===k}">${l} <b>${n}</b></button>`).join('')}</div>`}
+function eaAllRows(){const L=eaDone().filter(r=>!EA.src||eaSrc(r)===EA.src);
+  return L.length?L.map(r=>`<tr><td class="num">${esc(r.t||'')}</td><td class="l"><b>${esc(r.p?r.p.n:'')}</b></td><td class="l">${esc(r.p?r.p.a:'')}</td><td>${esc(r.p?tyS(r.p.k||''):'')}</td><td class="num">${r.c!=null&&r.st==='ok'?r.c+'회':''}</td><td>${eaSrc(r)}</td><td style="font-weight:700;color:${r.st==='ok'?'#15a34a':'#2563eb'}">${r.st==='ok'?'✓ 확인':'입금 전'}</td></tr>`).join(''):'<tr><td colspan="7" class="hint" style="text-align:center">아직 없어요</td></tr>'}
+function eaShow(){const b=document.getElementById('eaAll'),u=document.getElementById('eaSum');if(!b||!u)return;const t=b.closest('table'),n0=b.querySelectorAll('td:first-child:not([colspan])').length;u.innerHTML=eaSum();b.innerHTML=eaAllRows();
+  if(n0<3&&b.rows.length>=3&&!t.closest('.panel').querySelector('.tfind')){render();return}
+  const all=[...document.querySelectorAll(UI_SEL.split(',').map(x=>x.trim()+':not(.nosort)').join(','))],st=TBLS[tkey(t,all.indexOf(t))];if(st&&(st.q||st.s))tblApply(t,st);const c=document.getElementById('eaTot');if(c)c.innerHTML=eaTot()}
+const eaTot=()=>`확인 <b>${EA.rows.filter(r=>r.st==='ok').length}</b>명 · 게스트 ${EA.rows.filter(r=>r.st==='guest').length}명`;
+setInterval(()=>{if(EA.D&&S.tok&&!document.hidden&&document.getElementById('eaAll')&&!document.getElementById('eaOv')){eaTick();eaLog(true)}},8000);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ea-src]');if(!b)return;EA.src=b.dataset.eaSrc;eaShow()});
 /* 12-25 사용자: 찍으면 이름 · 학원 · 참가자격 · 지금까지 식사 횟수를 크게 (연습은 저장 없이 eatPeek 로 읽기만) */
 const eaRowsNow=()=>EA.tst?EA.trows:EA.rows;
 function eaCard(){const r=EA.last,B={ok:['✓ 확인','#15a34a'],dup:['⚠ 이미 식사했어요','#dc2626'],test:['✓ 확인','#15a34a'],baby:['식사 대상 아님','#6b7280'],tk:['식권이에요','#7c3aed'],kor:['한글 상태예요','#dc2626'],err:['없는 QR','#dc2626'],fail:['연결 안 됨 · 다시 찍어 주세요','#dc2626'],wait:['확인 중…','#6b7280']};
@@ -5452,7 +5466,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(v==='tc'){EA.trows=[];EA.last=null;eaDraw(true);return}
   if(v==='re'){EA.D=null;EA.rows=[];render();return}
   if(v==='a'||v==='b'){eaOpen(v);return}
-  if(v==='x'){const el=document.getElementById('eaOv');if(el)el.remove();render();return}
+  if(v==='x'){EA.tst=false;const el=document.getElementById('eaOv');if(el)el.remove();render();return}
   if(v==='g'){document.getElementById('eaFind').hidden=true;document.getElementById('eaG').hidden=false;document.getElementById('eaGa').focus();return}
   if(v==='gx'){document.getElementById('eaG').reset();eaGk();document.getElementById('eaG').hidden=true;document.getElementById('eaFind').hidden=false;return}
   if(v==='fee'){const n=document.getElementById('eaFee');call('eatFeeSave',[n?n.value:0],r=>{EA.D.fee=r.fee;toast('게스트 한 끼 금액을 저장했어요');render()},'저장하고 있어요…')}});

@@ -7756,7 +7756,7 @@ function eatAdd(token, date, k, v, how) {
   try {
     const old = eatRows_(date, k).find(r => r.id === id && r.st !== '취소');
     if (old) return { st: 'dup', t, at: old.t, p };
-    eatSh_().appendRow([t, date, k, p.id, p.n, p.a, p.k, how === 'self' ? '직접 입력' : 'QR', '', '확인', '']);
+    eatSh_().appendRow([t, date, k, p.id, p.n, p.a, p.k, how === 'self' ? '직접 입력' : /^q[1-9]$/.test(String(how)) ? 'QR · ' + String(how)[1] + '번' : 'QR', '', '확인', '']);
   } finally { lock.releaseLock(); }
   return { st: 'ok', t, p };
 }

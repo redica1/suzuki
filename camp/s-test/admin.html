@@ -5656,7 +5656,7 @@ function statRows(){const L=[];(S.D.subs||[]).forEach(sb=>sb.ppl.filter(p=>p.sta
 const cnt=(L,f)=>{const m=new Map();L.forEach(x=>{const k=f(x);m.set(k,(m.get(k)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1])};
 const SVIEW=[['acad','학원별'],['type','전체 참가자격별'],['tch','교사별'],['ptch','참가교사'],['inst','악기·진도·권수'],['badge','명찰']];
 function vStat(){Object.keys(POP).forEach(k=>delete POP[k]);const L=statRows(),v=S.sv||'acad';
-  const head=`<div class="panel"><div class="spread"><div><b>통계</b> <span class="hint">취소한 사람은 빼고 · 접수 ${(S.D.subs||[]).length}건</span> <span class="pill">신청 ${L.length}명</span> <span class="pill">교수진 추가 ${pfExtra().length}명</span> <span class="pill ok">총인원 ${L.length+pfExtra().length}명</span></div><button class="btn small" type="button" id="reload">새로 불러오기</button></div>
+  const head=`<div class="panel"><div class="spread"><div><b>통계</b> <span class="hint">취소한 사람은 빼고 · 접수 ${(S.D.subs||[]).length}건</span> <span class="pill">신청 ${L.length}명</span> <span class="pill">교수진(직접신청 제외) ${pfExtra().length}명</span> <span class="pill ok">총인원 ${L.length+pfExtra().length}명</span></div><button class="btn small" type="button" id="reload">새로 불러오기</button></div>
     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${SVIEW.map(([k,l])=>`<button class="btn small ${v===k?'primary':''}" type="button" data-sv="${k}">${l}</button>`).join('')}</div></div>`;
   if(!L.length)return head+'<div class="panel hint">아직 접수가 없어요.</div>';
   return '<div class="statv">'+head+(({acad:stAcad,type:stType,tch:stTeacher,ptch:stPTch,inst:stInst,badge:stBadge}[v]||stAcad))(L)+'</div>'}
@@ -5722,7 +5722,7 @@ function stRoundX(L){const R=[...new Set(L.map(x=>x.round))].sort();const A=[...
   return `<div class="panel"><b>① 차수별 합계</b> <span class="hint">접수한 차수 기준</span>${t1}</div><div class="panel"><b>② 학원 × 차수 인원</b>${t2}</div>`}
 /* 참가자격별 */
 function stType(L){const T=[...TYPE_ORDER.filter(t=>L.some(x=>x.type===t)),...[...new Set(L.map(x=>x.type))].filter(t=>!TYPE_ORDER.includes(t))];
-  return `<div class="panel"><b>참가자격별</b> <span class="hint">취소 뺌</span>${ST(['참가자격','인원'],T.map(t=>[esc(t||'미정'),L.filter(x=>x.type===t).length]),['신청 합계',L.length]).replace('</tfoot>',`<tr><td class="c"><b>교수진 추가</b></td><td class="num"><b>${pfExtra().length}</b></td></tr><tr><td class="c"><b>총인원</b></td><td class="num"><b>${L.length+pfExtra().length}</b></td></tr></tfoot>`)}</div>`}
+  return `<div class="panel"><b>참가자격별</b> <span class="hint">취소 뺌</span>${ST(['참가자격','인원'],T.map(t=>[esc(t||'미정'),L.filter(x=>x.type===t).length]),['신청 합계',L.length]).replace('</tfoot>',`<tr><td class="c"><b>교수진(직접신청 제외)</b></td><td class="num"><b>${pfExtra().length}</b></td></tr><tr><td class="c"><b>총인원</b></td><td class="num"><b>${L.length+pfExtra().length}</b></td></tr></tfoot>`)}</div>`}
 /* 교사별 */
 /* 참가교사 명단 (프로그램북 「참가교사」) — 12-09 사용자: 한 명 한 줄 · 악기 | 이름 | 학원명 · A4 세로 두 단 · 구분/악기 칩(여러 개) · 찾기 · 악기별 인원 · 엑셀 · PDF · 인쇄
  * 순서: 바이올린 → 비올라 → 첼로 → 그 밖 · 악기 안에서 교사 한글 가나다 → 영문 알파벳 → 맨 밑 연수생 · 중급연수생 가나다. 악기 칸은 줄마다 다 채움 */

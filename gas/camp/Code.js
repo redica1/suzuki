@@ -2923,6 +2923,11 @@ function cancelReq(token, req) {
   if (!canEdit_(u, sb) || !u.acads.includes(sb.acad)) throw new Error('이 접수의 환불을 요청할 수 없어요.');
   const ps = sb.ppl.filter(p => (req.ids || []).includes(p.id));
   if (!ps.length) throw new Error('환불 요청할 사람을 찾지 못했어요.');
+  /* 12-24 사용자: 같은 사람이 환불을 두 번 요청하던 것 막기 (대구수성 김서하 · 지성록) — 처리 전 요청이 있거나 이미 취소 · 환불이 끝난 사람 */
+  { const CXR = rows_(SH.CX).filter(r => String(r['접수번호']) === sb.no && String(r['사유']) !== '차액 환불');
+    ps.forEach(p => { const st = p.status === '취소' ? ['요청', '환불 예정', '환불 완료', '취소 확정'] : ['요청', '환불 예정'];
+      const d = CXR.find(r => st.includes(String(r['처리'] || '요청')) && String(r['참가자ID'] || '').split(',').includes(p.id));
+      if (d) throw new Error(p.name + '은(는) ' + String(d['요청 일시']).slice(5, 16) + '에 이미 취소 · 환불을 요청했어요. 다시 요청하지 않아도 돼요.'); }); }
   guardRepTeam_(sb.no, loadSubs_(), true, sb.ppl.filter(p => p.status === '정상' && !(req.ids || []).includes(p.id)).length);
   req.acad = sb.acad; req.names = ps.map(p => p.name);
   applyAdmin_(sb, adminMap_());

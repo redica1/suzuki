@@ -89,7 +89,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px} body.opsw .wrap{max-width:1400px;padding-left:clamp(16px,2vw,24px);padding-right:clamp(16px,2vw,24px)}   /* 12-02 밤 사용자: 접수관리 최대 1400px, 남으면 좌우 반씩 */   /* 12-02 접수관리만 화면 폭을 다 씀 */ body.opsw .mtblw>table.colfix,body.opsw table.cflt{margin-left:auto;margin-right:auto} body.opsw .panel.cfltw{width:fit-content;max-width:none;margin-left:auto;margin-right:auto}   /* 12-02 밤 사용자: 「여기 여백만 맞추세요」 — 표 상자를 표에 맞춰 줄이고 가운데 (좌우 여백 같게) */   /* 12-02 밤 사용자: 표는 늘리지 말고 가운데로 (좌우 여백 같게) */
 html{scroll-padding-top:var(--hdrH,0px)}
-.dpin{display:flex;justify-content:flex-end;margin:-6px 0 8px}.dpin .btn.on{background:var(--rosin-soft);color:#8a5a12;border-color:transparent}
+/* 12-25 사용자: 대시보드에 추가 = 맨 위 제목 줄 오른쪽(자리를 따로 안 차지하게) */#hdpin button{all:unset;cursor:pointer;color:#fff;font-size:14px;line-height:1.3;white-space:nowrap;border-bottom:1px solid #ffffff80}#hdpin button:hover{border-bottom-color:#fff}#hdpin button:focus-visible{outline:2px solid #fff;outline-offset:3px}#hdpin button.on{color:#ffe08a;border-bottom-color:transparent}@media (max-width:640px){#hdpin button small{display:none}#hdpin button{font-size:17px;border:0}}
 .dash{display:flex;flex-direction:column;gap:12px}.dhead{gap:8px;align-items:center;flex-wrap:wrap}.dhead h2{margin:0;font-size:20px}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.dcw{display:flex;flex-direction:column;gap:6px}.dcw.big{grid-column:1/-1}.dcw.drag{opacity:.45}.dcw.over .dcard{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .dcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:16px;min-height:132px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);width:100%}.dcard:hover{border-color:var(--accent)}.dcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.dcard.ed{cursor:grab;border-style:dashed}
@@ -579,7 +579,7 @@ body.mact .hdr{position:static}body.mact main.wrap{padding-top:8px}
 </style></head>
 <body>
 <div class="hdr" id="hdr"><div class="band"><div class="wrap">
-  <div class="bandtop"><h1 id="hdrHome" role="link" tabindex="0" title="처음 화면으로">2027 스즈키 겨울 음악제 · 접수 관리</h1><div class="meta"><span id="who"></span><span id="sync"></span></div></div>
+  <div class="bandtop"><h1 id="hdrHome" role="link" tabindex="0" title="처음 화면으로">2027 스즈키 겨울 음악제 · 접수 관리</h1><div class="meta"><span id="hdpin"></span><span id="who"></span><span id="sync"></span></div></div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </div></div>
 <div class="tabs2bg"><nav class="wrap tabs2" id="tabs2" role="tablist" aria-label="세부 메뉴"></nav></div></div>
@@ -1092,7 +1092,7 @@ const TABS=[['dash','★ 내 대시보드'],['home','한눈에'],['subs','접수
 function ebPartFix(){const E=typeof S!=='undefined'&&S.EB;if(!E||!Array.isArray(E.concerts))return;E.concerts.forEach(c=>{if(c&&!c._pf&&Array.isArray(c.items)){c.items=coPartItems(c.items);c._pf=1}})}   /* 12-21 사용자: 책자 파트 곡 합치기 — 서버에서 받은 책자 자료에 한 번 */
 function render(){try{ebPartFix()}catch(e){}if(S.tab==='doc'&&window.UI&&UI.docEd&&UI.docEd.on())return;document.body.classList.remove('mact');document.body.classList.toggle('opsw',GROUPS.filter(g=>g[0]==='ops'||g[0]==='sch').some(g=>g[2].includes(S.tab)));   /* 12-02 사용자: 스케줄관리도 접수관리 넓이로 */   /* 12-02 사용자: 접수관리에서는 넓은 모니터 양옆 여백 줄임 *//* 공문을 미리보기에서 고치는 동안에는 화면을 다시 그리지 않음 (불러오기 · 자동 새로 고침에 지워지지 않게) */
 
-  const app=document.getElementById('app'),tabs=document.getElementById('tabs');
+  const app=document.getElementById('app'),tabs=document.getElementById('tabs');const hpin=document.getElementById('hdpin');if(hpin)hpin.innerHTML='';
   if(S.tab!=='pmod'){const w0=app&&app.closest('.wrap');if(w0)w0.style.maxWidth='';document.body.classList.remove('pmside')}
   if(!S.D){tabs.innerHTML='';document.getElementById('tabs2').innerHTML='';app.innerHTML=vLogin();return}
   const st=stats();
@@ -1106,10 +1106,10 @@ function render(){try{ebPartFix()}catch(e){}if(S.tab==='doc'&&window.UI&&UI.docE
   document.getElementById('tabs2').innerHTML=G.filter(([g,l,ks])=>ks.length>1||GROUPS.find(x=>x[0]===g)[2].length>1).map(([g,l,ks])=>`<span class="grp" data-grp="${g}" ${cur[0]===g?'':'hidden'} style="display:${cur[0]===g?'contents':'none'}">${ks.filter(k=>(k!=='book'||!ks.includes('pmod'))&&(k!=='ens'||!ks.includes('con'))).map(k=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab===k||(k==='pmod'&&S.tab==='book')||(k==='con'&&S.tab==='ens')}">${SUBL[k]}${badge(cntOf(k))}</button>`).join('')}</span>`).join('');   /* 12-03 사용자: 행사 책자 · 모듈별 인쇄 합침 — 2단에는 「행사 책자」 하나, 전체 보기(book)는 그 안 버튼으로 */
   /* 지금 묶음에 2단이 없으면 빈칸으로 → 줄이 안 보임 */
   document.getElementById('tabs2').classList.toggle('none',!document.querySelector('#tabs2 .grp:not([hidden])'));hdrH();
-  const ro=RO();app.classList.toggle('ro',ro);
+  const ro=RO();app.classList.toggle('ro',ro);if(hpin)hpin.innerHTML=dashPin();
   /* 다시 그려도 가로 스크롤 자리 그대로 (11-15: 담당자 표에서 고르면 맨 앞으로 가던 것) */
   const XS=S._xsTab===S.tab?[...app.querySelectorAll('.mtblw,.tbl')].map(e=>e.scrollLeft):[];
-  app.innerHTML=dashPin()+(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{dash:vDash,home:vHome,subs:vSubs,chk:vChk,rp:vRp,fam:vFam,pq:vPq,jf:vJf,pmod:vPmod,tag:vTag,cx:vCx,lnk:vLnk,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,cord:()=>CORD.view(),mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,evf:vEvf,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set'),bpay:()=>BUD.view('pay'),bsch:()=>ACT.payView()}[S.tab]();
+  app.innerHTML=(ro?`<div class="robar">보기만 할 수 있는 메뉴예요 · 바꿔도 저장되지 않아요 (총관리자에게 「편집」 권한을 받으면 저장돼요)</div>`:'')+{dash:vDash,home:vHome,subs:vSubs,chk:vChk,rp:vRp,fam:vFam,pq:vPq,jf:vJf,pmod:vPmod,tag:vTag,cx:vCx,lnk:vLnk,ens:vEns,prof:vProf,act:()=>ACT.view(),tt:()=>LES.view(),room:()=>ROOM.view(),con:vCon,cord:()=>CORD.view(),mcs:()=>vMcs(),meal:()=>vMeal(),book:()=>vEbk(),stat:vStat,q:vQ,ntc:vNtc,camp:vCamp,doc:vDoc,aud:vAud,staff:vStaff,cons:vCons,schol:vSchol,evf:vEvf,mem:vMem,bplan:()=>BUD.view('plan'),bset:()=>BUD.view('set'),bpay:()=>BUD.view('pay'),bsch:()=>ACT.payView()}[S.tab]();
   if(XS.some(x=>x))app.querySelectorAll('.mtblw,.tbl').forEach((e,i)=>{if(XS[i])e.scrollLeft=XS[i]});S._xsTab=S.tab;
   if(S.tab==='stat'||S.tab==='home')reSort();
   if(document.getElementById('docPrev'))setTimeout(dCut,0);
@@ -2859,7 +2859,7 @@ const HGL=/^[\uAC00-\uD7A3\u3131-\u318E]/,nmCmp=(a,b)=>(HGL.test(a)?0:1)-(HGL.te
 function mxCnt(R,k,f){const c={};R.forEach(r=>{if(attG(r.id,k).includes(f)){const z=mxKind(r);c[z]=(c[z]||0)+1}});const E=(A.attn||{})[k+f]||{};for(const z in E)c[z]=(c[z]||0)+(+E[z]||0);return c}
 const mxSum=c=>Object.values(c).reduce((a,b)=>a+b,0),mxOrd=c=>Object.keys(c).sort((a,b)=>((MX_KO.indexOf(a)+1)||99)-((MX_KO.indexOf(b)+1)||99));
 /* 12-23 사용자 「버튼이 왜 여기저기」: 화면 바꾸기는 네 화면 모두 제목 밑 같은 자리 · 하는 일 버튼은 찾기 줄 오른쪽 */
-const mxNav=c=>`<div class="seg mxnav" role="group" aria-label="식사 · 숙박 화면">${[['all','전체 표'],['pre','날짜별 입력'],['res','날짜별 결과'],['chk','교수식당 체크']].map(([k,l])=>`<button type="button" data-amxday="${k}" aria-pressed="${k===c}">${l}</button>`).join('')}</div>`;
+const mxNav=c=>`<div class="seg mxnav" role="group" aria-label="식사 · 숙박 화면">${[['all','전체 표'],['res','날짜별 결과']].map(([k,l])=>`<button type="button" data-amxday="${k}" aria-pressed="${k===c}">${l}</button>`).join('')}</div>`;
 function vMealRes(){const DK=attDays(),R=mealRows();
   const brk=c=>mxOrd(c).map(z=>`<span>${esc(MX_LB[z]||z)} ${c[z]}</span>`).join('');
   const box=(k,f)=>{if(!attOn(k).includes(f))return '<span class="faint">-</span>';const c=mxCnt(R,k,f),n=mxSum(c),h=hreqG(k,f),df=n-h;return (h?`<div class="mxhq">호텔 요청 ${h}${df?` · <span class="${df>0?'bad':''}">${df>0?'+':''}${df}</span>`:' · 같음'}</div>`:'')+`<button type="button" class="mxrb" data-amxrc="${k}|${f}" ${RO()?'disabled':''} title="눌러서 입력">${n?`<b>${n}</b><span class="mxrl">${brk(c)}</span>`:`<b class="z">0</b><span class="mxrl">${RO()?'':'<span>＋ 입력</span>'}</span>`}</button>`};
@@ -2950,7 +2950,8 @@ function vMealChk(){const [k,f]=ckNow(),DK=attDays(),dl=(DK.find(x=>x[0]===k)||[
   <div class="mxedl">${P1.map(row).join('')||'<div class="cap">예정된 사람이 없어요.</div>'}</div>
   ${P2.length?`<h3 class="mxedh">${q?'예정에 없는 사람':'예정 밖으로 온 사람'} <small class="faint">누르면 이 끼니 먹음도 체크돼요</small></h3><div class="mxedl">${P2.map(row).join('')}</div>`:''}
   ${cand.length&&!RO()?`<h3 class="mxedh">접수자 중에서 찾은 사람</h3><div class="mxedl">${cand.map(p=>`<button type="button" class="mxedr ckr" data-rgadd="${esc(p.id)}"><span><b>${esc(p.n)}</b> <small class="faint">${esc([p.k,rgSub(p)].filter(Boolean).join(' · '))}</small></span><span class="ckm">＋</span></button>`).join('')}</div>`:''}`}
-function vMeal(){if(A.mxDay==='chk')return vMealChk();if(A.mxDay==null&&window.innerWidth<760)A.mxDay='res';if(A.mxDay==='res')return vMealRes();if(A.mxDay!=null&&A.mxDay!=='all')return vMealDay(A.mxDay);
+/* 12-25 사용자: 「날짜별 입력」 · 「교수식당 체크」 화면은 뺌 (넣어 둔 체크 자료는 그대로) */
+function vMeal(){if(A.mxDay==null&&window.innerWidth<760)A.mxDay='res';if(A.mxDay==='res')return vMealRes();A.mxDay='all';
   const DK=attDays(),R=mealRows(),tot={};DK.forEach(([k])=>attMk(k).forEach(([f])=>{tot[k+f]=R.filter(r=>attG(r.id,k).includes(f)).length+attnN(k,f)}));
   const add=A.mxOpen?`<div class="panel row" style="gap:8px;align-items:end"><label class="f">이름<input type="text" id="a_mxN" placeholder="예: 홍길동" maxlength="30" style="width:140px"></label>
     <label class="f">구분<select id="a_mxK">${ATTX_K.map(k=>`<option>${k}</option>`).join('')}</select></label><label class="f">메모<input type="text" id="a_mxM" placeholder="예: 협회 손님 · 11일 점심만" maxlength="60" style="width:240px"></label>
@@ -5166,7 +5167,7 @@ const dashLbl=k=>SUBL[k]||((TABS.concat(SUP_TABS).find(x=>x[0]===k)||[])[1])||k;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-eago]');if(!b)return;e.preventDefault();S.ccTab='meal';S.mealSub='eat';if(S.tab==='camp')render();else goTab('camp');window.scrollTo(0,0)});
 function portalLink(){const eat=visTabs().some(x=>x[0]==='camp');return `${eat?'<a class="t2portal" href="#" data-eago="1">식사 확인</a>':''}<a class="t2portal"${eat?' style="margin-left:0"':''} href="/camp/meal.html${/[?&]test\b/i.test(location.search)?'?test':''}" target="_blank" rel="noopener" title="식당 입구 QR 읽는 화면 (새 탭)">식권 스캐너 ↗</a><a class="t2portal" style="margin-left:0" href="/camp/find.html${/[?&]test\b/i.test(location.search)?'?test':''}" target="_blank" rel="noopener">캠프포털 ↗</a>`}
 function dashPin(){if(!S.D||S.tab==='dash'||!dashCan())return '';if(!S.dash){dashLoad();return ''}const on=S.dash.some(x=>x.k===S.tab);
-  return `<div class="dpin"><button type="button" class="btn small ${on?'on':''}" data-dpin="${S.tab}" aria-pressed="${on}">${on?'★ 대시보드에 있음':'☆ 대시보드에 추가'}</button></div>`}
+  return `<button type="button" class="${on?'on':''}" data-dpin="${S.tab}" aria-pressed="${on}" aria-label="${on?'대시보드에서 빼기':'대시보드에 추가'}" title="${on?'누르면 내 대시보드에서 빼요':'이 메뉴를 내 대시보드에 넣어요'}">${on?'★':'☆'}<small style="font-size:14px"> ${on?'대시보드에 있음':'대시보드에 추가'}</small></button>`}
 function dashNum(k){try{const st=stats();
   const N={subs:[st.n,'참가 인원'],rp:[st.rp,'입금 신고 · 확인 전'],cx:[st.cx,'처리할 취소'],q:[st.q,'안 끝난 글'],lnk:[lnkRows().filter(x=>x.st==='new').length,'새로 연결'],room:[famReqOpen()+ROOM.rqUnread()+NRG.count('room'),'방 요청'],tt:[NRG.count('lesson'),'새 요청']}[k];
   return N||null}catch(e){return null}}

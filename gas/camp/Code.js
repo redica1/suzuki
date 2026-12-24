@@ -7751,7 +7751,8 @@ function eatInit(token) {
   const P = eatPeople_(); let acads = []; try { acads = guestAcads_(); } catch (e) {}
   P.forEach(p => { if (p.a && !acads.includes(p.a)) acads.push(p.a); }); acads.sort((x, y) => x.localeCompare(y, 'ko'));
   const b = bankInfo_() || {};
-  return { slots: eatSlots_(), people: P, acads, bank: { bank: b.bank || '', acct: b.acct || '', holder: b.holder || '' }, fee: eatFee_(),
+  const cn = {}; eatAll_().forEach(r => { if (r[3] && r[9] === '확인') cn[r[3]] = (cn[r[3]] || 0) + 1; });   /* 12-25 찍는 즉시 식사 횟수까지 */
+  return { slots: eatSlots_(), people: P, cn, acads, bank: { bank: b.bank || '', acct: b.acct || '', holder: b.holder || '' }, fee: eatFee_(),
     now: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), edit: !!(a.sup || a.perms.meal === '편집') };
 }
 function eatLog(token, date, k) { const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k); const A = eatAll_(), C = {}; A.forEach(r => { if (r[9] === '확인') C[r[3]] = (C[r[3]] || 0) + 1; }); return eatRows_(date, k, A).map(r => Object.assign(r, { c: C[r.id] || 0 })); }

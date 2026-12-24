@@ -7718,7 +7718,17 @@ function eatSh_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetB
   if (!sh) { sh = ss.insertSheet(EAT_SH); sh.getRange(1, 1, 1, EAT_HEAD.length).setValues([EAT_HEAD]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange(1, 1, Math.max(sh.getMaxRows(), 2), EAT_HEAD.length).setNumberFormat('@'); }
   return sh; }
 const eatD_ = v => { const m = String(v || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : String(v || ''); };
-function eatRows_(date, k) { const sh = eatSh_(), n = sh.getLastRow(); return (n < 2 ? [] : sh.getRange(2, 1, n - 1, EAT_HEAD.length).getDisplayValues()).filter(r => eatD_(r[1]) === date && r[2] === k).map(r => ({ t: r[0], id: r[3], n: r[4], a: r[5], k: r[6], how: r[7], ph: r[8], st: r[9] })); }
+/* 12-25 사용자: 지금까지 식사 횟수 (사람마다 「확인」 줄 수) · 연습 스캔은 읽기만 (저장 없음) */
+function eatAll_() { const sh = eatSh_(), n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, EAT_HEAD.length).getDisplayValues(); }
+const eatCnt_ = (A, id) => A.filter(r => r[3] === id && r[9] === '확인').length;
+function eatPeek(token, v) {
+  const a = adm_(token); mealPerm_(a, false);
+  v = String(v || '').trim(); const m = v.match(/\d{2}[A-Z]{1,3}-\d{3}_[A-Za-z0-9_]+/), id = m ? m[0] : v;
+  const t = Utilities.formatDate(new Date(), TZ, 'HH:mm:ss'), p = eatPeople_().find(x => x.id === id);
+  if (!p) return { st: 'err', t, v: v.slice(0, 60) };
+  return { st: p.baby ? 'baby' : 'test', t, p, c: eatCnt_(eatAll_(), id) };
+}
+function eatRows_(date, k, all) { return (all || eatAll_()).filter(r => eatD_(r[1]) === date && r[2] === k).map(r => ({ t: r[0], id: r[3], n: r[4], a: r[5], k: r[6], how: r[7], ph: r[8], st: r[9] })); }
 function eatFee_() { return Math.max(0, +String(setting_('게스트 식사 금액') || 0).replace(/[^\d]/g, '') || 0); }
 function eatInit(token) {
   const a = adm_(token); mealPerm_(a, false);
@@ -7728,7 +7738,7 @@ function eatInit(token) {
   return { slots: eatSlots_(), people: P, acads, bank: { bank: b.bank || '', acct: b.acct || '', holder: b.holder || '' }, fee: eatFee_(),
     now: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), edit: !!(a.sup || a.perms.meal === '편집') };
 }
-function eatLog(token, date, k) { const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k); return eatRows_(date, k); }
+function eatLog(token, date, k) { const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k); const A = eatAll_(), C = {}; A.forEach(r => { if (r[9] === '확인') C[r[3]] = (C[r[3]] || 0) + 1; }); return eatRows_(date, k, A).map(r => Object.assign(r, { c: C[r.id] || 0 })); }
 function eatAdd(token, date, k, v, how) {
   const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k);
   v = String(v || '').trim(); const m = v.match(/\d{2}[A-Z]{1,3}-\d{3}_[A-Za-z0-9_]+/), id = m ? m[0] : v;
@@ -7736,13 +7746,13 @@ function eatAdd(token, date, k, v, how) {
   const p = eatPeople_().find(x => x.id === id);
   if (!p) return { st: 'err', t, v: v.slice(0, 60) };
   if (p.baby) return { st: 'baby', t, p };
-  const lock = lock_();
+  const lock = lock_(); let cnt = 0;
   try {
-    const old = eatRows_(date, k).find(r => r.id === id && r.st !== '취소');
-    if (old) return { st: 'dup', t, at: old.t, p };
+    const A = eatAll_(), old = eatRows_(date, k, A).find(r => r.id === id && r.st !== '취소'); cnt = eatCnt_(A, id);
+    if (old) return { st: 'dup', t, at: old.t, p, c: cnt };
     eatSh_().appendRow([t, date, k, p.id, p.n, p.a, p.k, how === 'self' ? '직접 입력' : /^q[1-9]$/.test(String(how)) ? 'QR · ' + String(how)[1] + '번' : 'QR', '', '확인', '']);
   } finally { lock.releaseLock(); }
-  return { st: 'ok', t, p };
+  return { st: 'ok', t, p, c: cnt + 1 };
 }
 function eatGuest(token, date, k, acad, name, phone) {
   const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k);

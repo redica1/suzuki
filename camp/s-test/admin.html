@@ -5712,7 +5712,7 @@ function statRows(){const L=[];(S.D.subs||[]).forEach(sb=>sb.ppl.filter(p=>p.sta
   L.push({sb,p,i,acad:sb.acad,round:sb.round||'-',kind:p.kind,type:p.type||i.type||'',inst:p.inst||i.inst||'',prog:i.prog||'',lessons:+i.lessons||0,mc:i.mc||[],concert:i.concert&&i.concert!=='없음'?i.concert:'',song:i.other?[i.oc,i.ot].filter(Boolean).join(' · '):(i.song||''),p1:i.p1||'',p2:i.p2||'',room:!!(sb.form&&sb.form.room&&sb.form.room[k]),bill:pAmt(p),paid:+p.paidAmt||0})}));return L}
 const cnt=(L,f)=>{const m=new Map();L.forEach(x=>{const k=f(x);m.set(k,(m.get(k)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1])};
 const SVIEW=[['type','전체 참가자격별'],['acad','학원별'],['tch','교사별'],['ptch','참가교사'],['inst','악기·진도·권수'],['badge','명찰']];
-function vStat(){Object.keys(POP).forEach(k=>delete POP[k]);const L=statRows(),v=S.sv||'acad';
+function vStat(){Object.keys(POP).forEach(k=>delete POP[k]);const L=statRows(),v=S.sv||'type';
   const head=`<div class="panel"><div class="spread"><div><b>통계</b> <span class="hint">취소한 사람은 빼고 · 접수 ${(S.D.subs||[]).length}건</span> <span class="pill">신청 ${L.length}명</span> <span class="pill">교수진(직접신청 제외) ${pfExtra().length}명</span> <span class="pill ok">총인원 ${L.length+pfExtra().length}명</span></div><button class="btn small" type="button" id="reload">새로 불러오기</button></div>
     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${SVIEW.map(([k,l])=>`<button class="btn small ${v===k?'primary':''}" type="button" data-sv="${k}">${l}</button>`).join('')}</div></div>`;
   if(!L.length)return head+'<div class="panel hint">아직 접수가 없어요.</div>';

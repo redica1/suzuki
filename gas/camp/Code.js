@@ -3814,6 +3814,11 @@ function conStageMin_(st, meta, first) { const m = ((meta && meta.m) || {})[st.k
   if (!i.other) { const x = songMeta_()[String(i.song || '').trim()]; if (x && +x.mn > 0) return +x.mn; } const d = parseFloat(String(i.dur || '').replace(/[^\d.]/g, '')); return d > 0 ? d : 0; }
 /* 12-19 책자 연주자 나이: 캠프 첫날 기준 만 나이 (생일을 모르면 출생연도로: 캠프 해 − 출생연도 − 1) — 관리자 화면 manAge 와 같은 셈 */
 function bookManAge_(by, start) { by = String(by || '').trim(); if (!/^\d{4}/.test(by)) return ''; const st = String(start || ''), ok = /^\d{4}-\d{2}-\d{2}/.test(st), cy = ok ? +st.slice(0, 4) : 2027, cd = ok ? st.slice(5, 10) : '01-11', y = +by.slice(0, 4), md = by.length >= 10 ? by.slice(5, 10) : ''; const a = cy - y - (md && md <= cd ? 0 : 1); return a >= 1 && a < 100 ? String(a) : ''; }
+/* 12-24 사용자: 순서를 정한 뒤 접수관리에서 곡을 바꿔도 인쇄물(행사 책자 · 프로그램북)에 저절로 들어가지 않게 — 오후음악회 순서에 넣을 때(또는 「바뀐 곡 모아 보기」 「인쇄에 반영」 때)의 곡 = conmeta[공연].sb[참가자] 로 찍음. 함께 연주 묶음이 곡이 달라 갈라지는 것도 막힘 */
+const SGK_RX_ = /^\s*[A-Za-z]{1,2}\d{1,2}-\d{1,3}[A-Za-z]?\s*[.·:]?\s*/;
+const sgK_ = i => String((i.other ? [i.oc, i.ot].filter(Boolean).join(' · ') : i.song) || '').replace(SGK_RX_, '');   /* 화면 songK 와 같은 셈 */
+function sbInfo_(b) { b = String(b || ''); let SM = {}; try { SM = songMeta_(); } catch (e) {} const k = Object.keys(SM).find(z => z.replace(SGK_RX_, '') === b); if (k) return { other: 0, song: k, oc: '', ot: '' }; const q = b.split(' · '); return q.length === 2 ? { other: 1, song: '', oc: q[0], ot: q[1] } : { other: 0, song: b, oc: '', ot: '' }; }
+function conFrz_(M, pid, i) { const b = ((M || {}).sb || {})[pid]; if (b == null || sgK_(i || {}) === b) return i || {}; return Object.assign({}, i, sbInfo_(b)); }
 function progConcerts_(c, C, evs, nameOf, dayDate) {
   const concerts = conList_(c, evs).filter(x => !x.orph);
   const order = c.conorder || {}, EN = c.songEn || {}, info = {};
@@ -3830,8 +3835,8 @@ function progConcerts_(c, C, evs, nameOf, dayDate) {
     /* 11-28 사용자: 프로그램북 번호 = 「함께 연주」로 묶은 무대 하나 (따로 연주하면 같은 곡이어도 번호가 따로) */
     const items = conStages_(live, (c.conmeta || {})[x.id]).map(st => { if (/^m:/.test(st.ids[0])) { const m = MX[st.ids[0]] || {}; return { man: 1, h: m.h ? 1 : 0, ko: String(m.ko || ''), en: String(m.en || ''), pp: String(m.pp || ''), tm: [m.nt ? '' : String(m.tm || ''), m.sac && m.ac ? String(m.ac) : ''].filter(Boolean).join(' · '),   /* 12-06 앙상블 팀 이름 · 함께하는 학원 넣기 고름 */ or: m.or ? 1 : 0, cond: m.or ? String(m.pp || m.cond || '') : '', mv: Array.isArray(m.mv) ? m.mv.map(String) : [], kp: ['', ''], P: [], ids: (Array.isArray(m.pi) ? m.pi : []).filter(k => /^S:/.test(k)).map(k => String(k).slice(2)) }; }
       /* 12-15 사용자: 함께 연주라도 학생마다 곡이 다르면 곡마다 한글 · 원어 줄 + 그 학생 이름 줄 (번호는 첫 줄만, 나머지는 cont) */
-      const one = pid => { const s = info[pid], so = ((((c.conmeta || {})[x.id]) || {}).s || {})[pid] || {}, ko0 = songKo_(s.i) || '(곡 미정)', ko = so.ko || ko0;
-        return { ko, en: so.en || EN[ko] || EN[ko0] || (!s.i.other && (songMeta_()[String(s.i.song || '').trim()] || {}).en) || '', kp: so.ko ? ['', so.ko] : songKoParts_(s.i) }; };
+      const one = pid => { const s = info[pid], so = ((((c.conmeta || {})[x.id]) || {}).s || {})[pid] || {}, fi = conFrz_((c.conmeta || {})[x.id], pid, s.i), ko0 = songKo_(fi) || '(곡 미정)', ko = so.ko || ko0;   /* 12-24 fi = 인쇄용 곡(순서에 넣을 때 곡 · 「인쇄에 반영」 전까지 그대로) */
+        return { ko, en: so.en || EN[ko] || EN[ko0] || (!fi.other && (songMeta_()[String(fi.song || '').trim()] || {}).en) || '', kp: so.ko ? ['', so.ko] : songKoParts_(fi) }; };
       const Pof = pid => { const q = info[pid]; return { n: q.p.name, a: q.sb.acad, ins: q.p.inst || q.i.inst || '', g: String(q.p.age || bookManAge_(q.i.by, C.base.start)) }; };   /* 12-19 사용자: 이브닝 책자 이름 옆 (나이) — 화면 미리보기(manAge)와 같은 캠프 첫날 기준 만 나이 */
       const G = []; st.ids.forEach(pid => { const o = one(pid), k = o.ko + '|' + o.en, g = G.find(z => z.k === k); if (g) g.ids.push(pid); else G.push({ k, o, ids: [pid] }); });
       (((((c.conmeta || {})[x.id]) || {}).a || {})[st.key] || []).forEach(o => { if (!info[o.k] || info[o.k].p.status === '취소' || st.ids.includes(o.k)) return; const g = (o.p && G.find(z => conPart_(z.o.ko + ' ' + (z.o.kp || []).join(' ') + ' ' + String(info[z.ids[0]].i.song || '')) === o.p)) || G[G.length - 1]; (g.ex = g.ex || []).push(o.k); });   /* 12-21 추가 연주자: 파트 곡 줄(제1Vln · 제2Vln)에, 없으면 마지막 줄에 */

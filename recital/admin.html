@@ -263,7 +263,7 @@ function svPw(k){var s=svGet(k);return s&&s.pw?s.pw:''}
 
 </script>
 <script src="order.js?v=735fb723"></script>
-<script src="stage.js?v=0eb0bd5b"></script>
+<script src="stage.js?v=337d700a"></script>
 <script>
 {
 const STG = /[?&]test\b/i.test(location.search);
@@ -644,10 +644,10 @@ let V3D = null;
 const PAL3 = ['#4aa8d8', '#e3b341', '#a86cc1', '#7fae5b', '#e8806a', '#3fa796', '#c9789a', '#6f86d6', '#b08d57', '#8e8e93'];
 function seats3(s) { const g = groupsOf(s)[ZS], by = {}, y = +(s.date || D.today).slice(0, 4), ks = uniq(g.L.map(q => q.g)).sort(ko); g.L.forEach(q => { by[q.x.p.id] = q; }); const sit = /첼로/.test(g.t), gap = sit ? 1.2 : .8, rg = sit ? 1.15 : 1;
   const L = ZE.cells.map((id, i) => { const q = by[id]; if (!q) return null; const p = q.x.p, r = Math.floor(i / COLN), c = i % COLN, a = y - (+p.birth || 0); return { x: (9.5 - c) * gap + (r % 2 ? -gap / 4 : gap / 4), z: 1.2 + r * rg, face: 0, sit, chair: /^소/.test(p.chair) ? 1 : /^중/.test(p.chair) ? 2 : 3, pid: p.id, name: p.name, sub: `${q.x.a.acad} · ${r + 1}줄 ${c + 1}번${q.g ? ' · ' + q.g : ''}`, inst: p.inst, h: p.birth && a > 2 && a < 90 ? Math.min(1.66, .8 + Math.min(a, 15) * .057) : 1.4, color: PAL3[ks.indexOf(q.g) % 10], cue: 1, inSide: '하수' }; }).filter(Boolean);
-  return { t: g.t, all: ks, ks: ks.filter(Boolean), w: Math.max(20, ...L.map(q => Math.abs(q.x) * 2 + 2)), d: Math.max(12, ...L.map(q => q.z + 2)), piano: true, seats: L, steps: [{ t: '', on: {}, cue: 0 }, { t: g.t, on: null, cue: 1 }] }; }
+  return { t: g.t, all: ks, ks: ks.filter(Boolean), w: Math.max(20, ...L.map(q => Math.abs(q.x) * 2 + 2)), d: Math.max(12, ...L.map(q => q.z + 3.2)), piano: true, seats: L, steps: [{ t: '', on: {}, cue: 0 }, { t: g.t, on: null, cue: 1 }] }; }
 async function open3() { const d = seats3(cur()); if (!d.seats.length) return toast('앉은 학생이 없어요.');
   pop(`<div class="v3p"><div class="spread"><h3>${esc(d.t)} · ${d.seats.length}명</h3><button class="btn sm" data-act="close">닫기</button></div><div class="v3" id="v3"><p class="hint">3D 무대를 여는 중…</p></div><div class="row">${[['up', '객석'], ['front', '앞'], ['left', '옆'], ['back', '무대 뒤'], ['top', '위']].map(x => `<button class="btn sm" data-v3="${x[0]}">${x[1]}</button>`).join('')}<button class="btn sm" data-v3="in">입장 보기</button><label class="row"><input type="checkbox" id="v3n"> 이름</label><button class="btn sm" data-v3="shot">그림으로 받기</button></div>${d.ks.length > 1 ? `<div class="row hint">${d.ks.map((k, i) => `<span><i class="dot" style="background:${PAL3[d.all.indexOf(k) % 10]}"></i>${esc(k)}</span>`).join('')}</div>` : ''}</div>`);
-  const el = $('v3'); let m; try { m = await import(new URL('stage3d.js?v=2', location.href).href); } catch (e) { el.innerHTML = '<p class="hint">3D를 열지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.</p>'; return; } if ($('v3') !== el) return; el.textContent = ''; try { V3D = m.open3d(el, d); } catch (e) { V3D = null; el.innerHTML = '<p class="hint">이 기기에서는 3D를 볼 수 없어요.</p>'; } }
+  const el = $('v3'); let m; try { m = await import(new URL('stage3d.js?v=3', location.href).href); } catch (e) { el.innerHTML = '<p class="hint">3D를 열지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.</p>'; return; } if ($('v3') !== el) return; el.textContent = ''; try { V3D = m.open3d(el, d); } catch (e) { V3D = null; el.innerHTML = '<p class="hint">이 기기에서는 3D를 볼 수 없어요.</p>'; } }
 $('dlg').addEventListener('close', () => { if (V3D) { V3D.close(); V3D = null; } });
 async function act4(d) {
   if (d.sgi) { SI = d.sgi; render(); return true; } if (d.sgf) { await sgFind(+d.sgf); return true; }

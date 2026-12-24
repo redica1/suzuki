@@ -7755,6 +7755,19 @@ function eatInit(token) {
   return { slots: eatSlots_(), people: P, cn, acads, bank: { bank: b.bank || '', acct: b.acct || '', holder: b.holder || '' }, fee: eatFee_(),
     now: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), edit: !!(a.sup || a.perms.meal === '편집') };
 }
+/* 12-25 사용자: 큐알 전체 통계 — 끼니마다 찍은 곳별 인원 (읽기만) */
+function eatStat(token) {
+  const a = adm_(token); mealPerm_(a, false);
+  const M = {}, sum = {}, who = new Set(), rows = eatSlots_().map(x => (M[x.date + '|' + x.k] = { date: x.date, k: x.k, c: {} }));
+  const P = eatPeople_().filter(p => !p.baby), ids = new Set(P.map(p => p.id));
+  eatAll_().forEach(r => {
+    if (r[9] !== '확인' && r[9] !== '입금 전') return;
+    const h = String(r[7] || ''), s = h === '게스트' || r[6] === '게스트' ? '게스트' : h === '직접 입력' ? '직접 입력' : (h.match(/[1-9]번$/) || ['번호 없이'])[0], d = eatD_(r[1]), q = d + '|' + r[2];
+    if (!M[q]) { M[q] = { date: d, k: String(r[2]), c: {} }; rows.push(M[q]); }
+    M[q].c[s] = (M[q].c[s] || 0) + 1; sum[s] = (sum[s] || 0) + 1; if (ids.has(r[3])) who.add(r[3]);
+  });
+  return { rows, sum, who: who.size, all: P.length };
+}
 function eatLog(token, date, k) { const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k); const A = eatAll_(), C = {}; A.forEach(r => { if (r[9] === '확인') C[r[3]] = (C[r[3]] || 0) + 1; }); return eatRows_(date, k, A).map(r => Object.assign(r, { c: C[r.id] || 0 })); }
 function eatAdd(token, date, k, v, how) {
   const a = adm_(token); mealPerm_(a, false); eatSlot_(date, k);

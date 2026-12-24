@@ -6720,6 +6720,28 @@ function roomBundSave(token, op) {
     return roomBundOut_(L);
   } finally { lock.releaseLock(); }
 }
+/* 12-24 사용자: 방 요청 글을 묶음으로 정리 (같은 층 · 같은 방 · 방 조건) — 방배정 화면이 지켜짐 / 아직 / 어긋남을 셈. 이름이 들어가므로 깃허브가 아니라 「설정」 시트에만 저장 */
+function roomWish_() { let L = []; try { L = JSON.parse(setting_('방 요청 묶음') || '[]'); } catch (x) {} return Array.isArray(L) ? L : []; }
+function roomWish(token) { see_(adm_(token), ['room']); return roomWish_(); }
+function roomWishSave(token, op) {
+  const a = adm_(token); need_(a, 'room'); op = op || {};
+  const t = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
+  const cl = x => ({ k: ['near', 'same', 'room'].includes(x.k) ? x.k : 'near', t: t(x.t, 60), m: (Array.isArray(x.m) ? x.m : []).slice(0, 40).map(m => ({ k: m && m.k === 'acad' ? 'acad' : 'p', v: t(m && m.v, 60), n: t(m && m.n, 40) })).filter(m => m.v), bed: !!x.bed, ond: !!x.ond, tw: ['Stay', 'Plex'].includes(x.tw) ? x.tw : '', memo: t(x.memo, 300), q: t(x.q, 200), ok: !!x.ok });
+  const lock = lock_();
+  try {
+    setMemoClear_(); let L = roomWish_(), did = '';
+    if (op.del) { const n0 = L.length; L = L.filter(w => w.id !== String(op.del)); if (L.length === n0) throw new Error('요청 묶음을 찾지 못했어요 · 새로 불러와 주세요.'); did = '지움'; }
+    else if (op.upd) { const i = L.findIndex(w => w.id === String(op.upd.id)); if (i < 0) throw new Error('요청 묶음을 찾지 못했어요 · 새로 불러와 주세요.'); L[i] = Object.assign(cl(Object.assign({}, L[i], op.upd)), { id: L[i].id, at: stamp_(), by: a.name }); if (!L[i].m.length) throw new Error('학원이나 사람을 넣어 주세요.'); did = '고침 ' + L[i].t; }
+    else if (op.add) { const A = [].concat(op.add).slice(0, 60).map(cl).filter(w => w.m.length); if (!A.length) throw new Error('학원이나 사람을 넣어 주세요.'); if (L.length + A.length > 200) throw new Error('요청 묶음은 200개까지예요.');
+      const base = Date.now().toString(36); A.forEach((w, i) => { let id = 'w' + base + i.toString(36); while (L.some(y => y.id === id)) id += 'x'; L.push(Object.assign(w, { id, at: stamp_(), by: a.name })); }); did = '만듦 ' + A.length + '개'; }
+    else throw new Error('바꿀 내용이 없어요.');
+    ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정');
+    const r = rows_('설정').find(y => String(y['항목']) === '방 요청 묶음'), v = JSON.stringify(L);
+    if (r) sh.getRange(r._row, 2).setValues([[v]]); else sh.appendRow(['방 요청 묶음', v, '방배정 › 방 요청 글에서 정리한 요청 묶음']);
+    setMemoClear_(); log_('관리자 ' + a.name, '방 요청 묶음', did);
+    return L;
+  } finally { lock.releaseLock(); }
+}
 function roomSave(token, x) {
   const a = adm_(token); need_(a, 'room');
   const t = (s, n) => String(s == null ? '' : s).trim().slice(0, n || 60);

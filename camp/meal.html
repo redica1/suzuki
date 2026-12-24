@@ -27,6 +27,7 @@
   var STG  = '/camp/s-test/meal.html?test=1';   // 테스트 (STG)
   var APP = (/[?&]test\b/i.test(location.search) ? STG : PROD);
   APP += (APP.indexOf('?') < 0 ? '?' : '&') + 'v=' + Math.floor(Date.now() / 60000);   // 11-30 고친 화면이 휴대폰 캐시에 막히지 않게 (1분마다 새 주소)
+  var no = (location.search.match(/[?&]n=([1-9])\b/) || [])[1]; if (no) APP += '&n=' + no;   // 12-25 스캐너 번호 (자리 이름)
   document.getElementById('go').href = APP;
   location.replace(APP);
 })();

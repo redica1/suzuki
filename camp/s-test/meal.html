@@ -101,7 +101,7 @@ li.ok b{color:var(--ok)}li.no b{color:var(--warn)}li.err b{color:var(--err)}li.w
   var inp = document.getElementById('scan'), card = document.getElementById('card'), devIn = document.getElementById('dev');
   var idle = null, back = null, n = 0, seq = 0, ctx = null, LOG = [];
   var store = { get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  devIn.value = store.get('mealDev'); n = +store.get('mealCnt_' + today()) || 0; showCnt();
+  var pn = (location.search.match(/[?&]n=([1-9])\b/) || [])[1]; if (pn) { store.set('mealDev', pn + '번'); document.title = pn + '번 식권 스캐너'; } devIn.value = store.get('mealDev'); n = +store.get('mealCnt_' + today()) || 0; showCnt();
   devIn.addEventListener('input', function () { store.set('mealDev', devIn.value.trim()); });
   function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function pad(x) { return (x < 10 ? '0' : '') + x; }

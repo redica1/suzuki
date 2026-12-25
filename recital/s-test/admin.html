@@ -893,7 +893,7 @@ let W9 = null;
 
 /* ===== 신청 접수: 캠프 표 형식 (한 줄 = 한 사람 · 칸마다 거르기) · 돈은 「입금」에서만 (12-25 사용자) ===== */
 let AP = { m: '', q: '', a: '', t: '', o: 'old', c: {} };
-const apTy = p => p.kind === '교사' ? '선생님' : p.type, apBk = p => p.kind === '교사' ? [] : p.books || [];
+const apTy = p => p.kind === '교사' ? '선생님' : p.type, apBk = p => p.kind === '교사' ? [] : p.type === '작은별만' ? ['작은별'] : p.books || [];
 const apSong = p => String(p.song || p.help || '').replace('_', ' · '), apEns = p => Object.entries(p.ens || {}).map(e => e.join(' ')).join(', ');
 const apRows = s => s.apps.flatMap(a => a.ppl.map(p => ({ a, p })));
 const APC = { at: x => dt(x.a.at), ac: x => x.a.acad, by: x => x.a.by, nm: x => x.p.name, ins: x => x.p.inst, ty: x => apTy(x.p), bk: x => apBk(x.p), so: x => apSong(x.p), en: x => Object.entries(x.p.ens || {}).map(e => e.join(' ')), ch: x => x.p.chair, tc: x => x.p.tch, ct: x => apCt(x) };

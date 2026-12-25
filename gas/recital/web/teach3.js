@@ -37,12 +37,17 @@ ${due > 0 ? `<p><b class="num">${won(due)}</b> · 선생님 이름으로 입금<
 
 const rOpt = (L, v) => `<option value="">고르기</option>${L.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
 const rKid = (n, w) => `<div class="pair"><label class="f"><span>학생 이름<b class="req">*</b></span><input data-rf="${w}|name" value="${esc(n.name)}" maxlength="20" autocomplete="off"></label><label class="f"><span>악기<b class="req">*</b></span><select data-rf="${w}|inst">${rOpt(H.meta.insts, n.inst)}</select></label></div>`;
+/* 파일 고르는 칸: 고른 파일 이름이 칸 안에 보임 (12-25 사용자) */
+const rMb = f => (f.size / 1048576).toFixed(1) + 'MB';
+const rPick = (at, L, aud) => `<span class="rpk ${L.length ? 'on' : ''}"><span class="g">${L.length > 1 ? `${L.length}장 골랐어요<small>${L.map(f => esc(f.name)).join(' · ')}</small>` : L.length ? `${esc(L[0].name)}<small>${aud ? rMb(L[0]) : '1장'}</small>` : `<span class="hint">${aud ? '아직 고르지 않았어요' : '여러 장을 한꺼번에 골라도 돼요'}</span>`}</span><span class="btn sm" aria-hidden="true">${L.length ? '바꾸기' : aud ? '파일 고르기' : '사진 고르기'}</span><input type="file" ${at}></span>`;
+/* 파일을 보내는 동안 「잠시만요」 대신 보이는 안내. 시간은 STG에서 잰 값(9.7MB 29초)으로 어림 */
+async function rUp(tt, sec, fn) { const b = $('busy'), old = b.innerHTML; b.innerHTML = `<div class="rup"><b>${tt}</b><div class="rpg"><i></i></div><p class="hint">${sec}초쯤 걸려요. 끝날 때까지 이 창을 닫지 마세요.</p></div>`; busy(1); try { return await fn(); } finally { busy(-1); b.innerHTML = old; } }
 /* 트로피 */
 const rt0 = () => ({ name: '', inst: '', F: [] });
 function vRt() { const s = rCur(); if (!s) return rNone; const n = RT || (RT = rt0()), L = rTro(s.id), y = +(s.date || H.now).slice(0, 4);
   return `${rHead(s, 'rt')}${L.length ? `<div class="panel"><h3>신청한 학생 ${L.length}명</h3><div class="lst">${L.map(x => `<div><span><b>${esc(x.name)}</b> <span class="hint">${esc(x.inst)}</span><small>사진 ${x.ph.length}장</small></span><span class="row">${rSt(x.st)}${x.st === '확인' ? '' : `<button class="btn sm red" data-rtd="${esc(x.id)}">빼기</button>`}</span></div>`).join('')}</div></div>` : ''}
 <div class="panel"><h3>학생 넣기</h3><ul class="rule"><li>1~10권 졸업장을 모두 받은 학생이 받아요.</li><li>바이올린은 2027년부터 멘델스존까지 졸업해야 해요.</li></ul>${rKid(n, 't')}
-<label class="f"><span>지금까지 받은 졸업장 사진<b class="req">*</b></span><input type="file" id="rtF" accept="image/*,application/pdf" multiple></label>${n.F.length ? `<div class="row">${n.F.map(f => `<span class="pill ok rfn">${esc(f.name)}</span>`).join('')}</div>` : ''}<button class="btn pri" data-act="rtSend" ${rOk(s, 'tr') ? '' : 'disabled'}>신청하기</button></div>`; }
+<label class="f"><span>지금까지 받은 졸업장 사진<b class="req">*</b></span>${rPick('id="rtF" accept="image/*,application/pdf" multiple', n.F)}</label><button class="btn pri" data-act="rtSend" ${rOk(s, 'tr') ? '' : 'disabled'}>신청하기</button></div>`; }
 /* 음원 */
 const ra1 = () => ({ bk: [], so: '', mn: '', k: 'u', url: '', f: null }), ra0 = () => ({ name: '', inst: '', it: [ra1()] });
 function vRa() { const s = rCur(); if (!s) return rNone; const n = RA || (RA = ra0()), L = rAud(s.id), G = [...new Set(L.map(x => x.name + '|' + x.inst))];
@@ -51,7 +56,7 @@ function vRa() { const s = rCur(); if (!s) return rNone; const n = RA || (RA = r
 ${n.it.map((x, i) => `<div class="rit"><div class="spread"><b>음원 ${i + 1}</b>${n.it.length > 1 ? `<button class="btn sm red" data-rax="${i}">빼기</button>` : ''}</div><div class="f"><span>졸업하는 권<b class="req">*</b> <span class="hint">한 음원에 여러 권이면 모두 눌러요</span></span><div class="bks">${H.meta.books.map(b => `<button type="button" class="${x.bk.includes(b) ? 'on' : ''}" aria-pressed="${x.bk.includes(b)}" data-rab="${i}|${b}">${b}</button>`).join('')}</div></div>
 <div class="pair" style="grid-template-columns:minmax(0,1fr) 104px"><label class="f"><span>곡명<b class="req">*</b></span><input data-ri="${i}|so" value="${esc(x.so)}" maxlength="120"></label><label class="f"><span>시간(분)<b class="req">*</b></span><input data-ri="${i}|mn" inputmode="numeric" maxlength="2" value="${esc(x.mn)}"></label></div>
 <div class="rtwo" role="group" aria-label="내는 방법"><button type="button" data-rak="${i}|u" aria-pressed="${x.k === 'u'}">유튜브 주소</button><button type="button" data-rak="${i}|f" aria-pressed="${x.k === 'f'}">파일 올리기</button></div>
-${x.k === 'u' ? `<label class="f">유튜브 「일부 공개」 주소<input data-ri="${i}|url" inputmode="url" value="${esc(x.url)}" placeholder="https:&#47;&#47;youtu.be/…"></label>` : `<label class="f">mp3 · m4a · wav, 10MB까지<input type="file" data-raf="${i}" accept=".mp3,.m4a,.wav"></label>${x.f ? `<span class="row"><span class="pill ok rfn">${esc(x.f.name)} · ${(x.f.size / 1048576).toFixed(1)}MB</span></span>` : ''}`}</div>`).join('')}
+${x.k === 'u' ? `<label class="f">유튜브 「일부 공개」 주소<input data-ri="${i}|url" inputmode="url" value="${esc(x.url)}" placeholder="https:&#47;&#47;youtu.be/…"></label>` : `<label class="f">mp3 · m4a · wav, 10MB까지${rPick(`data-raf="${i}" accept=".mp3,.m4a,.wav"`, x.f ? [x.f] : [], 1)}</label>`}</div>`).join('')}
 <button class="btn" data-act="raAdd">＋ 이 학생 음원 하나 더</button><button class="btn pri" data-act="raSend" ${rOk(s, 'au') ? '' : 'disabled'}>음원 내기</button></div>`; }
 const rYt = u => /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com|youtu\.be)\/\S+$/i.test(u);
 const rB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error('파일을 읽지 못했어요. 다시 골라 주세요.')); r.readAsDataURL(f); });
@@ -59,9 +64,9 @@ const kidOk = n => { if (n.name.replace(/\s/g, '').length < 2 || !n.inst) throw 
 async function raSend() { const s = rCur(), n = RA, many = n.it.length > 1; kidOk(n);
   n.it.forEach((x, i) => { const w = many ? `음원 ${i + 1}: ` : ''; if (!x.bk.length) throw new Error(w + '졸업하는 권을 골라 주세요.'); if (!x.so.trim()) throw new Error(w + '곡명을 넣어 주세요.'); if (!(+x.mn >= 1 && +x.mn <= 60)) throw new Error(w + '시간을 1~60분으로 넣어 주세요.'); if (x.k === 'u' && !rYt(x.url.trim())) throw new Error(w + '유튜브 주소를 넣어 주세요.'); if (x.k === 'f' && !x.f) throw new Error(w + '파일을 골라 주세요.'); });
   /* 하나씩 보냄: 중간에 멈추면 보낸 것은 빼고 남은 것만 화면에 남음 */
-  let ok = 0; try { while (n.it.length) { const x = n.it[0]; took(await call('audAdd', TOK, s.id, AC, Object.assign({ name: n.name, inst: n.inst, bk: x.bk, so: x.so, mn: x.mn }, x.k === 'u' ? { url: x.url } : { file: x.f.name, b64: await rB64(x.f) }))); n.it.shift(); ok++; } } catch (e) { if (H) render(); throw new Error((ok ? ok + '개는 냈어요. ' : '') + e.message); }
+  const all = n.it.length; let ok = 0; try { while (n.it.length) { const x = n.it[0], send = async () => took(await call('audAdd', TOK, s.id, AC, Object.assign({ name: n.name, inst: n.inst, bk: x.bk, so: x.so, mn: x.mn }, x.k === 'u' ? { url: x.url } : { file: x.f.name, b64: await rB64(x.f) }))); if (x.k === 'u') await send(); else await rUp('음원을 올리는 중이에요' + (many ? ` (${ok + 1}/${all})` : ''), Math.max(1, Math.ceil(x.f.size / 3500000)) * 10, send); n.it.shift(); ok++; } } catch (e) { if (H) render(); throw new Error((ok ? ok + '개는 냈어요. ' : '') + e.message); }
   RA = null; render(); scrollTo(0, 0); toast(`음원 ${ok}개를 냈어요`); }
-async function rtSend() { const s = rCur(), n = RT; kidOk(n); if (!n.F.length) throw new Error('졸업장 사진을 올려 주세요.'); const files = []; for (const f of n.F) files.push(await shrink(f)); took(await call('troAdd', TOK, s.id, AC, { name: n.name, inst: n.inst, files })); RT = null; render(); scrollTo(0, 0); toast('트로피를 신청했어요'); }
+async function rtSend() { const s = rCur(), n = RT; kidOk(n); if (!n.F.length) throw new Error('졸업장 사진을 올려 주세요.'); await rUp('사진을 올리는 중이에요', 10, async () => { const files = []; for (const f of n.F) files.push(await shrink(f)); took(await call('troAdd', TOK, s.id, AC, { name: n.name, inst: n.inst, files })); }); RT = null; render(); scrollTo(0, 0); toast('트로피를 신청했어요'); }
 
 /** 이 파일의 단추들. 처리했으면 true */
 async function actR(d) { const a = d.act, s = H && rCur(), keep = () => { const y = scrollY; render(); scrollTo(0, y); return true; };

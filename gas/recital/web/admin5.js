@@ -1,5 +1,5 @@
 /* ---------- 관리자: 먼저 받는 접수 — 뱃지 추가 구매 · 트로피 · 음원 · 접수 설정 (admin5.js, 12-25) ---------- */
-let AFI = '', AFS = '', RW = null;
+let AFI = '', AFS = '', RW = null, RP = null;
 const RKA = [['bd', '뱃지 추가 구매'], ['tr', '트로피 신청'], ['au', '음원 내기']];
 const rPl = st => `<span class="pill ${st === '확인' ? 'ok' : st === '다시 내기' || st === '대상 아님' ? 'b' : 'w'}">${st}</span>`;
 const rOff = (s, k) => s.rcvOn[k] ? '' : `<div class="note w">${s.rcv[k].on && s.rcv[k].end ? '마감일이 지나 지금은 받지 않아요.' : '지금은 닫혀 있어요.'} <button class="btn sm" data-t="rs">접수 설정</button></div>`;
@@ -21,11 +21,24 @@ function vRa(s) { const A = s.aud, L = audRows(s), c = st => A.filter(x => x.st 
   return `${rOff(s, 'au')}<div class="tiles"><div>낸 학생<b>${new Set(A.map(x => x.aid + '|' + x.name.replace(/\s/g, '') + '|' + x.inst)).size}</b></div><div>음원<b>${A.length}</b></div><div>확인 전<b>${c('확인 전')}</b></div><div>다시 내기<b>${c('다시 내기')}</b></div></div>
 <div class="row flt"><select data-raf="i" aria-label="악기">${o('', AFI, '모든 악기')}${D.meta.insts.map(i => o(i, AFI)).join('')}</select><select data-raf="s" aria-label="상태">${o('', AFS, '모든 상태')}${['확인 전', '확인', '다시 내기'].map(i => o(i, AFS)).join('')}</select><button class="btn sm" data-act="raCsv">엑셀로 받기</button></div>
 ${L.length ? tbl(['학원', '이름', '악기', '졸업 권', '곡명', '시간', '음원', '상태', '처리'], L.map(x => `<tr><td class="l">${esc(x.acad)}</td><td class="l"><b>${esc(x.name)}</b></td><td>${esc(x.inst)}</td><td>${esc(x.bk.join(', '))}</td><td class="l">${esc(x.so)}</td><td class="num">${x.mn}분</td><td><button class="btn sm" data-rah="${esc(x.id)}">${x.fid ? '파일' : '유튜브'} 듣기</button></td><td>${rPl(x.st)}${x.st === '다시 내기' ? `<small>${esc(x.why)}</small>` : ''}</td><td>${x.st === '확인 전' ? `<button class="btn sm pri" data-ras="${esc(x.id)}|확인">확인</button> <button class="btn sm red" data-raw="${esc(x.id)}">다시 내기</button>` : `<button class="btn sm" data-ras="${esc(x.id)}|확인 전">되돌리기</button>`}</td></tr>`).join('')) : none(A.length ? '고른 조건에 맞는 음원이 없어요.' : '아직 낸 음원이 없어요.')}`; }
-function vRs(s) { return `<form class="panel" id="fRcv"><h3>접수 열고 닫기</h3><div>${RKA.map(([k, n]) => `<div class="rop"><b>${n}</b><label class="row">마감일 <input type="date" name="end_${k}" value="${esc(s.rcv[k].end || '')}"></label><label class="row"><input type="checkbox" name="on_${k}" ${s.rcv[k].on ? 'checked' : ''}> 받기</label></div>`).join('')}</div><p class="hint">참가 신청을 열지 않아도 이 세 가지는 따로 받아요. 켜면 ${s.city ? esc(s.city) + ' ' : ''}선생님 화면에 바로 보여요. 마감일을 비우면 닫을 때까지 받아요.</p>
+/* 접수를 볼 학원: 모든 학원 / 고른 학원만. RP = 저장 전 고른 것 */
+const rpOf = s => RP && RP.sid === s.id ? RP : (RP = { sid: s.id, all: !Array.isArray(s.rcv.acads), on: new Set(s.rcv.acads || []), q: '', c: '' });
+const rpAll = () => [{ id: '@', name: '학원 없이 가르치는 선생님', city: '' }, ...D.aca];
+const rpHit = p => rpAll().filter(a => (!p.c || (a.city || '없음') === p.c) && (!p.q || (a.name + a.head).replace(/\s/g, '').includes(p.q.replace(/\s/g, ''))));
+const rpList = p => rpHit(p).map(a => `<label class="row"><input type="checkbox" data-rpa="${esc(a.id)}" ${p.on.has(a.id) ? 'checked' : ''}><span>${esc(a.name)}${a.city ? ` <span class="hint">${esc(a.city)}</span>` : ''}</span></label>`).join('') || '<p class="hint">찾는 학원이 없어요.</p>';
+const rpNum = p => `고른 학원 ${p.on.size}곳`;
+function rpBox(s) { const p = rpOf(s), C = [...new Set(D.aca.map(a => a.city).filter(Boolean))].sort();
+  return `<h3>접수를 보일 학원</h3><div class="row city"><button type="button" class="btn ${p.all ? 'on' : ''}" aria-pressed="${p.all}" data-rpm="1">모든 학원</button><button type="button" class="btn ${p.all ? '' : 'on'}" aria-pressed="${!p.all}" data-rpm="0">고른 학원만</button></div>${p.all ? '' : `<div class="row flt"><input type="search" id="rpQ" value="${esc(p.q)}" placeholder="학원 찾기" aria-label="학원 찾기">${C.length ? `<select id="rpC" aria-label="지역"><option value="">모든 지역</option>${[...C, '없음'].map(c => `<option value="${esc(c)}" ${c === p.c ? 'selected' : ''}>${c === '없음' ? '지역 없음' : esc(c)}</option>`).join('')}</select>` : ''}</div><div class="spread"><b id="rpN">${rpNum(p)}</b><span class="row"><button type="button" class="btn sm" data-rpx="1">보이는 학원 모두 고르기</button><button type="button" class="btn sm" data-rpx="0">모두 빼기</button></span></div><div class="pag" id="rpL">${rpList(p)}</div><p class="hint">고르지 않은 학원에는 접수가 보이지 않아요. 이미 낸 것은 그대로 남아요.</p>`}`; }
+/* 다시 그릴 때 저장 전에 적어 둔 칸을 지킴 */
+function rpDraw() { const f = $('fRcv'), v = {}; [...f.elements].forEach(e => { if (e.name) v[e.name] = e.type === 'checkbox' ? e.checked : e.value; }); const y = scrollY; render(); const g = $('fRcv'); Object.keys(v).forEach(n => { const e = g.elements[n]; if (e.type === 'checkbox') e.checked = v[n]; else e.value = v[n]; }); scrollTo(0, y); }
+function vRs(s) { return `<form class="panel" id="fRcv"><h3>접수 열고 닫기</h3><div>${RKA.map(([k, n]) => `<div class="rop"><b>${n}</b><label class="row">마감일 <input type="date" name="end_${k}" value="${esc(s.rcv[k].end || '')}"></label><label class="row"><input type="checkbox" name="on_${k}" ${s.rcv[k].on ? 'checked' : ''}> 받기</label></div>`).join('')}</div><p class="hint">참가 신청을 열지 않아도 이 세 가지는 따로 받아요. 켜면 선생님 화면에 바로 보여요. 마감일을 비우면 닫을 때까지 받아요.</p>${rpBox(s)}
 <h3>뱃지 금액 (원)</h3><div class="g">${inp('한 개', 'price', s.bdg.price || '', 'n')}${inp('교사용 12개 세트', 'set', s.bdg.set || '', 'n')}</div><h3>입금 계좌</h3><label class="f">은행 · 번호 · 예금주<input name="acct" maxlength="100" value="${esc(D.acct || '')}"></label><p class="hint">계좌는 모든 졸업연주에 같이 쓰여요.</p><div class="save"><button class="btn pri">저장</button></div></form>`; }
 
 /** 이 파일의 단추들. 처리했으면 true */
 async function act5(d) { const s = D && cur(), a = d.act, B = D ? D.meta.books : [], keep = () => { const y = scrollY; render(); scrollTo(0, y); return true; };
+  if (d.t || d.s || d.act === 're' || d.act === 'pj') RP = null;
+  if (d.rpm) { rpOf(s).all = d.rpm === '1'; rpDraw(); return true; }
+  if (d.rpx) { const p = rpOf(s); if (d.rpx === '1') rpHit(p).forEach(a => p.on.add(a.id)); else p.on.clear(); $('rpL').innerHTML = rpList(p); $('rpN').textContent = rpNum(p); return true; }
   if (d.rah) { audPop(s.aud.find(x => x.id === d.rah)); return true; }
   if (d.rts) { const [i, st] = d.rts.split('|'); took(await call('aTroSet', TOK, i, st)); return keep(); }
   if (d.ras) { const [i, st] = d.ras.split('|'); took(await call('aAudSet', TOK, i, st)); return keep(); }
@@ -34,7 +47,9 @@ async function act5(d) { const s = D && cur(), a = d.act, B = D ? D.meta.books :
   if (a === 'rtCsv') { save('트로피_' + pj(s), [['학원', '이름', '악기', '상태', '신청한 때'], ...troRows(s).map(x => [x.acad, x.name, x.inst, x.st, x.at])]); return true; }
   if (a === 'raCsv') { save('음원_' + pj(s), [['학원', '신청한 분', '이름', '악기', '졸업 권', '곡명', '시간(분)', '음원 주소', '상태', '까닭', '낸 때'], ...audRows(s).map(x => [x.acad, x.by, x.name, x.inst, x.bk.join(' '), x.so, x.mn, x.url || drv(x.fid), x.st, x.why, x.at])]); return true; }
   return false; }
+document.addEventListener('input', e => { if (e.target.id === 'rpQ') { RP.q = e.target.value; $('rpL').innerHTML = rpList(RP); } });
+document.addEventListener('change', e => { const el = e.target; if (el.id === 'rpC') { RP.c = el.value; $('rpL').innerHTML = rpList(RP); } if (el.dataset.rpa) { el.checked ? RP.on.add(el.dataset.rpa) : RP.on.delete(el.dataset.rpa); $('rpN').textContent = rpNum(RP); } });
 document.addEventListener('change', e => { const k = e.target.dataset.raf; if (!k) return; if (k === 'i') AFI = e.target.value; else AFS = e.target.value; render(); });
 document.addEventListener('submit', run(async e => { const f = e.target, v = n => f.elements[n].value;
   if (f.id === 'fWhy') { took(await call('aAudSet', TOK, RW, '다시 내기', v('why'))); closeDlg(); render(); return toast('선생님 화면에 바로 보여요'); }
-  if (f.id === 'fRcv') { const o = { price: v('price'), set: v('set'), acct: v('acct') }; RKA.forEach(([k]) => o[k] = { on: f.elements['on_' + k].checked, end: v('end_' + k) }); took(await call('aRcvSave', TOK, SID, o)); render(); return toast('저장했어요'); } }));
+  if (f.id === 'fRcv') { const o = { price: v('price'), set: v('set'), acct: v('acct') }, p = rpOf(cur()); if (!p.all) { if (!p.on.size) throw new Error('접수를 보일 학원을 하나 이상 골라 주세요.'); o.acads = [...p.on]; } RKA.forEach(([k]) => o[k] = { on: f.elements['on_' + k].checked, end: v('end_' + k) }); took(await call('aRcvSave', TOK, SID, o)); RP = null; render(); return toast('저장했어요'); } }));

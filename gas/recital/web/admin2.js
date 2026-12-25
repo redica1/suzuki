@@ -89,13 +89,9 @@ function vCk(s) { const P = studs(s); if (!P.length) return none('아직 신청�
 
 /* ---------- 공지 ---------- */
 let NE = null;
-function vNt() { const e = NE || {}, sn = id => id ? pj(cur()) : '모든 졸업연주', L = D.notes.filter(n => !n.sid || n.sid === SID);
-  return `<form class="panel" id="fNt"><h3>${NE ? '공지 고치기' : '공지 쓰기'}</h3><div class="g"><label class="f">졸업연주<select name="sid">${opt([[SID, pj(cur())]], NE ? e.sid || '' : SID, '모든 졸업연주')}</select></label><label class="f">볼 사람<select name="to">${opt(D.ntk, e.to)}</select></label><label class="f">그림<select name="img">${opt(Object.entries(D.guides), e.img || '', '없음')}</select></label></div>${inp('제목', 'title', e.title)}<label class="f">내용<textarea name="text" rows="7">${esc(e.text || '')}</textarea></label><div class="spread">${ck('바로 알림 띄우기 (화면을 열어 둔 선생님께 곧바로 보여요)', 'ring', !NE)}<span class="row">${NE ? '<button type="button" class="btn" data-act="ntX">그만두기</button>' : ''}<button class="btn pri">${NE ? '저장' : '올리기'}</button></span></div></form>
-${L.length ? tbl(['졸업연주', '볼 사람', '제목', '그림', '알림', '올린 날', '처리'], L.map(n => `<tr><td>${esc(sn(n.sid))}</td><td>${esc(n.to)}</td><td class="l"><b>${esc(n.title)}</b></td><td>${esc(D.guides[n.img] || '')}</td><td>${n.ring ? esc(n.ring.slice(5, 16)) : ''}</td><td>${esc(n.at.slice(5, 16))}</td><td><button class="btn sm" data-ne="${esc(n.id)}">고치기</button> <button class="btn sm red" data-nd="${esc(n.id)}">지우기</button></td></tr>`).join('')) : none('아직 공지가 없어요.')}`; }
-
 /* ---------- 받은 연회비 ---------- */
-function vDues(s) { const L = studs(s).filter(x => x.p.dues > 0), st = x => (s.sent[x.p.id] || {}).st; if (!L.length) return ''; const left = L.filter(x => st(x) !== '보냄').length;
-  return `<div class="spread"><h3>받은 연회비</h3>${left ? '<button class="btn sm" data-act="dues">회원관리로 보내기</button>' : ''}</div><p class="hint">학원 참가비가 모두 확인되면 회원관리로 저절로 넘어가요.</p>${tbl(['학원', '학생', '연회비', '회원관리', '보낸 때'], L.map(x => `<tr><td class="l">${esc(x.a.acad)}</td><td class="l"><b>${esc(x.p.name)}</b></td><td class="num">${n0(x.p.dues)}</td><td><span class="pill ${st(x) === '보냄' ? 'ok' : ''}">${st(x) === '보냄' ? '넘김' : st(x) === '취소' ? '되돌림' : '입금 확인 전'}</span></td><td>${esc(((s.sent[x.p.id] || {}).at || '').slice(5, 16))}</td></tr>`).join(''))}`; }
+function vDues(s) { const L = studs(s).filter(x => x.p.dues > 0), st = x => (s.sent[x.p.link || x.p.id] || {}).st; if (!L.length) return ''; const left = L.filter(x => st(x) !== '보냄').length;
+  return `<div class="spread"><h3>받은 연회비</h3>${left ? '<button class="btn sm" data-act="dues">회원관리로 보내기</button>' : ''}</div><p class="hint">학원 참가비가 모두 확인되면 회원관리로 저절로 넘어가요.</p>${tbl(['학원', '학생', '연회비', '회원관리', '보낸 때'], L.map(x => `<tr><td class="l">${esc(x.a.acad)}</td><td class="l"><b>${esc(x.p.name)}</b></td><td class="num">${n0(x.p.dues)}</td><td><span class="pill ${st(x) === '보냄' ? 'ok' : ''}">${st(x) === '보냄' ? '넘김' : st(x) === '취소' ? '되돌림' : '입금 확인 전'}</span></td><td>${esc(((s.sent[x.p.link || x.p.id] || {}).at || '').slice(5, 16))}</td></tr>`).join(''))}`; }
 
 /* ---------- 동작 ---------- */
 const lost = () => !((KE && KE.dirty) || (ZE && ZE.dirty) || (SG && SG.dirty)) || confirm('저장하지 않은 내용이 있어요. 그대로 나갈까요?');

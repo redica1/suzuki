@@ -627,7 +627,7 @@ function parOk_(aid) { const v = set_('학부모 신청 학원'); return String(
 function parRows_() { return tbl_('학부모').list().filter(r => r['접수ID']).map(r => ({ _i: r._i, id: r['접수ID'], sid: r['회차ID'], aid: r['학원ID'], acad: r['학원명'], name: r['보호자'], phone: String(r['휴대전화']).replace(/\D/g, ''), d: Object.assign({ kids: [], memo: '' }, js_(r['내용'], {})), st: r['상태'], pin: r['비번'], at: r['마지막'], by: r['담은분'], m: Object.assign({ reps: [], cx: null }, js_(r['돈'], {})) })); }
 function parMine_(acads) { return parRows_().filter(r => r.st !== '지움' && acads.some(a => a.id === r.aid)).map(r => ({ id: r.id, sid: r.sid, aid: r.aid, name: r.name, phone: r.phone, st: r.st, at: r.at, by: r.by, kids: r.d.kids, memo: r.d.memo, reps: r.m.reps, cx: r.m.cx, fee: parFee_(r) })).reverse(); }
 /** 학부모 신청은 참가 신청이 열리기 전에도 받아 둠 (캠프와 같음). 마감일이나 공연 날이 지나면 닫힘. 금액은 신청 시작일을 정한 뒤부터 보임 */
-const parOpen_ = s => s.on && within_('', s.close) && (!s.date || today_() < s.date);
+const parOpen_ = s => s.on && (test_() || within_('', s.close) && (!s.date || today_() < s.date));   /* 테스트(STG)는 기간을 보지 않음 (12-25 사용자) */
 /** 이 신청의 금액: 담기 전 = 예상(참가비), 담은 뒤 = 참가 신청에 들어간 그 아이들의 확정 금액(연회비 포함) */
 function parFee_(r) {
   if (r.m.no) { const x = apps_(r.sid).find(q => q.no === r.m.no), L = x ? x.ppl.filter(p => (r.m.pids || []).indexOf(p.id) >= 0) : []; return { sure: true, tot: L.reduce((n, p) => n + pTot_(p), 0), live: L.filter(p => p.st !== '취소').length, ppl: L.map(p => ({ name: p.name, inst: p.inst, type: p.type, books: p.books, song: p.song || p.help || '', st: p.st, amt: pTot_(p), dues: p.st === '취소' || p.st === '대기' ? 0 : num_(p.dues) })) }; }

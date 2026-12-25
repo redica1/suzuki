@@ -1,6 +1,6 @@
 """졸업연주 화면 만들기: python3 -I gas/recital/build.py <나올 폴더>
 web/*.src.html 에 base.css · common.js · 화면별 조각 · 공통 표(gas/common/UiLib.html)를 넣어 index · admin · parent.html 로.
-art.js · stage3d.js · guide/*.png 는 그대로 main 의 recital/ 에 복사."""
+art.js · order.js · stage.js · stage3d.js · guide/*.png 는 그대로 main 의 recital/ 에 복사."""
 import os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 read = lambda *p: open(os.path.join(here, *p), encoding='utf-8').read()

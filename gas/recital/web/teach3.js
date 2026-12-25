@@ -21,6 +21,9 @@ const rHead = (s, v) => `<div class="spread"><h2>${RK[v][1]}</h2>${rPill(s, v)}<
 const rNone = '<div class="panel"><p>지금 받고 있는 접수가 없어요.</p></div>';
 
 /* 뱃지: 학원마다 한 건, 마감 전까지 고침 */
+/* 돈 보낼 계좌: 뱃지 계좌를 따로 정했으면 나눠서 보임 (비우면 참가비 계좌로) */
+const acL = b => { const p = b.play + b.ticket > 0; return !b.badge || !H.acctB || H.acctB === H.acct ? [['입금 계좌', H.acct]] : [...(p ? [['참가비 계좌', H.acct]] : []), ['뱃지 계좌', H.acctB, p ? b.badge : 0]]; };
+const acP = (b, end) => acL(b).map(([l, v, n]) => `<p class="hint">${l} ${esc(v || '안내 예정')}${n ? ' · ' + won(n) : ''}${end ? ' · ' + mdw(end) + '까지' : ''}</p>`).join('');
 const rbKey = s => AC + '|' + s.id;
 function rbOf(s) { if (!RB || RB.key !== rbKey(s)) { const b = rBuy(s.id) || { q: {}, set: 0, memo: '' }; RB = { key: rbKey(s), q: Object.assign({}, b.q), set: +b.set || 0, memo: b.memo || '' }; } return RB; }
 const rbAmt = (s, b) => rCnt(b.q) * s.bdg.price + b.set * s.bdg.set;
@@ -33,7 +36,7 @@ function vRb() { const s = rCur(); if (!s) return rNone; const n = rbOf(s), old 
 <button class="btn pri" data-act="rbSave" ${on ? '' : 'disabled'}>${old ? '고친 내용 저장' : '신청하기'}</button></div>
 ${due || P.length ? `<div class="panel"><div class="spread"><h3>입금</h3>${due > 0 ? '<span class="pill w">입금 전</span>' : due < 0 ? '<span class="pill w">더 낸 금액 있음</span>' : P.some(p => p.st === '신고') ? '<span class="pill w">확인 중</span>' : '<span class="pill ok">입금 확인</span>'}</div>
 ${P.length ? `<div class="lst">${P.map(p => `<div><span>${md(p.date)} · ${esc(p.name)} <span class="pill ${p.st === '확인' ? 'ok' : p.st === '반려' ? 'b' : 'w'}">${p.st === '신고' ? '확인 중' : p.st}</span></span><span class="row"><span class="num">${won(p.amt)}</span>${p.st === '신고' ? `<button class="btn sm" data-pd="${esc(p.id)}">지우기</button>` : ''}</span></div>`).join('')}</div>` : ''}
-${due > 0 ? `<p><b class="num">${won(due)}</b> · 선생님 이름으로 입금</p><p class="hint">계좌: ${esc(H.acct || '협회가 넣으면 여기에 보여요')}</p><button class="btn" data-act="rbPay">입금했어요</button>` : due < 0 ? `<p class="hint">${won(-due)}을 더 내셨어요. 협회에 문의해 주세요.</p>` : ''}</div>` : ''}<p class="hint">뱃지는 졸업연주회장에서 드려요. 오지 못하면 다음 협회 행사 때 드려요.</p>`; }
+${due > 0 ? `<p><b class="num">${won(due)}</b> · 선생님 이름으로 입금</p>${acP(m.bill)}<button class="btn" data-act="rbPay">입금했어요</button>` : due < 0 ? `<p class="hint">${won(-due)}을 더 내셨어요. 협회에 문의해 주세요.</p>` : ''}</div>` : ''}<p class="hint">뱃지는 졸업연주회장에서 드려요. 오지 못하면 다음 협회 행사 때 드려요.</p>`; }
 
 const rKid = (n, w) => `<div><label class="f"><span>학생 이름<b class="req">*</b></span><input data-rf="${w}|name" value="${esc(n.name)}" maxlength="20" autocomplete="off"></label></div><div class="f"><span>악기<b class="req">*</b></span><div class="bks" role="group" aria-label="악기">${instsOf(rCur()).map(x => `<button type="button" class="${x === n.inst ? 'on' : ''}" aria-pressed="${x === n.inst}" data-rin="${w}|${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
 /* 파일 고르는 칸: 고른 파일 이름이 칸 안에 보임 (12-25 사용자) */
@@ -46,7 +49,7 @@ const rt0 = () => ({ name: '', inst: '', F: [] });
 function vRt() { const s = rCur(); if (!s) return rNone; const n = RT || (RT = rt0()), L = rTro(s.id), y = +(s.date || H.now).slice(0, 4);
   return `${rHead(s, 'rt')}${L.length ? `<div class="panel"><h3>신청한 학생 ${L.length}명</h3><div class="lst">${L.map(x => `<div><span><b>${esc(x.name)}</b> <span class="hint">${esc(x.inst)}</span><small>사진 ${x.ph.length}장</small></span><span class="row">${rSt(x.st)}${x.st === '확인' ? '' : `<button class="btn sm red" data-rtd="${esc(x.id)}">빼기</button>`}</span></div>`).join('')}</div></div>` : ''}
 <div class="panel"><h3>학생 넣기</h3><ul class="rule"><li>1~10권 졸업장을 모두 받은 학생이 받아요.</li><li>바이올린은 2027년부터 멘델스존까지 졸업해야 해요.</li></ul>${rKid(n, 't')}
-<label class="f"><span>지금까지 받은 졸업장 사진<b class="req">*</b></span>${rPick('id="rtF" accept="image/*,application/pdf" multiple', n.F)}</label><button class="btn pri" data-act="rtSend" ${rOk(s, 'tr') ? '' : 'disabled'}>신청하기</button></div>`; }
+<label class="f"><span>지금까지 받은 졸업장 사진<b class="req">*</b></span>${rPick('id="rtF" accept="image/*,application/pdf" multiple', n.F)}</label>${H.acctT ? `<p class="hint">트로피 계좌 ${esc(H.acctT)}</p>` : ''}<button class="btn pri" data-act="rtSend" ${rOk(s, 'tr') ? '' : 'disabled'}>신청하기</button></div>`; }
 /* 음원 */
 const ra1 = () => ({ bk: [], so: '', mn: '', k: 'u', url: '', f: null }), ra0 = () => ({ name: '', inst: '', it: [ra1()] });
 function vRa() { const s = rCur(); if (!s) return rNone; const n = RA || (RA = ra0()), L = rAud(s.id), G = [...new Set(L.map(x => x.name + '|' + x.inst))];

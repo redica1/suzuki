@@ -1,7 +1,29 @@
 /* ---------- 선생님 화면: 처음 · 졸연 포털 · 공지 알림 · 학부모 신청 담기 · 수료증 · 출결 (teach2.js) ---------- */
 let AC = '', DT = 'flow', CKQ = '', CKF = '안 온 학생';
 const acOf = () => H.acads.find(a => a.id === AC) || H.acads[0];
-const acBar = all => H.acads.length < 2 ? '' : `<div class="acbar">${H.acads.map(a => `<button class="btn sm ${a.id === AC ? 'pri' : ''}" data-ac="${esc(a.id)}">${esc(a.name)}</button>`).join('')}</div>`;
+/* 학원 고르기 (캠프 acadBar 와 같음): 위 상자 = 내 학원, 접는 상자 = 다른 학원 · 학원 없이 */
+const ACX = { open: false, add: false, q: '' }, clsOn = () => H.acads.some(a => a.direct);
+const acBar = () => `<div class="acbar"><span class="hint" style="font-weight:700">학원</span>${H.acads.map(a => `<button class="btn sm ${a.id === AC ? 'pri' : ''}" data-ac="${esc(a.id)}" aria-pressed="${a.id === AC}">${esc(a.name)}</button>`).join('')}${H.acads.length > 1 ? '<span class="hint" style="width:100%">학원마다 신청이 따로예요. 지금 고른 학원의 학생 · 신청만 보여요.</span>' : ''}</div>${H.me.admin ? '' : `<details class="acmore" ${ACX.open || ACX.add ? 'open' : ''}><summary>다른 학원 · 학원 없이 신청</summary><div class="acopts">${ACX.add ? `<form class="acadd" data-form="acq"><input list="acAll" name="q" data-acq="1" placeholder="다른 학원 이름" aria-label="다른 학원 이름" value="${esc(ACX.q)}" autocomplete="off"><datalist id="acAll">${H.all.filter(n => !H.acads.some(a => a.name === n)).map(n => `<option value="${esc(n)}">`).join('')}</datalist><button class="btn pri">열기</button><button type="button" class="btn" data-act="acX">닫기</button></form>` : `<button class="acopt" data-act="acAdd">＋ 다른 학원 신청<small>내 소속 학원이 아닌 곳의 학생을 신청해요</small></button>`}${clsOn() ? '' : `<button class="acopt" data-act="acCls">＋ ${esc(H.me.name)} 클래스 (학원 없이)<small>학원 없이 내 이름으로 신청해요 · 학생은 직접 입력</small></button>`}</div></details>`}`;
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('acmore')) ACX.open = e.target.open; }, true);
+const acKeep = () => !(N.L && isAdd().length) || confirm('아직 신청하지 않은 학생이 있어요. 학원을 바꾸면 지워져요. 바꿀까요?');
+function acSet(id) { AC = id; store('ac', AC); RB = RT = RA = null; N = N0(); if (RK[V] && !rSess().length) V = 'home'; if (V === 'new') pickSess(); render(); }
+async function acOpen(v) { if (!v) throw new Error('학원 이름을 넣어 주세요.'); if (!acKeep()) return; const r = await call('addAcad', TOK, v); took(r); ACX.add = ACX.open = false; ACX.q = ''; acSet(r.aid); toast(acOf().name + (acOf().direct ? '로 신청해요' : ' 명단을 열었어요')); }
+/* 다른 학원 학생 대신 신청 (캠프 pxBox 와 같음) */
+function pxBox() { const X = N.px || {}, a = acOf(); return `<div class="panel"><h3>다른 학원 학생 대신 신청</h3><p class="hint">다른 학원 학생을 같이 데려갈 때 · <b>이름을 정확히</b> 넣고 찾아요. 졸업연주에서는 ${esc(a.name)}(으)로 나오고, 회비를 낸 학생이면 회비가 붙지 않아요.</p><form class="acadd" data-form="px"><input name="q" placeholder="예: 김하늘" value="${esc(X.q || '')}" maxlength="20" aria-label="다른 학원 학생 이름" autocomplete="off"><button class="btn pri">찾기</button></form>${X.hits ? X.hits.length ? `<div class="lst">${X.hits.map((h, j) => `<div><span><b>${esc(h.name)}</b><small>${esc(pxWho(h))}</small></span><span class="row">${h.paid ? '<span class="pill ok">회비 ✓</span>' : '<span class="pill w">회비 미납</span>'}${h.booked ? '<span class="pill">신청됨</span>' : N.on[h.id] ? '<span class="hint">담음</span>' : `<button class="btn sm pri" data-pxh="${j}">대신 신청</button>`}</span></div>`).join('')}</div>` : '<p class="hint">그 이름의 다른 학원 회원 학생이 없어요. 「명단에 없는 학생」으로 넣어 주세요.</p>' : ''}</div>`; }
+const pxWho = h => [h.from, h.birth ? h.birth + '년생' : '출생연도 없음', h.inst].filter(Boolean).join(' · ');
+const pxTag = p => p.from ? '대신 신청 · 원래 ' + p.from : '';
+function pxAdd(h, tid) { const I = instsOf(sess()); if (h.inst && !I.includes(h.inst)) throw new Error('이 졸업연주는 ' + I.join(' · ') + '만 신청할 수 있어요.');
+  if (!N.L.stu.some(s => s.id === h.id)) N.L.stu.push(Object.assign({}, h, { px: 1, tid: tid || (N.L.tch.some(t => t.id === H.me.tid) ? H.me.tid : '') })); if (h.cert) N.L.cert[h.id] = h.cert; N.on[h.id] = true; N.tab = h.inst || '악기 미정'; N.q = ''; render(); toast(h.name + ' · 대신 신청으로 담았어요'); }
+/* 명단에 없는 학생: 다른 학원에 같은 이름 · 비슷한 나이 회원이 있으면 먼저 물음 */
+let SQ = null;
+async function stuGo(o) { const K = N.L.stu.filter(s => s.px), c = N.L.cert, r = await call('addStu', TOK, N.aid, N.sid, o); K.forEach(s => { if (!r.stu.some(x => x.id === s.id)) r.stu.push(s); if (c[s.id]) r.cert[s.id] = c[s.id]; }); N.L = r; N.on[r.id] = true; N.tab = o.inst; N.q = ''; closeDlg(); toast('추가하고 골라 뒀어요'); render(); }
+async function stuAsk(o) { const C = o.name.replace(/\s/g, '').length < 2 ? [] : (await call('stuFind', TOK, N.aid, N.sid, o.name)).hits.filter(h => !h.booked && !N.on[h.id] && (!h.birth || Math.abs(h.birth - o.birth) <= 1)); if (!C.length) return stuGo(o); SQ = { o, C };
+  pop(`<form data-form="stuq"><h3>이 학생인가요?</h3><p class="hint">다른 학원에 같은 이름 · 비슷한 나이의 회원 학생이 있어요. 맞으면 회비를 이미 냈을 때 회비가 붙지 않아요.</p><div class="lst">${C.map((h, j) => `<label class="spread"><span class="row"><input type="radio" name="h" value="${j}" ${C.length === 1 ? 'checked' : ''} required><span><b>${esc(h.name)}</b><small>${esc(pxWho(h))}</small></span></span>${h.paid ? '<span class="pill ok">회비 ✓</span>' : ''}</label>`).join('')}</div><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="stuNo">아니요, 다른 학생이에요</button><button class="btn pri">네, 이 학생이에요</button></div></form>`); }
+async function formAc(d, f) {
+  if (d.form === 'acq') { await acOpen(f.q.value.trim()); return true; }
+  if (d.form === 'px') { const q = f.q.value.trim(); if (q.replace(/\s/g, '').length < 2) throw new Error('이름을 정확히 넣어 주세요.'); N.px = { q, hits: (await call('stuFind', TOK, N.aid, N.sid, q)).hits }; render(); return true; }
+  if (d.form === 'stuq') { const h = SQ.C[+f.h.value], t = SQ.o.tid; closeDlg(); pxAdd(h, t); return true; } }
+document.addEventListener('input', e => { if (e.target.dataset.acq) ACX.q = e.target.value; });
 const notesFor = sid => H.notes.filter(n => n.to !== '학생 · 학부모' && (!sid || !n.sid || n.sid === sid));
 const parL = () => H.par.filter(p => p.aid === AC && sess(p.sid));
 /* 학부모 신청 할 일: 담기 전 · 입금 확인 · 취소 요청 (캠프의 할 일 띠) */
@@ -97,7 +119,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && H 
 
 /** 이 파일의 단추들. 처리했으면 true */
 async function actT(d, b) { const a = d.act;
-  if (d.ac) { AC = d.ac; store('ac', AC); RB = RT = RA = null; if (RK[V] && !rSess().length) V = 'home'; if (V === 'new') { N = N0(); pickSess(); } render(); return true; }
+  if (d.ac) { if (d.ac !== AC && acKeep()) acSet(d.ac); return true; }
+  if (a === 'acAdd' || a === 'acX') { ACX.add = a === 'acAdd'; ACX.open = true; ACX.q = ''; render(); if (ACX.add) document.querySelector('[data-acq]').focus(); return true; }
+  if (a === 'acCls') { await acOpen('@'); return true; }
+  if (d.pxh) { const h = N.px.hits[+d.pxh], M = N.L.stu.filter(s => !s.px && s.name.replace(/\s/g, '') === h.name.replace(/\s/g, '')); if (M.length && !confirm(`우리 명단에 ${h.name} 학생이 있어요${M.some(m => m.birth) ? ' (' + M.map(m => m.birth && m.birth + '년생').filter(Boolean).join(', ') + ')' : ''}.\n우리 학원 학생이면 「취소」를 누르고 위 명단에서 골라 주세요.\n\n지금 고른 학생은 ${h.from}${h.birth ? ' · ' + h.birth + '년생' : ''}이에요. 이 다른 학원 학생이 맞나요?`)) return true; pxAdd(h); return true; }
+  if (a === 'stuNo') { await stuGo(SQ.o); return true; }
   if (d.dt) { DT = d.dt; const x = document.querySelector('.subt').scrollLeft; render(); document.querySelector('.subt').scrollLeft = x; return true; }
   if (d.cpn) { const n = H.notes.find(x => x.id === d.cpn); await navigator.clipboard.writeText(n.title + '\n\n' + n.text); toast('복사했어요'); return true; }
   if (a === 'parCp') { await navigator.clipboard.writeText(parUrl()); toast('주소를 복사했어요'); return true; }

@@ -102,7 +102,7 @@ const test_ = () => set_('테스트 표시') === '예';
 /* ---------- 화면이 부르는 입구 ---------- */
 function api(name, args) {
   T_RESET_();
-  const fns = { hello, login, testLogin, actLogin, aActAs, logout, home, students, addStu, submit, savePerson, saveClass, cancelPerson, cancelBack, payReport, payDel, ticketSave, ticketDel, certUp, trophyReq, trophyDel, badgeSave, troAdd, troDel, audAdd, audDel,
+  const fns = { hello, login, testLogin, actLogin, aActAs, logout, home, students, addStu, addAcad, stuFind, submit, savePerson, saveClass, cancelPerson, cancelBack, payReport, payDel, ticketSave, ticketDel, certUp, trophyReq, trophyDel, badgeSave, troAdd, troDel, audAdd, audDel,
     aHello, aLogin, aData, aSaveSess, aNewSess, aDelSess, aShowSave, aSaveSongs, aTicketAdj, aTicketFix, aTicketOpen, aPay, aPayOk, aPayUn, aPayRej, aPayMemo, aAdj, aRefund, aCxPpl, aBank, aPayNt, payNtSeen, overReq, overBack, qAdd, qReply, qSeen, aQSave, aQEdit, aBan, aFileUp, aStuFind, aStuLink, aStuOk, parEdit, aTrophy, aLibSave, aLibDel, day, dayDone, aDaySave, aDayReset, ckSet, aOpsSave, aNoteSave, aNoteDel, aDuesSend, pulse, pHello, pOpen, pSave, pDrop, pPay, pPayDel, pCancel, pCancelBack, parDrop, parPay, parPayAdd, parCx, parBank, aParSet, aPromote, lateSave, lateDel, aRcvSave, aTroSet, aAudSet, aGmList, aGmGet, aGmSet, aPrSave };
   try { if (!Object.prototype.hasOwnProperty.call(fns, name)) fail('알 수 없는 요청이에요.'); return Object.assign({ ok: true }, fns[name].apply(null, args || [])); }
   catch (e) { if (e instanceof UserError) return { ok: false, msg: e.message }; throw e; }
@@ -189,7 +189,25 @@ function acads_(u) {
   const ids = W.length ? W.filter(w => !w['종료'] && w['학원ID']).map(w => w['학원ID']) : [t['학원1'], t['학원2'], t['학원3']].filter(Boolean);
   const L = mem_('학원').list().filter(a => a['상태'] !== '탈퇴' && (isHead_(a, u.tid) || ids.indexOf(a['학원ID']) >= 0))
     .map(a => ({ id: a['학원ID'], name: a['학원명'], head: isHead_(a, u.tid), city: a['졸업연주지역'] || '', headName: a['원장명'] || '' }));
-  return L.length ? L : [{ id: NOACAD + u.tid, name: (u.own || u.name) + ' 클래스', head: true, city: '', headName: u.own || u.name, direct: true }];
+  const own = { id: NOACAD + u.tid, name: (u.own || u.name) + ' 클래스', head: true, city: '', headName: u.own || u.name, direct: true }; if (!L.length) L.push(own);
+  /* 다른 학원 · 학원 없이 (12-25 · 캠프 addAcad 와 같음): 이번 로그인에 연 곳 + 내가 이미 신청한 곳. more = 소속이 아닌 곳 (원장 권한 · 학부모 신청은 없음) */
+  if (!u.admin) (u.more || []).concat(tbl_('신청').list().filter(r => r['신청자ID'] === u.tid).map(r => r['학원ID'])).forEach(id => { if (!id || L.some(a => a.id === id)) return; if (id === own.id) { L.push(Object.assign({ more: true }, own)); return; } const a = mem_('학원').list().find(x => x['학원ID'] === id && x['상태'] !== '탈퇴'); if (a) L.push({ id, name: a['학원명'], head: false, city: a['졸업연주지역'] || '', headName: a['원장명'] || '', more: true, me: u.tid }); });
+  return L;
+}
+/** 다른 학원 · 「○○○ 클래스」 열기: 소속은 그대로, 이 로그인 동안 그곳 명단 · 신청을 열어 줌. v = 학원 이름 또는 '@'(내 클래스) */
+function addAcad(tok, v) {
+  const u = who_(tok); if (u.admin) fail('관리자 화면에서 학원을 골라 열어 주세요.'); v = str_(v, 60); if (!v) fail('학원 이름을 넣어 주세요.');
+  const x = v === NOACAD ? null : mem_('학원').list().find(r => r['상태'] !== '탈퇴' && nm_(r['학원명']) === nm_(v)); if (v !== NOACAD && !x) fail('「' + v + '」 학원을 찾지 못했어요. 목록에서 골라 주세요.');
+  const id = x ? x['학원ID'] : NOACAD + u.tid; if (!acads_(u).some(a => a.id === id)) { u.more = (u.more || []).concat([id]); cache_().put('rt_' + tok, JSON.stringify(u), 21600); log_(u.name, x ? '다른 학원 신청(겸임)' : '클래스로 신청', x ? x['학원명'] : u.name + ' 클래스'); }
+  clearMemo_(); return Object.assign({ aid: id }, home(tok));
+}
+/* 다른 학원 학생 대신 신청 (12-25 · 캠프 stuFind 와 같음): 이름을 정확히 넣어 회원 학생을 찾음. 졸업연주 학원 = 신청한 학원, 회원 기록 · 회비는 원래 학원 그대로 (p.from = 원래 학원) */
+function pxFrom_(r) { const a = r['학원ID'] && mem_('학원').list().find(x => x['학원ID'] === r['학원ID']), t = !a && tch_(r['담당교사ID']); return a ? a['학원명'] : t ? t['이름'] + ' 클래스' : '학원 없음'; }
+function pxBase_(s, id) { const r = mem_('학생').list().find(x => x['학생ID'] === id && x['상태'] !== '퇴원'); return r ? { id, name: r['이름'], tag: r['구분글자'] || '', birth: r['출생연도'] || '', inst: INSTS.indexOf(r['전공']) >= 0 ? r['전공'] : '', tid: '', paid: memPaid_(s, r), from: pxFrom_(r) } : null; }
+function stuFind(tok, aid, sid, name) {
+  const u = who_(tok), a = acadOf_(u, aid), s = sessOf_(sid), n = nm_(name); if (n.length < 2) fail('이름을 정확히 넣어 주세요.');
+  const mine = {}, own = {}, B = booked_(sid), C = s.cert ? certs_(sid) : {}; acads_(u).forEach(x => mine[x.id] = 1); stuList_(a, s).forEach(x => own[x.id] = 1);
+  return { hits: mem_('학생').list().filter(r => r['학생ID'] && r['상태'] !== '퇴원' && nm_(r['이름']) === n && !own[r['학생ID']] && !(r['학원ID'] && mine[r['학원ID']])).slice(0, 10).map(r => Object.assign(pxBase_(s, r['학생ID']), { booked: B[r['학생ID']] || null, cert: C[r['학생ID']] ? C[r['학생ID']].name : '' })) };
 }
 function acadOf_(u, aid) { const a = acads_(u).find(x => x.id === aid); if (!a) fail('이 학원으로 신청할 수 없어요.'); return a; }
 /** 그 학원 선생님들 (근무 중 + 원장) */
@@ -198,6 +216,7 @@ function teachersOf_(a) {
   const W = mem_('근무').list(), has = {}, on = {}; W.forEach(w => { has[w['교사ID']] = 1; if (w['학원ID'] === a.id && !w['종료']) on[w['교사ID']] = 1; });
   const A = mem_('학원').list().find(x => x['학원ID'] === a.id) || {};
   return T.filter(t => t['상태'] !== '탈퇴' && (on[t['교사ID']] || isHead_(A, t['교사ID']) || (!has[t['교사ID']] && [t['학원1'], t['학원2'], t['학원3']].indexOf(a.id) >= 0)))
+    .concat(a.me && !on[a.me] ? T.filter(t => t['교사ID'] === a.me) : [])   /* 겸임으로 연 학원: 신청하는 나도 담당 선생님으로 고를 수 있게 */
     .map(t => ({ id: t['교사ID'], name: t['이름'], inst: t['전공'] || '', role: isHead_(A, t['교사ID']) ? '원장' : '강사' }))
     .sort((x, y) => (y.role === '원장') - (x.role === '원장') || x.name.localeCompare(y.name, 'ko'));
 }
@@ -219,7 +238,7 @@ function memEnd_(rows, start0, events) {
 /** 그 학원 재원 학생 (회원관리) + 회비 자격 */
 function stuList_(a, s) {
   const cur = {}; mem_('담당').list().forEach(r => { if (!r['종료']) cur[r['학생ID']] = r['교사ID']; });
-  const S = mem_('학생').list().filter(r => r['상태'] !== '퇴원' && (a.direct ? (cur[r['학생ID']] || r['담당교사ID']) === a.id.slice(1) : r['학원ID'] === a.id)), ids = {}; S.forEach(r => ids[r['학생ID']] = 1);
+  const S = mem_('학생').list().filter(r => r['상태'] !== '퇴원' && (a.direct ? (cur[r['학생ID']] || r['담당교사ID']) === a.id.slice(1) && !(a.more && r['학원ID']) : r['학원ID'] === a.id)), ids = {}; S.forEach(r => ids[r['학생ID']] = 1);
   const D = {}, E = {}, W = {};
   mem_('연회비').list().forEach(d => { if (d['대상'] !== '학생' || !ids[d['ID']] || d['확인'] === '반려') return; if (d['확인'] === '신고') { W[d['ID']] = 1; return; } (D[d['ID']] = D[d['ID']] || []).push({ year: d['년도'], paid: d['납부'], date: d['납부일'], start: d['자격시작'] }); });
   mem_('재원이력').list().forEach(h => { if (ids[h['학생ID']]) (E[h['학생ID']] = E[h['학생ID']] || []).push({ s: h['상태'], d: h['날짜'] }); });
@@ -261,7 +280,7 @@ function home(tok) {
       tk: tk ? { id: tk.id, want: tk.want, mail: tk.mail, at: tk.at, give: s.tk.fixed ? tk.give : null, fee: s.tk.fixed ? tkBill_(s, tk) : 0 } : null, bill: bill_(s.id, a.id, { apps: ap }), buy: (b => b && { q: b.q, set: b.set, memo: b.memo, by: b.by })(buys_(s.id).find(b => b.aid === a.id)) || null,
       pays: pays.filter(r => r['회차ID'] === s.id && r['학원ID'] === a.id).map(r => ({ id: r['입금번호'], date: r['입금일'], name: r['입금자명'], amt: num_(r['금액']), st: r['상태'], why: r['까닭'], items: js_(r['항목'], {}) })),
       items: items_(s).filter(i => i.aid === a.id), cx: cx.filter(r => r['회차ID'] === s.id && (r['학원ID'] ? r['학원ID'] === a.id : ap.some(x => x.no === r['신청번호']))).map(r => ({ id: r['취소번호'], pid: r['참가자ID'], no: r['신청번호'], name: r['이름'], why: r['사유'], back: num_(r['환불예정액']), st: r['상태'], done: r['보낸날'], memo: r['처리메모'] })) }); }));
-  return { qs: qMine_(u, acads), qw: QW, payNt: ntMine_(u, acads), late: tbl_('교사출결').list().filter(r => r['교사ID'] === u.tid && r['상태'] !== '지움').map(r => ({ sid: r['회차ID'], kind: r['구분'], why: r['사유'], eta: r['도착예정'] })), par: parMine_(acads), parBank: parBanks_(acads), parOn: acads.filter(a => parOk_(a.id)).map(a => a.id), me: { tid: u.tid, name: u.name, admin: !!u.admin, inst: t['전공'] || '' }, acads, sess: S.map(s => { const o = Object.assign(sessPub_(s), room_(s, all.filter(x => x.sid === s.id))); o.rcvFor = acads.filter(a => rcvFor_(s, a.id)).map(a => a.id); o.rcv = Object.assign({}, s.rcv); delete o.rcv.acads; return o; }), mine, lib: lib_(), notes: notes_(), acct: bankTxt_('입금 계좌'), acctB: bankTxt_('뱃지 계좌'), acctT: bankTxt_('트로피 계좌'), tro: tros_().filter(x => acads.some(a => a.id === x.aid)), aud: auds_().filter(x => acads.some(a => a.id === x.aid)), test: test_(), now: today_(), nowT: now_(), shows: showsPub_(S, acads, all),
+  return { qs: qMine_(u, acads), qw: QW, payNt: ntMine_(u, acads), late: tbl_('교사출결').list().filter(r => r['교사ID'] === u.tid && r['상태'] !== '지움').map(r => ({ sid: r['회차ID'], kind: r['구분'], why: r['사유'], eta: r['도착예정'] })), all: u.admin ? [] : mem_('학원').list().filter(a => a['학원명'] && a['상태'] !== '탈퇴').map(a => a['학원명']).sort((x, y) => x.localeCompare(y, 'ko')), par: parMine_(acads.filter(a => !a.more)), parBank: parBanks_(acads.filter(a => !a.more)), parOn: acads.filter(a => !a.more && parOk_(a.id)).map(a => a.id), me: { tid: u.tid, name: u.name, admin: !!u.admin, inst: t['전공'] || '' }, acads, sess: S.map(s => { const o = Object.assign(sessPub_(s), room_(s, all.filter(x => x.sid === s.id))); o.rcvFor = acads.filter(a => rcvFor_(s, a.id)).map(a => a.id); o.rcv = Object.assign({}, s.rcv); delete o.rcv.acads; return o; }), mine, lib: lib_(), notes: notes_(), acct: bankTxt_('입금 계좌'), acctB: bankTxt_('뱃지 계좌'), acctT: bankTxt_('트로피 계좌'), tro: tros_().filter(x => acads.some(a => a.id === x.aid)), aud: auds_().filter(x => acads.some(a => a.id === x.aid)), test: test_(), now: today_(), nowT: now_(), shows: showsPub_(S, acads, all),
     meta: Object.assign({ insts: INSTS, books: BOOKS, types: TYPES, chairs: CHAIRS, ens: ENS }, songs_()) };
 }
 function students(tok, aid, sid) {
@@ -277,6 +296,7 @@ function addStu(tok, aid, sid, d) {
   if (name.length < 2) fail('학생 이름을 넣어 주세요.'); if (!/^\d{4}$/.test(birth) || +birth < 1950 || +birth > y) fail('출생연도 4자리를 넣어 주세요.');
   if (INSTS.indexOf(d.inst) < 0) fail('악기를 골라 주세요.'); instOk_(s, d.inst); if (!teachersOf_(a).some(t => t.id === d.tid)) fail('담당 선생님을 골라 주세요.');
   const S = mem_('학생'), L = S.list(), same = L.find(r => nm_(r['이름']) === nm_(name) && String(r['출생연도']) === birth && r['상태'] !== '퇴원' && (a.direct ? r['담당교사ID'] === u.tid : r['학원ID'] === aid));
+  if (same && a.more && a.direct && same['학원ID']) fail(name + ' 학생은 ' + pxFrom_(same) + ' 명단에 있어요. 그 학원으로 신청해 주세요.');
   if (same) fail(name + ' 학생은 이미 명단에 있어요. 이름으로 찾아 주세요.');
   const id = 'S' + String(L.reduce((m, r) => Math.max(m, +String(r['학생ID']).replace(/\D/g, '') || 0), 0) + 1).padStart(4, '0'), day = today_(), by = u.name + ' (졸업연주)';
   S.add({ '학생ID': id, '학원ID': a.direct ? '' : aid, '이름': name, '원래이름': name, '출생연도': birth, '전공': d.inst, '시작월': day.slice(0, 7), '상태': '재원', '담당교사ID': d.tid, '확인': '확인 필요', '확인메모': '졸업연주에서 추가(' + day.slice(5) + ')', '원본': '졸업연주', '수정일': now_(), '수정자': by });
@@ -318,7 +338,7 @@ function submit(tok, d) {
   if (reqId && apps_().some(x => x.reqId === reqId && x.byId === u.tid)) return Object.assign({ again: true, no: apps_().find(x => x.reqId === reqId).no }, home(tok));
   if (!openOf_(s)) fail('지금은 신청 기간이 아니에요.'); if (!inCity_(a.city, s.city)) fail(a.name + '은(는) ' + a.city + ' 회차로 신청해요.');
   const T = teachersOf_(a), B = booked_(s.id), S = {}; stuList_(a, s).forEach(x => S[x.id] = x); const C = s.cert ? certs_(s.id) : {}, seen = {}, ppl = [];
-  (d.ppl || []).slice(0, 400).forEach(q => { const b = S[q.id]; if (!b || seen[q.id]) return; seen[q.id] = 1; if (B[q.id]) fail(b.name + ' 학생은 이미 신청돼 있어요 (' + B[q.id].acad + ').'); const p = person_(s, a, q, b, T); instOk_(s, p.inst, p.name); ppl.push(p); });
+  (d.ppl || []).slice(0, 400).forEach(q => { const b = S[q.id] || (q.px ? pxBase_(s, String(q.id)) : null); if (!b || seen[q.id]) return; seen[q.id] = 1; if (B[q.id]) fail(b.name + ' 학생은 이미 신청돼 있어요 (' + B[q.id].acad + ').'); const p = person_(s, a, q, b, T); instOk_(s, p.inst, p.name); if (b.from) p.from = b.from; ppl.push(p); });
   (d.tch || []).slice(0, 60).forEach(id => { const t = T.find(x => x.id === id); if (!t || seen['t_' + id]) return; seen['t_' + id] = 1; if (B['t_' + id]) fail(t.name + ' 선생님은 이미 신청돼 있어요 (' + B['t_' + id].acad + ').'); ppl.push({ id: 't_' + id, kind: '교사', name: t.name, inst: t.inst, role: t.role, st: '정상', play: 0, dues: 0 }); });
   if (!ppl.length) fail('신청할 사람을 담아 주세요.');
   if (s.cert && !s.certDue) { const m = ppl.filter(p => !C[p.id]); if (m.length) fail('안전교육 수료증이 없어요: ' + m.map(p => p.name).slice(0, 5).join(', ') + (m.length > 5 ? ' 외 ' + (m.length - 5) + '명' : '')); }
@@ -327,7 +347,7 @@ function submit(tok, d) {
   const q = seat_(s); let left = q.left == null ? Infinity : q.W.length ? 0 : q.left, wait = 0; ppl.forEach((p, i) => { if (p.kind !== '학생') return; if (left > 0) left--; else { p.st = '대기'; p.wt = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss.SSS') + ('00' + i).slice(-3); wait++; } });
   if (wait && !d.waitOk) return { ok: false, full: wait, msg: '그 사이 정원이 찼어요. ' + wait + '명은 대기자로 신청돼요. 확인하고 다시 눌러 주세요.' };
   tbl_('신청').add({ '신청번호': no, '회차ID': s.id, '학원ID': a.id, '학원명': a.name, '신청자ID': u.tid, '신청자': u.name, '내용': JSON.stringify({ ppl, cls: a.head ? cleanCls_(d.cls) : {} }), '신청일시': now_(), '수정일시': now_(), '요청ID': reqId });
-  parTaken_(u, a, s, d.par, no, ppl);
+  if (!a.more) parTaken_(u, a, s, d.par, no, ppl);
   log_(u.name, '새 신청', no + ' · ' + a.name + ' · ' + ppl.length + '명'); mailDone_(u, s, a, no, ppl);
   clearMemo_(); return Object.assign({ no, wait }, home(tok));
 }
@@ -343,7 +363,7 @@ function savePerson(tok, no, pid, d) {
   const u = who_(tok), { x, a, s } = mineApp_(u, no); if (!editOf_(s)) fail('고칠 수 있는 기간이 지났어요. 협회에 문의해 주세요.');
   const k = x.ppl.findIndex(p => p.id === pid && (p.st === '정상' || p.st === '대기') && p.kind === '학생'); if (k < 0) fail('고칠 수 없는 신청이에요.'); const old = x.ppl[k];
   const b = stuList_(a, s).find(q => q.id === pid) || { id: old.id, name: old.name, tag: '', birth: old.birth, inst: old.inst, tid: old.tid };
-  const p = person_(s, a, d || {}, Object.assign({}, b, { paid: true }), teachersOf_(a)); if (p.inst !== old.inst) instOk_(s, p.inst, p.name); p.dues = num_(old.dues); if (old.st === '대기') { p.st = '대기'; p.wt = old.wt; } if (old.tro && p.type === '졸업') p.tro = old.tro; if (old.link) p.link = old.link; if (old.nolnk) p.nolnk = 1; if (old.adj) { p.adj = old.adj; p.play = num_(old.play); } x.ppl[k] = p; saveApp_(x);   /* 연회비는 신청할 때 정한 대로 */
+  const p = person_(s, a, d || {}, Object.assign({}, b, { paid: true }), teachersOf_(a)); if (p.inst !== old.inst) instOk_(s, p.inst, p.name); p.dues = num_(old.dues); if (old.st === '대기') { p.st = '대기'; p.wt = old.wt; } if (old.tro && p.type === '졸업') p.tro = old.tro; if (old.from) p.from = old.from; if (old.link) p.link = old.link; if (old.nolnk) p.nolnk = 1; if (old.adj) { p.adj = old.adj; p.play = num_(old.play); } x.ppl[k] = p; saveApp_(x);   /* 연회비는 신청할 때 정한 대로 */
   log_(u.name, '신청 고침', no + ' · ' + p.name + ' · ' + num_(old.play) + ' → ' + p.play); clearMemo_(); return home(tok);
 }
 function saveClass(tok, no, cls) { const u = who_(tok), { x, a, s } = mineApp_(u, no); if (!a.head) fail('졸업장 표기는 원장님만 고칠 수 있어요.'); if (!editOf_(s)) fail('고칠 수 있는 기간이 지났어요.'); x.cls = cleanCls_(cls); saveApp_(x); log_(u.name, '졸업장 표기 고침', no); clearMemo_(); return home(tok); }
@@ -419,7 +439,7 @@ function certUp(tok, sid, aid, pid, mime, b64, done) {
   const u = who_(tok), a = acadOf_(u, aid), s = sessOf_(sid); if (!s.cert) fail('이 회차는 수료증을 받지 않아요.'); if (!(s.on && (s.certDue ? today_() <= s.certDue : editOf_(s)))) fail('지금은 올릴 수 없어요.');
   done = dOk_(done, '수료'); if (!done || done > today_()) fail('수료증에 적힌 수료일을 넣어 주세요.'); if (certEnd_(done) < (s.date || today_())) fail('수료한 지 2년이 지나는 수료증이에요 (' + certEnd_(done) + '까지). 다시 교육을 받고 올려 주세요.');
   const ext = CERT_MIME[mime]; if (!ext) fail('사진(JPG · PNG)이나 PDF만 올릴 수 있어요.'); b64 = String(b64 || ''); if (!b64 || b64.length > 13500000) fail('파일이 비었거나 너무 커요. 10MB 아래로 올려 주세요.');
-  const T = String(pid).indexOf('t_') === 0 ? teachersOf_(a).find(t => 't_' + t.id === pid) : stuList_(a, s).find(x => x.id === pid); if (!T) fail('이 학원 명단에 없는 사람이에요.');
+  const T = String(pid).indexOf('t_') === 0 ? teachersOf_(a).find(t => 't_' + t.id === pid) : stuList_(a, s).find(x => x.id === pid) || (() => { const c = certs_(sid)[pid], b = booked_(sid)[pid]; return (c && c.aid !== aid) || (b && b.aid !== aid) ? null : pxBase_(s, String(pid)); })(); if (!T) fail('이 학원 명단에 없는 사람이에요.');
   const folder = set_('수료증 폴더'); if (!folder) fail('수료증을 넣을 폴더가 아직 없어요. 협회에 알려 주세요.');
   const safe = t => String(t).replace(/[\\/:*?"<>|]/g, '').trim(), fname = safe(a.name) + '-' + safe(T.name) + '-' + today_().replace(/-/g, '') + ext;
   const f = relay_('put', { folder, kind: '졸업연주 수료증 ' + s.city + ' ' + String(s.date).slice(0, 4), name: fname, mime, b64, share: false }), C = tbl_('수료증'), old = C.list().find(r => r['회차ID'] === sid && r['참가자ID'] === pid);
@@ -695,7 +715,7 @@ function pCancel(d, c) {
 }
 function pCancelBack(d) { const w = parMy_(d); if (w.bad) return PBAD; const m = w.r.m; if (!m.cx || m.cx.st !== '요청') fail('거둘 취소 요청이 없어요.'); m.cx = null; parSet_(w.r, m); log_('학부모(' + w.phone.slice(-4) + ')', '학부모 취소 요청 거둠', w.r.acad); clearMemo_(); return pOpen(d); }
 /** 선생님: 그 학원 신청 한 건 */
-function parOne_(tok, id) { const u = who_(tok), r = parRows_().find(x => x.id === id && x.st !== '지움'); if (!r) fail('신청을 찾지 못했어요.'); acadOf_(u, r.aid); return { u, r, m: r.m }; }
+function parOne_(tok, id) { const u = who_(tok), r = parRows_().find(x => x.id === id && x.st !== '지움'); if (!r) fail('신청을 찾지 못했어요.'); if (acadOf_(u, r.aid).more) fail('소속 학원의 학부모 신청만 볼 수 있어요.'); return { u, r, m: r.m }; }
 function parPay(tok, id, rid, ok, why) {
   const { u, r, m } = parOne_(tok, id), x = m.reps.find(q => q.id === rid); if (!x || x.st !== '신고') fail('확인할 입금 신고가 아니에요.'); why = str_(why, 100); if (!ok && !why) fail('반려하는 까닭을 넣어 주세요.');
   x.st = ok ? '확인' : '반려'; x.why = ok ? '' : why; x.by = u.name; x.byAt = now_(); parSet_(r, m); log_(u.name, ok ? '학부모 입금 확인' : '학부모 입금 반려', r.acad + ' · ' + r.name + ' · ' + x.amt); clearMemo_(); return home(tok);

@@ -10,7 +10,7 @@ const rSess = () => H.sess.filter(s => rKinds(s).length);
 const rCur = () => { const L = rSess(); return L.find(s => s.id === RS) || L[0]; };
 /* 참가 신청이 아직 없을 때는 이 세 가지만 보여 줌 */
 const rOnly = () => rSess().length > 0 && !canSess(acOf()).some(s => s.open) && !H.mine.some(m => m.aid === AC && m.apps.length);
-const rPill = (s, v) => { const k = RK[v][0], c = s.rcv[k]; return rOk(s, k) ? `<span class="pill ok">${c.end ? md(c.end) + '까지' : '마감일 미정'}</span>` : `<span class="pill">${c.on && c.end ? '마감' : '닫힘'}</span>`; };
+const rPill = (s, v) => { const k = RK[v][0], c = s.rcv[k]; return rOk(s, k) ? `<span class="pill ok">${!c.end ? '마감일 미정' : c.end < H.now ? '접수 중' : md(c.end) + '까지'}</span>` : `<span class="pill">${c.on && c.end ? '마감' : '닫힘'}</span>`; };
 const rCnt = q => H.meta.books.reduce((n, b) => n + (+(q || {})[b] || 0), 0);
 const rSt = s => `<span class="pill ${s === '확인' ? 'ok' : s === '다시 내기' || s === '대상 아님' ? 'b' : 'w'}">${s}</span>`;
 const rName = s => s.name || s.city + ' 졸업연주', rWhen = s => s.date ? dtm(s) + (s.venue ? ' · ' + s.venue : '') : '날짜와 장소는 정해지면 보여요';

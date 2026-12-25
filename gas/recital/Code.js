@@ -120,7 +120,7 @@ const openOf_ = s => s.on && !!s.open && within_(s.open, s.close);
 const editOf_ = s => s.on && !!s.open && within_(s.open, s.edit || s.close);
 /** 먼저 받는 접수: bd 뱃지 추가 구매 · tr 트로피 · au 음원. 참가 신청 기간과 따로 열고 닫음 (12-25 사용자) */
 const RCV = { bd: '뱃지 추가 구매', tr: '트로피 신청', au: '음원 내기' };
-const rcvOn_ = (s, k) => s.on && !!s.rcv[k].on && within_('', s.rcv[k].end);
+const rcvOn_ = (s, k) => s.on && !!s.rcv[k].on && (!!s.rcv[k].late || within_('', s.rcv[k].end));   /* late = 마감 뒤에도 받기 */
 const tkOpenOf_ = s => s.on && s.tk.on && !s.tk.fixed && !!s.tk.open && tkIn_(s.tk);
 /** 티켓 여는 시각 · 마감 시각까지 봄 (비우면 그날 0시 · 그날 끝) */
 function tkIn_(k) { const n = now_(); return n >= k.open + ' ' + (k.openT || '00:00') && (!k.close || n <= k.close + ' ' + (k.closeT || '23:59') + ':59'); }
@@ -480,7 +480,7 @@ function bankIn_(b, n) { const bank = str_(b.bank, 20), no = str_(b.no, 30), hol
 function aRcvSave(tok, sid, d) {
   BANKS.forEach(([k, n]) => { if (d && d[k] && typeof d[k] === 'object') bankIn_(d[k], n); });   /* 저장하기 전에 먼저 검사 */
   const a = adm_(tok), s = sessOf_(sid), T = tbl_('회차'), o = js_(T.list().find(r => r['회차ID'] === sid)['내용'], {}); d = d || {}; o.rcv = {};
-  Object.keys(RCV).forEach(k => { const x = d[k] || {}; o.rcv[k] = { on: !!x.on, end: dOk_(x.end, RCV[k] + ' 마감') }; if (x.on) o.on = true; });
+  Object.keys(RCV).forEach(k => { const x = d[k] || {}; o.rcv[k] = { on: !!x.on, end: dOk_(x.end, RCV[k] + ' 마감'), late: x.late == null ? !!s.rcv[k].late : !!x.late }; if (x.on) o.on = true; });
   if (Array.isArray(d.acads)) { const ok = {}; ok[NOACAD] = 1; mem_('학원').list().forEach(x => { if (x['상태'] !== '탈퇴') ok[x['학원ID']] = 1; }); o.rcv.acads = d.acads.map(String).filter((x, i, L) => ok[x] && L.indexOf(x) === i); if (!o.rcv.acads.length) fail('접수를 보일 학원을 하나 이상 골라 주세요.'); }
   o.bdg = { price: nOk_(d.price, '뱃지 가격'), set: nOk_(d.set, '교사용 세트 가격') }; T.set(s._i, { '내용': JSON.stringify(o), '수정일': now_(), '수정자': a.name });
   BANKS.forEach(([k, n]) => { const b = d[k]; if (!b || typeof b !== 'object') return; const v = bankIn_(b, n), S = tbl_('설정'), r = S.list().find(x => x['항목'] === n); if (v !== set_(n)) { if (r) S.set(r._i, { '값': v }); else S.add({ '항목': n, '값': v }); SET_ = null; } });

@@ -387,10 +387,10 @@ const rOnly = () => rSess().length > 0 && !canSess(acOf()).some(s => s.open) && 
 const rPill = (s, v) => { const k = RK[v][0], c = s.rcv[k]; return rOk(s, k) ? `<span class="pill ok">${c.end ? md(c.end) + '까지' : '마감일 미정'}</span>` : `<span class="pill">${c.on && c.end ? '마감' : '닫힘'}</span>`; };
 const rCnt = q => H.meta.books.reduce((n, b) => n + (+(q || {})[b] || 0), 0);
 const rSt = s => `<span class="pill ${s === '확인' ? 'ok' : s === '다시 내기' || s === '대상 아님' ? 'b' : 'w'}">${s}</span>`;
-const rName = s => s.name || s.city + ' 졸업연주', rWhen = s => s.date ? mdw(s.date) + (s.venue ? ' · ' + s.venue : '') : '날짜와 장소는 정해지면 보여요';
+const rName = s => s.name || s.city + ' 졸업연주', rWhen = s => s.date ? dtm(s) + (s.venue ? ' · ' + s.venue : '') : '날짜와 장소는 정해지면 보여요';
 function rHome() { return rSess().map(s => { const A = rAud(s.id), re = A.filter(x => x.st === '다시 내기').length, B = rBuy(s.id), T = rTro(s.id);
   const tx = { rb: B ? [rCnt(B.q) && rCnt(B.q) + '개', B.set && '교사용 세트 ' + B.set, !rCnt(B.q) && !B.set && '교환'].filter(Boolean).join(' · ') + ' 신청함' : '아직 신청 안 함', rt: T.length ? T.length + '명 신청함' : '아직 신청 안 함', ra: A.length ? new Set(A.map(x => x.name + x.inst)).size + '명 · ' + A.length + '개 냄' : '아직 안 냄' };
-  return `<div class="panel" style="gap:2px"><h2>${esc(rName(s))}</h2><p class="hint">${esc(rWhen(s))}</p></div>${re ? `<button class="note b rre" data-rv="ra|${esc(s.id)}"><b>다시 내 주세요</b> · 음원 ${re}개</button>` : ''}${rKinds(s).map(v => `<button class="rgo" data-rv="${v}|${esc(s.id)}">${HI[RK[v][2]]}<span><b>${RK[v][1]}</b><span class="hint">${tx[v]}</span></span>${rPill(s, v)}</button>`).join('')}`; }).join(''); }
+  return `<div class="panel" style="gap:2px"><h2>${esc(rName(s))}</h2><p class="hint">${esc(rWhen(s))}</p>${s.ask ? `<p class="hint">문의 ${esc(s.ask)}</p>` : ''}</div>${re ? `<button class="note b rre" data-rv="ra|${esc(s.id)}"><b>다시 내 주세요</b> · 음원 ${re}개</button>` : ''}${rKinds(s).map(v => `<button class="rgo" data-rv="${v}|${esc(s.id)}">${HI[RK[v][2]]}<span><b>${RK[v][1]}</b><span class="hint">${tx[v]}</span></span>${rPill(s, v)}</button>`).join('')}`; }).join(''); }
 const rHead = (s, v) => `<div class="spread"><h2>${RK[v][1]}</h2>${rPill(s, v)}</div>${acBar()}${rSess().length > 1 ? `<div class="row">${rSess().map(x => `<button class="btn sm ${x === s ? 'pri' : ''}" data-rv="${v}|${esc(x.id)}">${esc(rName(x))}</button>`).join('')}</div>` : `<p class="hint">${esc(rName(s))} · ${esc(acOf().name)}</p>`}`;
 const rNone = '<div class="panel"><p>지금 받고 있는 접수가 없어요.</p></div>';
 

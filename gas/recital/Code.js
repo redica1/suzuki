@@ -330,7 +330,7 @@ function person_(s, a, d, base, T, old) {
   o.ens = {}; if (o.type !== '도움연주') (ENS[o.inst] || []).forEach(e => { const v = (d.ens || {})[e[0]]; if (e[1].indexOf(v) >= 0) o.ens[e[0]] = v; });
   const R = ensRule_(o); R.no.forEach(n => delete o.ens[n]); R.must.forEach(n => { if (!o.ens[n] && !(old && !(old.ens || {})[n])) bad(n + ' 파트를 골라 주세요.'); });
   o.chair = o.inst === '첼로' && CHAIRS.indexOf(d.chair) >= 0 ? d.chair : ''; if (o.chair === CHAIRS[0]) o.chair = '';
-  o.sib = str_(d.sib, 40); o.dues = base.paid ? 0 : num_(s.dues); o.play = play_(s, o); return o;
+  o.sib = str_(d.sib, 40); o.sibI = o.sib && INSTS.indexOf(d.sibI) >= 0 ? d.sibI : ''; if (o.sib && !o.sibI && !old) bad('형제 악기를 골라 주세요.'); o.dues = base.paid ? 0 : num_(s.dues); o.play = play_(s, o); return o;
 }
 function cleanCls_(c) { const o = {}; INSTS.forEach(i => { const v = str_(c && c[i], 80); if (v) o[i] = v; }); return o; }
 
@@ -975,7 +975,9 @@ function aEditPpl(tok, sid, no, pid, d) {
   const a = adm_(tok), s = sessOf_(sid), x = apps_(sid).find(q => q.no === no), k = x ? x.ppl.findIndex(p => p.id === pid && p.kind === '학생' && (p.st === '정상' || p.st === '대기')) : -1; if (k < 0) fail('고칠 수 없는 신청이에요.'); d = d || {};
   const old = x.ppl[k], name = str_(d.name, 30), tid = old.tid || '-'; if (!name) fail('이름을 넣어 주세요.');
   const n = person_(s, null, Object.assign({}, d, { tid }), { id: old.id, name, birth: old.birth, inst: '', tid, paid: true }, [{ id: tid, name: old.tch || '' }], old); if (n.inst !== old.inst) instOk_(s, n.inst, n.name);
-  const p = Object.assign({}, old, n, { st: old.st, tid: old.tid || '', dues: num_(old.dues) }); if (old.adj) p.play = num_(old.play); if (p.type !== '졸업') delete p.tro;
+  const p = Object.assign({}, old, n, { st: old.st, tid: old.tid || '', dues: num_(old.dues) }), tn = str_(d.tch, 40);
+  if (d.tch != null && tn !== String(old.tch || '')) { const t = teachersOf_({ id: x.aid, name: x.acad, direct: String(x.aid).indexOf(NOACAD) === 0 }).find(q => q.name === tn); p.tch = tn; p.tid = t ? t.id : ''; }   /* 교사명을 바꾸면 그 학원 선생님을 이름으로 찾아 이음 */
+  if (old.adj) p.play = num_(old.play); if (p.type !== '졸업') delete p.tro;
   x.ppl[k] = p; saveApp_(x); log_(a.name, '신청 고침', no + ' · ' + old.name + (old.name !== p.name ? ' → ' + p.name : '') + ' · ' + [old, p].map(q => [q.inst, q.type, (q.books || []).join('·'), q.song || q.help].join(' ')).join(' → ') + ' · ' + num_(old.play) + ' → ' + p.play); clearMemo_(); return aData(tok);
 }
 function aAdj(tok, sid, no, pid, play, dues, why) {

@@ -347,7 +347,7 @@ function submit(tok, d) {
   const q = seat_(s); let left = q.left == null ? Infinity : q.W.length ? 0 : q.left, wait = 0; ppl.forEach((p, i) => { if (p.kind !== '학생') return; if (left > 0) left--; else { p.st = '대기'; p.wt = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss.SSS') + ('00' + i).slice(-3); wait++; } });
   if (wait && !d.waitOk) return { ok: false, full: wait, msg: '그 사이 정원이 찼어요. ' + wait + '명은 대기자로 신청돼요. 확인하고 다시 눌러 주세요.' };
   tbl_('신청').add({ '신청번호': no, '회차ID': s.id, '학원ID': a.id, '학원명': a.name, '신청자ID': u.tid, '신청자': u.name, '내용': JSON.stringify({ ppl, cls: a.head ? cleanCls_(d.cls) : {} }), '신청일시': now_(), '수정일시': now_(), '요청ID': reqId });
-  if (!a.more) parTaken_(u, a, s, d.par, no, ppl);
+  if (!a.more) parTaken_(u, a, s, d.par, no, ppl, d.parK);
   log_(u.name, '새 신청', no + ' · ' + a.name + ' · ' + ppl.length + '명'); mailDone_(u, s, a, no, ppl);
   clearMemo_(); return Object.assign({ no, wait }, home(tok));
 }
@@ -651,7 +651,7 @@ const parOpen_ = s => s.on && (test_() || within_('', s.close) && (!s.date || to
 /** 이 신청의 금액: 담기 전 = 예상(참가비), 담은 뒤 = 참가 신청에 들어간 그 아이들의 확정 금액(연회비 포함) */
 function parFee_(r) {
   if (r.m.no) { const x = apps_(r.sid).find(q => q.no === r.m.no), L = x ? x.ppl.filter(p => (r.m.pids || []).indexOf(p.id) >= 0) : []; return { sure: true, tot: L.reduce((n, p) => n + pTot_(p), 0), live: L.filter(p => p.st !== '취소').length, ppl: L.map(p => ({ name: p.name, inst: p.inst, type: p.type, books: p.books, song: p.song || p.help || '', st: p.st, amt: pTot_(p), dues: p.st === '취소' || p.st === '대기' ? 0 : num_(p.dues) })) }; }
-  const s = sess_().find(x => x.id === r.sid); if (!s || !s.open) return { sure: false, tot: null, live: 0, ppl: [] };
+  const s = sess_().find(x => x.id === r.sid); if (!s || !s.open || r.d.kids.some(k => !k.type)) return { sure: false, tot: null, live: 0, ppl: [] };
   return { sure: false, tot: r.d.kids.reduce((n, k) => n + play_(s, k), 0), live: 0, ppl: [] };
 }
 const parPaid_ = (r, st) => r.m.reps.filter(x => st ? x.st === st : x.st !== '반려').reduce((n, x) => n + num_(x.amt), 0);
@@ -678,17 +678,22 @@ const PBAD = { ok: false, msg: '이름이나 비밀번호가 처음 넣은 것�
 const parOut_ = r => r ? { id: r.id, st: r.st, at: r.at, kids: r.d.kids, memo: r.d.memo, reps: r.m.reps.map(x => ({ id: x.id, nm: x.nm, d: x.d, amt: x.amt, st: x.st, why: x.why || '' })), cx: r.m.cx, ed: r.m.ed || null, fee: parFee_(r), bank: parBankOf_(r.aid) } : null;
 function pOpen(d) { const w = parWho_(d); if (w.bad) return PBAD; if (w.r) return { req: parOut_(w.r) };
   const g = parRows_().filter(x => x.st === '지움' && x.m.del && x.phone === w.phone && x.aid === w.a['학원ID'] && x.sid === w.s.id && nm_(x.name) === nm_(w.name) && hash_(w.pin, x.id) === x.pin).pop(); return { req: null, del: g ? { at: g.m.del.at, why: g.m.del.why, kids: g.d.kids, memo: g.d.memo } : null }; }
-/** 아이들 값 검사 (학부모가 보낼 때 · 선생님이 고칠 때 같이 씀) */
+/** 학부모는 아이 이름만 보냄 (12-25 사용자). 같은 이름에 선생님이 이미 넣어 둔 값은 그대로 이어 감 */
+function parNames_(L, old) {
+  const seen = {}, kids = (Array.isArray(L) ? L : []).slice(0, 6).map(k => { const name = str_(k && k.name, 20).replace(/\s+/g, ' ').trim(), n = nm_(name); if (n.length < 2) fail('아이 이름을 넣어 주세요.'); if (seen[n]) fail(name + ': 같은 이름이 두 번 있어요.'); seen[n] = 1; return Object.assign({ birth: '', inst: '', type: '', books: [], song: '' }, (old || []).find(x => nm_(x.name) === n), { name }); });
+  if (!kids.length) fail('아이를 한 명 이상 넣어 주세요.'); return kids;
+}
+/** 아이들 값 검사 (선생님이 고칠 때). 이름 말고는 비워 둘 수 있음 */
 function parKids_(s, L) {
   const y = +today_().slice(0, 4), kids = (Array.isArray(L) ? L : []).slice(0, 6).map(k => { k = k || {}; const o = { name: str_(k.name, 20), birth: String(k.birth || '').trim(), inst: k.inst, type: k.type, books: [], song: str_(k.song, 40) }, bad = m => fail((o.name || '아이') + ': ' + m);
-    if (o.name.length < 2) bad('이름을 넣어 주세요.'); if (!/^\d{4}$/.test(o.birth) || +o.birth < 1950 || +o.birth > y) bad('출생연도 4자리를 넣어 주세요.'); if (INSTS.indexOf(o.inst) < 0) bad('악기를 골라 주세요.'); instOk_(s, o.inst, o.name);
-    if (o.type !== '졸업' && !(TYPES.indexOf(o.type) > 0 && s.types[o.type] && s.types[o.type].on)) bad('참가 구분을 골라 주세요.'); if (o.type === '졸업') { o.books = BOOKS.filter(b => (k.books || []).indexOf(b) >= 0); if (!o.books.length) bad('졸업할 권을 골라 주세요.'); } return o; });
+    if (o.name.length < 2) bad('이름을 넣어 주세요.'); if (o.birth && (!/^\d{4}$/.test(o.birth) || +o.birth < 1950 || +o.birth > y)) bad('출생연도 4자리를 넣어 주세요.'); o.inst = o.inst || ''; if (o.inst) { if (INSTS.indexOf(o.inst) < 0) bad('악기를 골라 주세요.'); instOk_(s, o.inst, o.name); }
+    o.type = o.type || ''; if (!o.type) return o; if (o.type !== '졸업' && !(TYPES.indexOf(o.type) > 0 && s.types[o.type] && s.types[o.type].on)) bad('참가 구분을 골라 주세요.'); if (o.type === '졸업') { o.books = BOOKS.filter(b => (k.books || []).indexOf(b) >= 0); if (!o.books.length) bad('졸업할 권을 골라 주세요.'); } return o; });
   if (!kids.length) fail('아이를 한 명 이상 넣어 주세요.'); return kids;
 }
 function pSave(d) {
   const w = parWho_(d); if (w.bad) return PBAD; if (!parOpen_(w.s)) fail('지금은 신청 기간이 아니에요.'); if (!d.agree) fail('동의에 체크해 주세요.'); if (w.r && w.r.st === '담음') fail('선생님이 이미 담아서 고칠 수 없어요. 학원 선생님께 말씀해 주세요.'); if (w.r && w.r.m.cx && w.r.m.cx.st === '요청') fail('취소 요청을 먼저 거둬 주세요.');
-  const kids = parKids_(w.s, d.kids);
-  const T = tbl_('학부모'), body = JSON.stringify({ kids, memo: str_(d.memo, 300) });
+  const kids = parNames_(d.kids, w.r && w.r.d.kids);
+  const T = tbl_('학부모'), body = JSON.stringify({ kids, memo: w.r ? w.r.d.memo : '' });
   /* 취소한 뒤 다시 보내면 새로 참가: 앞의 입금 · 담은 기록은 old 로 옮김 */
   if (w.r) { const again = w.r.st === '취소', m = w.r.m; T.set(w.r._i, Object.assign({ '내용': body, '마지막': now_(), '상태': '보냄' }, again ? { '담은때': '', '담은분': '', '돈': JSON.stringify({ reps: [], cx: null, ag: now_(), old: (m.old || []).concat([{ reps: m.reps, cx: m.cx, no: m.no || '' }]).slice(-5) }) } : {})); }
   else { const id = rid_('P'); T.add({ '접수ID': id, '회차ID': w.s.id, '학원ID': w.a['학원ID'], '학원명': w.a['학원명'], '보호자': w.name, '휴대전화': w.phone.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'), '내용': body, '상태': '보냄', '비번': hash_(w.pin, id), '처음': now_(), '마지막': now_(), '돈': JSON.stringify({ reps: [], cx: null, ag: now_() }) }); }
@@ -740,11 +745,11 @@ function parEdit(tok, id, d) {
 }
 function parDrop(tok, id, why) { const u = who_(tok), r = parRows_().find(x => x.id === id && x.st !== '지움'); if (!r) fail('신청을 찾지 못했어요.'); acadOf_(u, r.aid); if (r.st === '담음') fail('이미 담은 신청이에요.'); if (r.st !== '취소' && parPaid_(r)) fail('입금 신고가 있는 신청이에요. 입금을 반려하거나 취소로 처리해 주세요.'); r.m.del = { at: now_(), why: str_(why, 200) }; parSet_(r, r.m, { '상태': '지움', '담은분': u.name, '담은때': now_() }); log_(u.name, '학부모 신청 지움', r.acad + ' · ' + r.name); clearMemo_(); return home(tok); }
 /** 참가 신청이 저장될 때 함께 담음 표시 */
-function parTaken_(u, a, s, ids, no, ppl) {
+function parTaken_(u, a, s, ids, no, ppl, K) {
   if (!Array.isArray(ids) || !ids.length) return; const T = tbl_('학부모');
   parRows_().forEach(r => { if (ids.indexOf(r.id) < 0 || r.aid !== a.id || r.sid !== s.id || r.st !== '보냄') return;
-    /* 이름 + 출생연도로 이 신청의 아이를 찾아 둠 (동명이인 구분글자는 이름 뒤에 붙음) */
-    const pids = ppl.filter(p => p.kind === '학생' && r.d.kids.some(k => String(p.birth).slice(0, 4) === k.birth && nm_(p.name).indexOf(nm_(k.name)) === 0)).map(p => p.id); if (!pids.length) return;
+    /* 선생님이 담을 때 고른 학생(K)으로 이 신청의 아이를 찾아 둠. 없으면 이름(+ 출생연도)으로 (동명이인 구분글자는 이름 뒤에 붙음) */
+    const pk = K && Array.isArray(K[r.id]) ? K[r.id] : null, pids = ppl.filter(p => p.kind === '학생' && (pk ? pk.indexOf(p.id) >= 0 : r.d.kids.some(k => (!k.birth || String(p.birth).slice(0, 4) === k.birth) && (nm_(p.name) === nm_(k.name) || p.name.indexOf(k.name + ' ') === 0)))).map(p => p.id); if (!pids.length) return;
     r.m.no = no; r.m.pids = pids; parSet_(r, r.m, { '상태': '담음', '담은때': now_(), '담은분': u.name }); });
 }
 function aParSet(tok, v) {

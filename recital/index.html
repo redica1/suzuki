@@ -75,6 +75,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => (+n || 0).toLocaleString('ko-KR') + '원';
 const md = d => /^\d{4}-\d{2}-\d{2}/.test(d || '') ? (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일' : '';
+/* 회원관리의 졸업연주 지역 묶음(「대구·부산·울산·경상」)에 회차 지역(「대구」)이 들어 있는지 */
+const inCity = (g, city) => !g || !city || g === city || g.split(/[·,\s]+/).includes(city);
 const dtm = s => mdw(s.date) + (s.date && s.time ? ' ' + (+s.time.slice(0, 2) < 12 ? '오전 ' : '오후 ') + (+s.time.slice(0, 2) % 12 || 12) + '시' + (s.time.slice(3) === '00' ? '' : ' ' + +s.time.slice(3) + '분') : '');
 const mdw = d => md(d) ? md(d) + '(' + '일월화수목금토'[new Date(d.slice(0, 10) + 'T00:00:00Z').getUTCDay()] + ')' : '날짜 미정';
 const store = (k, v) => { k = 'rc_' + (STG ? 't_' : '') + k; try { if (v === undefined) return sessionStorage.getItem(k); v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { } return null; };
@@ -123,7 +125,7 @@ const N0 = () => ({ step: 1, aid: '', sid: '', L: null, on: {}, ton: {}, info: {
 let N = N0();
 const STEPS = ['지역', '참가자', '졸업 정보', '확인'];
 const acad = () => H.acads.find(a => a.id === N.aid), sess = id => H.sess.find(s => s.id === (id || N.sid));
-const canSess = a => H.sess.filter(s => !a || !a.city || !s.city || a.city === s.city);
+const canSess = a => H.sess.filter(s => !a || inCity(a.city, s.city));
 function onLogout() { TOK = ''; store('tok', null); H = null; N = N0(); RB = RT = RA = null; render(); }
 function took(r) { H = r; if (r.tok) { TOK = r.tok; store('tok', TOK); } tkWait(); }
 /* 티켓 여는 시각이 되면 화면이 스스로 열림 (서버 시각 기준) */

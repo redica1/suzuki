@@ -8,7 +8,7 @@ out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 for n in ('index', 'admin', 'parent'):
     t = read('web', n + '.src.html')
-    for k, f in (('BASE', 'base.css'), ('COMMON', 'common.js'), ('TEACH2', 'teach2.js'), ('ADMIN2CSS', 'admin2.css'), ('ADMIN2', 'admin2.js'), ('ADMIN3', 'admin3.js'), ('ADMIN4', 'admin4.js')):
+    for k, f in (('BASE', 'base.css'), ('COMMON', 'common.js'), ('TEACH2', 'teach2.js'), ('TEACH3', 'teach3.js'), ('ADMIN2CSS', 'admin2.css'), ('ADMIN2', 'admin2.js'), ('ADMIN3', 'admin3.js'), ('ADMIN4', 'admin4.js'), ('ADMIN5', 'admin5.js')):
         t = t.replace('/*' + k + '*/', read('web', f))
     t = t.replace('/*UILIB*/', re.sub(r'</?script>', '', read('..', 'common', 'UiLib.html')))
     open(os.path.join(out, n + '.html'), 'w', encoding='utf-8').write(t)

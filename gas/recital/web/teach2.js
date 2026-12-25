@@ -6,9 +6,9 @@ const notesFor = sid => H.notes.filter(n => n.to !== '학부모' && (!sid || !n.
 const parL = () => H.par.filter(p => p.aid === AC && p.st !== '담음');
 const icoB = (go, t, ic, n) => `<button class="hbox" data-go="${go}">${HI[ic]}<b>${t}</b>${n ? `<span class="hn">${n}</span>` : ''}</button>`;
 function vHome() { const N1 = notesFor()[0], M = H.mine.filter(m => m.aid === AC), S = canSess(acOf()).filter(s => s.date), nx = S.filter(s => s.date >= H.now).sort((a, b) => a.date < b.date ? -1 : 1)[0];
-  return `${acBar()}${N1 ? `<button class="hwide" data-go="note">${HI.mega}<span style="min-width:0;display:grid"><b>공지사항</b><small>${esc(N1.title)}</small></span><span class="ar">›</span></button>` : ''}
+  return `${acBar()}${N1 ? `<button class="hwide" data-go="note">${HI.mega}<span style="min-width:0;display:grid"><b>공지사항</b><small>${esc(N1.title)}</small></span><span class="ar">›</span></button>` : ''}${rHome()}${rOnly() ? '' : `
 ${nx ? `<div class="panel" style="gap:4px"><div class="spread"><b>${esc(nx.city)} · ${mdw(nx.date)}</b>${nx.isOpen ? '<span class="pill ok">신청 중</span>' : `<span class="pill">${nx.open && nx.open > H.now ? md(nx.open) + '부터 신청' : nx.open ? '신청 마감' : '준비 중'}</span>`}</div><span class="hint">${esc(nx.venue)}${nx.max ? ` · ${nx.waits || nx.left < 1 ? '정원 마감, 대기자로 신청돼요' : '남은 자리 ' + nx.left}` : ''}</span></div>` : ''}
-<div class="hgrid">${icoB('new', '참가 신청', 'add')}${icoB('my', '내 신청', 'list', M.reduce((n, m) => n + m.apps.reduce((k, a) => k + a.ppl.filter(p => p.kind === '학생' && p.st !== '취소').length, 0), 0))}${icoB('tk', '티켓 구매', 'tick')}${icoB('day', '졸연 포털', 'cal')}${H.parOn.includes(AC) ? icoB('par', '학부모 신청', 'team', parL().length) : ''}${icoB('lib', '자료실', 'fold')}${icoB('gd', '안내 그림', 'map')}${icoB('late', '불참 · 지각 신고', 'clock')}</div>`; }
+<div class="hgrid">${icoB('new', '참가 신청', 'add')}${icoB('my', '내 신청', 'list', M.reduce((n, m) => n + m.apps.reduce((k, a) => k + a.ppl.filter(p => p.kind === '학생' && p.st !== '취소').length, 0), 0))}${icoB('tk', '티켓 구매', 'tick')}${icoB('day', '졸연 포털', 'cal')}${H.parOn.includes(AC) ? icoB('par', '학부모 신청', 'team', parL().length) : ''}${icoB('lib', '자료실', 'fold')}${icoB('gd', '안내 그림', 'map')}${icoB('late', '불참 · 지각 신고', 'clock')}</div>`}`; }
 
 /* 공지 · 안내 그림 */
 const noteCard = n => `<article class="panel"><div class="spread"><h3>${n.ring ? '<span class="pill w">알림</span> ' : ''}${esc(n.title)}</h3><span class="hint">${md(n.at)} ${esc(n.at.slice(11, 16))}</span></div>${n.img ? `<img class="gd" src="guide/${esc(n.img)}.png" alt="${esc(GUIDE[n.img] || n.title)}" loading="lazy">` : ''}${n.text ? `<div class="ntx">${esc(n.text)}</div><div class="row" style="justify-content:flex-end"><button class="btn sm" data-cpn="${esc(n.id)}">글 복사</button></div>` : ''}</article>`;
@@ -82,7 +82,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && H 
 
 /** 이 파일의 단추들. 처리했으면 true */
 async function actT(d, b) { const a = d.act;
-  if (d.ac) { AC = d.ac; store('ac', AC); if (V === 'new') { N = N0(); pickSess(); } render(); return true; }
+  if (d.ac) { AC = d.ac; store('ac', AC); RB = RT = RA = null; if (RK[V] && !rSess().length) V = 'home'; if (V === 'new') { N = N0(); pickSess(); } render(); return true; }
   if (d.dt) { DT = d.dt; const x = document.querySelector('.subt').scrollLeft; render(); document.querySelector('.subt').scrollLeft = x; return true; }
   if (d.cpn) { const n = H.notes.find(x => x.id === d.cpn); await navigator.clipboard.writeText(n.title + '\n\n' + n.text); toast('복사했어요'); return true; }
   if (a === 'parCp') { await navigator.clipboard.writeText(parUrl()); toast('주소를 복사했어요'); return true; }

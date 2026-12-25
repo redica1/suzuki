@@ -12,7 +12,7 @@ OG = re.compile(r'<!--OG-->.*?<!--/OG-->', re.S)
 os.makedirs(out, exist_ok=True)
 for n in ('index', 'admin', 'parent'):
     t = read('web', n + '.src.html')
-    for k, f in (('BASE', 'base.css'), ('COMMON', 'common.js'), ('TEACH2', 'teach2.js'), ('TEACH3', 'teach3.js'), ('ADMIN2CSS', 'admin2.css'), ('ADMIN2', 'admin2.js'), ('ADMIN3', 'admin3.js'), ('ADMIN4', 'admin4.js'), ('ADMIN5', 'admin5.js'), ('ADMIN6', 'admin6.js')):
+    for k, f in (('BASE', 'base.css'), ('COMMON', 'common.js'), ('TEACH2', 'teach2.js'), ('TEACH3', 'teach3.js'), ('ADMIN2CSS', 'admin2.css'), ('ADMIN2', 'admin2.js'), ('ADMIN3', 'admin3.js'), ('ADMIN4', 'admin4.js'), ('ADMIN5', 'admin5.js'), ('ADMIN6', 'admin6.js'), ('ADMIN7', 'admin7.js')):
         t = t.replace('/*' + k + '*/', read('web', f))
     t = t.replace('/*UILIB*/', re.sub(r'</?script>', '', read('..', 'common', 'UiLib.html')))
     p = os.path.join(keep, n + '.html') if keep else ''

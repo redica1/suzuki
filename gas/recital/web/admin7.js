@@ -1,0 +1,7 @@
+/* ---------- 관리자: 학원 화면 열기 (admin7.js, 12-25) — 캠프의 「학원 화면 열기」와 같음. 고른 학원의 선생님 화면을 새 탭으로 ---------- */
+let AAV = '';
+function aaBox(s) { const o = (v, t) => `<option value="${esc(v)}" ${v === AAV ? 'selected' : ''}>${esc(t)}</option>`, L = D.aca.slice().sort((x, y) => ko(x.name, y.name)), my = L.filter(a => a.city && s.city && inCity(a.city, s.city)), etc = L.filter(a => !my.includes(a));
+  return `<div class="aas"><b>학원 화면 열기</b><select id="aaS" aria-label="학원 화면 열기">${o('', '학원 · 선생님 고르기')}${my.length ? `<optgroup label="${esc(my[0].city)}">${my.map(a => o(a.id, a.name)).join('')}</optgroup>` : ''}<optgroup label="${my.length ? '다른 지역' : '학원'}">${etc.map(a => o(a.id, a.name)).join('')}</optgroup>${D.solo.length ? `<optgroup label="학원 없는 선생님">${D.solo.map(t => o(t.id, t.name + (t.inst ? ' · ' + t.inst : ''))).join('')}</optgroup>` : ''}</select><button type="button" class="btn pri" data-act="aaGo">열기</button></div>`; }
+async function act7(d) { if (d.act !== 'aaGo') return false; if (!AAV) throw new Error('학원이나 선생님을 골라 주세요.');
+  const w = window.open('about:blank', '_blank'); try { const r = await call('aActAs', TOK, AAV), u = location.pathname.replace(/[^/]*$/, '') + '?' + (STG ? 'test&' : '') + 'aa=' + encodeURIComponent(r.key); if (w) w.location.href = u; else location.href = u; } catch (e) { if (w) w.close(); throw e; } return true; }
+document.addEventListener('change', e => { if (e.target.id === 'aaS') AAV = e.target.value; });

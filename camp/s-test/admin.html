@@ -2658,8 +2658,10 @@ function chip(e,p,i){const k=e.id+'|'+p.n;if(gone(p.n))return `<button type="but
 /* 표 칸: 역할 하나에 이름을 쉼표로 (예: 연주 황선영, 곽은수, 오영근) · 이름을 누르면 바꾸기 */
 /* 12-17 사용자: 화면 표기 — 1바이올린 → Vn 1 · 2바이올린 → Vn 2 · 바이올린 → Vn · 첼로 → Vc (저장된 역할 이름은 그대로) */
 const RLB=t=>String(t??'').replace(/([12])\s*바이올린/g,'Vn $1').replace(/바이올린/g,'Vn').replace(/첼로/g,'Vc').replace(/비올라/g,'Va').replace(/플루트|플룻/g,'Fl').replace(/피아노/g,'Pf').replace(/콘트라베이스|더블\s*베이스/g,'D.B');   /* 12-17 사용자: 비올라 · 플루트도 · 센스있게 */
+/* 12-25 사용자: 「○ 수석」은 늘 「○」 바로 위 (예: 2바이올린 수석 → 2바이올린) */
+function headUp(G){G.filter(g=>/\s*수석$/.test(g.r)).forEach(h=>{const k=h.r.replace(/\s*수석$/,''),b=G.find(g=>g.r===k);if(!b)return;G.splice(G.indexOf(h),1);G.splice(G.indexOf(b),0,h)});return G}
 function chipsByRole(e){if(!e.ppl.length)return '';const G=[];e.ppl.forEach((p,i)=>{let g=G.find(x=>x.r===p.r);if(!g)G.push(g={r:p.r,L:[]});g.L.push({p,i})});
-  {const LD=['지휘','사회','통역','진행'],o=r=>{const j=LD.indexOf(r);return j<0?99:j};G.forEach((g,j)=>g.j=j);G.sort((x,y)=>(o(x.r)-o(y.r))||(x.j-y.j))}   /* 12-19 사용자: 사회자는 지휘자 아래 (인쇄 칸 순서와 같게) */
+  {const LD=['지휘','사회','통역','진행'],o=r=>{const j=LD.indexOf(r);return j<0?99:j};G.forEach((g,j)=>g.j=j);G.sort((x,y)=>(o(x.r)-o(y.r))||(x.j-y.j));headUp(G)}   /* 12-19 사용자: 사회자는 지휘자 아래 (인쇄 칸 순서와 같게) */
   return `<div class="rgls">${G.map(g=>`<div class="rgl"><span class="rl r-${esc(g.r)}">${esc(RLB(g.r))}</span> ${g.L.map(({p,i})=>{const k=e.id+'|'+p.n,go=gone(p.n),bad=ST.off.has(k)?'못 오는 날':'',sw=A.swap&&A.swap.eid===e.id&&A.swap.i===i,ov=ovTxt(e,p);
     return `<button type="button" class="pnm ${go?'gone':''} ${bad?'bad':''} ${ov?OVC(p.n,p.r):''} ${sw?'swapping':''}" data-achip="${e.id}|${i}" title="${esc(LB(p.n))} · ${esc(p.r)}${go?' · '+goneTxt(p.n):''}${bad?' · '+bad:''}${ov?' · '+esc(ov):''}${TAG(p.n)?' · '+esc(TAG(p.n)):''}">${ov?OVD(p.n,p.r):''}${esc(short(NAME(p.n)))}${go?`(${goneTxt(p.n)})`:''}</button>`}).join('<span class="cm">, </span>')}</div>`).join('')}</div>`}
 const capOf=(d,room)=>+(((D.rooms[d]||[]).find(r=>r[0]===room)||[])[2])||0;
@@ -3005,7 +3007,7 @@ function vWho(){if(!A.whoOne)return vWhoAll();
     return `<div class="dayblk"><div class="dlab">${dl}${off?` <span class="pill bad">${off}</span>`:''}</div>${its.map(({e,r})=>{const k=e.id+'|'+me;return `<div class="ditem ${ST.off.has(k)?'bad':ST.clash.has(k)?'blu':'kbx '+kCls(e)}"><span class="num dt">${e.s}</span><span><span class="arole">${r}</span><button type="button" class="evlink" data-aevpop="${e.id}" title="프로그램 내용 보기">${evLabel(e)}</button> · ${esc(e.room)} <span class="cap" style="margin:0">${esc(locOf(d,e.room))} · ~${e.e}</span></span></div>`}).join('')||'<span class="cap">일정 없음</span>'}</div>`}).join('')}</div>`}
 
 /* 교사별 일정에서 공연·레슨 이름을 누르면: 프로그램표 칸 내용(대상 · 설명 · 역할별 사람)을 팝업으로 */
-function evPop(e){const G=[];e.ppl.forEach(p=>{let g=G.find(x=>x.r===p.r);if(!g)G.push(g={r:p.r,N:[]});g.N.push(LB(p.n))});const tt=tgTxt(e.tg);
+function evPop(e){const G=[];e.ppl.forEach(p=>{let g=G.find(x=>x.r===p.r);if(!g)G.push(g={r:p.r,N:[]});g.N.push(LB(p.n))});headUp(G);const tt=tgTxt(e.tg);
   modal(`${D.days[e.d]} ${e.s}~${e.e}`,`<div class="evpop"><h3 style="margin:4px 0">${evLabel(e)}</h3><p class="cap" style="margin:0">${esc(e.cat)} · ${esc(e.room)} ${esc(locOf(e.d,e.room))}</p>
     ${tt?`<p><span class="tgline">${esc(tt)}</span></p>`:''}${e.desc.length?`<p>${e.desc.map(esc).join('<br>')}</p>`:''}
     ${G.length?`<table class="pft"><tbody>${G.map(g=>`<tr><th style="white-space:nowrap;text-align:left;padding-right:10px">${esc(g.r)}</th><td>${g.N.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table>`:'<p class="cap">아직 넣은 사람이 없어요.</p>'}</div>`)}

@@ -483,9 +483,9 @@ function auds_(sid) { return tbl_('음원').list().filter(r => r['음원ID'] && 
 const AUD_MIME = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav' };
 /** 음원 하나 (여름캠프 음원 내기와 같은 칸: 이름 · 곡명 · 시간 · 유튜브 + 졸업 권 · 파일). 「다시 내기」 였던 같은 권 음원은 새로 내면 지움 */
 function audAdd(tok, sid, aid, d) {
-  const { u, a, s } = rcvGo_(tok, sid, aid, 'au'); d = d || {}; const k = kid_(d, s), bk = BOOKS.filter(b => (Array.isArray(d.bk) ? d.bk : []).indexOf(b) >= 0), so = str_(d.so, 120), mn = String(d.mn == null ? '' : d.mn).trim();
-  if (!bk.length) fail('졸업하는 권을 골라 주세요.'); if (!so) fail('곡명을 넣어 주세요.'); if (!/^\d{1,2}$/.test(mn) || +mn < 1 || +mn > 60) fail('시간을 1~60분으로 넣어 주세요.');
-  const row = { '음원ID': rid_('A'), '회차ID': sid, '학원ID': aid, '학원명': a.name, '신청자': u.name, '이름': k.name, '악기': k.inst, '권': JSON.stringify(bk), '곡명': so, '시간': mn, '상태': '확인 전', '신청일시': now_() }, L = auds_(sid), mine = L.filter(x => same_(x, sid, aid, k));
+  const { u, a, s } = rcvGo_(tok, sid, aid, 'au'); d = d || {}; const k = kid_(d, s), bk = BOOKS.filter(b => (Array.isArray(d.bk) ? d.bk : []).indexOf(b) >= 0), so = str_(d.so, 120);
+  if (!bk.length) fail('졸업하는 권을 골라 주세요.'); if (bk.length > 1) fail('음원 하나에 한 권만 골라 주세요.'); if (!so) fail('곡명을 넣어 주세요.');
+  const row = { '음원ID': rid_('A'), '회차ID': sid, '학원ID': aid, '학원명': a.name, '신청자': u.name, '이름': k.name, '악기': k.inst, '권': JSON.stringify(bk), '곡명': so, '상태': '확인 전', '신청일시': now_() }, L = auds_(sid), mine = L.filter(x => same_(x, sid, aid, k));
   if (mine.length >= 24) fail('한 학생이 낼 수 있는 음원 수를 넘었어요.');
   if (d.b64) {
     const ext = (/\.([a-z0-9]+)$/i.exec(String(d.file || '')) || [])[1], mime = AUD_MIME[String(ext || '').toLowerCase()], b64 = String(d.b64); if (!mime) fail('mp3 · m4a · wav 파일만 올릴 수 있어요.'); if (b64.length > 14000000) fail('파일이 너무 커요. 10MB 아래로 올리거나 유튜브 주소로 내 주세요.');

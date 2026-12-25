@@ -45,7 +45,7 @@ const N0 = () => ({ step: 1, aid: '', sid: '', L: null, on: {}, ton: {}, info: {
 let N = N0();
 const STEPS = ['지역', '참가자', '졸업 정보', '확인'];
 const acad = () => H.acads.find(a => a.id === N.aid), sess = id => H.sess.find(s => s.id === (id || N.sid));
-const canSess = a => H.sess.filter(s => !a || !a.city || !s.city || a.city === s.city);
+const canSess = a => H.sess.filter(s => !a || inCity(a.city, s.city));
 function onLogout() { TOK = ''; store('tok', null); H = null; N = N0(); RB = RT = RA = null; render(); }
 function took(r) { H = r; if (r.tok) { TOK = r.tok; store('tok', TOK); } tkWait(); }
 /* 티켓 여는 시각이 되면 화면이 스스로 열림 (서버 시각 기준) */

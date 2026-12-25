@@ -31,7 +31,6 @@ const rbStep = (k, l, v, x) => `<div class="rst"><b>${l}${x || ''}</b><span clas
 function vRb() { const s = rCur(); if (!s) return rNone; const n = rbOf(s), old = rBuy(s.id), on = rOk(s, 'bd'), m = rM(s.id), P = m ? m.pays.filter(p => p.st !== '지움') : [], due = m ? m.bill.due : 0, miss = (rCnt(n.q) && !s.bdg.price) || (n.set && !s.bdg.set);
   return `${rHead(s, 'rb')}<div class="panel"><ul class="rule"><li>올해 졸업하는 뱃지는 졸업연주비에 들어 있어요.</li><li>작은별은 2023년까지 졸업한 학생만 살 수 있어요.</li><li>다른 권은 잃어버렸을 때만 살 수 있어요.</li></ul>
 <div class="rbq">${H.meta.books.map(b => rbStep(b, b, +n.q[b] || 0)).join('')}</div>${rbStep('@set', '교사용 12개 세트', n.set, ' <span class="hint">액자 없음</span>')}
-<label class="f">교환할 뱃지 · 남길 말<textarea data-rm="1" rows="2" maxlength="300" placeholder="작년에 잘못 받은 뱃지가 있으면 적어 주세요">${esc(n.memo)}</textarea></label>
 <div class="sum"><div><span>뱃지 ${rCnt(n.q)}개${s.bdg.price ? ` <span class="hint">한 개 ${won(s.bdg.price)}</span>` : ''}</span><span class="num">${s.bdg.price ? won(rCnt(n.q) * s.bdg.price) : '금액 미정'}</span></div>${n.set ? `<div><span>교사용 세트 ${n.set}</span><span class="num">${s.bdg.set ? won(n.set * s.bdg.set) : '금액 미정'}</span></div>` : ''}<div class="t"><span>합계</span><span class="num">${miss ? '금액 미정' : won(rbAmt(s, n))}</span></div></div>
 <button class="btn pri" data-act="rbSave" ${on ? '' : 'disabled'}>${old ? '고친 내용 저장' : '신청하기'}</button></div>
 ${m && (m.items.length || P.length) ? `<div class="panel"><div class="spread"><h3>입금</h3></div>${money4(m, H.mine.indexOf(m))}${due > 0 ? `<div class="spread"><span>입금할 금액</span><b class="num">${won(due)}</b></div>${acP(m.bill)}<button class="btn pri" data-act="rbPay">입금 신고</button>` : ''}</div>` : ''}<p class="hint">뱃지는 졸업연주회장에서 드려요. 오지 못하면 다음 협회 행사 때 드려요.</p>`; }
@@ -84,6 +83,6 @@ async function actR(d) { const a = d.act, s = H && rCur(), keep = () => { const 
   if (d.rad) { if (!confirm('이 음원을 지울까요?')) return true; took(await call('audDel', TOK, d.rad)); return keep(); }
   if (d.rah) { audPop(H.aud.find(x => x.id === d.rah)); return true; }
   return false; }
-document.addEventListener('input', e => { const el = e.target, d = el.dataset; if (d.rm) RB.memo = el.value; if (d.rf) { const [w, k] = d.rf.split('|'); (w === 't' ? RT : RA)[k] = el.value; } if (d.ri) { const [i, k] = d.ri.split('|'); RA.it[i][k] = el.value; } });
+document.addEventListener('input', e => { const el = e.target, d = el.dataset; if (d.rf) { const [w, k] = d.rf.split('|'); (w === 't' ? RT : RA)[k] = el.value; } if (d.ri) { const [i, k] = d.ri.split('|'); RA.it[i][k] = el.value; } });
 document.addEventListener('change', run(async e => { const el = e.target, y = scrollY; if (el.id === 'rtF') { RT.F = [...el.files].slice(0, 10); render(); scrollTo(0, y); }
   if (el.dataset.raf) { const f = el.files[0]; if (!f) return; if (!/\.(mp3|m4a|wav)$/i.test(f.name)) { el.value = ''; throw new Error('mp3 · m4a · wav 파일만 올릴 수 있어요.'); } if (f.size > 10485760) { el.value = ''; throw new Error('10MB 아래로 올리거나 유튜브 주소로 내 주세요.'); } RA.it[el.dataset.raf].f = f; render(); scrollTo(0, y); } }));

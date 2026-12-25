@@ -103,7 +103,7 @@ const test_ = () => set_('테스트 표시') === '예';
 function api(name, args) {
   T_RESET_();
   const fns = { hello, login, testLogin, actLogin, aActAs, logout, home, students, addStu, addAcad, stuFind, submit, savePerson, saveClass, cancelPerson, cancelBack, payReport, payDel, ticketSave, ticketDel, certUp, trophyReq, trophyDel, badgeSave, troAdd, troDel, audAdd, audDel,
-    aHello, aLogin, aData, aSaveSess, aNewSess, aDelSess, aShowSave, aSaveSongs, aTicketAdj, aTicketFix, aTicketOpen, aPay, aPayOk, aPayUn, aPayRej, aPayMemo, aAdj, aRefund, aCxPpl, aBank, aPayNt, payNtSeen, overReq, overBack, qAdd, qReply, qSeen, aQSave, aQEdit, aBan, aFileUp, aStuFind, aStuLink, aStuOk, parEdit, aTrophy, aLibSave, aLibDel, day, dayDone, aDaySave, aDayReset, ckSet, aOpsSave, aNoteSave, aNoteDel, aDuesSend, pulse, pHello, pOpen, pSave, pDrop, pPay, pPayDel, pCancel, pCancelBack, parDrop, parPay, parPayAdd, parCx, parBank, aParSet, aPromote, lateSave, lateDel, aRcvSave, aBdgStock, aTroSet, aAudSet, aGmList, aGmGet, aGmSet, aPrSave };
+    aHello, aLogin, aData, aSaveSess, aNewSess, aDelSess, aShowSave, aSaveSongs, aTicketAdj, aTicketFix, aTicketOpen, aPay, aPayOk, aPayUn, aPayRej, aPayMemo, aAdj, aRefund, aCxPpl, aBank, aPayNt, payNtSeen, overReq, overBack, qAdd, qReply, qSeen, aQSave, aQEdit, aBan, aFileUp, aStuFind, aStuLink, aStuOk, parEdit, aTrophy, aLibSave, aLibDel, day, dayDone, aDaySave, aDayReset, ckSet, aOpsSave, aNoteSave, aNoteDel, aDuesSend, pulse, pHello, pOpen, pSave, pDrop, pPay, pPayDel, pCancel, pCancelBack, parDrop, parPay, parPayAdd, parCx, parBank, aParSet, aPromote, lateSave, lateDel, aRcvSave, aBdgStock, aEditPpl, aTroSet, aAudSet, aGmList, aGmGet, aGmSet, aPrSave };
   try { if (!Object.prototype.hasOwnProperty.call(fns, name)) fail('알 수 없는 요청이에요.'); return Object.assign({ ok: true }, fns[name].apply(null, args || [])); }
   catch (e) { if (e instanceof UserError) return { ok: false, msg: e.message }; throw e; }
 }
@@ -317,7 +317,8 @@ function ensRule_(p) {
   return { must, no };
 }
 /** 화면에서 온 한 사람을 회원 명단 값으로 다시 만들고 검사 */
-function person_(s, a, d, base, T) {
+/* old = 관리자가 고칠 때 예전 값: 그대로 둔 입장곡 · 원래 없던 필수 파트는 다시 묻지 않음 */
+function person_(s, a, d, base, T, old) {
   const o = { id: base.id, kind: '학생', name: base.name + (base.tag ? ' ' + base.tag : ''), birth: base.birth, inst: base.inst || (INSTS.indexOf(d.inst) >= 0 ? d.inst : ''), st: '정상' }, G = songs_(), bad = m => fail(base.name + ': ' + m);
   if (!o.inst) bad('악기를 골라 주세요.');
   o.type = d.type; if (o.type !== '졸업' && !(TYPES.indexOf(o.type) > 0 && s.types[o.type] && s.types[o.type].on)) bad('참가 구분을 골라 주세요.');
@@ -325,9 +326,9 @@ function person_(s, a, d, base, T) {
   o.tid = String(d.tid || base.tid || ''); const tc = T.find(t => t.id === o.tid); if (!tc) bad('담당 선생님을 골라 주세요.'); o.tch = tc.name;
   o.song = o.type === '도움연주' ? '' : str_(d.song, 40); o.help = o.type === '도움연주' ? str_(d.help, 40) : '';
   const list = o.type === '작은별만' || (o.type === '졸업' && o.books.length === 1 && o.books[0] === '작은별') ? G.star[o.inst] : o.type === '리듬치기' ? G.rhy[o.inst] : G.songs[o.inst];
-  if (o.type === '도움연주') { if (!o.help) bad('도와줄 곡을 넣어 주세요.'); } else if (!o.song) bad('입장곡을 넣어 주세요.'); else if (list && list.length && list.indexOf(o.song) < 0) bad('입장곡을 다시 골라 주세요.');
+  if (o.type === '도움연주') { if (!o.help) bad('도와줄 곡을 넣어 주세요.'); } else if (!o.song) bad('입장곡을 넣어 주세요.'); else if (list && list.length && list.indexOf(o.song) < 0 && !(old && old.song === o.song && old.inst === o.inst)) bad('입장곡을 다시 골라 주세요.');
   o.ens = {}; if (o.type !== '도움연주') (ENS[o.inst] || []).forEach(e => { const v = (d.ens || {})[e[0]]; if (e[1].indexOf(v) >= 0) o.ens[e[0]] = v; });
-  const R = ensRule_(o); R.no.forEach(n => delete o.ens[n]); R.must.forEach(n => { if (!o.ens[n]) bad(n + ' 파트를 골라 주세요.'); });
+  const R = ensRule_(o); R.no.forEach(n => delete o.ens[n]); R.must.forEach(n => { if (!o.ens[n] && !(old && !(old.ens || {})[n])) bad(n + ' 파트를 골라 주세요.'); });
   o.chair = o.inst === '첼로' && CHAIRS.indexOf(d.chair) >= 0 ? d.chair : ''; if (o.chair === CHAIRS[0]) o.chair = '';
   o.sib = str_(d.sib, 40); o.dues = base.paid ? 0 : num_(s.dues); o.play = play_(s, o); return o;
 }
@@ -969,6 +970,14 @@ function aPayUn(tok, sid, k) { const a = adm_(tok), s = sessOf_(sid), L = items_
 function aPayRej(tok, sid, keys, why) { const a = adm_(tok), s = sessOf_(sid), L = items_(s), P = tbl_('입금'); why = str_(why, 200); if (!why) fail('반려 사유를 적어 주세요.'); let n = 0; (Array.isArray(keys) ? keys : []).forEach(k => payHas_(P, sid, '신고', k, L).forEach(r => { const o = payTake_(P, r, k, L); P.set(o._i, { '상태': '반려', '까닭': why, '처리일시': now_(), '처리자': a.name }); n++; })); if (!n) fail('입금 신고한 사람을 골라 주세요.'); log_(a.name, '입금 반려', n + '건 · ' + why); clearMemo_(); return aData(tok); }
 function aPayMemo(tok, sid, k, memo) { const a = adm_(tok); sessOf_(sid); const T = tbl_('입금메모'), r = T.list().find(x => x['회차ID'] === sid && x['키'] === k), o = { '회차ID': sid, '키': str_(k, 120), '메모': str_(memo, 500), '수정일시': now_(), '수정자': a.name }; if (r) T.set(r._i, o); else T.add(o); clearMemo_(); return aData(tok); }
 /** 청구 조정: 참가비 · 연회비를 직접 정함 (까닭 필수, 비우면 원래 셈으로) */
+/** 관리자: 신청 한 사람 고치기 (기간과 상관없이) — 이름 · 악기 · 구분 · 권 · 곡 · 파트. 참가비는 다시 계산 (조정한 금액 · 연회비는 그대로) */
+function aEditPpl(tok, sid, no, pid, d) {
+  const a = adm_(tok), s = sessOf_(sid), x = apps_(sid).find(q => q.no === no), k = x ? x.ppl.findIndex(p => p.id === pid && p.kind === '학생' && (p.st === '정상' || p.st === '대기')) : -1; if (k < 0) fail('고칠 수 없는 신청이에요.'); d = d || {};
+  const old = x.ppl[k], name = str_(d.name, 30), tid = old.tid || '-'; if (!name) fail('이름을 넣어 주세요.');
+  const n = person_(s, null, Object.assign({}, d, { tid }), { id: old.id, name, birth: old.birth, inst: '', tid, paid: true }, [{ id: tid, name: old.tch || '' }], old); if (n.inst !== old.inst) instOk_(s, n.inst, n.name);
+  const p = Object.assign({}, old, n, { st: old.st, tid: old.tid || '', dues: num_(old.dues) }); if (old.adj) p.play = num_(old.play); if (p.type !== '졸업') delete p.tro;
+  x.ppl[k] = p; saveApp_(x); log_(a.name, '신청 고침', no + ' · ' + old.name + (old.name !== p.name ? ' → ' + p.name : '') + ' · ' + [old, p].map(q => [q.inst, q.type, (q.books || []).join('·'), q.song || q.help].join(' ')).join(' → ') + ' · ' + num_(old.play) + ' → ' + p.play); clearMemo_(); return aData(tok);
+}
 function aAdj(tok, sid, no, pid, play, dues, why) {
   const a = adm_(tok), s = sessOf_(sid), x = apps_(sid).find(q => q.no === no), p = x && x.ppl.find(q => q.id === pid && q.st === '정상' && q.kind === '학생'); if (!p) fail('조정할 수 없는 신청이에요.'); why = str_(why, 100); const o = [p.play, p.dues];
   if (why) { p.play = nOk_(play, '참가비'); p.dues = nOk_(dues, '연회비'); p.adj = why; } else { delete p.adj; p.play = play_(s, p); p.dues = nOk_(dues, '연회비'); } saveApp_(x); log_(a.name, '청구 조정', no + ' · ' + p.name + ' · ' + o.join('+') + ' → ' + p.play + '+' + p.dues + ' ' + why); duesTry_(sid); clearMemo_(); return aData(tok);

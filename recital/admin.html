@@ -708,7 +708,7 @@ function rpBox(s) { const p = rpOf(s), C = [...new Set(D.aca.map(a => a.city).fi
 /* 다시 그릴 때 저장 전에 적어 둔 칸을 지킴 */
 function rpDraw() { const f = $('fRcv'), v = {}; [...f.elements].forEach(e => { if (e.name) v[e.name] = e.type === 'checkbox' ? e.checked : e.value; }); const y = scrollY; render(); const g = $('fRcv'); Object.keys(v).forEach(n => { const e = g.elements[n]; if (e.type === 'checkbox') e.checked = v[n]; else e.value = v[n]; }); scrollTo(0, y); }
 function vRs(s) { return `<form class="panel" id="fRcv"><h3>접수 열고 닫기</h3><div>${RKA.map(([k, n]) => `<div class="rop"><b>${n}</b><label class="row">마감일 <input type="date" name="end_${k}" value="${esc(s.rcv[k].end || '')}"></label><label class="row"><input type="checkbox" name="on_${k}" ${s.rcv[k].on ? 'checked' : ''}> 받기</label></div>`).join('')}</div><p class="hint">참가 신청을 열지 않아도 이 세 가지는 따로 받아요. 켜면 선생님 화면에 바로 보여요. 마감일을 비우면 닫을 때까지 받아요.</p>${rpBox(s)}
-<h3>뱃지 금액 (원)</h3><div class="g">${inp('한 개', 'price', s.bdg.price || '', 'n')}${inp('교사용 12개 세트', 'set', s.bdg.set || '', 'n')}</div><h3>입금 계좌</h3><label class="f">은행 · 번호 · 예금주<input name="acct" maxlength="100" value="${esc(D.acct || '')}"></label><p class="hint">계좌는 모든 졸업연주에 같이 쓰여요.</p><div class="save"><button class="btn pri">저장</button></div></form>`; }
+<h3>뱃지 금액 (원)</h3><div class="g">${inp('한 개', 'price', s.bdg.price || '', 'n')}${inp('교사용 12개 세트', 'set', s.bdg.set || '', 'n')}</div><h3>입금 계좌 (은행 · 번호 · 예금주)</h3>${[['참가비 · 티켓', 'acct'], ['뱃지', 'acctB'], ['트로피', 'acctT']].map(([l, k]) => `<label class="f">${l}<input name="${k}" maxlength="100" value="${esc(D[k] || '')}"></label>`).join('')}<p class="hint">계좌는 모든 졸업연주에 같이 쓰여요.</p><div class="save"><button class="btn pri">저장</button></div></form>`; }
 
 /** 이 파일의 단추들. 처리했으면 true */
 async function act5(d) { const s = D && cur(), a = d.act, B = D ? D.meta.books : [], keep = () => { const y = scrollY; render(); scrollTo(0, y); return true; };
@@ -728,7 +728,7 @@ document.addEventListener('change', e => { const el = e.target; if (el.id === 'r
 document.addEventListener('change', e => { const k = e.target.dataset.raf; if (!k) return; if (k === 'i') AFI = e.target.value; else AFS = e.target.value; render(); });
 document.addEventListener('submit', run(async e => { const f = e.target, v = n => f.elements[n].value;
   if (f.id === 'fWhy') { took(await call('aAudSet', TOK, RW, '다시 내기', v('why'))); closeDlg(); render(); return toast('선생님 화면에 바로 보여요'); }
-  if (f.id === 'fRcv') { const o = { price: v('price'), set: v('set'), acct: v('acct') }, p = rpOf(cur()); if (!p.all) { if (!p.on.size) throw new Error('접수를 보일 학원을 하나 이상 골라 주세요.'); o.acads = [...p.on]; } RKA.forEach(([k]) => o[k] = { on: f.elements['on_' + k].checked, end: v('end_' + k) }); took(await call('aRcvSave', TOK, SID, o)); RP = null; render(); return toast('저장했어요'); } }));
+  if (f.id === 'fRcv') { const o = { price: v('price'), set: v('set'), acct: v('acct'), acctB: v('acctB'), acctT: v('acctT') }, p = rpOf(cur()); if (!p.all) { if (!p.on.size) throw new Error('접수를 보일 학원을 하나 이상 골라 주세요.'); o.acads = [...p.on]; } RKA.forEach(([k]) => o[k] = { on: f.elements['on_' + k].checked, end: v('end_' + k) }); took(await call('aRcvSave', TOK, SID, o)); RP = null; render(); return toast('저장했어요'); } }));
 
 addEventListener('beforeunload', e => { if ((G && G.dirty) || (KE && KE.dirty) || (ZE && ZE.dirty)) e.preventDefault(); });
 document.addEventListener('change', run(async e => { const d = e.target.dataset; if (d.adj) { took(await call('aTicketAdj', TOK, d.adj, e.target.value.trim())); render(); } }));

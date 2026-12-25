@@ -52,7 +52,7 @@ main{padding:16px 16px 160px;display:grid;gap:14px}h2{font-size:20px}
 <script>
 /*COMMON*/
 let H = null, TOK = store('tok'), V = 'home', HELLO = null;
-const N0 = () => ({ step: 1, aid: '', sid: '', L: null, on: {}, ton: {}, info: {}, cls: {}, tab: '', q: '', reqId: '', par: [] });
+const N0 = () => ({ step: 1, aid: '', sid: '', L: null, on: {}, ton: {}, info: {}, cls: {}, tab: '', q: '', reqId: '', par: [], parK: null });
 let N = N0();
 const STEPS = ['지역', '참가자', '졸업 정보', '확인'];
 const acad = () => H.acads.find(a => a.id === N.aid), sess = id => H.sess.find(s => s.id === (id || N.sid));
@@ -155,7 +155,7 @@ const infoOf = k => k === '@ed' ? ED.i : N.info[k];
 const next = run(async () => {
   if (N.step === 1) { N.aid = AC; N.L = await call('students', TOK, N.aid, N.sid); N.on = {}; N.ton = {}; N.info = {}; N.cls = {}; N.q = ''; N.tab = tabsOf()[0]; const me = N.L.tch.find(t => t.id === H.me.tid); if (me && !me.booked) N.ton[me.id] = true; N.step = 2; }
   else if (N.step < 4) { N.step++; if (N.step === 4) N.reqId = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random()); }
-  else { const ov = overN(); if (ov && !confirm(`정원이 차서 ${ov}명은 대기자로 신청돼요. 신청할까요?`)) return; const r = await call('submit', TOK, { waitOk: ov > 0, par: N.par, sid: N.sid, aid: N.aid, reqId: N.reqId, ppl: isAdd().map(s => Object.assign({ id: s.id, px: s.px }, info(s))), tch: tAdd().map(t => t.id), cls: N.cls }).catch(async e => { if (/정원이 찼/.test(e.message)) { took(await call('home', TOK)); render(); } throw e; }); took(r); N = N0(); V = 'my'; toast('신청했어요 · ' + r.no); }
+  else { const ov = overN(); if (ov && !confirm(`정원이 차서 ${ov}명은 대기자로 신청돼요. 신청할까요?`)) return; const r = await call('submit', TOK, { waitOk: ov > 0, par: N.par, parK: N.parK, sid: N.sid, aid: N.aid, reqId: N.reqId, ppl: isAdd().map(s => Object.assign({ id: s.id, px: s.px }, info(s))), tch: tAdd().map(t => t.id), cls: N.cls }).catch(async e => { if (/정원이 찼/.test(e.message)) { took(await call('home', TOK)); render(); } throw e; }); took(r); N = N0(); V = 'my'; toast('신청했어요 · ' + r.no); }
   render(); scrollTo(0, 0); });
 document.addEventListener('click', run(async e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, i = d.k && infoOf(d.k);
   if (await act4T(d) || await actR(d) || await actT(d, b)) return;

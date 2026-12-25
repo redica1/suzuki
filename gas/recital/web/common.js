@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => (+n || 0).toLocaleString('ko-KR') + '원';
 const md = d => /^\d{4}-\d{2}-\d{2}/.test(d || '') ? (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일' : '';
+const dtm = s => mdw(s.date) + (s.date && s.time ? ' ' + (+s.time.slice(0, 2) < 12 ? '오전 ' : '오후 ') + (+s.time.slice(0, 2) % 12 || 12) + '시' + (s.time.slice(3) === '00' ? '' : ' ' + +s.time.slice(3) + '분') : '');
 const mdw = d => md(d) ? md(d) + '(' + '일월화수목금토'[new Date(d.slice(0, 10) + 'T00:00:00Z').getUTCDay()] + ')' : '날짜 미정';
 const store = (k, v) => { k = 'rc_' + (STG ? 't_' : '') + k; try { if (v === undefined) return sessionStorage.getItem(k); v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { } return null; };
 function toast(m) { const e = $('toast'); e.textContent = m; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 3200); }

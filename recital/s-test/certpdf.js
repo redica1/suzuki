@@ -6,7 +6,7 @@ window.certPdf = (() => {
   async function load() {
     if (font) return;
     if (!window.opentype) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'opentype.js?v=1.3.4'; s.onload = ok; s.onerror = () => no(new Error('PDF 도구를 불러오지 못했어요. 다시 눌러 주세요.')); document.head.append(s); });
-    const r = await fetch('cert.woff?v=1'); if (!r.ok) throw new Error('졸업장 글꼴을 불러오지 못했어요. 다시 눌러 주세요.');
+    const r = await fetch('cert.woff?v=2'); if (!r.ok) throw new Error('졸업장 글꼴을 불러오지 못했어요. 다시 눌러 주세요.');
     const b = await r.arrayBuffer(), f = new FontFace('CertPdf', b.slice(0)); await f.load(); document.fonts.add(f); font = window.opentype.parse(b);
   }
   const zip = async u => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
@@ -29,6 +29,10 @@ window.certPdf = (() => {
     const obj = (id, dict, data) => { off[id] = size; put(`${id} 0 obj\n`); if (data) { put(`<<${dict}/Length ${data.length}>>\nstream\n`); put(data); put('\nendstream'); } else put(dict); put('\nendobj\n'); };
     put(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 53, 10, 37, 226, 227, 207, 211, 10]));
     const res = ++last, G = new Map(), I = new Map(), kids = [], asc = font.ascender / (font.ascender - font.descender);
+    /* 글꼴에 없는 글자(한자 · ○ 등): 이 컴퓨터 글꼴로 크게 그린 그림으로 (바탕 투명) */
+    const pic = async (ch, id) => { const c = document.createElement('canvas'), z = 600; c.width = c.height = z; const x = c.getContext('2d'); x.font = `400px 'Gowun Batang','Batang','AppleMyungjo',serif`; x.fillText(ch, 0, 450); const d = x.getImageData(0, 0, z, z).data, a = new Uint8Array(z * z); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; const m = ++last, im = ++last;
+      obj(m, `/Type/XObject/Subtype/Image/Width ${z}/Height ${z}/ColorSpace/DeviceGray/BitsPerComponent 8/Filter/FlateDecode`, await zip(a)); obj(im, `/Type/XObject/Subtype/Image/Width ${z}/Height ${z}/ColorSpace/DeviceGray/BitsPerComponent 8/SMask ${m} 0 R/Filter/FlateDecode`, await zip(new Uint8Array(z * z)));
+      obj(id, `/Type/XObject/Subtype/Form/BBox[-1000 -1000 3000 2000]/Resources<</XObject<</P ${im} 0 R>>>>`, enc.encode('q 1500 0 0 1500 0 -375 cm /P Do Q')); };
     const box = document.createElement('div'); box.setAttribute('aria-hidden', 'true'); box.style.cssText = `position:fixed;left:-9999px;top:0;width:${PX}px;visibility:hidden;pointer-events:none`;
     const css = document.createElement('style'); css.textContent = ".certpdf .a4{border:0;letter-spacing:normal;font-kerning:none}.certpdf .a4,.certpdf .a4 h2,.certpdf .a4 h3{font-family:'CertPdf'!important}"; box.className = 'certpdf';
     document.head.append(css); document.body.append(box);
@@ -47,7 +51,7 @@ window.certPdf = (() => {
           for (const ch of t.data) {
             const p = at; at += ch.length; if (/\s/.test(ch)) continue;
             rg.setStart(t, p); rg.setEnd(t, at); const r = rg.getClientRects()[0]; if (!r) continue;
-            if (!G.has(ch)) { const g = font.charToGlyph(ch); if (!g.index) throw new Error(`「${ch}」 글자는 졸업장 글꼴에 없어요.`); const id = ++last; G.set(ch, id); obj(id, `/Type/XObject/Subtype/Form/BBox[-1000 -1000 3000 2000]/Filter/FlateDecode`, await zip(enc.encode(outline(g)))); }
+            if (!G.has(ch)) { const g = font.charToGlyph(ch); const id = ++last; G.set(ch, id); if (!g.index) await pic(ch, id); else obj(id, `/Type/XObject/Subtype/Form/BBox[-1000 -1000 3000 2000]/Filter/FlateDecode`, await zip(enc.encode(outline(g)))); }
             s += `q ${k} 0 0 ${k} ${n((r.left - R.left) * K)} ${n(H - (r.top - R.top + r.height * asc) * K)} cm /G${G.get(ch)} Do Q\n`;
           }
         }

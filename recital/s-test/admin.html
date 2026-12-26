@@ -930,7 +930,7 @@ let AP = { m: '', q: '', a: '', t: '', o: 'old', c: {} };
 const INS2 = { '바이올린': 'Vn', '첼로': 'Vc', '비올라': 'Va', '플루트': 'Fl', '피아노': 'Pf' }, apIn = p => INS2[p.inst] || p.inst || '';
 const apTy = p => p.kind === '교사' ? '선생님' : p.type, apBk = p => p.kind === '교사' ? [] : p.type === '작은별만' ? ['작은별'] : p.books || [];
 /* 앙상블 칸 이름: 작년 신청 시트 그대로 (12-26 사용자) */
-const ENL = { '텔레만': '[VL_앙상블]텔레만', '바흐 투바': '[VL_앙상블]바흐투바', '무궁동 / 알레그로': '[VL_앙상블]무궁동/알레그로', '파사칼리아': '[VC_앙상블]파사칼리아', '투첼로': '[VC_앙상블]투첼로', '프랑스 민요': 'VC_프랑스 민요', '플루트 앙상블': 'FL_앙상블참가' }, enTh = l => esc(l).replace(/^(\[.*?\]|[A-Z]+_)/, '<span>$1</span><br>').replace('/', '/<wbr>');
+const ENL = { '텔레만': '[VL_앙상블]텔레만', '바흐 투바': '[VL_앙상블]바흐투바', '무궁동 / 알레그로': '[VL_앙상블]무궁동/알레그로', '파사칼리아': '[VC_앙상블]파사칼리아', '투첼로': '[VC_앙상블]투첼로', '프랑스 민요': 'VC_프랑스 민요', '플루트 앙상블': 'FL_앙상블참가' }, enTh = l => esc(l).replace('/', '/<br>').replace(/^(\[.*?\]|[A-Z]+_)/, '<span>$1</span><br>');
 const apSong = p => String(p.song || p.help || '').replace('_', ' · '), apEnL = () => Object.entries(D.meta.ens || {}).flatMap(([i, L]) => L.map(e => ({ k: 'e|' + e[0], i, n: e[0], l: ENL[e[0]] || e[0] })));
 const apRows = s => { const C = clsMap(s); return s.apps.flatMap(a => a.ppl.map(p => ({ a, p, cl: p.kind === '교사' ? '' : C[a.aid + '|' + p.inst] || '' }))); };
 const APC = { at: x => dt(x.a.at), ac: x => x.a.acad, by: x => x.a.by, nm: x => x.p.name, ins: x => apIn(x.p), ty: x => apTy(x.p), bk: x => apBk(x.p), so: x => apSong(x.p), tc: x => x.p.tch, cl: x => x.cl, sb: x => x.p.sib, ch: x => x.p.chair };

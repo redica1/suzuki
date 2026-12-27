@@ -384,7 +384,7 @@ body.pmside .pmlay.pm3{grid-template-columns:260px minmax(0,1fr) 320px!important
 .act .ev.k-grp{border-left-color:#1d4ed8;background:#e8efff}.act .ev.k-pri{border-left-color:#0891b2;background:#e3f6fa}.act .ev.k-edu{border-left-color:#64748b;background:#eef2f6}.act .ev.k-work{border-left-color:#9aa5ab;background:#f4f6f7}
 .act .ev.stg2{border-left-style:dashed}
 /* 12-27 사용자: 교사별 스케쥴 필터 줄 · 내려도 머리줄 고정 */
-.bsw th.bsi{min-width:112px}.bsw th.bsk{min-width:92px}.bsw input.bsf{display:block;width:100%;max-width:170px;min-width:0;box-sizing:border-box;height:28px;min-height:0;margin:4px auto 0;padding:0 6px;font-size:13px;font-weight:400}.bsw input.bsf.on{border-color:var(--accent);background-color:var(--accent-soft);font-weight:700}
+.bsw table{width:100%}.bsw th.bsi{width:12%;min-width:94px}.bsw th.bsk{width:11%;min-width:84px}.bsw input.bsf{display:block;width:100%;max-width:170px;min-width:0;box-sizing:border-box;height:28px;min-height:0;margin:4px auto 0;padding:0 6px;font-size:13px;font-weight:400}.bsw input.bsf.on{border-color:var(--accent);background-color:var(--accent-soft);font-weight:700}
 .bsw select.bsf{width:100%;min-width:58px;max-width:170px;height:28px;min-height:0;padding:0 2px 0 6px;font-size:13px;font-weight:400}.bsw select.bsf.on{border-color:var(--accent);background-color:var(--accent-soft);font-weight:700}
 @media screen and (min-width:901px){.tbl.bsw{overflow:visible}.bsw thead{position:sticky;top:var(--hdrH,0px);z-index:3}.bsw thead{background:var(--sunk)}.bsw thead th{position:static;background:var(--sunk);box-shadow:0 0 0 1px var(--sunk)}}@media print{.bsw thead tr:nth-child(2){display:none}}
 /* 12-23 사용자: 교사별 스케쥴 · 교사별 일정도 전체 스케쥴과 같은 색 (인쇄에도 나옴) */
@@ -3642,7 +3642,7 @@ function payView(){
     if(!its.length)return '<td class="faint" style="text-align:center">-</td>';
     return `<td style="white-space:normal;vertical-align:top;min-width:120px">${its.map(({e,r})=>{const ov=ovTxt(e,{n:id,r});return `<div class="kbx pvw ${kCls(e)}"${ov?` title="${esc(ov)}"`:''}>${ov?OVD(id,r):''}<b class="num">${esc(e.s)}</b> ${esc(e.room)}<br>${evLabel(e)} · ${esc(r)}</div>`}).join('')}</td>`};   /* 12-21 사용자: 겹침 표시 — 초급(연수생 · Orch 보조) 빨간 점 · 일반 교사 파란 점 */
   return `<div class="panel"><div class="row" style="gap:6px"><input type="search" id="bs_q" value="${esc(S.bsq||'')}" placeholder="이름 · 학원 · 악기 · 장소 · 일정 찾기" autocomplete="off" style="width:min(290px,100%)"><span class="pill mute">${R.length}명</span>${on?'<button class="btn small ghost" type="button" id="bs_x">필터 지우기</button>':''}<span class="hint">${RDOT}겹침 (연수생 · Orch 보조) ${BDOT}겹침 (교사)</span></div></div>
-  <div class="panel tbl bsw"><table><thead><tr><th style="text-align:left">교사명</th><th class="bsi">악기</th><th class="bsk">구분</th>${D.days.map(dl=>`<th>${esc(dl)}</th>`).join('')}</tr>
+  <div class="panel tbl bsw"><table data-trk="v2"><thead><tr><th style="text-align:left">교사명</th><th class="bsi">악기</th><th class="bsk">구분</th>${D.days.map(dl=>`<th>${esc(dl)}</th>`).join('')}</tr>
   <tr><th>${sel('ac','교사명 · 학원',uq(p=>sdAc(p.acad)))}</th><th>${sel('in','악기',uq(p=>p.inst||'-').map(([v])=>[v,RLB(v)]))}</th><th>${sel('kd','구분',uq(p=>p.kind||'-'))}</th>${D.days.map((dl,d)=>`<th>${sel('d'+d,dl,[['0','빈칸'],['1','일정 있음']].concat(CATS.map(c=>[c,catLbl(c)])))}</th>`).join('')}</tr></thead>
   <tbody>${R.map(p=>`<tr><td style="vertical-align:top"><b>${LBH(p.id)}</b>${p.acad?`<br><small class="faint">${esc(sdAc(p.acad))}</small>`:''}</td><td style="vertical-align:top;text-align:center">${esc(p.inst||'')}</td><td style="vertical-align:top;text-align:center">${esc(p.kind||'')}</td>${D.days.map((dl,d)=>cell(p.id,d)).join('')}</tr>`).join('')||`<tr><td colspan="${3+D.days.length}" class="faint">찾는 사람이 없어요.</td></tr>`}</tbody></table></div>`}
 const bsQ=t=>{S.bsq=t.value;const c=t.selectionStart;render();const n=document.getElementById('bs_q');if(n){n.focus();try{n.setSelectionRange(c,c)}catch(x){}}};
@@ -6653,7 +6653,7 @@ render();
 <script>
 (function(){
   function hd(t){var r=t.tHead&&t.tHead.rows[0]||t.rows[0];if(!r)return [];var c=[].slice.call(r.cells);return c.length&&c.every(function(x){return x.tagName==='TH'})?c:[]}
-  function key(t,i){var h=[].map.call(hd(t),function(x){return (x.textContent||'').trim().slice(0,8)}).join('|');return 'tblW:'+i+':'+h.slice(0,120)}
+  function key(t,i){var h=[].map.call(hd(t),function(x){return (x.textContent||'').trim().slice(0,8)}).join('|');return 'tblW:'+i+':'+(t.dataset.trk?t.dataset.trk+':':'')+h.slice(0,120)}   /* 12-27 data-trk: 모양이 바뀐 표는 예전에 끌어 둔 너비를 안 씀 */
   function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
   function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
   function fix(t,w){var ths=hd(t);var s=0;[].forEach.call(ths,function(th,i){var x=w&&w[i]?w[i]:th.offsetWidth;th.style.width=x+'px';th.style.minWidth=x+'px';th.style.maxWidth=x+'px';s+=x});t.style.tableLayout='fixed';t.style.width=s+'px';[].forEach.call(t.querySelectorAll('tbody td'),function(td){td.style.overflow='hidden';td.style.textOverflow='ellipsis'})}

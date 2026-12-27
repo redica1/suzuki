@@ -1251,6 +1251,25 @@ function teacherDup_(all, sb, onlyIds) {
   const d = sb.ppl.filter(p => p.status === '정상' && (!onlyIds || onlyIds.includes(p.id)) && tk(sb.no, p.id) && taken[tk(sb.no, p.id)]);
   if (d.length) { const x = taken[tk(sb.no, d[0].id)]; throw new Error(d.map(p => p.name).join(', ') + ' 선생님은 이미 ' + x.no + ' (' + x.acad + ')에 교사로 접수돼 있어요. 선생님은 한 번만 접수할 수 있어요 · 이 학원에는 학생만 추가해 주세요.'); }
 }
+/* 12-27 사용자: 취소 · 환불이 새로 오면 관리자 화면에 팝업 — 사람(담당자)마다 「확인」한 때까지 기억. 금액 · 계좌는 안 보냄 (권한 없는 담당자도 보므로) */
+const CXN_FROM_ = '2026-12-27 12:00:00';
+function cxNewsKey_(a) { return a.staff ? 'cxn_t_' + a.tid : 'cxn_a'; }
+function cxNewsList(token) {
+  const a = adm_(token), from = String(PropertiesService.getScriptProperties().getProperty(cxNewsKey_(a)) || CXN_FROM_);
+  const R = rows_(SH.CX).filter(r => r['접수번호'] && String(r['요청 일시']) > from && !['철회', '다시 참가', '반려'].includes(String(r['처리'] || '')));
+  if (!R.length) return { ok: true, list: [], upto: from };
+  const con = {}; loadSubs_().forEach(sb => sb.ppl.forEach(p => { const i = ((sb.form || {}).info || {})[p.id.slice(sb.no.length + 1)] || {}, c = String(i.concert || ''); if (c && c !== '없음') con[p.id] = c; }));
+  const list = R.map(r => { const why = String(r['사유'] || ''), ids = String(r['참가자ID'] || '').split(',').map(x => x.trim()).filter(Boolean);
+    return { at: String(r['요청 일시']), acad: String(r['학원'] || ''), names: String(r['참가자'] || ''), kind: why === '차액 환불' ? '차액 환불' : /^ROOM:/.test(ids[0] || '') ? '가족방 취소' : String(r['처리']) === '바로 취소' ? '입금 전 취소' : '취소 · 환불', con: why === '차액 환불' ? '' : [...new Set(ids.map(i => con[i]).filter(Boolean))].join(', ') }; })
+    .sort((x, y) => y.at.localeCompare(x.at));
+  return { ok: true, list: list.slice(0, 100), upto: list[0].at };
+}
+function cxNewsSeen(token, upto) {
+  const a = adm_(token), P = PropertiesService.getScriptProperties(), k = cxNewsKey_(a), v = String(upto || '');
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(v) || v > stamp_()) throw new Error('다시 시도해 주세요.');
+  if (v > String(P.getProperty(k) || '')) P.setProperty(k, v);
+  return { ok: true };
+}
 /** 환불요청 시트에서 그 사람 줄의 처리 상태를 바꿈 */
 function markCx_(no, pid, from, to, memo) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SH.CX); if (!sh) return;

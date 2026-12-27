@@ -3836,6 +3836,7 @@ function rows(w){if(!S.D||!S.D.nr||!S.D.nr.chg)return [];const G={},put=(sb,at,b
       else if(w==='room'&&/^가족방 요청을/.test(l))put(sb,h.at,h.by,'chg',sb.owner||'','가족방 요청 고침',l)}));
     (sb.ppl||[]).forEach(p=>{const cx=p.status==='취소';if(w==='lesson'&&(cx?lt(sb,p)<0:lt(sb,p)<=0))return;if(cx){if(!seen['c'+p.name])put(sb,p.cxAt,'','cx',p.name,'취소',p.id+'cx')}else if(p.status==='정상'&&!seen['a'+p.name])put(sb,p.addAt||sb.createdAt,'','add',p.name,'추가',p.id+'add')})});
   if(w==='room')(S.D.cx||[]).filter(c=>/^ROOM:/.test((c.ids||[])[0]||'')&&!['철회','반려'].includes(c.state)).forEach(c=>put({no:c.no||'ROOM',acad:c.acad,ppl:[]},c.at,c.by,'cx',c.names,'가족방 취소',c.ids[0]));
+  if(w==='room')(S.D.nr.fam||[]).forEach(f=>put({no:f.id,acad:f.a,ppl:[]},f.at,f.by,f.k,f.n,f.t,f.id+f.t));
   return Object.values(G).sort((a,b)=>b.at.localeCompare(a.at))}
 let MM=null;const all=w=>{if(!MM){MM={};setTimeout(()=>{MM=null},0)}return MM[w]||(MM[w]=rows(w))};
 const count=w=>{try{return all(w).length}catch(e){return 0}};

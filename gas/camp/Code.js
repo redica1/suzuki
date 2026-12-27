@@ -3812,8 +3812,11 @@ function progBuild_(opt) {
     return { k, tgt, wait: wait.map(e => ({ d: e.d, s: e.s })), reh: reh.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), who: [...new Set(who)] };
   }).filter(x => x.reh.length || x.wait.length);
   // 책자 오케스트라 명단 · 보조교사(11-05): 공연 종류마다 세부(어느 음악회) · 본공연 · 리허설(장소) · 역할별 이름 (역할 순서 = 오케 파트 순서 → 설정 → 나머지)
-  const orchBook = Object.keys(G).filter(k => /^orch/i.test(k) || G[k].some(e => e.ppl.some(p => isPart_(p.r)))).map(k => {
-    const L = G[k].slice().sort((x, y) => x.d * 1440 + mm(x.s) - (y.d * 1440 + mm(y.s))), main = L.filter(e => !e.stage || e.stage === '본공연'), reh = L.filter(e => e.stage === '리허설');
+  // 12-27 사용자: 한 공연 종류에 오케스트라가 둘 이상이면(설명 칸 「초청 교수 오케스트라」 · 「국민대 동문 오케스트라」) 오케스트라마다 표를 따로 — 이름이 하나뿐이면 지금처럼 공연 종류로
+  const orchNm = e => (e.desc || []).map(x => String(x || '').replace(/\s+/g, ' ').trim()).find(x => /오케스트라|orchestra/i.test(x) && x.length <= 40) || '';
+  const GB = {}; Object.keys(G).forEach(k => { const many = !/^orch/i.test(k) && new Set(G[k].map(orchNm).filter(Boolean)).size > 1; G[k].forEach(e => { const n = (many && orchNm(e)) || k; (GB[n] = GB[n] || []).push(e); }); });
+  const orchBook = Object.keys(GB).filter(k => /^orch/i.test(k) || GB[k].some(e => e.ppl.some(p => isPart_(p.r)))).map(k => {
+    const L = GB[k].slice().sort((x, y) => x.d * 1440 + mm(x.s) - (y.d * 1440 + mm(y.s))), main = L.filter(e => !e.stage || e.stage === '본공연'), reh = L.filter(e => e.stage === '리허설');
     const order = ORCH_PARTS.slice(); ((c.roleSets || {})['레슨'] || []).concat((c.roleSets || {})['공연'] || []).forEach(r => { if (!order.includes(r)) order.push(r); }); L.forEach(e => e.ppl.forEach(p => { if (!order.includes(p.r)) order.push(p.r); }));
     const by = main.concat(L.filter(e => !main.includes(e))), roles = order.map(r => { const N = []; by.forEach(e => e.ppl.forEach(p => { if (p.r === r) { const n = nameOf(p.n); if (!N.includes(n)) N.push(n); } })); const pm = String(by.map(e => (e.pm || {})[r]).find(v => String(v || '').trim() && !String(v).startsWith('+')) || '').trim().slice(0, 60); return pm ? [r, N, pm] : [r, N]; }).filter(x => x[1].length);   /* 12-20 사용자: 교사 일정 「인쇄 메모」(역할별)가 있으면 책자 오케스트라 보조교사 쪽에도 이름 대신 그 글 */
     const anyT = L.find(e => e.tg && Object.keys(e.tg).length);

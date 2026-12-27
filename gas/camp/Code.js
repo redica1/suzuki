@@ -2493,8 +2493,22 @@ function famRooms_() {
     return { id: String(r['ID']), rep: String(r['대표ID'] || ''), repName: String(r['대표'] || ''), acad: String(r['학원'] || ''), owner: String(r['낸 사람'] || ''), mem, n: +r['인원'] || mem.length, empty: +r['빈자리'] || 0, amt: +r['금액'] || 0,
       st: String(r['상태'] || '정상'), pay: String(r['입금'] || '전'), payer: String(r['입금자'] || ''), payDate: dstr_(r['입금일']), ok: +r['확인액'] || 0, okDate: dstr_(r['확인일']), at: String(r['만든 때'] || ''), up: String(r['고친 때'] || ''), memo: String(r['메모'] || ''), kind: String(r['종류'] || '') === '묶음' ? '묶음' : '', _row: r._row }; });
 }
-function famWrite_(sh, r) { const row = [r.id, r.rep, r.repName, r.acad, r.owner, JSON.stringify(r.mem), r.mem.length, r.empty, r.amt, r.st, r.pay, r.payer || '', r.payDate || '', r.ok || '', r.okDate || '', r.at, stamp_(), r.memo || '', r.kind === '묶음' ? '묶음' : ''];
-  if (r._row) sh.getRange(r._row, 1, 1, row.length).setValues([row]); else sh.appendRow(row); }
+function famWrite_(sh, r, by) { const row = [r.id, r.rep, r.repName, r.acad, r.owner, JSON.stringify(r.mem), r.mem.length, r.empty, r.amt, r.st, r.pay, r.payer || '', r.payDate || '', r.ok || '', r.okDate || '', r.at, stamp_(), r.memo || '', r.kind === '묶음' ? '묶음' : ''];
+  let was = null; try { if (r._row) was = sh.getRange(r._row, 1, 1, row.length).getValues()[0]; } catch (e) {}
+  if (r._row) sh.getRange(r._row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  try { famEv_(was, r, by); } catch (e) { log_('시스템', '가족방 알림 기록 실패', String(e && e.message || e)); } }
+/* 12-27 사용자: 가족방 신청 · 고침 · 취소를 방배정 「바뀐 신청 모아 보기」에 남김 (시트 「배정기준」 famEv). 취소 요청은 「취소 · 환불」 줄로 이미 알리므로 뺌 */
+function famEv_(was, r, by) {
+  const nm = r.kind === '묶음' ? '묶음방' : '가족방', N = m => m.map(x => x.name).join(', '), L = [];
+  if (!was) L.push(['add', nm + ' 신청 (' + N(r.mem) + ')']);
+  else { let m0 = []; try { m0 = JSON.parse(String(was[5] || '[]')); } catch (e) {} const s0 = String(was[9] || '정상'), k0 = String(was[18] || '') === '묶음' ? '묶음방' : '가족방';
+    if (s0 !== r.st) { if (r.st === '취소' && s0 !== '취소요청') L.push(['cx', nm + ' 취소 (' + N(r.mem) + ')']); else if (r.st === '정상') L.push(['chg', nm + (s0 === '취소' ? ' 되살림' : ' 취소 안 함')]); }
+    if (r.st !== '취소') { const out = m0.filter(x => !r.mem.some(y => y.id === x.id)), inn = r.mem.filter(x => !m0.some(y => y.id === x.id));
+      if (out.length || inn.length) L.push(['chg', nm + [out.length ? ' 뺌: ' + N(out) : '', inn.length ? ' 넣음: ' + N(inn) : ''].filter(Boolean).join(' ·')]);
+      if (k0 !== nm) L.push(['chg', k0 + ' → ' + nm]); } }
+  if (!L.length) return; const sh = nrgSheet_(), at = stamp_();
+  sh.getRange(sh.getLastRow() + 1, 1, L.length, NRG_HEAD.length).setValues(L.map(x => ['famEv', r.id, JSON.stringify({ k: x[0], t: x[1].slice(0, 200), a: r.acad, n: r.repName }), at, String(by || r.owner || '')]));
+}
 function famVis_(u, rooms) { if (u.guest) { const own = new Set(Object.values(famPeople_(loadSubs_())).filter(p => p.owner === u.name).map(p => p.id)); return rooms.filter(r => r.st !== '취소' && (r.owner === u.name || r.mem.some(m => own.has(m.id)))); }   /* 11-29 비회원: 내가 신청한 사람이 든 가족방만 */
   const A = famAc_(u), na = (u.acads || []).includes(NOACAD), own = na ? new Set(Object.values(famPeople_(loadSubs_())).filter(p => p.owner === u.name && p.acad === NOACAD).map(p => p.id)) : null;   /* 12-08 사용자: 「소속 없음」은 한 학원이 아님 → 비회원처럼 내가 낸 방 · 내 접수 사람이 든 방만 */
   return rooms.filter(r => r.st !== '취소' && (A.includes(r.acad) || r.mem.some(m => A.includes(m.acad)) || (na && (r.owner === u.name || r.mem.some(m => own.has(m.id)))))); }
@@ -2538,7 +2552,7 @@ function famSave(token, room) {
     const empty = Math.max(0, cap - mem.length);
     const r = cur || { id: 'F' + Date.now().toString(36).toUpperCase(), owner: u.name, at: stamp_(), st: '정상', pay: '전' };
     Object.assign(r, { kind, rep: room.rep, repName: rep.name, acad: rep.acad, mem, empty, amt: empty * fee, memo: String(room.memo == null ? (r.memo || '') : room.memo).trim().slice(0, 300) });
-    famWrite_(sh, r); log_(u.name, cur ? nm + ' 고침' : nm + ' 신청', r.id + ' · ' + rep.name + ' · ' + mem.length + '명'); famSync_();
+    famWrite_(sh, r, u.name); log_(u.name, cur ? nm + ' 고침' : nm + ' 신청', r.id + ' · ' + rep.name + ' · ' + mem.length + '명'); famSync_();
   } finally { lock.releaseLock(); }
   return famList(token, room && room.bk);
 }
@@ -2577,7 +2591,7 @@ function famDel(token, id) { const u = who_(token); const lock = lock_();
     if (!famMine_(u, r)) throw new Error('신청한 선생님만 취소할 수 있어요.');
     if (r.st === '취소요청') throw new Error('이미 취소 요청 중인 가족방이에요.');
     if (r.pay !== '전') throw new Error('입금 신고한 가족방은 운영진에게 취소를 요청해 주세요.');
-    r.st = '취소'; famWrite_(sh, r); log_(u.name, '가족방 취소', r.id + ' · ' + r.repName); famSync_();
+    r.st = '취소'; famWrite_(sh, r, u.name); log_(u.name, '가족방 취소', r.id + ' · ' + r.repName); famSync_();
   } finally { lock.releaseLock(); } return famList(token); }
 /* 12-23 사용자: 입금 확인된 가족방도 캠프는 그대로 두고 「가족방만」 신청한 사람이 직접 취소 · 환불 요청.
  * 환불액 = 대표가 낸 돈 중 가족방 몫 × 오늘 환불 비율 (서버가 셈 · 관리자가 「취소 · 환불」에서 고칠 수 있음) · 접수 · 완료 · 반려는 adminRefund 의 ROOM: 줄과 같음 */
@@ -2633,13 +2647,13 @@ function adminFamOk(token, id, amt, date) { const a = adm_(token); need_(a, ['fa
     famWrite_(sh, r); log_('관리자 ' + a.name, amt ? '가족방 입금 확인' : '가족방 확인 되돌림', r.id + ' · ' + amt);
   } finally { lock.releaseLock(); } return adminFam(token); }
 function adminFamCancel(token, id) { const a = adm_(token); need_(a, ['fam', 'subs']); const lock = lock_();
-  try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.'); r.st = r.st === '취소' ? '정상' : '취소'; famWrite_(sh, r); log_('관리자 ' + a.name, r.st === '취소' ? '가족방 취소' : '가족방 되살림', r.id); famSync_(); }
+  try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.'); r.st = r.st === '취소' ? '정상' : '취소'; famWrite_(sh, r, '관리자 ' + a.name); log_('관리자 ' + a.name, r.st === '취소' ? '가족방 취소' : '가족방 되살림', r.id); famSync_(); }
   finally { lock.releaseLock(); } return adminFam(token); }
 /** 12-17 관리자: 방 하나를 가족방 ↔ 묶음방으로 (빈자리 · 금액 다시 셈 · 입금 확인한 방은 확인액 그대로 → 차이는 모자람/남음) */
 function adminFamKind(token, id, kind) { const a = adm_(token); need_(a, ['fam', 'subs']); kind = kind === '묶음' ? '묶음' : ''; const lock = lock_();
   try { const sh = famSheet_(), r = famRooms_().find(x => x.id === id); if (!r) throw new Error('가족방을 찾지 못했어요.');
     const { cap, fee } = famRate_(kind), was = r.amt; r.kind = kind; r.empty = Math.max(0, cap - r.mem.length); r.amt = r.empty * fee;
-    famWrite_(sh, r); log_('관리자 ' + a.name, kind ? '묶음방으로 바꿈' : '가족방으로 바꿈', r.id + ' · ' + r.repName + ' · ' + was + ' → ' + r.amt); famSync_(); }
+    famWrite_(sh, r, '관리자 ' + a.name); log_('관리자 ' + a.name, kind ? '묶음방으로 바꿈' : '가족방으로 바꿈', r.id + ' · ' + r.repName + ' · ' + was + ' → ' + r.amt); famSync_(); }
   finally { lock.releaseLock(); } return adminFam(token); }
 /** 12-17 관리자: 묶음방 설정 읽기 · 저장 (op: {cap, night, on, newKey}) — 비밀 코드는 관리자 화면에서만 */
 function adminBund(token) { see_(adm_(token), ['fam', 'room', 'subs']); const b = bund_(); return Object.assign({}, b, { fee: bundFee_(b), nights: INTL_NIGHTS(camp_().base) }); }
@@ -6461,12 +6475,13 @@ function nrgSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getShe
   return sh; }
 const nrgT_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm:ss') : String(v || '');
 function nrgState_() {
-  const out = { base: { room: null, lesson: null }, snap: { room: {}, lesson: {} }, ok: {}, lcnt: {}, rd: {}, chg: {} };
+  const out = { base: { room: null, lesson: null }, snap: { room: {}, lesson: {} }, ok: {}, lcnt: {}, rd: {}, chg: {}, fam: [] };
   rows_(NRG_SH).forEach(r => { const k = String(r['종류'] || ''), key = String(r['키'] || '');
     if (k === 'base' && (key === 'room' || key === 'lesson')) out.base[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') };
     else if (k === 'room' || k === 'lesson') out.snap[k][key] = k === 'lesson' ? +r['값'] || 0 : 1;
     else if (k === 'roomOk') out.ok[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') };
     else if (k === 'chgOk') out.chg[key] = 1;
+    else if (k === 'famEv') { try { const o = JSON.parse(String(r['값'] || '')); out.fam.push({ id: key, k: o.k, t: o.t, a: o.a, n: o.n, at: nrgT_(r['일시']), by: String(r['관리자'] || '') }); } catch (e) {} }
     else if (k === 'reqRead') out.rd[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') }; });
   if (!out.base.room) out.snap.room = {}; if (!out.base.lesson) out.snap.lesson = {};
   try { lessons_().forEach(x => out.lcnt[x.pid] = (out.lcnt[x.pid] || 0) + 1); } catch (x) {}

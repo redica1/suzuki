@@ -1071,6 +1071,17 @@ function ask(title,body,ok,okLabel,input){const bg=document.createElement('div')
   bg.innerHTML=`<div class="askbox" role="dialog" aria-modal="true"><b style="font-size:18px">${title}</b><div>${body}</div>${input?`<input type="text" id="askIn" placeholder="${esc(input)}">`:''}<div class="row" style="justify-content:flex-end"><button class="btn ghost" type="button" data-x>취소</button><button class="btn primary" type="button" data-ok>${okLabel||'확인'}</button></div></div>`;
   document.body.appendChild(bg);bg.addEventListener('click',e=>{if(e.target===bg||e.target.dataset.x!==undefined)bg.remove();else if(e.target.dataset.ok!==undefined){const v=input?document.getElementById('askIn').value.trim():'';bg.remove();ok(v)}});}
 
+/* 12-27 사용자: 취소 · 환불이 새로 오면 담당 선생님 화면에 팝업 (들어올 때 · 열어 둔 동안 1분마다 · 사람마다 「확인」하면 다시 안 뜸) */
+(function(){let busy=false,last=0;
+  function show(r){if(document.getElementById('cxNews'))document.getElementById('cxNews').remove();const L=r.list,bg=document.createElement('div');bg.className='askbg';bg.id='cxNews';
+    const go=[['cx','취소 · 환불 보기'],['cord','음악회 순서 보기']].filter(([k])=>permOf(k)&&(k!=='cord'||L.some(x=>x.con)));
+    bg.innerHTML=`<div class="askbox" role="dialog" aria-modal="true" aria-label="새 취소 · 환불" style="max-width:640px"><b style="font-size:18px">새 취소 · 환불 ${L.length}건</b><div style="max-height:55vh;overflow-y:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px"><thead><tr>${['때','학원','이름','구분','음악회'].map(h=>`<th style="padding:7px 4px;text-align:center;background:var(--sunk)">${h}</th>`).join('')}</tr></thead><tbody>${L.map(x=>`<tr>${[x.at.slice(5,16),sdAc(x.acad),x.names,x.kind,x.con||'-'].map((v,i)=>`<td style="padding:7px 4px;text-align:center;border-top:1px solid var(--line);overflow-wrap:anywhere${i===2?';font-weight:700':''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap">${go.map(([k,l])=>`<button class="btn" type="button" data-cxngo="${k}">${l}</button>`).join('')}<button class="btn primary" type="button" data-cxngo="">확인</button></div></div>`;
+    document.body.appendChild(bg);
+    bg.addEventListener('click',e=>{const b=e.target.closest('[data-cxngo]');if(!b)return;const k=b.dataset.cxngo;bg.remove();google.script.run.withSuccessHandler(()=>{}).withFailureHandler(()=>toast('확인을 저장하지 못했어요 · 다음에 다시 떠요')).cxNewsSeen(S.tok,r.upto);if(k){S.goAfter=k;google.script.run.withSuccessHandler(setData).withFailureHandler(()=>{S.goAfter=null;goTab(k)}).adminData(S.tok)}})}
+  function chk(){if(busy||!S.tok||!S.D||document.hidden||document.querySelector('.askbg')||document.getElementById('eaOv'))return;if(Date.now()-last<60000)return;busy=true;last=Date.now();const tk=S.tok;
+    google.script.run.withSuccessHandler(r=>{busy=false;if(r&&r.list&&r.list.length&&S.tok===tk&&!document.querySelector('.askbg')&&!document.getElementById('eaOv'))show(r)}).withFailureHandler(()=>{busy=false}).cxNewsList(tk)}
+  let was='';setInterval(()=>{if(S.tok!==was){was=S.tok;last=0}chk()},2000)})();
+
 /* ---------- 계산 ---------- */
 function people(){const L=[];(S.D?S.D.subs:[]).forEach(sb=>sb.ppl.forEach(p=>L.push({sb,p})));return L}
 /* 11-28 입금 전 취소 수수료 (선생님이 입금 전에 취소 · 규정 수수료) — 원장 입금 PDF 와 같은 기준 */

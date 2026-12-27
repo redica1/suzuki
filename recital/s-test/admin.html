@@ -753,7 +753,7 @@ function labels() { document.querySelectorAll('#app table.mtbl, #app table.cst')
 /* ---------- 관리자: 먼저 받는 접수 — 뱃지 추가 구매 · 트로피 · 음원 · 접수 설정 (admin5.js, 12-25) ---------- */
 let AFI = '', AFS = '', RW = null, RP = null;
 const RKA = [['bd', '뱃지 추가 구매'], ['tr', '트로피 신청'], ['au', '음원 내기']];
-const RBK = [['acct', '참가비 · 티켓'], ['acctB', '뱃지'], ['acctT', '트로피']];
+const RBK = [['acct', '참가비 · 티켓'], ['acctB', '뱃지']];
 const rPl = st => `<span class="pill ${st === '확인' ? 'ok' : st === '다시 내기' || st === '대상 아님' ? 'b' : 'w'}">${st}</span>`;
 const rOff = (s, k) => s.rcvOn[k] ? '' : `<div class="note w">${s.rcv[k].on && s.rcv[k].end ? '마감일이 지나 지금은 받지 않아요.' : '지금은 닫혀 있어요.'} <button class="btn sm" data-t="rs">접수 설정</button></div>`;
 /* 학원별 뱃지 추가 구매: 입금은 이 학원의 신고를 여기서 바로 확인 */
@@ -804,7 +804,7 @@ document.addEventListener('change', e => { const el = e.target; if (el.id === 'r
 document.addEventListener('change', e => { const k = e.target.dataset.raf; if (!k) return; if (k === 'i') AFI = e.target.value; else AFS = e.target.value; render(); });
 document.addEventListener('submit', run(async e => { const f = e.target, v = n => f.elements[n].value;
   if (f.id === 'fWhy') { took(await call('aAudSet', TOK, RW, '다시 내기', v('why'))); closeDlg(); render(); return toast('선생님 화면에 바로 보여요'); }
-  if (f.id === 'fRcv') { const o = { price: v('price'), set: v('set'), acct: null }, p = rpOf(cur()); if (!p.all) { if (!p.on.size) throw new Error('접수를 보일 학원을 하나 이상 골라 주세요.'); o.acads = [...p.on]; } RBK.forEach(([k]) => o[k] = { bank: v(k + '_bank'), no: v(k + '_no'), holder: v(k + '_holder') }); RKA.forEach(([k]) => o[k] = { on: f.elements['on_' + k].checked, end: v('end_' + k), late: f.elements['late_' + k].checked }); took(await call('aRcvSave', TOK, SID, o)); RP = null; render(); return toast('저장했어요'); } }));
+  if (f.id === 'fRcv') { const o = { price: v('price'), set: v('set'), acct: null }, p = rpOf(cur()); if (!p.all) { if (!p.on.size) throw new Error('접수를 보일 학원을 하나 이상 골라 주세요.'); o.acads = [...p.on]; } RBK.forEach(([k]) => o[k] = { bank: v(k + '_bank'), no: v(k + '_no'), holder: v(k + '_holder') }); o.acctT = D.bk.acctT; RKA.forEach(([k]) => o[k] = { on: f.elements['on_' + k].checked, end: v('end_' + k), late: f.elements['late_' + k].checked }); took(await call('aRcvSave', TOK, SID, o)); RP = null; render(); return toast('저장했어요'); } }));
 
 /* ---------- 관리자: 공유 미리보기(OG) — 카톡에 주소를 보낼 때 나오는 제목 · 설명 · 그림 (admin6.js, 12-25) ----------
  * 화면 파일(index · parent.html)의 <!--OG--> 묶음을 이 브라우저에서 깃허브에 바로 고침. 토큰은 /og/ 점검 페이지와 같은 localStorage 「ghTok」 (서버로 보내지 않음)

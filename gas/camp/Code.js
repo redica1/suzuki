@@ -953,7 +953,7 @@ function intlSave(token, list) {
       sb = { no: C.base.id + '-' + String(n).padStart(3, '0'), owner: g.lead || g.name, acad: intlAcad_(g), intl: true, intlId: g.id, round: C.rounds[ri].n, date: today_(), createdAt: stamp_(), rev: 0, contact: g.email, ppl: [], form: { picked: {}, extra: [], fam: [], info: {}, room: {}, join: {}, ens: { on: false }, ri } };
       isNew = true;
     }
-    const at = stamp_(), seen = {}, batch = Math.max(1, ...sb.ppl.map(p => +p.batch || 1)) + (isNew ? 0 : 1);
+    const at = stamp_(), seen = {}, cxNew = [], cxBack = [], batch = Math.max(1, ...sb.ppl.map(p => +p.batch || 1)) + (isNew ? 0 : 1);
     clean.forEach(x => {
       let k = x.key && sb.ppl.some(p => p.id === sb.no + '_' + x.key) ? x.key : '';
       if (!k) { do { k = 'o' + Utilities.getUuid().replace(/-/g, '').slice(0, 8); } while (sb.ppl.some(p => p.id === sb.no + '_' + k)); }
@@ -962,14 +962,18 @@ function intlSave(token, list) {
       if (p0 && (+p0.paidAmt || 0) > 0 && p0.type !== x.type) throw new Error(x.first + ' ' + x.last + ': payment is already confirmed, so the type cannot be changed. Please contact the association.');
       sb.form.info[k] = Object.assign(old, { type: x.type, gender: x.gender, by: x.by, inst: x.inst, prog: x.prog, first: x.first, last: x.last, note: x.note, room: x.room, teacher: '', lessons: x.lessons || 0, noBase: !!x.noBase, mc: x.mc || [], concert: x.concert || '없음', song: x.song || '', other: !!x.other, oc: x.oc || '', ot: x.ot || '', video: x.video || '', dur: x.dur || '' });
       const kind = x.type === '해외 학생' ? '학생' : x.type === '해외 교사' ? '교사' : '가족', name = x.first + ' ' + x.last;
-      if (p0) { Object.assign(p0, { name, inst: x.inst, kind, type: x.type }); if (p0.status === '취소' && !(+p0.paidAmt > 0)) { p0.status = '정상'; p0.addAt = at; } }
+      if (p0) { Object.assign(p0, { name, inst: x.inst, kind, type: x.type }); if (p0.status === '취소' && !(+p0.paidAmt > 0)) { p0.status = '정상'; p0.addAt = at; delete p0.cxAt; cxBack.push(p0); } }
       else sb.ppl.push({ id: sb.no + '_' + k, name, dtag: '', inst: x.inst, kind, type: x.type, status: '정상', pay: '전', paidAmt: 0, batch: isNew ? 1 : batch, addAt: at });
     });
     sb.ppl.forEach(p => { const k = p.id.slice(sb.no.length + 1); if (seen[k] || p.status === '취소') return;
       if ((+p.paidAmt || 0) > 0) throw new Error(p.name + ': payment is already confirmed, so this person cannot be removed here. Please contact the association.');
-      p.status = '취소'; p.cxAt = at; });
+      p.status = '취소'; p.cxAt = at; cxNew.push(p); });
     sb.rev = (+sb.rev || 0) + 1; recalc_(sb); mcCapChk_(all, [sb]);
     writeSub_(sb, isNew); if (isNew) all.push(sb);
+    /* 12-27 사용자: 해외 단체가 명단에서 뺀 사람도 「취소 · 환불」에 바로 취소로 기록 (국내 입금 전 취소와 같게) · 다시 넣으면 「다시 참가」 */
+    cxBack.forEach(p => markCx_(sb.no, p.id, '바로 취소', '다시 참가', '해외 단체가 다시 명단에 넣음'));
+    if (cxNew.length) { ensureHead_(SH.CX, CX_HEAD); const cs = SpreadsheetApp.getActive().getSheetByName(SH.CX), by = u.admin ? '관리자 ' + u.admin : '해외 ' + g.name;
+      cxNew.forEach(p => cs.appendRow([at, sb.no, sb.acad, by, p.name, '입금 전 취소', 0, '', '', '', '', '바로 취소', today_(), '해외 단체가 명단에서 뺌' + (sb.ppl.some(q => q.status === '정상' && q.name === p.name) ? ' · 같은 이름으로 다시 접수됨' : ''), p.id, amt_(p), 0, '입금 전 취소 (환불 없음)'])); }
     log_(u.admin ? '관리자 ' + u.admin : '해외 ' + g.name, isNew ? '새 접수' : '명단 저장', sb.no + ' · ' + sb.ppl.filter(p => p.status === '정상').length + '명');
   } finally { lock.releaseLock(); }
   return Object.assign({ ok: true }, intlData_(g.id));

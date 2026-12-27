@@ -7647,20 +7647,23 @@ function payNoticeRead(token, k) { const u = who_(token); k = String(k || '');
 /* 12-21 사용자: 이브닝 협연비 청구서 — 관리자 「정산 › 협연비」에서 연주자마다 금액 · 받은 금액을 넣고, 통장 · 마감일을 정해 「청구서 보내기」.
  * 보내면 그 학원 원장(해외는 단체 대표 화면)에게 첫 화면 카드 + 팝업 · 입금 신고. 캠프 참가비와 따로.
  * 시트 「협연비」 한 줄 = 연주자 한 명 (함께 연주 팀도 사람마다 따로) · 설정 「협연비 설정」 = {bank, acct, owner, due, pub, at, by} */
-const EVF_ = '협연비', EVF_H_ = ['키', '공연', '날짜', '시간', '학원', '연주자', '곡', '금액', '받은 금액', '신고', '메모', '해외', '순서', '빠짐'];
+const EVF_ = '협연비', EVF_H_ = ['키', '공연', '날짜', '시간', '학원', '연주자', '곡', '금액', '받은 금액', '신고', '메모', '해외', '순서', '빠짐', '입금일'];   /* 12-27 사용자: 입금일 칸 */
 const evfCfg_ = () => { try { return JSON.parse(setting_('협연비 설정') || '{}') || {}; } catch (e) { return {}; } };
 function evfCfgPut_(o) { ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정'), row = rows_('설정').find(x => String(x['항목']) === '협연비 설정'), v = JSON.stringify(o);
   if (row) sh.getRange(row._row, 2).setValue(v); else sh.appendRow(['협연비 설정', v, '이브닝 협연비 청구서 통장 · 마감 · 보냄']); setMemoClear_(); }
+/* 12-27 사용자: 협연비 공연 이름은 「이브닝1 · 이브닝2」 (예전 A · B 도 같이 바꿔 보여 줌) */
+const evfCon_ = v => String(v || '').replace(/^\s*이브닝\s*(?:음악회)?\s*([12AB])\s*$/i, (_, x) => '이브닝' + (/[1A]/i.test(x) ? '1' : '2'));
 function evfRows_() { const sh = SpreadsheetApp.getActive().getSheetByName(EVF_); if (!sh) return [];
   return rows_(EVF_).filter(r => String(r['키'] || '').trim()).map(r => { let rep = []; try { rep = JSON.parse(String(r['신고'] || '') || '[]') || []; } catch (e) {} if (!Array.isArray(rep)) rep = [rep];
-    return { row: r._row, k: String(r['키']).trim(), con: String(r['공연'] || ''), d: String(r['날짜'] || ''), t: String(r['시간'] || '').replace(/^'/, ''), acad: String(r['학원'] || ''), who: String(r['연주자'] || ''), song: String(r['곡'] || ''),
-      amt: +r['금액'] || 0, paid: +r['받은 금액'] || 0, rep, memo: String(r['메모'] || ''), intl: String(r['해외'] || '') === '예', ord: +r['순서'] || 0, out: String(r['빠짐'] || '') === '예' }; })
+    return { row: r._row, k: String(r['키']).trim(), con: evfCon_(r['공연']), d: String(r['날짜'] || ''), t: String(r['시간'] || '').replace(/^'/, ''), acad: String(r['학원'] || ''), who: String(r['연주자'] || ''), song: String(r['곡'] || ''),
+      amt: +r['금액'] || 0, paid: +r['받은 금액'] || 0, rep, memo: String(r['메모'] || ''), intl: String(r['해외'] || '') === '예', ord: +r['순서'] || 0, out: String(r['빠짐'] || '') === '예', pdt: dstr_(r['입금일']).replace(/^'/, '').slice(0, 10) }; })
     .sort((a, b) => a.ord - b.ord); }
 function evfWrite_(L) { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(EVF_); if (!sh) { sh = ss.insertSheet(EVF_); sh.appendRow(EVF_H_); }
+  sh.getRange(1, 1, 1, EVF_H_.length).setValues([EVF_H_]);   /* 12-27 새 칸(입금일)이 머리줄에 없으면 채움 */
   const last = sh.getLastRow(); if (last > 1) sh.getRange(2, 1, last - 1, EVF_H_.length).clearContent();
-  if (L.length) sh.getRange(2, 1, L.length, EVF_H_.length).setValues(L.map(x => [x.k, x.con, x.d, "'" + (x.t || ''), x.acad, x.who, x.song, +x.amt || 0, +x.paid || 0, x.rep && x.rep.length ? JSON.stringify(x.rep) : '', x.memo || '', x.intl ? '예' : '', x.ord, x.out ? '예' : ''])); }
+  if (L.length) sh.getRange(2, 1, L.length, EVF_H_.length).setValues(L.map(x => [x.k, x.con, x.d, "'" + (x.t || ''), x.acad, x.who, x.song, +x.amt || 0, +x.paid || 0, x.rep && x.rep.length ? JSON.stringify(x.rep) : '', x.memo || '', x.intl ? '예' : '', x.ord, x.out ? '예' : '', x.pdt ? "'" + x.pdt : ''])); }
 const evfPub_ = c => ({ bank: c.bank || '', acct: c.acct || '', owner: c.owner || '', due: c.due || '' });
-const evfLine_ = x => ({ k: x.k, con: x.con, d: x.d, t: x.t, acad: x.acad, who: x.who, song: x.song, amt: x.amt, paid: x.paid, rep: x.rep, memo: x.memo, intl: x.intl, out: x.out });
+const evfLine_ = x => ({ k: x.k, con: x.con, d: x.d, t: x.t, acad: x.acad, who: x.who, song: x.song, amt: x.amt, paid: x.paid, rep: x.rep, memo: x.memo, intl: x.intl, out: x.out, pdt: x.pdt || '' });
 /** 관리자: 협연비 화면 */
 function evfData(token) { const a = adm_(token); see_(a, ['evf', 'bset', 'bpay']);
   const c = evfCfg_(); return { cfg: Object.assign(evfPub_(c), { pub: !!c.pub, at: c.at || '', by: c.by || '' }), rows: evfRows_().map(evfLine_), edit: a.sup || ['evf', 'bset'].some(t => a.perms[t] === '편집') }; }
@@ -7674,7 +7677,7 @@ function evfImport(token) { const a = adm_(token); need_(a, ['evf', 'bset']);
     conList_(c).filter(x => (x.kind || conKind_(x.name)) === 'eve' && !x.orph)   /* 12-21 conList_ 줄에는 kind 가 없어서 0명 → 이름으로 판별 */.forEach(x => (order[x.id] || []).forEach(pid => { if (/^m:/.test(pid) || seen[pid]) return; const s = info[pid]; if (!s || s.p.status === '취소') return; seen[pid] = 1;
       const o = old[pid], song = s.i.other ? [s.i.oc, s.i.ot].filter(Boolean).join(' · ') : String(s.i.song || '');
       if (!o) add++;
-      out.push({ k: pid, con: x.name, d: String(days[x.d] || ''), t: x.cs || '', acad: s.sb.acad, who: s.p.name, song, amt: o ? o.amt : 0, paid: o ? o.paid : 0, rep: o ? o.rep : [], memo: o ? o.memo : '', intl: !!s.sb.intl, ord: ++ord, out: false }); }));
+      out.push({ k: pid, con: x.name, d: String(days[x.d] || ''), t: x.cs || '', acad: s.sb.acad, who: s.p.name, song, amt: o ? o.amt : 0, paid: o ? o.paid : 0, rep: o ? o.rep : [], memo: o ? o.memo : '', intl: !!s.sb.intl, ord: ++ord, out: false, pdt: o ? o.pdt : '' }); }));
     let gone = 0; Object.values(old).forEach(o => { if (seen[o.k]) return; gone++; if (o.paid || (o.rep || []).length) out.push(Object.assign({}, o, { ord: ++ord, out: true })); });
     evfWrite_(out); log_('관리자 ' + a.name, '협연비 불러오기', out.length + '줄 · 새로 ' + add + ' · 빠짐 ' + gone);
     return Object.assign(evfData(token), { add, gone });
@@ -7685,6 +7688,7 @@ function evfSave(token, list, cfg) { const a = adm_(token); need_(a, ['evf', 'bs
     const L = evfRows_(), M = {}; L.forEach(x => M[x.k] = x); let n = 0;
     [].concat(list || []).slice(0, 500).forEach(v => { const x = v && M[String(v.k || '')]; if (!x) return;
       if (v.amt != null) x.amt = Math.max(0, Math.round(+v.amt || 0)); if (v.paid != null) x.paid = Math.max(0, Math.round(+v.paid || 0)); if (v.memo != null) x.memo = String(v.memo).slice(0, 200);
+      if (v.pdt != null) x.pdt = /^\d{4}-\d{2}-\d{2}$/.test(String(v.pdt)) ? String(v.pdt) : '';
       if (v.del) { x.del = 1; } n++; });
     if (n) evfWrite_(L.filter(x => !x.del));
     if (cfg) { const c = evfCfg_(), t = (s, k) => String(s == null ? '' : s).trim().slice(0, k);
@@ -7694,6 +7698,16 @@ function evfSave(token, list, cfg) { const a = adm_(token); need_(a, ['evf', 'bs
     if (n) log_('관리자 ' + a.name, '협연비 고침', n + '줄');
   } finally { lock.releaseLock(); }
   return evfData(token); }
+/** 12-27 사용자: 접수관리 › 입금에서 협연비도 같이 처리 — 줄 보기 · 입금 확인(받은 금액 · 입금일). 정산 › 협연비와 같은 시트 */
+function evfPayList(token) { const a = adm_(token); see_(a, ['rp', 'subs', 'evf', 'bset']); return evfRows_().map(evfLine_); }
+function evfPaySave(token, list) { const a = adm_(token); need_(a, ['rp', 'subs', 'evf', 'bset']);
+  const lock = lock_(); try { const L = evfRows_(), M = {}, did = []; L.forEach(x => M[x.k] = x);
+    [].concat(list || []).slice(0, 200).forEach(v => { const x = v && M[String(v.k || '')]; if (!x) return; const n = Math.max(0, Math.round(+v.paid || 0)), d = String(v.pdt || '');
+      if (n && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error(x.who + ' 님의 입금일을 넣어 주세요.');
+      x.paid = n; x.pdt = n ? d : ''; did.push(x.who + ' ' + n.toLocaleString('ko-KR') + (n ? ' (' + d + ')' : '')); });
+    if (!did.length) throw new Error('협연비 줄을 찾지 못했어요. 새로 불러온 뒤 해 주세요.');
+    evfWrite_(L); log_('관리자 ' + a.name, '협연비 입금 확인', did.join(' · ')); return L.map(evfLine_);
+  } finally { lock.releaseLock(); } }
 /** 원장(또는 관리자가 학원 화면으로 연 것): 우리 학원 청구서 — 보낸 뒤에만 · 금액 0 인 줄은 뺌 */
 function evfMine_(acads) { const c = evfCfg_(); if (!c.pub || !acads.length) return null;
   const rows = evfRows_().filter(x => !x.out && x.amt > 0 && acads.includes(x.acad)).map(evfLine_); if (!rows.length) return null;

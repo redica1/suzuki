@@ -953,6 +953,7 @@ function intlSave(token, list) {
       sb = { no: C.base.id + '-' + String(n).padStart(3, '0'), owner: g.lead || g.name, acad: intlAcad_(g), intl: true, intlId: g.id, round: C.rounds[ri].n, date: today_(), createdAt: stamp_(), rev: 0, contact: g.email, ppl: [], form: { picked: {}, extra: [], fam: [], info: {}, room: {}, join: {}, ens: { on: false }, ri } };
       isNew = true;
     }
+    const was = isNew ? null : JSON.parse(JSON.stringify(sb));   /* 12-27 해외도 변경 기록(hist) 남김 */
     const at = stamp_(), seen = {}, cxNew = [], cxBack = [], batch = Math.max(1, ...sb.ppl.map(p => +p.batch || 1)) + (isNew ? 0 : 1);
     clean.forEach(x => {
       let k = x.key && sb.ppl.some(p => p.id === sb.no + '_' + x.key) ? x.key : '';
@@ -969,6 +970,7 @@ function intlSave(token, list) {
       if ((+p.paidAmt || 0) > 0) throw new Error(p.name + ': payment is already confirmed, so this person cannot be removed here. Please contact the association.');
       p.status = '취소'; p.cxAt = at; cxNew.push(p); });
     sb.rev = (+sb.rev || 0) + 1; recalc_(sb); mcCapChk_(all, [sb]);
+    if (was) { const lines = subDiff_(was, sb); if (lines.length) sb.hist = (Array.isArray(sb.hist) ? sb.hist : []).slice(-29).concat([{ at, by: u.admin ? '관리자 ' + u.admin : g.name, lines: lines.slice() }]); }
     writeSub_(sb, isNew); if (isNew) all.push(sb);
     /* 12-27 사용자: 해외 단체가 명단에서 뺀 사람도 「취소 · 환불」에 바로 취소로 기록 (국내 입금 전 취소와 같게) · 다시 넣으면 「다시 참가」 */
     cxBack.forEach(p => markCx_(sb.no, p.id, '바로 취소', '다시 참가', '해외 단체가 다시 명단에 넣음'));
@@ -1250,6 +1252,26 @@ function teacherDup_(all, sb, onlyIds) {
   all.forEach(x => { if (x.no === sb.no) return; x.ppl.forEach(p => { if (p.status === '정상' || p.status === '취소요청') { const k = tk(x.no, p.id); if (k) taken[k] = x; } }); });
   const d = sb.ppl.filter(p => p.status === '정상' && (!onlyIds || onlyIds.includes(p.id)) && tk(sb.no, p.id) && taken[tk(sb.no, p.id)]);
   if (d.length) { const x = taken[tk(sb.no, d[0].id)]; throw new Error(d.map(p => p.name).join(', ') + ' 선생님은 이미 ' + x.no + ' (' + x.acad + ')에 교사로 접수돼 있어요. 선생님은 한 번만 접수할 수 있어요 · 이 학원에는 학생만 추가해 주세요.'); }
+}
+/* 12-27 사용자: 취소 · 환불이 새로 오면 관리자 화면에 팝업 — 사람(담당자)마다 「확인」한 때까지 기억. 금액 · 계좌는 안 보냄 (권한 없는 담당자도 보므로) */
+const CXN_FROM_ = '2026-12-27 12:00:00';
+const cxnAt_ = v => v instanceof Date || (v && typeof v.getTime === 'function') ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm:ss') : String(v || '');   /* 옛 줄은 날짜 값으로 들어 있음 */
+function cxNewsKey_(a) { return a.staff ? 'cxn_t_' + a.tid : 'cxn_a'; }
+function cxNewsList(token) {
+  const a = adm_(token), from = String(PropertiesService.getScriptProperties().getProperty(cxNewsKey_(a)) || CXN_FROM_);
+  const R = rows_(SH.CX).filter(r => r['접수번호'] && cxnAt_(r['요청 일시']) > from && !['철회', '다시 참가', '반려'].includes(String(r['처리'] || '')));
+  if (!R.length) return { ok: true, list: [], upto: from };
+  const con = {}; loadSubs_().forEach(sb => sb.ppl.forEach(p => { const i = ((sb.form || {}).info || {})[p.id.slice(sb.no.length + 1)] || {}, c = String(i.concert || ''); if (c && c !== '없음') con[p.id] = c; }));
+  const list = R.map(r => { const why = String(r['사유'] || ''), ids = String(r['참가자ID'] || '').split(',').map(x => x.trim()).filter(Boolean);
+    return { at: cxnAt_(r['요청 일시']), acad: String(r['학원'] || ''), names: String(r['참가자'] || ''), kind: why === '차액 환불' ? '차액 환불' : /^ROOM:/.test(ids[0] || '') ? '가족방 취소' : String(r['처리']) === '바로 취소' ? '입금 전 취소' : '취소 · 환불', con: why === '차액 환불' ? '' : [...new Set(ids.map(i => con[i]).filter(Boolean))].join(', ') }; })
+    .sort((x, y) => y.at.localeCompare(x.at));
+  return { ok: true, list: list.slice(0, 100), upto: list[0].at };
+}
+function cxNewsSeen(token, upto) {
+  const a = adm_(token), P = PropertiesService.getScriptProperties(), k = cxNewsKey_(a), v = String(upto || '');
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(v) || v > stamp_()) throw new Error('다시 시도해 주세요.');
+  if (v > String(P.getProperty(k) || '')) P.setProperty(k, v);
+  return { ok: true };
 }
 /** 환불요청 시트에서 그 사람 줄의 처리 상태를 바꿈 */
 function markCx_(no, pid, from, to, memo) {
@@ -5418,6 +5440,8 @@ function subDiff_(cur, sb) {
     if ((c.type || '') !== (p.type || '')) ch.push('구분 ' + (c.type || '-') + ' → ' + (p.type || '-'));
     { const d0 = pDetail_(cur, c), d1 = pDetail_(sb, p), gone = d0.filter(x => !d1.includes(x)), came = d1.filter(x => !d0.includes(x));
       if (gone.length || came.length) ch.push(gone.length && came.length ? gone.join(' · ') + ' → ' + came.join(' · ') : came.length ? came.join(' · ') + ' 추가' : gone.join(' · ') + ' 뺌'); }
+    { const inf = s => (((s.form || {}).info || {})[p.id.slice(sb.no.length + 1)]) || {}, a0 = inf(cur), a1 = inf(sb), pp = i => [i.p1, i.p2].filter(Boolean).join(' / ') || '-';   /* 12-27 개인레슨 알림용 */
+      if (pp(a0) !== pp(a1)) ch.push('선호 교수 ' + pp(a0) + ' → ' + pp(a1)); if (!!a0.noBase !== !!a1.noBase) ch.push('기본 레슨 ' + (a0.noBase ? '안 받음' : '받음') + ' → ' + (a1.noBase ? '안 받음' : '받음')); }
     AM.forEach(([k, n]) => { if ((+c[k] || 0) !== (+p[k] || 0)) ch.push(n + ' ' + W_(c[k]) + ' → ' + W_(p[k])); });
     if (ch.length) { M[p.id] = 'chg'; L.push(p.name + ': ' + ch.join(', ')); }
     if (p.pay === '신고' && !(c.pay === '신고' && c.rep && p.rep && c.rep.id === p.rep.id)) { const r = p.rep && p.rep.rows && p.rep.rows[p.id] || {}; L.push('입금 신고: ' + p.name + (+r.a > 0 ? ' ' + W_(r.a) : '')); }
@@ -6421,11 +6445,12 @@ function nrgSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getShe
   return sh; }
 const nrgT_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm:ss') : String(v || '');
 function nrgState_() {
-  const out = { base: { room: null, lesson: null }, snap: { room: {}, lesson: {} }, ok: {}, lcnt: {}, rd: {} };
+  const out = { base: { room: null, lesson: null }, snap: { room: {}, lesson: {} }, ok: {}, lcnt: {}, rd: {}, chg: {} };
   rows_(NRG_SH).forEach(r => { const k = String(r['종류'] || ''), key = String(r['키'] || '');
     if (k === 'base' && (key === 'room' || key === 'lesson')) out.base[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') };
     else if (k === 'room' || k === 'lesson') out.snap[k][key] = k === 'lesson' ? +r['값'] || 0 : 1;
     else if (k === 'roomOk') out.ok[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') };
+    else if (k === 'chgOk') out.chg[key] = 1;
     else if (k === 'reqRead') out.rd[key] = { at: nrgT_(r['일시']), by: String(r['관리자'] || '') }; });
   if (!out.base.room) out.snap.room = {}; if (!out.base.lesson) out.snap.lesson = {};
   try { lessons_().forEach(x => out.lcnt[x.pid] = (out.lcnt[x.pid] || 0) + 1); } catch (x) {}
@@ -6466,6 +6491,17 @@ function nrgClear_(sh, test) {
 function nrgUnbase(token, w) {
   const a = adm_(token); if (w !== 'room' && w !== 'lesson') throw new Error('잘못된 요청이에요.'); need_(a, w === 'room' ? 'room' : 'tt');
   const lock = lock_(); try { nrgClear_(nrgSheet_(), x => x === w || (x === 'roomOk' && w === 'room') || x === 'base:' + w); log_('관리자 ' + a.name, '배정 완료 기준 풂', w); } finally { lock.releaseLock(); }
+  return nrgState_();
+}
+/* 12-27 사용자: 개인레슨 · 방배정 「바뀐 신청 모아 보기」 확인 — w = lesson | room · keys = w|접수번호|일시|글 지문 */
+function chgSeen(token, w, keys) {
+  const a = adm_(token); if (w !== 'room' && w !== 'lesson') throw new Error('잘못된 요청이에요.'); need_(a, w === 'room' ? 'room' : 'tt');
+  const L = [...new Set((Array.isArray(keys) ? keys : []).map(String).filter(k => k.length <= 90 && /^(lesson|room)\|[^|]{3,20}\|[0-9: -]{16,19}\|[a-z0-9]{1,16}$/.test(k) && k.indexOf(w + '|') === 0))].slice(0, 500);
+  if (!L.length) throw new Error('확인할 내용이 없어요.');
+  const lock = lock_();
+  try { const sh = nrgSheet_(), at = stamp_(), had = nrgState_().chg, N = L.filter(k => !had[k]);
+    if (N.length) sh.getRange(sh.getLastRow() + 1, 1, N.length, NRG_HEAD.length).setValues(N.map(k => ['chgOk', k, '확인', at, a.name]));
+  } finally { lock.releaseLock(); }
   return nrgState_();
 }
 /** 12-01 사용자: 방배정 › 신청서 방 요청 메모 「읽음」 표시 · 풀기 (keys = 접수번호|글 지문 · 글을 고치면 지문이 바뀌어 다시 안 읽음) */

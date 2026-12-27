@@ -7682,9 +7682,11 @@ const EVF_ = '협연비', EVF_H_ = ['키', '공연', '날짜', '시간', '학원
 const evfCfg_ = () => { try { return JSON.parse(setting_('협연비 설정') || '{}') || {}; } catch (e) { return {}; } };
 function evfCfgPut_(o) { ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정'), row = rows_('설정').find(x => String(x['항목']) === '협연비 설정'), v = JSON.stringify(o);
   if (row) sh.getRange(row._row, 2).setValue(v); else sh.appendRow(['협연비 설정', v, '이브닝 협연비 청구서 통장 · 마감 · 보냄']); setMemoClear_(); }
+/* 12-27 사용자: 협연비 공연 이름은 「이브닝1 · 이브닝2」 (예전 A · B 도 같이 바꿔 보여 줌) */
+const evfCon_ = v => String(v || '').replace(/^\s*이브닝\s*(?:음악회)?\s*([12AB])\s*$/i, (_, x) => '이브닝' + (/[1A]/i.test(x) ? '1' : '2'));
 function evfRows_() { const sh = SpreadsheetApp.getActive().getSheetByName(EVF_); if (!sh) return [];
   return rows_(EVF_).filter(r => String(r['키'] || '').trim()).map(r => { let rep = []; try { rep = JSON.parse(String(r['신고'] || '') || '[]') || []; } catch (e) {} if (!Array.isArray(rep)) rep = [rep];
-    return { row: r._row, k: String(r['키']).trim(), con: String(r['공연'] || ''), d: String(r['날짜'] || ''), t: String(r['시간'] || '').replace(/^'/, ''), acad: String(r['학원'] || ''), who: String(r['연주자'] || ''), song: String(r['곡'] || ''),
+    return { row: r._row, k: String(r['키']).trim(), con: evfCon_(r['공연']), d: String(r['날짜'] || ''), t: String(r['시간'] || '').replace(/^'/, ''), acad: String(r['학원'] || ''), who: String(r['연주자'] || ''), song: String(r['곡'] || ''),
       amt: +r['금액'] || 0, paid: +r['받은 금액'] || 0, rep, memo: String(r['메모'] || ''), intl: String(r['해외'] || '') === '예', ord: +r['순서'] || 0, out: String(r['빠짐'] || '') === '예', pdt: dstr_(r['입금일']).replace(/^'/, '').slice(0, 10) }; })
     .sort((a, b) => a.ord - b.ord); }
 function evfWrite_(L) { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(EVF_); if (!sh) { sh = ss.insertSheet(EVF_); sh.appendRow(EVF_H_); }

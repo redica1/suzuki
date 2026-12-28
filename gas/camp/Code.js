@@ -6085,9 +6085,9 @@ function lessonSet(token, op) {
       const p = sb && sb.ppl.find(q => q.id === op.pid);
       if (!p || p.status === '취소') throw new Error('참가자를 찾지 못했거나 취소된 사람이에요. 새로 불러와 주세요.');
       info = { name: p.name, acad: sb.acad, no: sb.no, inst: p.inst || '' };
-      { const k = p.id.slice(sb.no.length + 1), req = +(((sb.form || {}).info || {})[k] || {}).lessons || 0;
+      { const k = p.id.slice(sb.no.length + 1), i = ((sb.form || {}).info || {})[k] || {}, req = (NRG_LES_T.includes(p.type || i.type || '') && !i.noBase ? 1 : 0) + (+i.lessons || 0);   /* 12-28 사용자: 기본 1회도 셈 — 추가레슨만 세어 1회 학생 배정이 막히던 것 (화면 · 접수 처리 현황과 같은 셈) */
         const have = L.filter(x => x.pid === op.pid && !(x.d === d && x.t === t && x.pr === pr)).length;
-        if (!req) throw new Error(p.name + ' 학생은 추가레슨을 신청하지 않았어요.');
+        if (!req) throw new Error(p.name + ' 학생은 개인레슨을 신청하지 않았어요.');
         if (have >= req) throw new Error(p.name + ' 학생은 신청한 ' + req + '회를 이미 다 배정했어요.'); }
       const row = [d, "'" + t, pr, op.pid, info.name, info.acad, info.no, info.inst, stamp_(), a.name];
       if (cur) sh.getRange(cur._row, 1, 1, LES_HEAD.length).setValues([row]); else sh.appendRow(row);

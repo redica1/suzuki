@@ -4003,6 +4003,28 @@ function mcData(token) {
     apps: mcApps_(), order: c.mcOrder || { s: [] }, off: offByName_(c), days: c.days || [], rooms: c.rooms || {}, start: C.base.start || '',
     orph: (() => { const A = mcApps_(), on = {}; profs_().filter(p => p.mc && p.on).forEach(p => on[p.name] = 1); return Object.keys(A).filter(n => !on[n]).map(n => ({ n, ppl: A[n] })); })() };   /* 교수진에 없는(또는 꺼진) 교수 이름으로 된 신청 (11-28) */
 }
+/** 12-28 사용자: 마스터클래스 「홀」 칸에서 바로 장소 추가 — 홀 설정(rooms) 고른 날에 더함. 이미 있는 날은 그대로. rev 를 올려 열려 있는 교사 일정 화면이 옛 장소로 덮지 않게 */
+function mcRoomAdd(token, op) {
+  const a = adm_(token); need_(a, 'mcs');
+  const t = v => String(v == null ? '' : v).trim().slice(0, 60), n = t(op && op.n), l = t(op && op.l);
+  if (!n) throw new Error('장소 이름을 넣어 주세요.');
+  const lock = lock_();
+  try {
+    const c = actCfg_(), nd = (c.days || []).length, R = c.rooms || {};
+    const days = [...new Set((Array.isArray(op.days) ? op.days : []).map(Number))].filter(d => Number.isInteger(d) && d >= 0 && d < nd);
+    if (!days.length) throw new Error('쓰는 날을 골라 주세요.');
+    let old = null; Object.keys(R).forEach(d => (R[d] || []).forEach(r => { if (!old && r && r[0] === n) old = r; }));
+    const row = old ? old.slice() : [n, l], add = days.filter(d => !(R[d] || []).some(r => r && r[0] === n));
+    if (add.length) {
+      add.forEach(d => { R[d] = (R[d] || []).concat([row.slice()]); });
+      const s = JSON.stringify(R); if (s.length > 45000) throw new Error('장소가 너무 많아요.');
+      const sh = actSheets_(), cur = rows_(SH.ACTCFG), put = (k, v) => { const r = cur.find(x => String(x['항목']) === k); if (r) sh.cfg.getRange(r._row, 2).setValues([[v]]); else sh.cfg.appendRow([k, v]); };
+      put('rooms', s); put('rev', JSON.stringify((+c.rev || 0) + 1));
+      sh.log.appendRow([stamp_(), a.name, '장소 추가 (마스터클래스) ' + n + ' · ' + add.map(d => c.days[d]).join(', ')]);
+    }
+    return { ok: true, rooms: R };
+  } finally { try { lock.releaseLock(); } catch (x) {} }
+}
 function mcSave(token, order) {
   const a = adm_(token); need_(a, 'mcs');
   const t = (x, n) => String(x == null ? '' : x).trim().slice(0, n);

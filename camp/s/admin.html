@@ -3692,7 +3692,8 @@ function load(){LOADING=true;ERR='';run('lessonData',[],r=>{LOADING=false;r.rows
 const profs=()=>(S.D.profs||[]).filter(p=>p.on&&p.lesson).slice().sort((a,b)=>(IO.indexOf(a.inst)+1||9)-(IO.indexOf(b.inst)+1||9)||(/^[가-힣]/.test(b.name)-/^[가-힣]/.test(a.name))||String(a.name).localeCompare(String(b.name),'ko'));   /* 12-03 악기 → 한글 가나다 → 영어 ABC */
 let GONE={};
 function students(){const out=[];GONE={};(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p.status==='취소'){GONE[p.id]={name:p.name,acad:sb.acad};return}const k=p.id.slice(sb.no.length+1),i=(sb.form&&sb.form.info&&sb.form.info[k])||{};const type=p.type||i.type||'';
-  if(!['학생','회원의 악기하는 자녀','비회원 학생','해외 학생','마스터클래스 당일'].includes(type))return;out.push({id:p.id,name:p.name,acad:sb.acad,no:sb.no,inst:p.inst||i.inst||'',teacher:i.teacher||'',prog:i.prog||'',req:(i.noBase?0:1)+(+i.lessons||0),base:i.noBase?0:1,extra:+i.lessons||0,p1:String(i.p1||'').split(' · ')[0].trim(),p2:String(i.p2||'').split(' · ')[0].trim(),round:sb.round||''})}));return out}   /* 12-03 선호 교수는 「이름 · 악기」로 저장됨 → 이름만 */
+  const isS=['학생','회원의 악기하는 자녀','비회원 학생','해외 학생','마스터클래스 당일'].includes(type),ex=+i.lessons||0;if(!isS&&!ex)return;   /* 12-28 사용자: 개인레슨을 신청한 선생님 · 연수생도 배정 목록에 (기본 없이 신청한 만큼) */
+  out.push({id:p.id,name:p.name,acad:sb.acad,no:sb.no,inst:p.inst||i.inst||'',teacher:i.teacher||'',prog:i.prog||'',req:(isS&&!i.noBase?1:0)+ex,base:isS?(i.noBase?0:1):null,extra:ex,p1:String(i.p1||'').split(' · ')[0].trim(),p2:String(i.p2||'').split(' · ')[0].trim(),round:sb.round||''})}));return out}   /* 12-03 선호 교수는 「이름 · 악기」로 저장됨 → 이름만 */
 let SB={};const stuOf=id=>SB[id];
 const sh0=a=>String(a||'').replace(/스즈키$/,'');
 /* 12-23 사용자: 시간표 칸에 진도는 권수만 짧게 (5권A ~ 비발디 … → 5권A · Pre-Twinkle 은 그대로) */
@@ -3810,7 +3811,7 @@ const fmt=t=>{const m=String(t||'').match(/^\d\d(\d{2})-(\d{2})-(\d{2}) (\d{2}:\
 const fmt2=t=>{const m=String(t||'').match(/^\d\d(\d{2})-(\d{2})-(\d{2}) (\d{2}:\d{2})/);return m?`${m[1]}.${m[2]}.${m[3]}<small class="nrgtm">${m[4]}</small>`:esc(t||'-')};
 const IA={'바이올린':'Vn','첼로':'Vc','비올라':'Va','플루트':'Fl','피아노':'Pf','기타':'Gt'};const ia=v=>IA[v]?` <span class="nrgia">${IA[v]}</span>`:'';
 const instOf=(sb,p)=>p.inst||inf(sb,p).inst||'';
-function req(sb,p){const i=inf(sb,p),ty=p.type||i.type||'';if(!LT.includes(ty))return -1;return (i.noBase?0:1)+(+i.lessons||0)}
+function req(sb,p){const i=inf(sb,p),ty=p.type||i.type||'';if(!LT.includes(ty))return +i.lessons||-1;return (i.noBase?0:1)+(+i.lessons||0)}
 function kind(sb,p){const i=inf(sb,p),ty=p.type||i.type||'';return p.kind||(['교사','연수생','소속없는 중급연수생'].includes(ty)?'교사':/학생|자녀/.test(ty)?'학생':'가족')}
 function setNr(nr){if(nr&&S.D)S.D.nr=nr}
 function setL(rows){const n=N();if(!n)return;const c={};(rows||[]).forEach(x=>c[x.pid]=(c[x.pid]||0)+1);n.lcnt=c}
@@ -3822,7 +3823,7 @@ function roomRows(){const n=N();if(!n||!S.D)return [];const base=n.base.room,sna
   return Object.values(G).map(g=>{const nv=g.ppl.filter(x=>x.nw);g.nw=nv.length>0;g.done=!g.nw||nv.every(x=>x.ok);g.keys=nv.map(x=>x.p.id+'|'+g.ev);g.okBy=nv.length&&nv.every(x=>x.ok)?nv[0].ok:null;return g}).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0)}
 /* 레슨: 학생 한 명 = 한 줄 (신청 n회 · 배정 n칸) */
 function lesRows(){const n=N();if(!n||!S.D)return [];const base=n.base.lesson,snap=n.snap.lesson||{},cnt=n.lcnt||{},L=[];
-  (S.D.subs||[]).forEach(sb=>(sb.ppl||[]).forEach(p=>{const r=req(sb,p);if(r<0)return;const live=p.status!=='취소',s=snap[p.id],had=p.id in snap,c=cnt[p.id]||0;let ev='',nw=false,t='';
+  (S.D.subs||[]).forEach(sb=>(sb.ppl||[]).forEach(p=>{const r0=req(sb,p);if(r0<0&&!(p.id in snap))return;const r=Math.max(0,r0);const live=p.status!=='취소',s=snap[p.id],had=p.id in snap,c=cnt[p.id]||0;let ev='',nw=false,t='';
     if(live){if(!had&&r<=0)return;ev=!base||!had?'add':r!==s?'chg':'old';nw=!!base&&ev!=='old';t=tOf(ev==='chg'?(sb.upAt||p.addAt||sb.createdAt):(p.addAt||sb.createdAt))}
     else{if(!had&&!c)return;ev='cx';nw=!!base&&had;t=tOf(p.cxAt||sb.upAt||p.addAt)}
     const done=live?c>=r:c===0;L.push({key:p.id,pid:p.id,t,no:sb.no,acad:sb.acad,name:p.name,inst:instOf(sb,p),ev,nw,done,req:live?r:0,was:had?s:null,n:c})}));

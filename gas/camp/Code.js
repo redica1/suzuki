@@ -6095,7 +6095,7 @@ const groupsOf = (inst, prog) => { const k = INS[inst], sbk = stuBk(prog); if (!
   return groupsOf;
 }
 /* ---------------- 캠프 일정 찾기 (11-03): 로그인 없이 학생 이름으로 그 아이 일정 (길 잃은 아이를 누구나 찾아 줄 수 있게) ----------------
- * 열리는 때: 설정 「시간표 공개」 = 예 이고, 캠프 시작 하루 전 ~ 끝나는 날. 설정 「일정 찾기」 = 예 이면 늘 열림(시험용), 아니오면 닫힘.
+ * 열리는 때: 설정 「시간표 공개」 = 예 이고, 캠프 시작 하루 전 ~ 끝나는 날. 설정 「일정 찾기」 = 예 이면 「시간표 공개」 · 기간과 상관없이 늘 열림 (12-28 사용자), 아니오면 닫힘.
  * 보이는 것: 이름 · 학원 · 악기 · 담당 교사 · 그룹레슨 · 개인레슨 · 음악회 종류. 연락처 · 금액 · 출생연도는 안 보임. */
 function findGate_() {
   const C = camp_(), name = String(C.base.name || CAMP_NAME), force = setting_('일정 찾기');
@@ -6103,7 +6103,7 @@ function findGate_() {
   const d0 = /^\d{4}-\d{2}-\d{2}$/.test(st) ? Utilities.formatDate(new Date(new Date(st + 'T00:00:00+09:00').getTime() - 86400000), TZ, 'yyyy-MM-dd') : '';
   const inPeriod = force === '예' || (force !== '아니오' && d0 && today >= d0 && (!en || today <= en));
   if (!inPeriod) return { ok: true, open: false, name, msg: '일정 찾기는 캠프 기간에만 열려요' + (st ? ' (' + st + ' ~ ' + en + ')' : '') + '.' };
-  if (setting_('시간표 공개') !== '예') return { ok: true, open: false, name, msg: '아직 시간표가 정해지지 않았어요. 조금 뒤에 다시 찾아 주세요.' };
+  if (force !== '예' && setting_('시간표 공개') !== '예') return { ok: true, open: false, name, msg: '아직 시간표가 정해지지 않았어요. 조금 뒤에 다시 찾아 주세요.' };
   return { ok: true, open: true, name, start: st };   /* 12-23 「오늘」 셈 (날짜가 「11일(월)」 모양이라 달을 모름) */
 }
 /** 캠프 페이지 회원 로그인 (11-03): 회원관리 이메일 · 비밀번호 → 이름 · 번호 뒤 4자리로 같은 열쇠 */

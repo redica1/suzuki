@@ -2,6 +2,29 @@
 <!-- build: 20261130-000333 -->
 <html lang="ko"><head>
 <script>
+/* 12-28 사용자 「검색창 키보드가 이상해」: 한글을 치는 동안 화면을 다시 그려도 치던 칸은 그대로 두고 둘레만 바꿈 (칸이 새것으로 바뀌면 「김ㅅ소ㅈ정」처럼 깨짐)
+ * — 모든 innerHTML 다시 그리기에 적용 · 글자를 조합 중인 칸이 그 안에 있을 때만 움직임 */
+(function(){
+  var cur=null,on=false,tm=0,D=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML'),SR=HTMLInputElement.prototype.setSelectionRange;
+  var isT=function(t){return t&&t.tagName==='INPUT'&&/^(search|text)$/.test(t.type)};
+  document.addEventListener('compositionstart',function(e){if(isT(e.target)){clearTimeout(tm);cur=e.target;on=true}},true);
+  document.addEventListener('compositionend',function(e){if(e.target!==cur)return;on=false;clearTimeout(tm);tm=setTimeout(function(){if(!on)cur=null},60)},true);
+  var busy=function(t){return !!cur&&cur===t&&document.activeElement===t&&t.isConnected};
+  window.HKIN={busy:busy,on:function(t){return on&&busy(t)}};
+  function twin(root,t){if(t.id)return root.querySelector('#'+CSS.escape(t.id));var a=[].filter.call(t.attributes,function(x){return /^data-/.test(x.name)});if(!a.length)return null;
+    var L=root.querySelectorAll('input'+a.map(function(x){return '['+x.name+'="'+CSS.escape(x.value)+'"]'}).join(''));return L.length===1?L[0]:null}
+  function path(root,t){var p=[];for(;t&&t!==root;t=t.parentNode)p.unshift(t);return p}
+  function attrs(a,b){[].slice.call(a.attributes).forEach(function(x){if(!b.hasAttribute(x.name))a.removeAttribute(x.name)});[].forEach.call(b.attributes,function(x){if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value)})}
+  function keep(root,html){var n=root.cloneNode(false);D.set.call(n,html);var t=cur,w=twin(n,t);if(!w)return false;var A=path(root,t),B=path(n,w);
+    if(A.length!==B.length||A.some(function(x,i){return x.tagName!==B[i].tagName}))return false;
+    var p=root,q=n;for(var i=0;i<A.length;i++){var a=A[i],b=B[i];while(p.firstChild!==a)p.removeChild(p.firstChild);while(p.lastChild!==a)p.removeChild(p.lastChild);
+      while(q.firstChild!==b)p.insertBefore(q.firstChild,a);while(b.nextSibling)p.appendChild(b.nextSibling);if(i<A.length-1){attrs(a,b);p=a;q=b}}
+    return true}
+  Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:D.enumerable,get:D.get,set:function(v){if(cur&&busy(cur)&&this!==cur&&this.contains(cur)){try{if(keep(this,v==null?'':String(v)))return}catch(x){}}D.set.call(this,v)}});
+  HTMLInputElement.prototype.setSelectionRange=function(){if(busy(this))return;return SR.apply(this,arguments)};
+})();
+</script>
+<script>
 /* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
  * 주소에 ?test 가 있으면 STG 서버, 없으면 메인 서버 (공개 주소 규칙과 같음) */
 (function(){
@@ -1024,8 +1047,8 @@ document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hdrHome')e.target.click()});
 /* 한글 입력: 글자를 조합하는 동안에는 다시 그리지 않음 (다시 그리면 「ㅎㅏㄴ」처럼 깨짐) → 조합이 끝나면 한 번 */
 /* 12-21 사용자: 체크인 찾기는 줄만 숨기므로 한글 조합 중에도 바로 거름 (마지막 글자가 조합 중이라 「최수진」이 안 나오던 문제) */
-document.addEventListener('input',e=>{if(e.isComposing&&e.target.matches&&e.target.matches('input[type=search],input[type=text]')&&!['chkQ','chkRq','chkIq'].includes(e.target.id))e.stopImmediatePropagation()},true);
-document.addEventListener('compositionend',e=>{const t=e.target;if(t.matches&&t.matches('input[type=search],input[type=text]'))setTimeout(()=>{if(document.body.contains(t))t.dispatchEvent(new Event('input',{bubbles:true}))},0)},true);
+document.addEventListener('input',e=>{if(e.isComposing&&e.target.matches&&e.target.matches('input[type=search],input[type=text]')){const t=e.target;clearTimeout(t._hk);if(t.id!=='a_orQ'&&(t.type!=='search'||QSRC[t.id])){e.stopImmediatePropagation();if(QSRC[t.id])t._hk=setTimeout(()=>{if(HKIN.on(t))t.dispatchEvent(new Event('input',{bubbles:true}))},300)}}},true);   /* 12-28 사용자: 찾기칸은 조합 중에도 바로 찾음 (치던 칸은 HKIN 이 지킴) · 큰 표(접수 · 입금)는 잠깐 멈추면 다시 그림 */
+document.addEventListener('compositionend',e=>{const t=e.target;if(t.matches&&t.matches('input[type=search],input[type=text]'))setTimeout(()=>{if(HKIN.on(t))return;if(document.body.contains(t))t.dispatchEvent(new Event('input',{bubbles:true}))},0)},true);
 /* 12-07 사용자: 찾기칸이 약함 — 한글을 치는 동안(받침 전)에도 바로 후보 · 표 거르기, 띄어쓰기 · 대소문자 · 하이픈 무시, 초성(ㄱㄷㄱ), 전화번호 숫자만, 금액(550000 · 55만). 일치하는 학원이 맨 위 */
 const QCHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 function qCho(s){return String(s||'').replace(/[가-힣]/g,c=>QCHO[Math.floor((c.charCodeAt(0)-44032)/588)])}
@@ -2499,7 +2522,7 @@ function vQ(){const L0=(S.D.issues||[]).slice().reverse().sort((a,b)=>(S.qf||'op
       <textarea id="qr_${x.row}" rows="2" style="flex:1;min-width:220px" placeholder="${(x.rps||[]).length?'답글 더 쓰기':'선생님께 보일 답글'} (비우고 누르면 상태만 저장 · 글 종류 · 분류는 고르면 바로 저장)"></textarea><button class="btn small primary" type="button" data-qsave="${x.row}">답글 달기</button></div>
     </div>`).join('')||'<div class="panel hint">해당하는 글이 없어요.</div>'}`}
 
-function keepFocus(id){const n=document.getElementById(id);if(n){n.focus();const v=n.value;n.value='';n.value=v}}
+function keepFocus(id){const n=document.getElementById(id);if(n&&!HKIN.busy(n)){n.focus();const v=n.value;n.value='';n.value=v}}
 /* ================= 교사 일정 (프로그램표 · 교사별 횟수 · 교사별 일정) =================
    시제품 「스즈키 캠프 교사 일정」을 옮김. 데이터는 시트 「교사일정」(한 줄 = 일정 하나) · 「일정설정」(날짜·장소·사람·못 오는 날 등) · 「일정기록」 */
 const ACTON=()=>S.tab==='act'||(S.tab==='camp'&&['hall','role','meal','prog','song'].includes(S.ccTab));   /* 11-21: 캠프 설정 탭에서도 교사 일정 설정 칸이 움직이게 */
@@ -3398,8 +3421,8 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;const b=ev.target.
     else D.roleSets[key.slice(2)]=keep.map(x=>x.n);
     if(A.lst)delete A.lst[key];logIt(`목록 고침 (${key==='stage'?'공연 단계':key[0]==='s'?key.slice(2)+' 곡 · 클래스':key[0]==='k'?key.slice(2)+' 종류':key.slice(2)+' 역할'}): ${keep.map(x=>x.n).join(', ')}`);refresh();toast('저장했어요'+(ren?` · ${ren}곳 이름도 바꿈`:''));return}});
 document.addEventListener('change',ev=>{if(!ACTON()||!D)return;const t=ev.target;if(t.dataset&&t.dataset.orr){orRosSet(A.orT,t.dataset.orr,t.value);orEvs(A.orT).forEach(e=>e.ppl.forEach(p=>{if(p.n===t.dataset.orr)p.r=t.value}));refresh();return}if(t.id==='a_orRole')A.orRole=t.value});
-document.addEventListener('input',ev=>{if(!ACTON()||!D)return;const t=ev.target;if(t.id==='a_orQ'&&!ev.isComposing){A.orQ=t.value;const c=t.selectionStart;render();const q=document.getElementById('a_orQ');if(q){q.focus();q.setSelectionRange(c,c)}}});
-document.addEventListener('compositionend',ev=>{if(ev.target.id==='a_orQ')ev.target.dispatchEvent(new Event('input',{bubbles:true}))});
+document.addEventListener('input',ev=>{if(!ACTON()||!D)return;const t=ev.target;if(t.id==='a_orQ'){A.orQ=t.value;const c=t.selectionStart;render();const q=document.getElementById('a_orQ');if(q){q.focus();q.setSelectionRange(c,c)}}});
+
 document.addEventListener('click',ev=>{if(!ACTON()||!D)return;const b=ev.target.closest('button');if(!b)return;
   if(b.id==='a_rtAdd'){rtSync();rtRows().push({n:'',l:'',c:'',e:'',on:D.days.map(()=>true)});render();const L=document.querySelectorAll('.a_rtin[data-f=n]');if(L.length)L[L.length-1].focus();return}
   if(b.dataset&&b.dataset.rtdel!==undefined){rtSync();RT.splice(+b.dataset.rtdel,1);render();return}
@@ -3648,8 +3671,8 @@ function payView(){
   <tr><th>${sel('ac','교사명 · 학원',uq(p=>sdAc(p.acad)).concat(all.slice().sort((a,b)=>a.n.localeCompare(b.n,'ko')).map(p=>['n:'+p.id,p.n+(p.acad?' · '+sdAc(p.acad):'')])))}</th><th>${sel('in','악기',uq(p=>p.inst||'-').map(([v])=>[v,RLB(v)]))}</th><th>${sel('kd','구분',uq(p=>p.kind||'-'))}</th>${D.days.map((dl,d)=>`<th>${sel('d'+d,dl,dO(d))}</th>`).join('')}</tr></thead>
   <tbody>${R.map(p=>`<tr><td style="vertical-align:top"><b>${LBH(p.id)}</b>${p.acad?`<br><small class="faint">${esc(sdAc(p.acad))}</small>`:''}</td><td style="vertical-align:top;text-align:center">${esc(p.inst||'')}</td><td style="vertical-align:top;text-align:center">${esc(p.kind||'')}</td>${D.days.map((dl,d)=>cell(p.id,d)).join('')}</tr>`).join('')||`<tr><td colspan="${3+D.days.length}" class="faint">찾는 사람이 없어요.</td></tr>`}</tbody></table></div>`}
 const bsQ=t=>{S.bsq=t.value;const c=t.selectionStart;render();const n=document.getElementById('bs_q');if(n){n.focus();try{n.setSelectionRange(c,c)}catch(x){}}};
-document.addEventListener('input',ev=>{if(S.tab==='bsch'&&ev.target.id==='bs_q'&&!ev.isComposing)bsQ(ev.target)});
-document.addEventListener('compositionend',ev=>{if(S.tab==='bsch'&&ev.target.id==='bs_q')bsQ(ev.target)});
+document.addEventListener('input',ev=>{if(S.tab==='bsch'&&ev.target.id==='bs_q')bsQ(ev.target)});
+
 const bsBtn=()=>bsB&&document.querySelector(`[data-bsm="${bsB._k}"]`);
 const bsClose=f=>{if(!bsB)return;const n=bsBtn();bsB.remove();bsB=null;if(n){n.setAttribute('aria-expanded','false');if(f)n.focus({preventScroll:true})}};
 const bsPos=()=>{const n=bsBtn();if(!n){bsClose();return}const r=n.getBoundingClientRect(),w=Math.max(r.width,220);bsB.style.width=w+'px';bsB.style.left=Math.max(6,Math.min(r.left,innerWidth-w-10))+'px';bsB.style.top=(r.bottom+2)+'px'};
@@ -4567,7 +4590,7 @@ document.addEventListener('click',ev=>{if(S.tab!=='cord'||!C)return;const b=ev.t
   if(d.coexput){const [id,k]=d.coexput.split('|'),m=MT(id),L=m.a[k]=m.a[k]||[],pt=A.exPt==null?'1st':A.exPt,P=Object.keys(A.exPk||{}).filter(p=>A.exPk[p]&&!L.some(o=>o.k===p));P.forEach(p=>L.push({k:p,p:pt}));A.exPk={};A.exO='';save();render();toast(P.length+'명을 추가 연주자로 넣었어요');return}
   if(d.coexrm){const [id,k,p]=d.coexrm.split('|'),m=MT(id);m.a[k]=(m.a[k]||[]).filter(o=>o.k!==p);if(!m.a[k].length)delete m.a[k];save();render();return}},true);
 document.addEventListener('change',ev=>{if(S.tab!=='cord'||!C)return;const t=ev.target;if(t.dataset&&t.dataset.coexpk){A.exPk=A.exPk||{};A.exPk[t.dataset.coexpk]=t.checked;const sc=(document.getElementById('coexl')||{}).scrollTop;render();const l=document.getElementById('coexl');if(l)l.scrollTop=sc;return}if(t.id==='coexpt')A.exPt=t.value});
-const coExQ=ev=>{if(ev.target.id!=='coexq'||ev.isComposing||!C)return;A.exQ=ev.target.value;const [id,k]=String(A.exO||'').split('|'),x=C.concerts.find(y=>y.id===id),s=x&&stageOf(id,k),l=document.getElementById('coexl');if(s&&l)l.innerHTML=coExList(x,s)};
+const coExQ=ev=>{if(ev.target.id!=='coexq'||!C)return;A.exQ=ev.target.value;const [id,k]=String(A.exO||'').split('|'),x=C.concerts.find(y=>y.id===id),s=x&&stageOf(id,k),l=document.getElementById('coexl');if(s&&l)l.innerHTML=coExList(x,s)};
 document.addEventListener('input',coExQ);document.addEventListener('compositionend',coExQ);
 /* 12-15 사용자: 곡명을 엉망으로 낸 신청이 있어 관리자가 고침 — 곡 칸 ✎ = 접수 확인 「수정」과 같은 그 사람 고치기 창 (새 탭 · 곡 목록에서 다시 고르거나 곡명 고침) */
 /* 12-15 사용자: 곡명은 한글 · 원어 둘 다 — 곡 칸에 책자에 나오는 한글 곡명 + 원어 곡명 입력칸 (영어 곡명 목록 songEn · 같은 한글 곡명은 모든 음악회에 같이) · 한글은 ✎ 고치기 창에서 */

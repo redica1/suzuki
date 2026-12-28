@@ -7935,10 +7935,10 @@ function ebFareOld(){const L=S.EB.fareReh||[],dd=[...new Set(L.map(x=>x.d))];
     ${L.map(x=>`<tr><td>${esc(x.grp)}${x.bk?`<br><small>${esc(x.bk)}</small>`:''}</td><td>${esc(x.wait)||'—'}</td><td>${x.reh?esc(x.reh)+(x.end?'~'+esc(x.end):''):'—'}</td><td>${esc(x.room)}</td><td>${esc(x.lead)}</td></tr>`).join('')||'<tr><td colspan="5" style="color:#888">(교사 일정에 「폐회」 대기 · 리허설 일정이 없어요)</td></tr>'}</tbody></table></section>`}
 /* 마스터클래스 (마스터클래스 순서 화면) */
 function ebMcp(){const M=S.EB.mc||{s:[]},P={};(M.pf||[]).forEach(p=>P[p.n]=p);const L=(M.s||[]).slice().sort((a,b)=>a.d-b.d||a.s.localeCompare(b.s));
-  /* 12-19 사용자: 같은 교수 · 같은 날 마스터클래스(오전 · 오후)는 표 하나로 합침 — 일시는 「09:30~ 11:45 · 14:00~ 14:45」 */
+  /* 12-19 사용자: 같은 교수 · 같은 날 마스터클래스(오전 · 오후)는 표 하나로 합침 · 12-28 사용자: 일시는 날짜만 (시간은 표 안에 있음) */
   const G=[];L.forEach(x=>{const g=G.find(g=>g[0].prof===x.prof);if(g)g.push(x);else G.push([x])});   /* 12-23 사용자: 같은 교수는 날짜가 달라도 표 하나로 — 날짜마다 「일시」 줄 */
   const box=g=>{const x=g[0],p=P[x.prof]||{n:x.prof},title=g.map(y=>y.title).find(Boolean)||`${p.en||p.n} ${MC_INS[p.i]||p.i||''} Master Class`,DG=[...new Set(g.map(y=>y.d))].map(d=>g.filter(y=>y.d===d)),rm=q=>[...new Set(q.map(y=>y.room).filter(Boolean))].join(' · ');
-    const hd=(q,i)=>`<tr><th colspan="3" class="t2">일시: ${esc(ebDayKo(q[0].d))} ${q.map(y=>esc(y.s)+'~ '+esc(mcEnd(y))).join(' · ')}</th></tr>${rm(q)&&(!i||rm(q)!==rm(DG[i-1]))?`<tr><th colspan="3" class="t3">장소: ${esc(rm(q))}</th></tr>`:''}`;
+    const hd=(q,i)=>`<tr><th colspan="3" class="t2">일시: ${esc(ebDayKo(q[0].d))}</th></tr>${rm(q)&&(!i||rm(q)!==rm(DG[i-1]))?`<tr><th colspan="3" class="t3">장소: ${esc(rm(q))}</th></tr>`:''}`;
     const tr=y=>{const T=mcTimes(y);return y.rows.map((r,j)=>r.t==='n'?`<tr><td colspan="3" class="nt">${esc(r.text)}</td></tr>`:r.t==='b'?`<tr><td></td><td class="pc">${esc(r.text||'휴식 Break')}</td><td></td></tr>`:`<tr><td>${esc(T[j])}</td><td class="pc">${esc(r.song)||'<span style="color:#b4423a">(곡명)</span>'}</td><td>${esc(r.n)}</td></tr>`).join('')};
     return `<table class="ot2 mcb"><thead><tr><th colspan="3" class="t1">${esc(title)}</th></tr>${hd(DG[0],0)}
       <tr><th style="width:24%">시간</th><th>곡명</th><th style="width:16%">이름</th></tr></thead><tbody>

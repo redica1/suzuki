@@ -3715,6 +3715,14 @@ function progCellS_(e, c, nameOf, t0, e0) {
     o.x.push(st ? [ty, vv, st] : [ty, vv]); });
   return o;
 }
+/** 12-28 역할 차례 — 전체 스케쥴 화면(admin.html roleSeq)과 같은 규칙: 끌어 정한 순서(pord 의 r:역할)가 있으면 그대로, 없으면 지휘 · 사회 · 통역 · 진행 먼저 + 「○ 수석」은 「○」 바로 위 */
+function roleSeq_(e, more) {
+  const headUp = (R, only) => { R.filter(x => /\s*수석$/.test(x) && (!only || only.includes(x))).forEach(h => { const b = h.replace(/\s*수석$/, ''); if (!R.includes(b)) return; R.splice(R.indexOf(h), 1); R.splice(R.indexOf(b), 0, h); }); return R; };
+  const R = [...new Set(e.ppl.map(p => p.r).concat(more || []))], P = (e.pord || []).filter(k => /^r:/.test(k)).map(k => k.slice(2));
+  if (P.length) { const a = R.filter(x => P.includes(x)).sort((x, y) => P.indexOf(x) - P.indexOf(y)), b = R.filter(x => !P.includes(x)); return headUp(a.concat(b), b); }
+  const LD = ['지휘', '사회', '통역', '진행'], o = x => { const j = LD.indexOf(x); return j < 0 ? 99 : j; };
+  return headUp(R.map((x, j) => [x, j]).sort((x, y) => (o(x[0]) - o(y[0])) || (x[1] - y[1])).map(x => x[0]));
+}
 /** 오케스트라 파트 역할 (지휘 · 악장 · Vln 1 …) — 이 역할이 들어간 공연은 「오케 명단」에 나옴 */
 const ORCH_PARTS = ['지휘', '악장', 'Vln 1', 'Vln 2', 'Vla', 'Vc', 'D.B', '악보계'];
 const isPart_ = r => /^(악장|vln?\s*\d|vn\s*\d|vla|va|vc|d\.?\s*b|cb|fl\s*\d?)$/i.test(String(r || '').trim());
@@ -3792,8 +3800,10 @@ function progBuild_(opt) {
     orch.push({ k: 'h', v: [k + (main.length ? ' (' + main.map(when).join(', ') + ')' : '')] });
     if (reh.length) orch.push({ k: 'r', v: ['리허설'].concat([...new Set(reh.map(when))]) });
     const rp = GN[k] ? reh.filter(e => e.ppl.length) : [], byMain = rp.length ? rp : main.concat(L.filter(e => !main.includes(e)));   // 이름 순서: 본공연에 넣은 순서 먼저 (나눈 오케스트라는 리허설 칸만)
-    const order = ORCH_PARTS.slice(); ((c.roleSets || {})['레슨'] || []).concat((c.roleSets || {})['공연'] || []).forEach(r => { if (isPart_(r) && !order.includes(r)) order.push(r); });
-    L.forEach(e => e.ppl.forEach(p => { if (!order.includes(p.r)) order.push(p.r); }));
+    /* 12-28 사용자: 파트 · 이름 순서는 전체 스케쥴 칸에 보이는 그대로 — 역할 차례를 정해 둔 칸 → 리허설 칸 → 나머지 순으로 기준 칸을 잡음 */
+    const base = byMain.find(e => (e.pord || []).some(x => /^r:/.test(x)) && e.ppl.length) || reh.find(e => byMain.includes(e) && e.ppl.length) || byMain[0];
+    byMain.sort((x, y) => (y === base) - (x === base));
+    const order = roleSeq_(base, byMain.flatMap(e => e.ppl.map(p => p.r)));
     order.forEach(r => { const N = []; byMain.forEach(e => e.ppl.forEach(p => { if (p.r === r) { const n = nameOf(p.n); if (!N.includes(n)) N.push(n); } })); if (N.length) orch.push({ k: 'p', v: [r].concat(N) }); });
     orch.push({ k: 'b', v: [''] });
   });

@@ -1,6 +1,29 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script>
+/* 12-28 사용자 「검색창 키보드가 이상해」: 한글을 치는 동안 화면을 다시 그려도 치던 칸은 그대로 두고 둘레만 바꿈 (칸이 새것으로 바뀌면 「김ㅅ소ㅈ정」처럼 깨짐)
+ * — 모든 innerHTML 다시 그리기에 적용 · 글자를 조합 중인 칸이 그 안에 있을 때만 움직임 */
+(function(){
+  var cur=null,on=false,tm=0,D=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML'),SR=HTMLInputElement.prototype.setSelectionRange;
+  var isT=function(t){return t&&t.tagName==='INPUT'&&/^(search|text)$/.test(t.type)};
+  document.addEventListener('compositionstart',function(e){if(isT(e.target)){clearTimeout(tm);cur=e.target;on=true}},true);
+  document.addEventListener('compositionend',function(e){if(e.target!==cur)return;on=false;clearTimeout(tm);tm=setTimeout(function(){if(!on)cur=null},60)},true);
+  var busy=function(t){return !!cur&&cur===t&&document.activeElement===t&&t.isConnected};
+  window.HKIN={busy:busy,on:function(t){return on&&busy(t)}};
+  function twin(root,t){if(t.id)return root.querySelector('#'+CSS.escape(t.id));var a=[].filter.call(t.attributes,function(x){return /^data-/.test(x.name)});if(!a.length)return null;
+    var L=root.querySelectorAll('input'+a.map(function(x){return '['+x.name+'="'+CSS.escape(x.value)+'"]'}).join(''));return L.length===1?L[0]:null}
+  function path(root,t){var p=[];for(;t&&t!==root;t=t.parentNode)p.unshift(t);return p}
+  function attrs(a,b){[].slice.call(a.attributes).forEach(function(x){if(!b.hasAttribute(x.name))a.removeAttribute(x.name)});[].forEach.call(b.attributes,function(x){if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value)})}
+  function keep(root,html){var n=root.cloneNode(false);D.set.call(n,html);var t=cur,w=twin(n,t);if(!w)return false;var A=path(root,t),B=path(n,w);
+    if(A.length!==B.length||A.some(function(x,i){return x.tagName!==B[i].tagName}))return false;
+    var p=root,q=n;for(var i=0;i<A.length;i++){var a=A[i],b=B[i];while(p.firstChild!==a)p.removeChild(p.firstChild);while(p.lastChild!==a)p.removeChild(p.lastChild);
+      while(q.firstChild!==b)p.insertBefore(q.firstChild,a);while(b.nextSibling)p.appendChild(b.nextSibling);if(i<A.length-1){attrs(a,b);p=a;q=b}}
+    return true}
+  Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:D.enumerable,get:D.get,set:function(v){if(cur&&busy(cur)&&this!==cur&&this.contains(cur)){try{if(keep(this,v==null?'':String(v)))return}catch(x){}}D.set.call(this,v)}});
+  HTMLInputElement.prototype.setSelectionRange=function(){if(busy(this))return;return SR.apply(this,arguments)};
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
@@ -1908,9 +1931,7 @@ document.addEventListener('focusin',pkNeed,true);document.addEventListener('mous
 
 document.addEventListener('input',e=>{if(e.target.id==='rvAllN')S.rvN=e.target.value;if(e.target.id==='rvAllD')S.rvD=e.target.value});
 
-/* 11-21: 한글 입력 중(조합 중)에는 다시 그리지 않음 → 「ㅁㅏ」로 끊기지 않게. 조합이 끝나면 한 번 반영 */
-document.addEventListener('input',e=>{if(e.isComposing&&/^(rq|pq)$/.test(e.target.id||''))e.stopImmediatePropagation()},true);
-document.addEventListener('compositionend',e=>{if(/^(rq|pq)$/.test(e.target.id||''))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
+/* 11-21: 한글 입력 중(조합 중)에는 다시 그려도 치던 칸은 그대로 (12-28 HKIN) → 「ㅁㅏ」로 끊기지 않게. 조합이 끝나면 한 번 반영 */
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.en==='n'){const v=e.target.value.replace(/\D/g,'').slice(0,3);if(v!==e.target.value)e.target.value=v;S.ens.n=v}},true);
 </script>
 

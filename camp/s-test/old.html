@@ -1,5 +1,28 @@
 <!doctype html><!-- build: 20261130-000333 --><html><head>
 <script>
+/* 12-28 사용자 「검색창 키보드가 이상해」: 한글을 치는 동안 화면을 다시 그려도 치던 칸은 그대로 두고 둘레만 바꿈 (칸이 새것으로 바뀌면 「김ㅅ소ㅈ정」처럼 깨짐)
+ * — 모든 innerHTML 다시 그리기에 적용 · 글자를 조합 중인 칸이 그 안에 있을 때만 움직임 */
+(function(){
+  var cur=null,on=false,tm=0,D=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML'),SR=HTMLInputElement.prototype.setSelectionRange;
+  var isT=function(t){return t&&t.tagName==='INPUT'&&/^(search|text)$/.test(t.type)};
+  document.addEventListener('compositionstart',function(e){if(isT(e.target)){clearTimeout(tm);cur=e.target;on=true}},true);
+  document.addEventListener('compositionend',function(e){if(e.target!==cur)return;on=false;clearTimeout(tm);tm=setTimeout(function(){if(!on)cur=null},60)},true);
+  var busy=function(t){return !!cur&&cur===t&&document.activeElement===t&&t.isConnected};
+  window.HKIN={busy:busy,on:function(t){return on&&busy(t)}};
+  function twin(root,t){if(t.id)return root.querySelector('#'+CSS.escape(t.id));var a=[].filter.call(t.attributes,function(x){return /^data-/.test(x.name)});if(!a.length)return null;
+    var L=root.querySelectorAll('input'+a.map(function(x){return '['+x.name+'="'+CSS.escape(x.value)+'"]'}).join(''));return L.length===1?L[0]:null}
+  function path(root,t){var p=[];for(;t&&t!==root;t=t.parentNode)p.unshift(t);return p}
+  function attrs(a,b){[].slice.call(a.attributes).forEach(function(x){if(!b.hasAttribute(x.name))a.removeAttribute(x.name)});[].forEach.call(b.attributes,function(x){if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value)})}
+  function keep(root,html){var n=root.cloneNode(false);D.set.call(n,html);var t=cur,w=twin(n,t);if(!w)return false;var A=path(root,t),B=path(n,w);
+    if(A.length!==B.length||A.some(function(x,i){return x.tagName!==B[i].tagName}))return false;
+    var p=root,q=n;for(var i=0;i<A.length;i++){var a=A[i],b=B[i];while(p.firstChild!==a)p.removeChild(p.firstChild);while(p.lastChild!==a)p.removeChild(p.lastChild);
+      while(q.firstChild!==b)p.insertBefore(q.firstChild,a);while(b.nextSibling)p.appendChild(b.nextSibling);if(i<A.length-1){attrs(a,b);p=a;q=b}}
+    return true}
+  Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:D.enumerable,get:D.get,set:function(v){if(cur&&busy(cur)&&this!==cur&&this.contains(cur)){try{if(keep(this,v==null?'':String(v)))return}catch(x){}}D.set.call(this,v)}});
+  HTMLInputElement.prototype.setSelectionRange=function(){if(busy(this))return;return SR.apply(this,arguments)};
+})();
+</script>
+<script>
 /* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
  * 주소에 ?test 가 있으면 STG 서버, 없으면 메인 서버 (공개 주소 규칙과 같음) */
 (function(){
@@ -2508,7 +2531,7 @@ document.addEventListener('input',e=>{if(e.target.type==='checkbox'&&(e.target.i
   const el=e.target, d=el.dataset;
   if(el.id==='fName'){S.fName=el.value;return}
   if(el.id==='fPhone'){S.fPhone=el.value;return}
-  if(el.id==='acQ'){S.acQ=el.value;S.acOpen=true;if(e.isComposing)return;const pos=el.selectionStart;render();const n=document.getElementById('acQ');n.focus();n.setSelectionRange(pos,pos);return}
+  if(el.id==='acQ'){S.acQ=el.value;S.acOpen=true;const pos=el.selectionStart;render();const n=document.getElementById('acQ');n.focus();n.setSelectionRange(pos,pos);return}
   if(el.id==='who'){S.who=el.value;S.verified=false;S.verr='';setNext();return}
   if(el.id==='phone'){S.phone=el.value;S.verified=false;S.verr='';setNext();return}
   if(el.id==='email'){S.email=el.value;return}
@@ -2538,7 +2561,7 @@ document.addEventListener('change',e=>{
   if(el.id==='who'||el.id==='phone'){render();return}
 });
 document.addEventListener('change',e=>{if(e.target.id==='nI'){const n=document.getElementById('nT');if(n)n.innerHTML=opts(teachersFor(e.target.value),'','선택')}});
-const ensQ=e=>{if(e.target.id==='enTq'&&e.target.value!==S.ens.tq){S.ens.tq=e.target.value;const pos=e.target.selectionStart;if(!e.isComposing){render();const n=document.getElementById('enTq');if(n){n.focus();n.setSelectionRange(pos,pos)}}return}if(e.target.id==='enAq'&&e.target.value!==S.ens.aq){S.ens.aq=e.target.value;const box=document.getElementById('ensCands');if(box)box.innerHTML=ensCandsHTML()}};
+const ensQ=e=>{if(e.target.id==='enTq'&&e.target.value!==S.ens.tq){S.ens.tq=e.target.value;const pos=e.target.selectionStart;render();const n=document.getElementById('enTq');if(n){n.focus();n.setSelectionRange(pos,pos)}return}if(e.target.id==='enAq'&&e.target.value!==S.ens.aq){S.ens.aq=e.target.value;const box=document.getElementById('ensCands');if(box)box.innerHTML=ensCandsHTML()}};
 document.addEventListener('input',ensQ);
 /* 명단에 없는 사람 추가 칸 (11-20) */
 function nfEv(e){const t=e.target;if(!t.dataset||!t.dataset.nf)return;const F=S.nf||(S.nf={});F[t.dataset.nf]=t.value;if(t.dataset.nf==='a'){const h=document.getElementById('nf_ah');if(h)h.textContent=t.value!==''&&manToYear(t.value)!==''?manToYear(t.value)+'년생으로 넣어요':''}if(NEWUI){const df=document.getElementById('dfee');if(df){const w=document.createElement('div');w.innerHTML=nfFeeHTML(F);df.firstElementChild.replaceWith(w.firstElementChild);const ab=df.querySelector('#addNew');if(ab)ab.disabled=!nfOk(F)}}if(e.type==='change'&&t.dataset.nfr){F.pg='';F.t='';['n','a'].forEach(k=>{const x=document.getElementById('nf_'+k);if(x)F[k]=x.value});render()}}

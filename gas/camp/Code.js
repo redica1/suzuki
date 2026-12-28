@@ -3778,13 +3778,20 @@ function progBuild_(opt) {
   // 오케 명단: 파트 역할(악장 · Vln 1 …)이 들어간 공연을 종류(이름)별로 → 본공연 시각 · 리허설 시각 · 역할마다 이름
   const G = {}; evs.filter(e => e.cat === '공연' || /^orch/i.test(e.title || '')).forEach(e => { (G[e.title] = G[e.title] || []).push(e); });
   const when = e => (days[e.d] || (e.d + 1) + '일') + ' ' + e.s + '-' + e.e;
+  // 12-28 사용자: 오케명단(화면 · 구글 시트)도 한 공연 종류에 오케스트라가 둘 이상이면(설명 칸 이름) 오케스트라마다 표를 나눔 — 단원은 책자처럼 리허설 칸 그대로. 이름이 하나뿐이면 예전처럼 공연 종류로
+  const orchNm = e => (e.desc || []).map(x => String(x || '').replace(/\s+/g, ' ').trim()).find(x => /오케스트라|orchestra/i.test(x) && x.length <= 40) || '';
+  const GO = {}, GN = {}; Object.keys(G).filter(k => G[k].some(e => e.ppl.some(p => isPart_(p.r)))).forEach(k => {
+    const names = /^orch/i.test(k) ? [] : [...new Set(G[k].map(orchNm).filter(Boolean))];
+    if (names.length < 2) { GO[k] = G[k]; return; }
+    names.forEach(n => { GO[n] = (GO[n] || []).concat(G[k].filter(e => orchNm(e) === n)); GN[n] = 1; });
+  });
   const orch = [];
-  Object.keys(G).filter(k => G[k].some(e => e.ppl.some(p => isPart_(p.r)))).sort((x, y) => { const f = k => Math.min(...G[k].map(e => e.d * 1440 + mm(e.s))); return f(x) - f(y); }).forEach(k => {
-    const L = G[k].slice().sort((x, y) => x.d * 1440 + mm(x.s) - (y.d * 1440 + mm(y.s)));
+  Object.keys(GO).sort((x, y) => { const f = k => Math.min(...GO[k].map(e => e.d * 1440 + mm(e.s))); return f(x) - f(y); }).forEach(k => {
+    const L = GO[k].slice().sort((x, y) => x.d * 1440 + mm(x.s) - (y.d * 1440 + mm(y.s)));
     const main = L.filter(e => !e.stage || e.stage === '본공연'), reh = L.filter(e => e.stage === '리허설');
     orch.push({ k: 'h', v: [k + (main.length ? ' (' + main.map(when).join(', ') + ')' : '')] });
     if (reh.length) orch.push({ k: 'r', v: ['리허설'].concat([...new Set(reh.map(when))]) });
-    const byMain = main.concat(L.filter(e => !main.includes(e)));   // 이름 순서: 본공연에 넣은 순서 먼저
+    const rp = GN[k] ? reh.filter(e => e.ppl.length) : [], byMain = rp.length ? rp : main.concat(L.filter(e => !main.includes(e)));   // 이름 순서: 본공연에 넣은 순서 먼저 (나눈 오케스트라는 리허설 칸만)
     const order = ORCH_PARTS.slice(); ((c.roleSets || {})['레슨'] || []).concat((c.roleSets || {})['공연'] || []).forEach(r => { if (isPart_(r) && !order.includes(r)) order.push(r); });
     L.forEach(e => e.ppl.forEach(p => { if (!order.includes(p.r)) order.push(p.r); }));
     order.forEach(r => { const N = []; byMain.forEach(e => e.ppl.forEach(p => { if (p.r === r) { const n = nameOf(p.n); if (!N.includes(n)) N.push(n); } })); if (N.length) orch.push({ k: 'p', v: [r].concat(N) }); });
@@ -3799,7 +3806,6 @@ function progBuild_(opt) {
   }).filter(x => x.reh.length || x.wait.length);
   // 책자 오케스트라 명단 · 보조교사(11-05): 공연 종류마다 세부(어느 음악회) · 본공연 · 리허설(장소) · 역할별 이름 (역할 순서 = 오케 파트 순서 → 설정 → 나머지)
   // 12-27 사용자: 한 공연 종류에 오케스트라가 둘 이상이면(설명 칸 「초청 교수 오케스트라」 · 「국민대 동문 오케스트라」) 섞지 말고 지휘가 있는 오케스트라만, 단원은 리허설 칸 그대로 — 이름이 하나뿐이면 지금처럼 공연 종류로
-  const orchNm = e => (e.desc || []).map(x => String(x || '').replace(/\s+/g, ' ').trim()).find(x => /오케스트라|orchestra/i.test(x) && x.length <= 40) || '';
   const GB = {}, GS = {}; Object.keys(G).forEach(k => {
     const names = /^orch/i.test(k) ? [] : [...new Set(G[k].map(orchNm).filter(Boolean))];
     const lead = names.length > 1 ? names.filter(n => G[k].some(e => orchNm(e) === n && e.ppl.some(p => p.r === '지휘'))) : [];

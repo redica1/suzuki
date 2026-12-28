@@ -6141,6 +6141,8 @@ function findStudents_() { const all = [];
 function lesPpl_(all) { const o = {}; (all || findStudents_()).forEach(x => o[x.id] = x);
   loadSubs_().forEach(sb => sb.ppl.forEach(p => { if (p.status === '취소' || o[p.id]) return; const i = ((sb.form || {}).info || {})[p.id.slice(sb.no.length + 1)] || {}; if (+i.lessons > 0) o[p.id] = { id: p.id, name: p.name, acad: sb.acad, inst: p.inst || i.inst || '', prog: i.prog || '' }; }));
   return o; }
+/* 12-28 사용자: 선생님 · 연수생이 받는 개인레슨 → 본인 스케쥴에 (ids = 교사 일정의 사람 번호 'C:…' · 참가자ID = 접수번호_…) */
+function lesMine_(L, ids) { return L.filter(l => ids.includes('C:' + String(l.pid).replace(/^[^_]+_/, ''))).map(l => ({ d: l.d, t: String(l.t).replace(/^'+/, ''), pr: l.pr })); }
 /* 학생 한 명의 캠프 일정 카드 (일정 찾기 · 우리 아이 공통): 그룹레슨 · 개인레슨 · 마스터클래스 · 음악회 · 학원 방 */
 function kidCtx_() { const c = actCfg_(), days = c.days || [], P = profs_(), evs = actEvents_(); const pn = id => ((c.people || []).find(p => p.id === id) || { n: String(id).replace(/^[CP]:/, '') }).n;
   return { days, dl: d => String(days[d] || ''), groupsOf: grpMatch_(), L: lessons_(), roomOf: n => (P.find(p => p.name === n) || {}).room || '',
@@ -6213,6 +6215,7 @@ function findMine(tok) {
   const isMe = p => p.tid ? p.tid === t.id : nm(p.n) === nm(t.name), meP = ppl.filter(isMe), prof = P.find(p => p.on && p.lesson && nm(p.name) === nm(t.name));
   const items = (ids, pr) => { const it = evs.filter(e => e.ppl.some(x => ids.includes(x.n))).map(e => ({ id: e.id, d: e.d, t: e.s, e: e.e, room: e.room, title: evName_(e), role: (e.ppl.find(x => ids.includes(x.n)) || {}).r || '' }));
     if (pr) L.filter(l => nm(l.pr) === nm(pr)).forEach(l => { const x = sById[l.pid]; it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: x ? x.name + ' (' + x.acad + ')' + (bkShort_(x.prog) ? ' · ' + bkShort_(x.prog) : '') : '' }); });
+    lesMine_(L, ids).forEach(l => it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: l.pr + ' 교수' }));
     return it.sort((a, b) => a.d - b.d || String(a.t).localeCompare(String(b.t))).map(x => Object.assign(x, { day: dl(x.d) })); };
   const mates = ppl.filter(p => inA(p.acad) && !meP.includes(p)), studs = all.filter(x => inA(x.acad));
   /* ev[일정ID] = {me: 내 역할, t: [우리 학원 선생님], s: [우리 학원 학생]} */
@@ -6254,6 +6257,7 @@ function findKid(q, tok) {
   const staff = pick(ppl).slice(0, 20).map(p => {
     const it = evs.filter(e => e.ppl.some(x => x.n === p.id)).map(e => ({ id: e.id, d: e.d, t: e.s, e: e.e, room: e.room, title: evName_(e), role: (e.ppl.find(x => x.n === p.id) || {}).r || '' }));
     L.filter(l => nm(l.pr) === nm(p.name)).forEach(l => { const s = sById[l.pid]; it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr), title: '개인레슨', role: s ? s.name + ' (' + s.acad + ')' : '' }); });
+    lesMine_(L, [p.id]).forEach(l => it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: l.pr + ' 교수' }));
     it.sort((a, b) => a.d - b.d || String(a.t).localeCompare(String(b.t)));
     return { name: p.name, acad: p.acad, inst: p.inst, prof: P.some(x => nm(x.name) === nm(p.name)), items: it.map(x => Object.assign(x, { day: dl(x.d) })) }; });
   /* 학원 이름으로 찾으면 그 학원 방 */
@@ -6340,6 +6344,7 @@ function myTimetable(token) {
   subs.forEach(sb => sb.ppl.forEach(p => { if (p.status !== '취소') { const k = p.id.slice(sb.no.length + 1); byPid[p.id] = { p, sb, i: (sb.form && sb.form.info && sb.form.info[k]) || {} }; } }));
   const L = lessons_(); const roomOf = n => (profs_().find(p => p.name === n) || {}).room || '';
   if (prof) L.filter(x => x.pr === prof.name).forEach(x => { const s = byPid[x.pid]; if (!s) return; mine.push({ d: x.d, t: x.t, e: '', what: '개인레슨', title: '개인레슨', where: prof.room || '레슨실', loc: '', with: s.p.name + ' (' + s.sb.acad + ')' + (bkShort_(s.i.prog) ? ' · ' + bkShort_(s.i.prog) : '') }); });
+  lesMine_(L, meIds).forEach(l => mine.push({ d: l.d, t: l.t, e: '', what: '개인레슨', title: '개인레슨', where: roomOf(l.pr) || '레슨실', loc: '', with: l.pr + ' 교수' }));
   const stu = [];
   const groupsOf = grpMatch_();
   Object.keys(byPid).forEach(id => { const s = byPid[id]; const type = s.p.type || s.i.type || '';

@@ -6137,6 +6137,10 @@ function findStudents_() { const all = [];
     const type = p.type || i.type || ''; if (!['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T].includes(type)) return;
     all.push({ id: p.id, name: p.name, acad: sb.acad, owner: String(sb.owner || ''), by: String(i.by || ''), mc: Array.isArray(i.mc) ? i.mc : [], inst: p.inst || i.inst || '', teacher: i.teacher || '', prog: i.prog || '', concert: i.concert && i.concert !== '없음' ? i.concert : '' }); }));
   return all; }
+/* 12-28 사용자: 개인레슨 칸의 이름 찾기 — 학생 + 개인레슨을 신청한 선생님 · 연수생 */
+function lesPpl_(all) { const o = {}; (all || findStudents_()).forEach(x => o[x.id] = x);
+  loadSubs_().forEach(sb => sb.ppl.forEach(p => { if (p.status === '취소' || o[p.id]) return; const i = ((sb.form || {}).info || {})[p.id.slice(sb.no.length + 1)] || {}; if (+i.lessons > 0) o[p.id] = { id: p.id, name: p.name, acad: sb.acad, inst: p.inst || i.inst || '', prog: i.prog || '' }; }));
+  return o; }
 /* 학생 한 명의 캠프 일정 카드 (일정 찾기 · 우리 아이 공통): 그룹레슨 · 개인레슨 · 마스터클래스 · 음악회 · 학원 방 */
 function kidCtx_() { const c = actCfg_(), days = c.days || [], P = profs_(), evs = actEvents_(); const pn = id => ((c.people || []).find(p => p.id === id) || { n: String(id).replace(/^[CP]:/, '') }).n;
   return { days, dl: d => String(days[d] || ''), groupsOf: grpMatch_(), L: lessons_(), roomOf: n => (P.find(p => p.name === n) || {}).room || '',
@@ -6193,7 +6197,7 @@ function campHome(tok) {
 /* 12-23 사용자: 캠프포털 「개인레슨 스케쥴」 — 교수별 · 시간별 학생 (이름 · 학원만) */
 function campLessons(tok) {
   const G0 = findGate_(); if (!G0.open) return G0; try { findTok_(tok); } catch (e) { return { ok: false, needIn: true, msg: '처음 화면에서 이름 · 휴대전화를 넣어 주세요.' }; }
-  const days = actCfg_().days || [], by = {}; findStudents_().forEach(x => by[x.id] = x);
+  const days = actCfg_().days || [], by = lesPpl_();
   const rows = lessons_().filter(l => by[l.pid]).map(l => ({ d: l.d, t: String(l.t).replace(/^'+/, ''), pr: l.pr, n: by[l.pid].name, a: by[l.pid].acad }));
   return Object.assign(G0, { days, rows, profs: profs_().filter(p => p.on && p.lesson).map(p => ({ n: p.name, i: p.inst, room: p.room || '' })) });
 }
@@ -6205,7 +6209,7 @@ function findMine(tok) {
   const t = teachers_().find(x => nm(x.name) === nm(v[0]) && (x.p4 || '0000') === v[1]); if (!t) return Object.assign(G0, { ok: true, teacher: false });
   const c = actCfg_(), days = c.days || [], evs = actEvents_(), ppl = actPeople_(c.people).filter(p => !p.cx), P = profs_(), L = lessons_(), all = findStudents_(), K = kidCtx_(); K.rm = {};
   const inA = a => t.acads.includes(a), dl = d => String(days[d] || ''), roomOf = n => (P.find(p => p.name === n) || {}).room || '';
-  const sById = {}; all.forEach(x => sById[x.id] = x);
+  const sById = lesPpl_(all);
   const isMe = p => p.tid ? p.tid === t.id : nm(p.n) === nm(t.name), meP = ppl.filter(isMe), prof = P.find(p => p.on && p.lesson && nm(p.name) === nm(t.name));
   const items = (ids, pr) => { const it = evs.filter(e => e.ppl.some(x => ids.includes(x.n))).map(e => ({ id: e.id, d: e.d, t: e.s, e: e.e, room: e.room, title: evName_(e), role: (e.ppl.find(x => ids.includes(x.n)) || {}).r || '' }));
     if (pr) L.filter(l => nm(l.pr) === nm(pr)).forEach(l => { const x = sById[l.pid]; it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: x ? x.name + ' (' + x.acad + ')' + (bkShort_(x.prog) ? ' · ' + bkShort_(x.prog) : '') : '' }); });
@@ -6245,7 +6249,7 @@ function findKid(q, tok) {
   const K = kidCtx_(), kids = hits.slice(0, 20).map(x => kidCard_(x, K));
   /* 교사 · 교수 */
   const ppl = (c.people || []).map(p => ({ id: p.id, name: p.n, acad: p.acad || p.a || '', inst: p.inst || p.i || '' }));
-  const sById = {}; all.forEach(s => sById[s.id] = s);
+  const sById = lesPpl_(all);
   const evs = actEvents_();
   const staff = pick(ppl).slice(0, 20).map(p => {
     const it = evs.filter(e => e.ppl.some(x => x.n === p.id)).map(e => ({ id: e.id, d: e.d, t: e.s, e: e.e, room: e.room, title: evName_(e), role: (e.ppl.find(x => x.n === p.id) || {}).r || '' }));
@@ -6287,7 +6291,7 @@ function campEventPeople(id, tok) {
 function campEventPeople_(id) {
   const c = actCfg_(), ppl = (() => { try { return actPeople_(c.people); } catch (x) { return c.people || []; } })(), pn = x => (ppl.find(p => p.id === x) || { n: String(x).replace(/^[CP]:/, '') }).n;
   const all = findStudents_();
-  if (/^L\|/.test(String(id))) { const [, pr, d] = String(id).split('|'); const sById = {}; all.forEach(s => sById[s.id] = s);
+  if (/^L\|/.test(String(id))) { const [, pr, d] = String(id).split('|'); const sById = lesPpl_(all);
     return { ok: true, open: true, staff: [{ name: pr, role: '교수' }], students: lessons_().filter(l => l.pr === pr && String(l.d) === d).sort((a, b) => String(a.t).localeCompare(String(b.t))).map(l => { const s = sById[l.pid] || {}; return { name: s.name || '', acad: s.acad || '', note: l.t }; }) }; }
   const e = actEvents_().find(x => x.id === String(id)); if (!e) return { ok: false, msg: '그 일정을 찾지 못했어요. 새로 고쳐 주세요.' };
   const staff = e.ppl.map(x => ({ name: pn(x.n), role: x.r || '' }));
@@ -6506,7 +6510,7 @@ function nrgState_() {
 }
 /** 학생 한 명의 개인레슨 횟수 = 기본 1회(안 받으면 0) + 추가 (관리자 개인레슨 화면과 같은 셈) */
 function nrgReq_(sb, p) { const k = p.id.slice(sb.no.length + 1), i = (sb.form && sb.form.info && sb.form.info[k]) || {}, ty = p.type || i.type || '';
-  if (!NRG_LES_T.includes(ty)) return -1; return (i.noBase ? 0 : 1) + (+i.lessons || 0); }
+  if (!NRG_LES_T.includes(ty)) return +i.lessons || -1; return (i.noBase ? 0 : 1) + (+i.lessons || 0); }
 /** 기준 잡기: w = room | lesson · keep = 아직 미처리라 계속 새 접수로 남길 것 [{pid, ev}] */
 function nrgBase(token, w, keep) {
   const a = adm_(token); if (w !== 'room' && w !== 'lesson') throw new Error('잘못된 요청이에요.'); need_(a, w === 'room' ? 'room' : 'tt');
@@ -6517,7 +6521,7 @@ function nrgBase(token, w, keep) {
     subs.forEach(sb => (sb.ppl || []).forEach(p => {
       const live = p.status !== '취소', kp = K[p.id];
       if (w === 'room') { if (live ? kp !== 'add' : kp === 'cx') rows.push(['room', p.id, 1, at, a.name]); }
-      else { const req = nrgReq_(sb, p); if (req < 0) return;
+      else { const req = nrgReq_(sb, p); if (req < 0 && !(p.id in old.snap.lesson)) return;
         if (kp === 'add') return; if (kp === 'chg' || kp === 'cx') { if (p.id in old.snap.lesson) rows.push(['lesson', p.id, old.snap.lesson[p.id], at, a.name]); return; }
         if (live && req > 0) rows.push(['lesson', p.id, req, at, a.name]); }
     }));

@@ -3799,7 +3799,7 @@ function progBuild_(opt) {
     const main = L.filter(e => !e.stage || e.stage === '본공연'), reh = L.filter(e => e.stage === '리허설');
     orch.push({ k: 'h', v: [k + (main.length ? ' (' + main.map(when).join(', ') + ')' : '')] });
     if (reh.length) orch.push({ k: 'r', v: ['리허설'].concat([...new Set(reh.map(when))]) });
-    const rp = GN[k] ? reh.filter(e => e.ppl.length) : [], byMain = rp.length ? rp : main.concat(L.filter(e => !main.includes(e)));   // 이름 순서: 본공연에 넣은 순서 먼저 (나눈 오케스트라는 리허설 칸만)
+    const rp = /^orch/i.test(k) ? [] : reh.filter(e => e.ppl.length && (GN[k] || e.ppl.some(p => isPart_(p.r)))), byMain = rp.length ? rp : main.concat(L.filter(e => !main.includes(e)));   // 12-28 사용자: 「리허설이 맞아」 — 단원은 리허설 칸 기준, 리허설 단원이 없을 때만 본공연
     /* 12-28 사용자: 파트 · 이름 순서는 전체 스케쥴 칸에 보이는 그대로 — 역할 차례를 정해 둔 칸 → 리허설 칸 → 나머지 순으로 기준 칸을 잡음 */
     const base = byMain.find(e => (e.pord || []).some(x => /^r:/.test(x)) && e.ppl.length) || reh.find(e => byMain.includes(e) && e.ppl.length) || byMain[0];
     byMain.sort((x, y) => (y === base) - (x === base));
@@ -3825,7 +3825,7 @@ function progBuild_(opt) {
   const orchBook = Object.keys(GB).filter(k => /^orch/i.test(k) || GB[k].some(e => e.ppl.some(p => isPart_(p.r)))).map(k => {
     const L = GB[k].slice().sort((x, y) => x.d * 1440 + mm(x.s) - (y.d * 1440 + mm(y.s))), main = L.filter(e => !e.stage || e.stage === '본공연'), reh = L.filter(e => e.stage === '리허설');
     const order = ORCH_PARTS.slice(); ((c.roleSets || {})['레슨'] || []).concat((c.roleSets || {})['공연'] || []).forEach(r => { if (!order.includes(r)) order.push(r); }); L.forEach(e => e.ppl.forEach(p => { if (!order.includes(p.r)) order.push(p.r); }));
-    const rp = GS[k] ? reh.filter(e => e.ppl.some(p => isPart_(p.r))) : [], by = rp.length ? rp : main.concat(L.filter(e => !main.includes(e))), roles = order.map(r => { const N = []; by.forEach(e => e.ppl.forEach(p => { if (p.r === r) { const n = nameOf(p.n); if (!N.includes(n)) N.push(n); } })); const pm = String(by.map(e => (e.pm || {})[r]).find(v => String(v || '').trim() && !String(v).startsWith('+')) || '').trim().slice(0, 60); return pm ? [r, N, pm] : [r, N]; }).filter(x => x[1].length);   /* 12-20 사용자: 교사 일정 「인쇄 메모」(역할별)가 있으면 책자 오케스트라 보조교사 쪽에도 이름 대신 그 글 */
+    const rp = /^orch/i.test(k) ? [] : reh.filter(e => e.ppl.some(p => isPart_(p.r))), by = rp.length ? rp : main.concat(L.filter(e => !main.includes(e))), roles = order.map(r => { const N = []; by.forEach(e => e.ppl.forEach(p => { if (p.r === r) { const n = nameOf(p.n); if (!N.includes(n)) N.push(n); } })); const pm = String(by.map(e => (e.pm || {})[r]).find(v => String(v || '').trim() && !String(v).startsWith('+')) || '').trim().slice(0, 60); return pm ? [r, N, pm] : [r, N]; }).filter(x => x[1].length);   /* 12-20 사용자: 교사 일정 「인쇄 메모」(역할별)가 있으면 책자 오케스트라 보조교사 쪽에도 이름 대신 그 글 */
     const anyT = L.find(e => e.tg && Object.keys(e.tg).length);
     return { k, sub: ((main[0] || L[0]) || {}).sub || '', tgt: anyT ? progCellS_(anyT, c, nameOf, anyT.s, anyT.e).h.filter(h => h !== k && !/^Orch/i.test(h)).join(' · ') : '', main: main.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), reh: reh.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), roles };
   });

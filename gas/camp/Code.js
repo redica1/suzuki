@@ -5902,7 +5902,7 @@ const MAPO = { acad: "마포스즈키", teachers: [], students: [], paid: {} }; 
  * 「교사일정」: 한 줄 = 일정 하나 (ID · 날짜(0부터) · 시작 · 끝 · 장소 · 이름 · 종류 · 설명 · 사람(JSON) · 사람(이름, 보기용))
  * 「일정설정」: 항목 · 값(JSON) — days · rooms · meals · rows · people · unav · req · target · rev
  * 「일정기록」: 일시 · 관리자 · 내용 */
-const ACT_HEAD = ['ID', '날짜', '시작', '끝', '장소', '이름', '종류', '설명', '사람', '사람(이름)', '세부', '대상', '단계', '가져온 일정ID', '역할메모', '칸설정'];   // 본공연이 어느 리허설에서 가져왔는지   // 이름 = 행사 종류(관리자 목록), 세부 = 반 이름 등
+const ACT_HEAD = ['ID', '날짜', '시작', '끝', '장소', '이름', '종류', '설명', '사람', '사람(이름)', '세부', '대상', '단계', '가져온 일정ID', '역할메모', '칸설정', '묶음'];   // 본공연이 어느 리허설에서 가져왔는지   // 이름 = 행사 종류(관리자 목록), 세부 = 반 이름 등
 /** 행사 구분 = 공연 · 레슨 · 업무 (고정) → 종류(관리자 입력) → 공연은 단계(본공연·리허설·무대 세팅 …, 관리자 입력) → 사람마다 역할(구분별 목록, 관리자 입력)
  *  link = 학생이 연주하는 음악회 → 오후음악회 탭(연주 순서·리허설)에 이어짐 */
 const ACT_CATS = ['공연', '레슨', '업무'];   // 11-22: Orch A~D 는 레슨 종류 (Orch 수업 구분 없앰)
@@ -5933,7 +5933,8 @@ function actEvents_() {
   return rows_(SH.ACT).filter(r => String(r['ID'] || '')).map(r => {
     let ppl = []; try { ppl = JSON.parse(String(r['사람'] || '[]')); } catch (x) {}
     return { id: String(r['ID']), d: +r['날짜'] || 0, s: hm_(r['시작']), e: hm_(r['끝']), room: String(r['장소'] || ''), title: String(r['이름'] || ''), sub: String(r['세부'] || ''), stage: String(r['단계'] || ''), main: String(r['가져온 일정ID'] || r['본공연ID'] || ''), tg: (() => { try { return JSON.parse(String(r['대상'] || '{}')) || {}; } catch (x) { return {}; } })(), type: String(r['종류'] || '레슨'),
-      desc: String(r['설명'] || '').split('\n').map(x => x.trim()).filter(Boolean), ppl: Array.isArray(ppl) ? ppl : [], pm: (() => { try { const o = JSON.parse(String(r['역할메모'] || '{}')); return o && typeof o === 'object' ? o : {}; } catch (x) { return {}; } })(), ...(() => { try { const o = JSON.parse(String(r['칸설정'] || '{}')) || {}; return { po: Array.isArray(o.o) ? o.o : [], memo: String(o.m || ''), pord: Array.isArray(o.p) ? o.p : [], psty: o.s && typeof o.s === 'object' ? o.s : {} }; } catch (x) { return { po: [], memo: '' }; } })() };
+      desc: String(r['설명'] || '').split('\n').map(x => x.trim()).filter(Boolean), ppl: Array.isArray(ppl) ? ppl : [], pm: (() => { try { const o = JSON.parse(String(r['역할메모'] || '{}')); return o && typeof o === 'object' ? o : {}; } catch (x) { return {}; } })(), ...(() => { try { const o = JSON.parse(String(r['칸설정'] || '{}')) || {}; return { po: Array.isArray(o.o) ? o.o : [], memo: String(o.m || ''), pord: Array.isArray(o.p) ? o.p : [], psty: o.s && typeof o.s === 'object' ? o.s : {} }; } catch (x) { return { po: [], memo: '' }; } })(),
+      ...(() => { const m = String(r['묶음'] || '').match(/^([^|]+)(\|1)?$/); return m ? Object.assign({ grp: m[1] }, m[2] ? { gpo: 1 } : {}) : {}; })() };   /* 12-29 묶음 일정 (「|1」 = 교사는 일정마다 따로) — 저장이 안 돼 새로 열면 풀리던 것 */
   });
 }
 /** 일정에 넣을 수 있는 사람 = 캠프에 접수한 교사(교사·연수생·소속없는 중급연수생) + 교수진(사용 중)
@@ -5988,7 +5989,7 @@ function schedSave(token, b) {
     const rows = b.events.map(e => {
       if (!okT(e.s) || !okT(e.e)) throw new Error('시간 형식이 잘못된 일정이 있어요: ' + t(e.title, 30));
       const ppl = (e.ppl || []).map(p => ({ n: t(p.n, 40), r: t(p.r, 12) })).filter(p => p.n);
-      return [t(e.id, 40), +e.d || 0, "'" + e.s, "'" + e.e, t(e.room, 60), t(e.title, 120), t(e.type, 20), (e.desc || []).map(x => t(x, 200)).join('\n'), JSON.stringify(ppl), ppl.map(p => ((P[p.n] || {}).n || p.n) + '(' + p.r + ')').join(', '), t(e.sub, 120), tgClean_(e.tg), t(e.stage, 20), t(e.main, 40), (() => { const o = {}; Object.keys(e.pm || {}).slice(0, 12).forEach(k => { const v = t(e.pm[k], 41).trim(); if (v) o[t(k, 12)] = v; }); return Object.keys(o).length ? JSON.stringify(o) : ''; })(), (() => { const o = (e.po || []).slice(0, 40).map(x => t(x, 30)), m = t(e.memo || '', 120).trim(), p = (e.pord || []).slice(0, 40).map(x => t(x, 30)), ps = pstyClean_(e.psty); return o.length || m || p.length || Object.keys(ps).length ? JSON.stringify(Object.assign({ o, m }, p.length ? { p } : {}, Object.keys(ps).length ? { s: ps } : {})) : ''; })()];
+      return [t(e.id, 40), +e.d || 0, "'" + e.s, "'" + e.e, t(e.room, 60), t(e.title, 120), t(e.type, 20), (e.desc || []).map(x => t(x, 200)).join('\n'), JSON.stringify(ppl), ppl.map(p => ((P[p.n] || {}).n || p.n) + '(' + p.r + ')').join(', '), t(e.sub, 120), tgClean_(e.tg), t(e.stage, 20), t(e.main, 40), (() => { const o = {}; Object.keys(e.pm || {}).slice(0, 12).forEach(k => { const v = t(e.pm[k], 41).trim(); if (v) o[t(k, 12)] = v; }); return Object.keys(o).length ? JSON.stringify(o) : ''; })(), (() => { const o = (e.po || []).slice(0, 40).map(x => t(x, 30)), m = t(e.memo || '', 120).trim(), p = (e.pord || []).slice(0, 40).map(x => t(x, 30)), ps = pstyClean_(e.psty); return o.length || m || p.length || Object.keys(ps).length ? JSON.stringify(Object.assign({ o, m }, p.length ? { p } : {}, Object.keys(ps).length ? { s: ps } : {})) : ''; })(), e.grp ? t(e.grp, 45).replace(/\|/g, '') + (e.gpo ? '|1' : '') : ''];
     });
     if (KEEP) { const ci = ACT_HEAD.indexOf('칸설정'); rows.forEach(r => { if (Object.prototype.hasOwnProperty.call(KEEP, r[0])) r[ci] = KEEP[r[0]]; }); }
     const last = sh.ev.getLastRow();

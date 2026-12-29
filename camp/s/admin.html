@@ -1509,9 +1509,13 @@ const PMSRC=(()=>{let eb=S.EB||null,base=null,stale={},busy=0,last=0;
     Object.entries({cover:[E.camp],fac:[E.fac,E.camp],open:[E.openReh],mcp:[E.mc],opmc:[E.openReh,E.mc],oasst:[E.orchBook],oreh:[E.orchReh,E.days],fare:[E.fareReh,(E.concerts||[]).filter(b=>/폐회|closing/i.test(String(b.name||"")))],orch:[E.orch,E.orchBook],tch:[E.tchBook,E.teachers,E.camp]}).forEach(([k,v])=>o[k]=hs(v));return o};
   Object.defineProperty(S,'EB',{enumerable:true,configurable:true,get:()=>eb,set:v=>{eb=v;stale={};last=Date.now();try{base=sig(v)}catch(e){base=null}}});
   const on=k=>!!stale[k],paint=()=>{const b=document.querySelector('[data-pmre]');if(b)b.classList.toggle('pmred',on(S.pmK))};
-  const chk=min=>{if(S.tab!=='pmod'||document.hidden||!eb||!base||S.EBL||busy||!S.tok||Date.now()-last<(min||0))return;busy=1;last=Date.now();const b0=base;
-    google.script.run.withFailureHandler(()=>{busy=0}).withSuccessHandler(r=>{busy=0;if(base!==b0||!r)return;let n=null;try{n=sig(r)}catch(e){}if(!n)return;const s={};Object.keys(Object.assign({},b0,n)).forEach(k=>{if(b0[k]!==n[k])s[k]=1});stale=s;paint()}).bookData(S.tok)};
-  let was='';setInterval(()=>{const t=S.tab;if(t==='pmod'&&was!=='pmod'){last=0;setTimeout(()=>chk(0),2500)}else chk(60000);was=t},2000);
+  /* 12-29 사용자: 오케스트라 명단 쪽(보조교사 포함)은 전체 스케쥴이 바뀌면 저절로 새 명단으로 — 그 자료만 바꾸고 여백 · 다른 쪽은 그대로 · 고쳐 쓴 쪽은 전처럼 빨간 단추 */
+  const orAuto=(r,n,s)=>{const K=['orch','oasst'].filter(k=>s[k]);if(!K.length)return;eb.orch=r.orch;eb.orchBook=r.orchBook;K.forEach(k=>{base[k]=n[k];if(!(eb.pages||[]).some(p=>p.k===k&&p.h))delete s[k]});window.EB_OIM=null;
+    const a=document.activeElement;if(S.ebEd||S.cspDraft||document.querySelector('.askbg')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||a&&a.isContentEditable||!(S.tab==='book'||K.includes(S.pmK)))return;
+    const y=window.scrollY,p=document.querySelector('.ebprev'),t=p?p.scrollTop:0;render();const q=document.querySelector('.ebprev');if(q)q.scrollTop=t;window.scrollTo(0,y)};
+  const chk=min=>{if(!EBT()||document.hidden||!eb||!base||S.EBL||busy||!S.tok||Date.now()-last<(min||0))return;busy=1;last=Date.now();const b0=base;
+    google.script.run.withFailureHandler(()=>{busy=0}).withSuccessHandler(r=>{busy=0;if(base!==b0||!r)return;let n=null;try{n=sig(r)}catch(e){}if(!n)return;const s={};Object.keys(Object.assign({},b0,n)).forEach(k=>{if(b0[k]!==n[k])s[k]=1});try{orAuto(r,n,s)}catch(e){console.warn('orAuto',e)}stale=s;paint()}).bookData(S.tok)};
+  let was='';setInterval(()=>{const t=EBT()?'pmod':S.tab;if(t==='pmod'&&was!=='pmod'){last=0;setTimeout(()=>chk(0),300)}else chk(60000);was=t},2000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>chk(5000),300)});
   return {on,chk}})();
 document.head.insertAdjacentHTML('beforeend','<style>.btn.pmred,.btn.pmred:hover{background:#D92D20!important;border-color:#D92D20!important;color:#fff!important}</style>');

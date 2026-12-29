@@ -6068,7 +6068,7 @@ function lessonData(token) {
   let people = []; try { people = actPeople_(actCfg_().people).map(p => ({ id: p.id, n: p.n })); } catch (x) {}
   let open = false; try { open = setting_('시간표 공개') === '예'; } catch (x) {}
   let nr = null; try { nr = nrgState_(); } catch (x) {}
-  return { nr, days, rows: lesOut_(), trows: lesRowsCfg_(), acts, people, open, off: offByName_() };
+  return { nr, days, rows: lesOut_(), trows: lesRowsCfg_(), tpr: lesTPro_(), acts, people, open, off: offByName_() };
 }
 /** 칸 하나 배정/비우기: op = {d, t, pr, pid(빈 값이면 비우기), len(30 · 45)} */
 function lessonSet(token, op) {
@@ -6110,24 +6110,26 @@ function lessonSet(token, op) {
   } finally { lock.releaseLock(); }
   return { ok: true, rows: lesOut_() };
 }
-/* 12-29 사용자: 개인레슨 시간 줄 (전체 스케쥴처럼 넣기 · 빼기 · 다른 날짜에 복사) — 「일정설정」 lesRows = {날짜 번호: ['09:00', …]}, 없는 날은 9시~17시 반 30분마다 */
-function lesRowsCfg_() { try { const o = actCfg_().lesRows; return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+/* 12-30 사용자: 개인레슨 시간 줄은 부샤츠 · 하르톡 교수만, 교수별 시간표에서 — 「일정설정」 lesRows = {p: {교수 이름: {날짜 번호: ['09:00', …]}}}, 없으면 9시~17시 반 30분마다 */
+const LES_TPR = /buschatz|hartog|부샤츠|하르톡/i;
+function lesTPro_() { try { return profs_().map(p => p.name).filter(n => LES_TPR.test(n)); } catch (e) { return []; } }
+function lesRowsCfg_() { let o = null; try { o = actCfg_().lesRows; } catch (e) {} return { p: o && o.p && typeof o.p === 'object' ? o.p : {} }; }
+/** op = {k: add | del, t: 'HH:MM', pr: 교수, d: 날짜 번호 (-1 = 모든 날짜)} */
 function lessonRows(token, op) {
   const a = adm_(token); need_(a, 'tt'); op = op || {};
   const lock = lock_();
   try {
-    const c = actCfg_(), n = (c.days || []).length, R = lesRowsCfg_(), base = []; for (let m = 540; m < 1080; m += 30) base.push(lesEnd_('00:00', m));
-    const of = d => Array.isArray(R[d]) && R[d].length ? R[d].slice() : base.slice(), d = +op.d || 0, t = String(op.t || '');
-    if (d < 0 || d >= n) throw new Error('날짜가 잘못됐어요. 새로 불러와 주세요.');
-    if (op.k !== 'copy' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) throw new Error('시간이 잘못됐어요.');
-    const put = (i, L) => { R[i] = [...new Set(L)].sort(); }; let what = '';
-    if (op.k === 'add') { for (let i = 0; i < n; i++) if (op.all || i === d) put(i, of(i).concat(t)); what = '시간 줄 넣음: ' + (op.all ? '모든 날짜' : c.days[d]) + ' ' + t; }
-    else if (op.k === 'del') { if (lessons_().some(x => x.d === d && x.t === t)) throw new Error(t + '에 시작하는 레슨이 있어서 줄을 뺄 수 없어요.'); const L = of(d).filter(x => x !== t); if (!L.length) throw new Error('마지막 줄은 뺄 수 없어요.'); put(d, L); what = '시간 줄 뺌: ' + c.days[d] + ' ' + t; }
-    else if (op.k === 'copy') { const L = of(d); for (let i = 0; i < n; i++) if (i !== d) put(i, of(i).concat(L)); what = '시간 줄 복사: ' + c.days[d] + ' → 다른 날짜'; }
-    else throw new Error('요청이 잘못됐어요.');
+    const days = actCfg_().days || [], R = lesRowsCfg_(), pr = String(op.pr || ''), t = String(op.t || ''), d = +op.d, base = []; for (let m = 540; m < 1080; m += 30) base.push(lesEnd_('00:00', m));
+    if (!pr) throw new Error('화면이 바뀌었어요. 새로고침해 주세요.');
+    if (!lesTPro_().includes(pr)) throw new Error('시간 줄은 부샤츠 · 하르톡 교수님만 바꿀 수 있어요.');
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) throw new Error('시간이 잘못됐어요.');
+    if (!(d >= -1 && d < days.length) || !['add', 'del'].includes(op.k)) throw new Error('요청이 잘못됐어요. 새로 불러와 주세요.');
+    const P = R.p[pr] = R.p[pr] || {}, ds = days.map((_, i) => i).filter(i => d < 0 || i === d);
+    if (op.k === 'del' && lessons_().some(x => x.pr === pr && ds.includes(x.d) && x.t === t)) throw new Error(t + '에 시작하는 레슨이 있어서 줄을 뺄 수 없어요.');
+    ds.forEach(i => { const L = Array.isArray(P[i]) && P[i].length ? P[i] : base, N = op.k === 'add' ? [...new Set(L.concat(t))].sort() : L.filter(x => x !== t); if (!N.length) throw new Error('마지막 줄은 뺄 수 없어요.'); P[i] = N; });
     const sh = SpreadsheetApp.getActive().getSheetByName(SH.ACTCFG), r = rows_(SH.ACTCFG).find(x => String(x['항목']) === 'lesRows'), v = JSON.stringify(R);
     if (r) sh.getRange(r._row, 2).setValues([[v]]); else sh.appendRow(['lesRows', v]);
-    log_('관리자 ' + a.name, '개인레슨 시간 줄', what);
+    log_('관리자 ' + a.name, '개인레슨 시간 줄', (op.k === 'add' ? '넣음: ' : '뺌: ') + pr + ' · ' + (d < 0 ? '모든 날짜' : days[d]) + ' ' + t);
     return { ok: true, trows: R };
   } finally { lock.releaseLock(); }
 }

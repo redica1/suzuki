@@ -5973,7 +5973,7 @@ function schedData(token) {
   const c = actCfg_();
   const log = rows_(SH.ACTLOG).slice(-300).reverse().map(r => ({ at: String(r['일시'] instanceof Date ? Utilities.formatDate(r['일시'], TZ, 'M/d HH:mm') : r['일시']).replace(/^\d{4}-0?(\d+)-0?(\d+)/, '$1/$2'), t: (r['관리자'] ? r['관리자'] + ' · ' : '') + String(r['내용'] || '') }));
   let mcs = []; try { mcs = mcSlots_(c); } catch (e) {}
-  return { mcs, days: c.days || [], rooms: c.rooms || {}, meals: Array.isArray(c.meals) ? c.meals : mealGen_(camp_().meals, (c.days || []).length), rows: c.rows || {}, people: actPeople_(c.people), unav: c.unav || {}, att: c.att || {}, attx: Array.isArray(c.attx) ? c.attx : [], attp: Array.isArray(c.attp) ? c.attp : [], attn: c.attn && typeof c.attn === 'object' ? c.attn : {}, hreq: c.hreq && typeof c.hreq === 'object' ? c.hreq : {}, attm: c.attm && typeof c.attm === 'object' ? c.attm : {}, attc: c.attc && typeof c.attc === 'object' ? c.attc : {}, req: c.req || {}, target: c.target || { min: 2, max: 6 }, kinds: Array.isArray(c.kinds) && c.kinds.length ? c.kinds : ACT_KINDS, stages: Array.isArray(c.stages) && c.stages.length ? c.stages : ACT_STAGES, roleSets: c.roleSets && typeof c.roleSets === 'object' ? orchMerge_(c.roleSets, c.orchParts) : ACT_ROLESETS, tgSongs: c.tgSongs && typeof c.tgSongs === 'object' ? c.tgSongs : null, en: c.en || ACT_EN, bookDesc: c.bookDesc || ACT_BOOKDESC, dayNotes: c.dayNotes || [], roleShort: c.roleShort || {}, cellSty: c.cellSty || {}, orRos: c.orRos || {}, pvHide: c.pvHide || {}, rev: +c.rev || 0, events: actEvents_(), log, lessons: (() => { try { return lessons_().map(x => ({ d: x.d, t: x.t, pr: x.pr })); } catch (e) { return []; } })() };
+  return { mcs, days: c.days || [], rooms: c.rooms || {}, meals: Array.isArray(c.meals) ? c.meals : mealGen_(camp_().meals, (c.days || []).length), rows: c.rows || {}, people: actPeople_(c.people), unav: c.unav || {}, att: c.att || {}, attx: Array.isArray(c.attx) ? c.attx : [], attp: Array.isArray(c.attp) ? c.attp : [], attn: c.attn && typeof c.attn === 'object' ? c.attn : {}, hreq: c.hreq && typeof c.hreq === 'object' ? c.hreq : {}, attm: c.attm && typeof c.attm === 'object' ? c.attm : {}, attc: c.attc && typeof c.attc === 'object' ? c.attc : {}, req: c.req || {}, target: c.target || { min: 2, max: 6 }, kinds: Array.isArray(c.kinds) && c.kinds.length ? c.kinds : ACT_KINDS, stages: Array.isArray(c.stages) && c.stages.length ? c.stages : ACT_STAGES, roleSets: c.roleSets && typeof c.roleSets === 'object' ? orchMerge_(c.roleSets, c.orchParts) : ACT_ROLESETS, tgSongs: c.tgSongs && typeof c.tgSongs === 'object' ? c.tgSongs : null, en: c.en || ACT_EN, bookDesc: c.bookDesc || ACT_BOOKDESC, dayNotes: c.dayNotes || [], roleShort: c.roleShort || {}, cellSty: c.cellSty || {}, orRos: c.orRos || {}, pvHide: c.pvHide || {}, rev: +c.rev || 0, events: actEvents_(), log, lessons: (() => { try { return lessons_().map(x => ({ d: x.d, t: x.t, pr: x.pr, len: x.len })); } catch (e) { return []; } })() };
 }
 function schedSave(token, b) {
   const a = adm_(token); need_(a, 'act');
@@ -6019,15 +6019,18 @@ function schedSave(token, b) {
 /* ================= 개인레슨 시간표 =================
  * 「개인레슨」: 한 줄 = 30분 칸 하나 (날짜(0부터) · 시간 · 교수 · 참가자ID · 학생 · 학원 · 접수번호 · 악기 · 배정 일시 · 관리자)
  * 날짜는 「일정설정」 days(교사 일정과 같은 날짜), 교수는 「교수진」에서 레슨 교수 */
-const LES_HEAD = ['날짜', '시간', '교수', '참가자ID', '학생', '학원', '접수번호', '악기', '배정 일시', '관리자'];
+const LES_HEAD = ['날짜', '시간', '교수', '참가자ID', '학생', '학원', '접수번호', '악기', '배정 일시', '관리자', '길이'];   /* 12-29 사용자: 길이 = 30 · 45분 (빈칸 = 30) */
 function lesSheet_() { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(SH.LES); if (!sh) { sh = ss.insertSheet(SH.LES); sh.appendRow(LES_HEAD); } return sh; }
-function lessons_() { lesSheet_(); return rows_(SH.LES).filter(r => String(r['교수'] || '') && String(r['참가자ID'] || '')).map(r => ({ d: +r['날짜'] || 0, t: hm_(r['시간']), pr: String(r['교수']), pid: String(r['참가자ID']), _row: r._row })); }
+const lesMin_ = t => { const q = String(t).split(':'); return +q[0] * 60 + +q[1]; };
+const lesEnd_ = (t, n) => { const m = lesMin_(t) + n; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); };
+function lessons_() { lesSheet_(); return rows_(SH.LES).filter(r => String(r['교수'] || '') && String(r['참가자ID'] || '')).map(r => ({ d: +r['날짜'] || 0, t: String(hm_(r['시간'])).replace(/^'+/, ''), pr: String(r['교수']), pid: String(r['참가자ID']), len: +r['길이'] === 45 ? 45 : 30, _row: r._row })).map(x => Object.assign(x, { e: x.len === 45 ? lesEnd_(x.t, 45) : '' })); }   /* e = 45분 레슨만 끝나는 시각 */
+const lesOut_ = () => lessons_().map(x => ({ d: x.d, t: x.t, pr: x.pr, pid: x.pid, len: x.len }));
 /** 12-06 사용자: 교사 일정 「못 오는 날」(unav, 사람 id → 날짜 번호) 을 이름(띄어쓰기 빼고 소문자) 기준으로 — 개인레슨 · 마스터클래스가 씀 */
 function offByName_(c) { const o = {}; try { c = c || actCfg_(); const U = c.unav || {}, nm = {}; actPeople_(c.people).forEach(p => nm[p.id] = p.n);
   Object.keys(U).forEach(id => { const L = (Array.isArray(U[id]) ? U[id] : []).map(v => /^\d+$/.test(String(v)) ? Number(v) : String(v)).filter(v => v !== '');   /* 12-07: 오전 · 오후 'd:a' · 'd:p' 도 */ if (!L.length) return; const n = String(nm[id] || String(id).replace(/^[CP]:/, '')).replace(/\s+/g, '').toLowerCase(); o[n] = [...new Set((o[n] || []).concat(L))]; }); } catch (x) {} return o; }
 /** 12-07 못 오는 날 오전 · 오후: 하루(d) 또는 'd:a'(12시 전 시작) · 'd:p'(12시 넘어 끝남). t = 'HH:MM' 30분 레슨 */
-function offHit_(L, d, t) { L = L || []; const has = k => L.includes(k); if (has(d)) return true; const a = has(d + ':a'), p = has(d + ':p'); if (a && p) return true; if (!t) return false;
-  const q = String(t).split(':'), s = +q[0] * 60 + +q[1]; return (a && s < 720) || (p && s + 30 > 720); }
+function offHit_(L, d, t, len) { L = L || []; const has = k => L.includes(k); if (has(d)) return true; const a = has(d + ':a'), p = has(d + ':p'); if (a && p) return true; if (!t) return false;
+  const q = String(t).split(':'), s = +q[0] * 60 + +q[1]; return (a && s < 720) || (p && s + (len || 30) > 720); }
 function lessonData(token) {
   see_(adm_(token), ['tt', 'mcs', 'act', 'book']);
   let days = []; try { days = actCfg_().days || []; } catch (x) {}
@@ -6035,9 +6038,9 @@ function lessonData(token) {
   let people = []; try { people = actPeople_(actCfg_().people).map(p => ({ id: p.id, n: p.n })); } catch (x) {}
   let open = false; try { open = setting_('시간표 공개') === '예'; } catch (x) {}
   let nr = null; try { nr = nrgState_(); } catch (x) {}
-  return { nr, days, rows: lessons_().map(x => ({ d: x.d, t: x.t, pr: x.pr, pid: x.pid })), acts, people, open, off: offByName_() };
+  return { nr, days, rows: lesOut_(), trows: lesRowsCfg_(), acts, people, open, off: offByName_() };
 }
-/** 칸 하나 배정/비우기: op = {d, t, pr, pid(빈 값이면 비우기)} */
+/** 칸 하나 배정/비우기: op = {d, t, pr, pid(빈 값이면 비우기), len(30 · 45)} */
 function lessonSet(token, op) {
   const a = adm_(token); need_(a, 'tt');
   if (!op || !/^\d{2}:\d{2}$/.test(String(op.t)) || !op.pr) throw new Error('칸 정보가 잘못됐어요. 새로 불러와 주세요.');
@@ -6047,11 +6050,15 @@ function lessonSet(token, op) {
     const d = +op.d || 0, t = String(op.t), pr = String(op.pr);
     const cur = L.find(x => x.d === d && x.t === t && x.pr === pr);
     if (op.pid) {
-      const other = L.find(x => x.d === d && x.t === t && x.pid === op.pid && x.pr !== pr);
+      const len = +(op.len || (cur && cur.pid === op.pid && cur.len) || 30); if (len !== 30 && len !== 45) throw new Error('레슨 길이는 30분 · 45분만 돼요.');
+      const hit = x => x !== cur && x.d === d && lesMin_(x.t) < lesMin_(t) + len && lesMin_(t) < lesMin_(x.t) + x.len;   /* 12-29: 길이까지 보고 겹침 확인 */
+      const other = L.find(x => hit(x) && x.pid === op.pid && x.pr !== pr);
       if (other) throw new Error('이 학생은 같은 시간에 ' + other.pr + ' 교수 레슨이 있어요.');
-      if (offHit_(offByName_()[pr.replace(/\s+/g, '').toLowerCase()], d, t)) throw new Error(pr + ' 교수님은 이때 「못 오는 날(오전 · 오후)」이라 레슨을 넣을 수 없어요 (교사 일정 › 교사별 횟수).');
+      const near = L.find(x => hit(x) && x.pr === pr);
+      if (near) throw new Error(pr + ' 교수님은 ' + near.t + ' 레슨과 시간이 겹쳐요. 새로 불러와 주세요.');
+      if (offHit_(offByName_()[pr.replace(/\s+/g, '').toLowerCase()], d, t, len)) throw new Error(pr + ' 교수님은 이때 「못 오는 날(오전 · 오후)」이라 레슨을 넣을 수 없어요 (교사 일정 › 교사별 횟수).');
       { const c = actCfg_(), ppl = actPeople_(c.people), nm = {}; ppl.forEach(p => nm[p.id] = p.n); const mm = v => { const q = String(v).split(':'); return +q[0] * 60 + +q[1]; };
-        const ev = actEvents_().find(e => e.d === d && e.ppl.some(p => (nm[p.n] || String(p.n).replace(/^[CP]:/, '')) === pr) && mm(e.s) < mm(t) + 30 && mm(t) < mm(e.e));
+        const ev = actEvents_().find(e => e.d === d && e.ppl.some(p => (nm[p.n] || String(p.n).replace(/^[CP]:/, '')) === pr) && mm(e.s) < mm(t) + len && mm(t) < mm(e.e));
         if (ev) throw new Error(pr + ' 교수님은 이 시간에 교사 일정 「' + ev.title + (ev.stage && ev.stage !== '본공연' ? ' ' + ev.stage : '') + '」 ' + ev.s + '~' + ev.e + ' ' + ev.room + '이(가) 있어서 레슨을 넣을 수 없어요.'); }
       let info = { name: '', acad: '', no: '', inst: '' };
       const sb = loadSubs_().find(x => String(op.pid).indexOf(x.no + '_') === 0);
@@ -6062,15 +6069,37 @@ function lessonSet(token, op) {
         const have = L.filter(x => x.pid === op.pid && !(x.d === d && x.t === t && x.pr === pr)).length;
         if (!req) throw new Error(p.name + ' 학생은 개인레슨을 신청하지 않았어요.');
         if (have >= req) throw new Error(p.name + ' 학생은 신청한 ' + req + '회를 이미 다 배정했어요.'); }
-      const row = [d, "'" + t, pr, op.pid, info.name, info.acad, info.no, info.inst, stamp_(), a.name];
+      const row = [d, "'" + t, pr, op.pid, info.name, info.acad, info.no, info.inst, stamp_(), a.name, len];
+      if (sh.getLastColumn() < LES_HEAD.length) sh.getRange(1, 1, 1, LES_HEAD.length).setValues([LES_HEAD]);
       if (cur) sh.getRange(cur._row, 1, 1, LES_HEAD.length).setValues([row]); else sh.appendRow(row);
-      log_('관리자 ' + a.name, '개인레슨 배정', d + '일 ' + t + ' ' + pr + ' · ' + info.name);
+      log_('관리자 ' + a.name, '개인레슨 배정', d + '일 ' + t + ' ' + pr + ' · ' + info.name + ' · ' + len + '분');
     } else if (cur) {
       sh.deleteRow(cur._row);
       log_('관리자 ' + a.name, '개인레슨 비움', d + '일 ' + t + ' ' + pr);
     }
   } finally { lock.releaseLock(); }
-  return { ok: true, rows: lessons_().map(x => ({ d: x.d, t: x.t, pr: x.pr, pid: x.pid })) };
+  return { ok: true, rows: lesOut_() };
+}
+/* 12-29 사용자: 개인레슨 시간 줄 (전체 스케쥴처럼 넣기 · 빼기 · 다른 날짜에 복사) — 「일정설정」 lesRows = {날짜 번호: ['09:00', …]}, 없는 날은 9시~17시 반 30분마다 */
+function lesRowsCfg_() { try { const o = actCfg_().lesRows; return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function lessonRows(token, op) {
+  const a = adm_(token); need_(a, 'tt'); op = op || {};
+  const lock = lock_();
+  try {
+    const c = actCfg_(), n = (c.days || []).length, R = lesRowsCfg_(), base = []; for (let m = 540; m < 1080; m += 30) base.push(lesEnd_('00:00', m));
+    const of = d => Array.isArray(R[d]) && R[d].length ? R[d].slice() : base.slice(), d = +op.d || 0, t = String(op.t || '');
+    if (d < 0 || d >= n) throw new Error('날짜가 잘못됐어요. 새로 불러와 주세요.');
+    if (op.k !== 'copy' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) throw new Error('시간이 잘못됐어요.');
+    const put = (i, L) => { R[i] = [...new Set(L)].sort(); }; let what = '';
+    if (op.k === 'add') { for (let i = 0; i < n; i++) if (op.all || i === d) put(i, of(i).concat(t)); what = '시간 줄 넣음: ' + (op.all ? '모든 날짜' : c.days[d]) + ' ' + t; }
+    else if (op.k === 'del') { if (lessons_().some(x => x.d === d && x.t === t)) throw new Error(t + '에 시작하는 레슨이 있어서 줄을 뺄 수 없어요.'); const L = of(d).filter(x => x !== t); if (!L.length) throw new Error('마지막 줄은 뺄 수 없어요.'); put(d, L); what = '시간 줄 뺌: ' + c.days[d] + ' ' + t; }
+    else if (op.k === 'copy') { const L = of(d); for (let i = 0; i < n; i++) if (i !== d) put(i, of(i).concat(L)); what = '시간 줄 복사: ' + c.days[d] + ' → 다른 날짜'; }
+    else throw new Error('요청이 잘못됐어요.');
+    const sh = SpreadsheetApp.getActive().getSheetByName(SH.ACTCFG), r = rows_(SH.ACTCFG).find(x => String(x['항목']) === 'lesRows'), v = JSON.stringify(R);
+    if (r) sh.getRange(r._row, 2).setValues([[v]]); else sh.appendRow(['lesRows', v]);
+    log_('관리자 ' + a.name, '개인레슨 시간 줄', what);
+    return { ok: true, trows: R };
+  } finally { lock.releaseLock(); }
 }
 
 /* ================= 선생님 「내 시간표」 =================
@@ -6145,7 +6174,7 @@ function lesPpl_(all) { const o = {}; (all || findStudents_()).forEach(x => o[x.
   loadSubs_().forEach(sb => sb.ppl.forEach(p => { if (p.status === '취소' || o[p.id]) return; const i = ((sb.form || {}).info || {})[p.id.slice(sb.no.length + 1)] || {}; if (+i.lessons > 0) o[p.id] = { id: p.id, name: p.name, acad: sb.acad, inst: p.inst || i.inst || '', prog: i.prog || '' }; }));
   return o; }
 /* 12-28 사용자: 선생님 · 연수생이 받는 개인레슨 → 본인 스케쥴에 (ids = 교사 일정의 사람 번호 'C:…' · 참가자ID = 접수번호_…) */
-function lesMine_(L, ids) { return L.filter(l => ids.includes('C:' + String(l.pid).replace(/^[^_]+_/, ''))).map(l => ({ d: l.d, t: String(l.t).replace(/^'+/, ''), pr: l.pr })); }
+function lesMine_(L, ids) { return L.filter(l => ids.includes('C:' + String(l.pid).replace(/^[^_]+_/, ''))).map(l => ({ d: l.d, t: String(l.t).replace(/^'+/, ''), e: l.e || '', pr: l.pr })); }
 /* 학생 한 명의 캠프 일정 카드 (일정 찾기 · 우리 아이 공통): 그룹레슨 · 개인레슨 · 마스터클래스 · 음악회 · 학원 방 */
 function kidCtx_() { const c = actCfg_(), days = c.days || [], P = profs_(), evs = actEvents_(); const pn = id => ((c.people || []).find(p => p.id === id) || { n: String(id).replace(/^[CP]:/, '') }).n;
   return { days, dl: d => String(days[d] || ''), groupsOf: grpMatch_(), L: lessons_(), roomOf: n => (P.find(p => p.name === n) || {}).room || '',
@@ -6156,7 +6185,7 @@ function kidCard_(x, K) {
   const mc = (x.mc || []).map(m => ({ pr: m, at: K.mcs.filter(e => e.who.some(w => nz(w).includes(nz(m)) || nz(m).includes(nz(w)))).map(e => ({ id: e.id, d: e.d, day: K.dl(e.d), t: e.s, e: e.e, room: e.room })) }));
   return { name: x.name, acad: x.acad, inst: x.inst, teacher: x.teacher, by: x.by, prog: x.prog, concert: x.concert, rooms: K.rm ? (K.rm[x.acad] = K.rm[x.acad] || acadRooms_(x.acad)) : acadRooms_(x.acad),
     grp: Object.values(G).map(g => ({ id: g.id, sub: g.sub, room: g.room, time: g.s + (g.e ? '~' + g.e : ''), days: g.d.sort((a, b) => a - b).map(K.dl), d: g.d.slice().sort((a, b) => a - b), s: g.s, e: g.e })),
-    les: K.L.filter(l => l.pid === x.id).sort((a, b) => a.d - b.d || String(a.t).localeCompare(String(b.t))).map(l => ({ d: l.d, day: K.dl(l.d), t: l.t, pr: l.pr, room: K.roomOf(l.pr) })), mc };
+    les: K.L.filter(l => l.pid === x.id).sort((a, b) => a.d - b.d || String(a.t).localeCompare(String(b.t))).map(l => ({ d: l.d, day: K.dl(l.d), t: l.t, e: l.e || '', pr: l.pr, room: K.roomOf(l.pr) })), mc };
 }
 function findWho_(tok) { const v = String(findTok_(tok)).split('|'); return { nm: v[0] || '', p4: v[1] || '', anon: v[2] === 'A' }; }
 /** 우리 아이: 보호자가 넣은 [{name, by(출생연도)}] + 비회원 보호자로 접수한 아이(이름 · 번호 뒤 4자리가 같으면 자동) */
@@ -6203,7 +6232,7 @@ function campHome(tok) {
 function campLessons(tok) {
   const G0 = findGate_(); if (!G0.open) return G0; try { findTok_(tok); } catch (e) { return { ok: false, needIn: true, msg: '처음 화면에서 이름 · 휴대전화를 넣어 주세요.' }; }
   const days = actCfg_().days || [], by = lesPpl_();
-  const rows = lessons_().filter(l => by[l.pid]).map(l => ({ d: l.d, t: String(l.t).replace(/^'+/, ''), pr: l.pr, n: by[l.pid].name, a: by[l.pid].acad }));
+  const rows = lessons_().filter(l => by[l.pid]).map(l => ({ d: l.d, t: String(l.t).replace(/^'+/, ''), e: l.e || '', pr: l.pr, n: by[l.pid].name, a: by[l.pid].acad }));
   return Object.assign(G0, { days, rows, profs: profs_().filter(p => p.on && p.lesson).map(p => ({ n: p.name, i: p.inst, room: p.room || '' })) });
 }
 /* 12-23 사용자: 캠프포털에 회원 로그인한 선생님 — 내 스케쥴 · 우리 학원 선생님 · 학생 · 방 · 우리 학원이 들어간 일정 표시 (로그인한 본인 학원 것만) */
@@ -6217,8 +6246,8 @@ function findMine(tok) {
   const sById = lesPpl_(all);
   const isMe = p => p.tid ? p.tid === t.id : nm(p.n) === nm(t.name), meP = ppl.filter(isMe), prof = P.find(p => p.on && p.lesson && nm(p.name) === nm(t.name));
   const items = (ids, pr) => { const it = evs.filter(e => e.ppl.some(x => ids.includes(x.n))).map(e => ({ id: e.id, d: e.d, t: e.s, e: e.e, room: e.room, title: evName_(e), role: (e.ppl.find(x => ids.includes(x.n)) || {}).r || '' }));
-    if (pr) L.filter(l => nm(l.pr) === nm(pr)).forEach(l => { const x = sById[l.pid]; it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: x ? x.name + ' (' + x.acad + ')' + (bkShort_(x.prog) ? ' · ' + bkShort_(x.prog) : '') : '' }); });
-    lesMine_(L, ids).forEach(l => it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: l.pr + ' 교수' }));
+    if (pr) L.filter(l => nm(l.pr) === nm(pr)).forEach(l => { const x = sById[l.pid]; it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: l.e || '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: x ? x.name + ' (' + x.acad + ')' + (bkShort_(x.prog) ? ' · ' + bkShort_(x.prog) : '') : '' }); });
+    lesMine_(L, ids).forEach(l => it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: l.e || '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: l.pr + ' 교수' }));
     return it.sort((a, b) => a.d - b.d || String(a.t).localeCompare(String(b.t))).map(x => Object.assign(x, { day: dl(x.d) })); };
   const mates = ppl.filter(p => inA(p.acad) && !meP.includes(p)), studs = all.filter(x => inA(x.acad));
   /* ev[일정ID] = {me: 내 역할, t: [우리 학원 선생님], s: [우리 학원 학생]} */
@@ -6259,8 +6288,8 @@ function findKid(q, tok) {
   const evs = actEvents_();
   const staff = pick(ppl).slice(0, 20).map(p => {
     const it = evs.filter(e => e.ppl.some(x => x.n === p.id)).map(e => ({ id: e.id, d: e.d, t: e.s, e: e.e, room: e.room, title: evName_(e), role: (e.ppl.find(x => x.n === p.id) || {}).r || '' }));
-    L.filter(l => nm(l.pr) === nm(p.name)).forEach(l => { const s = sById[l.pid]; it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr), title: '개인레슨', role: s ? s.name + ' (' + s.acad + ')' : '' }); });
-    lesMine_(L, [p.id]).forEach(l => it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: l.pr + ' 교수' }));
+    L.filter(l => nm(l.pr) === nm(p.name)).forEach(l => { const s = sById[l.pid]; it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: l.e || '', room: roomOf(l.pr), title: '개인레슨', role: s ? s.name + ' (' + s.acad + ')' : '' }); });
+    lesMine_(L, [p.id]).forEach(l => it.push({ id: 'L|' + l.pr + '|' + l.d, d: l.d, t: l.t, e: l.e || '', room: roomOf(l.pr) || '레슨실', title: '개인레슨', role: l.pr + ' 교수' }));
     it.sort((a, b) => a.d - b.d || String(a.t).localeCompare(String(b.t)));
     return { name: p.name, acad: p.acad, inst: p.inst, prof: P.some(x => nm(x.name) === nm(p.name)), items: it.map(x => Object.assign(x, { day: dl(x.d) })) }; });
   /* 학원 이름으로 찾으면 그 학원 방 */
@@ -6299,7 +6328,7 @@ function campEventPeople_(id) {
   const c = actCfg_(), ppl = (() => { try { return actPeople_(c.people); } catch (x) { return c.people || []; } })(), pn = x => (ppl.find(p => p.id === x) || { n: String(x).replace(/^[CP]:/, '') }).n;
   const all = findStudents_();
   if (/^L\|/.test(String(id))) { const [, pr, d] = String(id).split('|'); const sById = lesPpl_(all);
-    return { ok: true, open: true, staff: [{ name: pr, role: '교수' }], students: lessons_().filter(l => l.pr === pr && String(l.d) === d).sort((a, b) => String(a.t).localeCompare(String(b.t))).map(l => { const s = sById[l.pid] || {}; return { name: s.name || '', acad: s.acad || '', note: l.t }; }) }; }
+    return { ok: true, open: true, staff: [{ name: pr, role: '교수' }], students: lessons_().filter(l => l.pr === pr && String(l.d) === d).sort((a, b) => String(a.t).localeCompare(String(b.t))).map(l => { const s = sById[l.pid] || {}; return { name: s.name || '', acad: s.acad || '', note: l.t + (l.e ? '~' + l.e : '') }; }) }; }
   const e = actEvents_().find(x => x.id === String(id)); if (!e) return { ok: false, msg: '그 일정을 찾지 못했어요. 새로 고쳐 주세요.' };
   const staff = e.ppl.map(x => ({ name: pn(x.n), role: x.r || '' }));
   let students = [];
@@ -6346,8 +6375,8 @@ function myTimetable(token) {
   const subs = loadSubs_(); const byPid = {};
   subs.forEach(sb => sb.ppl.forEach(p => { if (p.status !== '취소') { const k = p.id.slice(sb.no.length + 1); byPid[p.id] = { p, sb, i: (sb.form && sb.form.info && sb.form.info[k]) || {} }; } }));
   const L = lessons_(); const roomOf = n => (profs_().find(p => p.name === n) || {}).room || '';
-  if (prof) L.filter(x => x.pr === prof.name).forEach(x => { const s = byPid[x.pid]; if (!s) return; mine.push({ d: x.d, t: x.t, e: '', what: '개인레슨', title: '개인레슨', where: prof.room || '레슨실', loc: '', with: s.p.name + ' (' + s.sb.acad + ')' + (bkShort_(s.i.prog) ? ' · ' + bkShort_(s.i.prog) : '') }); });
-  lesMine_(L, meIds).forEach(l => mine.push({ d: l.d, t: l.t, e: '', what: '개인레슨', title: '개인레슨', where: roomOf(l.pr) || '레슨실', loc: '', with: l.pr + ' 교수' }));
+  if (prof) L.filter(x => x.pr === prof.name).forEach(x => { const s = byPid[x.pid]; if (!s) return; mine.push({ d: x.d, t: x.t, e: x.e || '', what: '개인레슨', title: '개인레슨', where: prof.room || '레슨실', loc: '', with: s.p.name + ' (' + s.sb.acad + ')' + (bkShort_(s.i.prog) ? ' · ' + bkShort_(s.i.prog) : '') }); });
+  lesMine_(L, meIds).forEach(l => mine.push({ d: l.d, t: l.t, e: l.e || '', what: '개인레슨', title: '개인레슨', where: roomOf(l.pr) || '레슨실', loc: '', with: l.pr + ' 교수' }));
   const stu = [];
   const groupsOf = grpMatch_();
   Object.keys(byPid).forEach(id => { const s = byPid[id]; const type = s.p.type || s.i.type || '';

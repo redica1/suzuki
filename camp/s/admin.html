@@ -2383,7 +2383,14 @@ function cxSec(k,L,fold){const st=k==='w'?['요청']:k==='p'?['환불 예정']:n
   return `<tr${fold?' data-cxxt="1" style="cursor:pointer"':''}><td colspan="13" class="l" style="background:${bg};border-top:2px solid var(--line)">${fold?(S.cxXOpen?'▾ ':'▸ '):''}<b>${lb} ${R.length}건</b>${k==='x'?(fold&&!S.cxXOpen?' <span class="hint">눌러서 펼치기</span>':''):` <span class="num" style="margin-left:8px">환불액 합계 <b>${won(sm)}</b></span>`}</td></tr>`}
 /* 12-19 사용자: 끝났거나 처리 없음은 기본 접힘 · 줄을 눌러 펼침 (전체 보기에서만) */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cxxt]');if(!b)return;S.cxXOpen=!S.cxXOpen;render()});
-function vCx(){const cf=S.cxf||'all';const ord={'요청':0,'환불 예정':1};const L=(S.D.cx||[]).filter(c=>cf==='all'||(cf==='wait'?c.state==='요청':cf==='pay'?c.state==='환불 예정':cf==='direct'?c.state==='바로 취소':!['요청','환불 예정','바로 취소'].includes(c.state))).sort((a,b)=>((ord[a.state]??2)-(ord[b.state]??2))||String(b.at).localeCompare(String(a.at)));
+/* 12-29 사용자: 취소 · 환불 「보기」 권한은 취소자 명단과 날짜만 (금액 · 계좌 · 사유 · 진단서 없음) */
+function vCxList(){const L=(S.D.cx||[]).filter(c=>c.why!=='차액 환불'&&!['철회','반려','다시 참가'].includes(c.state)&&!/^ROOM:/.test((c.ids||[])[0]||'')).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const d=v=>v?esc(String(v).slice(0,10).replace(/-/g,'.')):'<span class="faint">-</span>';
+  return `<div class="panel"><div class="spread"><b>취소자 ${L.length}건</b><button class="btn small" type="button" id="reload">새로 불러오기</button></div></div>
+  <div class="panel tbl"><table class="mtbl" style="width:100%;min-width:0"><thead><tr><th>취소 신청일</th><th>학원</th><th>접수 교사</th><th>이름</th><th>상태</th><th>취소 처리일</th></tr></thead><tbody>
+  ${L.map(c=>`<tr><td class="num">${d(c.at)}</td><td>${esc(c.acad)}</td><td>${esc(c.by)}</td><td><b>${esc(c.names)}</b></td><td>${c.state==='요청'?'<span class="pill due">취소 요청</span>':'<span class="pill">취소됨</span>'}</td><td class="num">${c.state==='요청'?d(''):d(c.okAt||c.done)}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">취소한 사람이 없어요.</td></tr>'}
+  </tbody></table></div>`}
+function vCx(){if(permOf('cx')!=='편집')return vCxList();const cf=S.cxf||'all';const ord={'요청':0,'환불 예정':1};const L=(S.D.cx||[]).filter(c=>cf==='all'||(cf==='wait'?c.state==='요청':cf==='pay'?c.state==='환불 예정':cf==='direct'?c.state==='바로 취소':!['요청','환불 예정','바로 취소'].includes(c.state))).sort((a,b)=>((ord[a.state]??2)-(ord[b.state]??2))||String(b.at).localeCompare(String(a.at)));
   const nW=(S.D.cx||[]).filter(c=>c.state==='요청').length,nP=(S.D.cx||[]).filter(c=>c.state==='환불 예정').length;
   return `<div class="panel"><div class="spread"><div><b>① 접수 대기 ${nW}건 · ② 송금 대기 ${nP}건</b> <span class="row" style="display:inline-flex;gap:4px;margin-left:6px">${[['all','전체'],['wait','① 접수 대기 '+nW],['pay','② 송금 대기 '+nP],['done','끝난 것'],['direct','입금 전 바로 취소']].map(([k,l])=>`<button class="btn small ${cf===k?'primary':''}" type="button" data-cxf="${k}">${l}${k==='direct'?' '+(S.D.cx||[]).filter(c=>c.state==='바로 취소').length:''}</button>`).join('')}</span></div><button class="btn small" type="button" id="reload">새로 불러오기</button></div></div>
   ${cxSummary()}${cxAcctBox()}

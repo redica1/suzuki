@@ -303,7 +303,20 @@ tr.off td{opacity:.5}
 .act .tt td button small{display:block;color:var(--faint);font-size:13px;overflow:hidden;text-overflow:ellipsis}
 .act .tt.les td button{width:auto;min-width:124px;height:auto;min-height:38px;padding:4px 7px;white-space:normal;overflow:visible}
 .act .tt.les td button b,.act .tt.les td button small{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all}
-.act .tt.les thead th{min-width:124px}
+.act .tt.les thead th{min-width:142px}.act .tt.les thead th:first-child{min-width:64px}
+/* 12-29 사용자: 개인레슨 30분 · 45분 칸 */
+.act .tt.les td{position:relative;height:1px;text-align:center}.act .tt.les thead th{z-index:4}.act .tt.les thead th:first-child{z-index:5}.act .tt.les tbody th{z-index:3;text-align:center;line-height:1.2}
+.act .tt.les td .lfx small{display:block;color:var(--muted);font-size:13px;line-height:1.3;white-space:normal;word-break:keep-all}.act .tt.les td .lfx{padding:2px 6px}.act .tt.les td .lfx .ga{font-weight:600}
+.act .tt.les td .lfp{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--sunk);color:var(--muted);font-size:13px}
+.act .tt.les td button.ls,.act .tt.les td button.lb{position:absolute;min-width:0;min-height:0;width:auto;box-sizing:border-box;padding:0 4px;text-align:center;overflow:hidden}
+.act .tt.les td button.ls{left:0;right:0;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:13.5px}
+.act .tt.les td button.lb{left:2px;right:2px;z-index:1;display:flex;flex-direction:column;justify-content:center;border:1px solid #8fcac4;border-radius:7px;background:#e6f5f3;color:#12302e;line-height:1.24}
+.act .tt.les td button.lb.l45{border-color:#e0a95c;background:#fdeed8}.act .tt.les td button.lb.bad{border-color:#d9534f;background:#fde4e2}.act .tt.les td button.lb.gone{border-color:#b9c4c6;background:#eceff0}.act .tt.les td button.lb.gone b{color:#667276;font-weight:500}
+.act .tt.les td button.lb b,.act .tt.les td button.lb small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit}.act .tt.les td button.lb b{font-size:14px}.act .tt.les td button.lb small{font-size:12px;color:#3d5754}.act .tt.les td button.lb small.tm{font-weight:700;color:#0a5f5a}.act .tt.les td button.lb.l45 small.tm{color:#7d4400}.act .tt.les td button.lb small.ga{color:#a02a20;font-weight:700}
+.act .tt.les td button.sel{outline:2px solid var(--accent);outline-offset:-2px}.act .tt.les .lcut{display:inline-block;margin:0 0 0 5px;padding:0 5px;font-size:11.5px;font-family:inherit;min-height:0;line-height:1.6}
+.pill.lp30{background:#dff2f0;color:#0a5f5a}.pill.lp45{background:#fde6c8;color:#7d4400}
+.lmo-k{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.lmo-k .lk{font:inherit;min-height:56px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer}.lmo-k .lk b,.lmo-k .lk small{display:block}.lmo-k .lk b{font-size:15.5px}.lmo-k .lk small{font-size:13px}
+.lmo-k .l30[aria-pressed=true]{border-color:#0b7a74;background:#dff2f0;color:#0a5f5a}.lmo-k .l45[aria-pressed=true]{border-color:#b86a0c;background:#fdeed8;color:#7d4400}.lmo-k .lk:disabled{background:var(--sunk);color:var(--muted);cursor:not-allowed}
 .act .tt{position:relative;max-height:none!important;overflow-y:visible}   /* 12-03 사용자: 표 안에서 따로 넘기지 않고 화면을 내림 · 머리 줄은 stickHead 가 날짜 줄 아래에 붙임 */
 .rdd{position:relative;display:inline-block}.rpop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:45;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.18);padding:12px;width:max-content;max-width:min(560px,92vw)}.rdd.open .rpop{display:block}@media (max-width:700px){.rpop{right:auto;left:0}}   /* 12-03 사용자: 시간 줄 추가는 버튼으로 펼침 */
 .gtop{position:sticky;top:var(--hdrH,0px);z-index:30;background:var(--bg);padding:6px 0;margin:0 0 4px;box-shadow:0 6px 6px -6px rgba(0,0,0,.15)}   /* 12-03 사용자: 날짜 줄 고정 (표 머리 줄은 그 아래) */
@@ -2814,7 +2827,7 @@ function confOf(e,id,skip,at,role){const d=at?at.d:e.d,s1=at?at.s:e.s,e1=at?at.e
   if(o)return `같은 시간 「${o.title}」 ${o.s}~${o.e} ${o.room}`;if(offHit(A.unav[id],d,mins(s1),mins(e1)))return offTxt(A.unav[id],d);
   const ls=lesAt(id,d,s1,e1);if(ls)return `같은 시간 개인레슨 ${ls.t}~`;return ''}
 /* 교수님 개인레슨(30분 칸)과 겹치는지 */
-function lesAt(id,d,s1,e1){const nm=NAME(id);return (D.lessons||[]).find(x=>x.d===d&&x.pr===nm&&mins(x.t)<mins(e1)&&mins(s1)<mins(x.t)+30)}
+function lesAt(id,d,s1,e1){const nm=NAME(id);return (D.lessons||[]).find(x=>x.d===d&&x.pr===nm&&mins(x.t)<mins(e1)&&mins(s1)<mins(x.t)+(+x.len||30))}
 function candRows(e){const q=A.pq.trim();   /* 12-03 큰 창: 이 일정 사람도 보임 (other = 이 일정에서 맡은 다른 역할 · 연수생 · Orch 보조만 겹쳐 넣기) */
   return P().filter(p=>!gone(p.id)&&(!q||p.n.toLowerCase().includes(q.toLowerCase())||(p.acad||'').includes(q)||(p.inst||'').includes(q)||(p.kind||'').includes(q)))   /* 12-17 「교수」로 찾으면 접수한 교수(해외 교사로 접수한 Jeffrey 등, 소속이 학원)도 */
     .map(p=>{const x=ST.st[p.id]||{total:0,roles:{},cats:{},days:D.days.map(()=>0)};const busy=D.events.some(o=>o.id!==e.id&&o.d===e.d&&o.ppl.some(z=>z.n===p.id)&&mins(o.s)<mins(e.e)&&mins(e.s)<mins(o.e))||!!lesAt(p.id,e.d,e.s,e.e);const off=offHit(A.unav[p.id],e.d,mins(e.s),mins(e.e));const soft=busy;const other=e.ppl.filter(z=>z.n===p.id&&z.r!==A.addR).map(z=>z.r);return {p,x,busy:busy&&!soft,soft,off,other}})
@@ -3782,7 +3795,7 @@ document.addEventListener('keydown',ev=>{if(bsB&&ev.key==='Escape'){ev.preventDe
 document.addEventListener('scroll',ev=>{if(bsB&&!(ev.target.closest&&ev.target.closest('.bsmbox')))bsPos()},true);
 addEventListener('resize',()=>{if(bsB)bsPos()});
 document.addEventListener('click',ev=>{if(S.tab==='bsch'&&ev.target.id==='bs_x'){S.bsf={};S.bsq='';render()}});
-return {view,payView,setPart,flush,dirty:()=>DIRTY||SAVING,reset:()=>{if(!DIRTY&&!SAVING){D=null;A.pv=null}}};
+return {hmIn,hmVal,view,payView,setPart,flush,dirty:()=>DIRTY||SAVING,reset:()=>{if(!DIRTY&&!SAVING){D=null;A.pv=null}}};
 })();
 
 /* ================= 개인레슨 시간표 (30분 칸 · 교수 × 시간) =================
@@ -3803,6 +3816,20 @@ const IO=['바이올린','첼로','플루트','비올라','피아노','기타'];
 let L=null,LOADING=false,ERR='';
 const A={mode:'day',day:0,prof:'',sel:null,cq:'',stu:'',only:true,nf:'need'};
 const mins=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+m};
+/* 12-29 사용자: 레슨 길이 30분 · 45분 (len, 없으면 30) + 시간 줄 넣기 · 빼기 (전체 스케쥴처럼, 날짜마다 L.trows) */
+const hmL=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),lenOf=x=>+x.len===45?45:30,endL=x=>mins(x.t)+lenOf(x),tmL=x=>x.t+'~'+hmL(endL(x)),hitL=(x,s,e)=>mins(x.t)<e&&s<endL(x);
+const NOON=[720,780];
+const linesD=d=>{const T=((L.trows||{})[d]&&L.trows[d].length?L.trows[d]:TIMES).map(mins).sort((a,b)=>a-b),O=L.rows.filter(x=>x.d===d&&mins(x.t)<T[0]).map(x=>mins(x.t));return [...new Set(O.concat(T))].sort((a,b)=>a-b)};
+/* 줄 높이: 1분 = 2px, 짧은 줄도 30px 은 되게 · 레슨 칸은 길이만큼 여러 줄에 걸침 */
+function geo(ds){const T=[...new Set(ds.flatMap(linesD))].sort((a,b)=>a-b),z=T[T.length-1],end=Math.max(z+30,...L.rows.filter(x=>ds.includes(x.d)).map(endL));let y=0;const R=T.map((m,i)=>{const e=i+1<T.length?T[i+1]:end,h=Math.max(30,Math.min(160,(e-m)*2)),o={s:m,e,h,y};y+=h;return o});
+  return {R,y:m=>{for(const o of R)if(m<=o.e)return o.y+(Math.max(m,o.s)-o.s)/(o.e-o.s)*o.h;return y}}}
+/* 그 교수가 레슨을 못 하는 시간: 점심 · 못 오는 날 · 교사 일정 */
+function fixedOf(d,pr){const F=[{s:NOON[0],e:NOON[1],k:'lunch',t:'점심',r:''}],OL=(L.off||{})[String(pr).replace(/\s+/g,'').toLowerCase()],w=offTxt(OL,d).replace('못 오는 날','부재').replace('못 옴','부재');
+  if(offHit(OL,d))F.push({s:0,e:1440,k:'grp',t:w,r:''});else{if(offHit(OL,d,600,630))F.push({s:0,e:720,k:'grp',t:w,r:''});if(offHit(OL,d,900,930))F.push({s:720,e:1440,k:'grp',t:w,r:''})}
+  (L.acts||[]).forEach(x=>{if(x.d===d&&(x.ppl||[]).some(p=>pname(p.n)===pr))F.push({s:mins(x.s),e:mins(x.e),k:'grp',t:x.title,r:x.room||''})});return F}
+const colOf=(d,pr)=>({d,pr,F:fixedOf(d,pr),X:L.rows.filter(x=>x.d===d&&x.pr===pr)});
+/* t 부터 다음 일정까지 남은 분 (skip = 지금 그 칸 레슨) */
+function roomL(c,m,skip){let e=9999;c.F.forEach(f=>{if(f.e>m&&f.s<e)e=Math.max(m,f.s)});c.X.forEach(x=>{if(x!==skip&&endL(x)>m&&mins(x.t)<e)e=Math.max(m,mins(x.t))});return e-m}
 function run(fn,args,ok,fail){if(roBlock(fn)){fail&&fail(RO_MSG);return}google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{const m=(e&&e.message)||String(e);fail&&fail(m)})[fn](S.tok,...args)}
 const lnorm=rs=>(rs||[]).map(x=>Object.assign({},x,{t:String(x.t||'').replace(/^'+/,'')}));   /* 12-11 사용자: 서버가 시간을 「'09:00」으로 돌려줘서 칸에 이름이 안 보임 → 앞 ' 뺌 */
 function load(){LOADING=true;ERR='';run('lessonData',[],r=>{LOADING=false;r.rows=lnorm(r.rows);L=r;NRG.setNr(r.nr);NRG.setL(r.rows);if(A.day>=(L.days||[]).length)A.day=0;render()},m=>{LOADING=false;ERR=m;render()})}
@@ -3818,27 +3845,38 @@ const bkShort=v=>{const g=String(v||'').trim();if(/^pre/i.test(g))return g;const
 const at=(d,t,pr)=>L.rows.find(x=>x.d===d&&x.t===t&&x.pr===pr);
 const lessonsOf=id=>L.rows.filter(x=>x.pid===id);
 const pname=id=>((L.people||[]).find(p=>p.id===id)||{n:String(id).replace(/^[CP]:/,'')}).n;
-function grpAt(d,t,pr){const s=mins(t),e=s+30;{const OL=(L.off||{})[String(pr).replace(/\s+/g,'').toLowerCase()];if(offHit(OL,d,s,e))return {off:1,title:offTxt(OL,d).replace('못 오는 날','부재').replace('못 옴','부재'),room:''}}   /* 12-17 사용자: 짧게 「부재」 · 「교사 일정에서 체크」 뺌 */   /* 12-06 사용자: 교사별 횟수 「못 오는 날」 → 그날 칸 모두 막음 */
+function grpAt(d,t,pr,n){const s=mins(t),e=s+(n||30);{const OL=(L.off||{})[String(pr).replace(/\s+/g,'').toLowerCase()];if(offHit(OL,d,s,e))return {off:1,title:offTxt(OL,d).replace('못 오는 날','부재').replace('못 옴','부재'),room:''}}   /* 12-17 사용자: 짧게 「부재」 · 「교사 일정에서 체크」 뺌 */   /* 12-06 사용자: 교사별 횟수 「못 오는 날」 → 그날 칸 모두 막음 */
   return (L.acts||[]).find(x=>x.d===d&&mins(x.s)<e&&s<mins(x.e)&&(x.ppl||[]).some(p=>pname(p.n)===pr))}
-function cell(d,t,pr){if(LUNCH.has(t))return '<td class="lunch">점심</td>';
-  const x=at(d,t,pr),s=x&&stuOf(x.pid),ga=grpAt(d,t,pr);const dup=x&&L.rows.some(y=>y!==x&&y.d===d&&y.t===t&&y.pid===x.pid);
-  const sel=A.sel&&A.sel.d===d&&A.sel.t===t&&A.sel.pr===pr;
-  const gn=x&&!s?(GONE[x.pid]||{name:'(명단에 없음)',acad:''}):null;
-  return `<td class="${x?'fill':'empty'} ${gn?'gonec':''} ${sel?'sel':''} ${(x&&ga&&!gn)||dup?'conflict':''} ${ga?'grp':''}" ${ga?`title="${esc(ga.title)}${ga.room?' · '+esc(ga.room):''}"`:gn?'title="취소한 학생 · 칸을 눌러 다른 학생을 넣거나 비워 주세요"':''}><button type="button" data-lcell="${d}|${t}|${esc(pr)}">${gn?`<b>${esc(gn.name)} (취소)</b><small>${esc(sh0(gn.acad))}</small>`:x?`<b>${esc(lesName(s.name))}</b>${(w=>w?`<small>${esc(w)}</small>`:'')([s.acad&&s.acad!=='비회원'?sh0(s.acad):'',bkShort(s.prog)].filter(Boolean).join(' · '))}${ga?`<small class="ga">겹침: ${esc(ga.title)}</small>`:''}`:(ga?`<small class="ga">${esc(ga.title)}</small>${ga.room?`<small>${esc(ga.room)}</small>`:''}`:'+')}</button></td>`}
+function blk(c,x,G,o){const s=stuOf(x.pid),n=lenOf(x),ga=grpAt(c.d,x.t,c.pr,n),dup=L.rows.some(y=>y!==x&&y.d===x.d&&y.pid===x.pid&&hitL(y,mins(x.t),endL(x))),gn=s?null:(GONE[x.pid]||{name:'(명단에 없음)',acad:''}),sel=A.sel&&A.sel.d===c.d&&A.sel.t===x.t&&A.sel.pr===c.pr;
+  const nm=gn?gn.name+' (취소)':lesName(s.name),sub=gn?sh0(gn.acad):[s.acad&&s.acad!=='비회원'?sh0(s.acad):'',bkShort(s.prog)].filter(Boolean).join(' · ');
+  return `<button type="button" class="lb${n===45?' l45':''}${gn?' gone':''}${(ga&&!gn)||dup?' bad':''}${sel?' sel':''}" data-lcell="${c.d}|${x.t}|${esc(c.pr)}" style="top:${Math.round(G.y(mins(x.t))-o.y)+1}px;height:${Math.round(G.y(endL(x))-G.y(mins(x.t)))-3}px" title="${esc(gn?'취소한 학생 · 칸을 눌러 다른 학생을 넣거나 비워 주세요':nm+(sub?' · '+sub:'')+(ga?' · 겹침: '+ga.title:''))}"><b>${esc(nm)}</b>${ga&&!gn?`<small class="ga">겹침: ${esc(ga.title)}</small>`:sub?`<small>${esc(sub)}</small>`:''}<small class="tm">${tmL(x)} · ${n}분</small></button>`}
+function cell(c,o,G){const f0=c.F.find(f=>f.s<=o.s&&f.e>=o.e),B=c.X.filter(x=>mins(x.t)>=o.s&&mins(x.t)<o.e).map(x=>blk(c,x,G,o)).join('');
+  if(f0)return `<td class="${f0.k}" title="${esc(f0.t+(f0.r?' · '+f0.r:''))}">${f0.k==='lunch'?'점심':`<div class="lfx"><small class="ga">${esc(f0.t)}</small>${f0.r?`<small>${esc(f0.r)}</small>`:''}</div>`}${B}</td>`;
+  let h='',m=o.s;const busy=c.F.map(f=>({s:f.s,e:f.e,f})).concat(c.X.map(x=>({s:mins(x.t),e:endL(x)}))).filter(z=>z.s<o.e&&z.e>o.s).sort((a,b)=>a.s-b.s),y=v=>Math.round(G.y(v)-o.y);
+  c.F.forEach(f=>{const a=Math.max(f.s,o.s),b=Math.min(f.e,o.e);if(a<b)h+=`<div class="lfp" style="top:${y(a)}px;height:${y(b)-y(a)}px" title="${esc(f.t+(f.r?' · '+f.r:''))}">${esc(f.t)}</div>`});
+  while(m<o.e){const z=busy.find(z=>z.s<=m&&z.e>m);if(z){m=z.e;continue}const nx=busy.filter(z=>z.s>m).reduce((v,z)=>Math.min(v,z.s),o.e);
+    if(roomL(c,m)>=30){const t=hmL(m),sel=A.sel&&A.sel.d===c.d&&A.sel.t===t&&A.sel.pr===c.pr;h+=`<button type="button" class="ls${sel?' sel':''}" data-lcell="${c.d}|${t}|${esc(c.pr)}" aria-label="${esc(c.pr)} ${t} 레슨 넣기" style="top:${y(m)}px;height:${y(nx)-y(m)}px">+${m===o.s?'':' '+t}</button>`}
+    m=nx}
+  return `<td class="empty">${h}${B}</td>`}
+function gridL(ds,C,del){const G=geo(ds),one=del&&linesD(ds[0]).length>1&&!RO();
+  return G.R.map(o=>{const t=hmL(o.s),cut=one&&!L.rows.some(x=>x.d===ds[0]&&x.t===t);return `<tr><th style="height:${o.h}px"><span class="num">${t}</span>${cut?`<button type="button" class="btn small ghost lcut" data-lrowdel="${ds[0]}|${t}" aria-label="${t} 줄 빼기">줄 빼기</button>`:''}</th>${C.map(c=>cell(c,o,G)).join('')}</tr>`}).join('')}
+const rowPopL=d=>`<span class="rdd ${A.rowOpen===d?'open':''}"><button class="btn small ${A.rowOpen===d?'primary':''}" type="button" data-lrowtg="${d}" aria-expanded="${A.rowOpen===d}">시간 줄 ${A.rowOpen===d?'▴':'▾'}</button>${A.rowOpen===d?`<div class="rpop"><div class="row" style="gap:6px;flex-wrap:wrap">${ACT.hmIn('l_rowT',A.rowT||'09:45','추가할 시간')}<label class="cap" style="margin:0;display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="l_rowAll" ${A.rowAll!==false?'checked':''}>모든 날짜에</label><button class="btn small" type="button" id="l_rowAdd">+ 이 시간 줄 넣기</button>${(L.days||[]).length>1?'<button class="btn small ghost" type="button" id="l_rowCopy">이 날 시간 줄 → 다른 날짜에 복사</button>':''}</div></div>`:''}</span>`;
 function picker(){
   if(!A.sel)return '';   /* 12-03 사용자: 칸을 누르면 팝업 · 그 교수 1순위 → 2순위 → (모든 학생이면) 그 밖, 묶음마다 가나다 · 선호 1 · 2 함께 */
-  const {d,t,pr}=A.sel,prof=profs().find(p=>p.name===pr)||{inst:''},cur=at(d,t,pr),q=A.cq.trim(),ga=grpAt(d,t,pr),all=A.lview==='all';
+  const {d,t,pr}=A.sel,prof=profs().find(p=>p.name===pr)||{inst:''},cur=at(d,t,pr),q=A.cq.trim(),len=A.len||30,m0=mins(t),ga=grpAt(d,t,pr,len),all=A.lview==='all';
   const C=Object.values(SB).filter(s=>s.inst===prof.inst&&s.req>0&&(!q||s.name.includes(q)||s.acad.includes(q)||enName(s.name).toLowerCase().includes(q.toLowerCase())))
-    .map(s=>{const ls=lessonsOf(s.id);return {s,cnt:ls.length,full:ls.filter(x=>!(x.d===d&&x.t===t&&x.pr===pr)).length>=s.req,busy:ls.some(x=>x.d===d&&x.t===t&&x.pr!==pr),today:ls.some(x=>x.d===d),want:s.p1===pr?2:s.p2===pr?1:0}});
+    .map(s=>{const ls=lessonsOf(s.id);return {s,cnt:ls.length,full:ls.filter(x=>!(x.d===d&&x.t===t&&x.pr===pr)).length>=s.req,busy:ls.some(x=>x.d===d&&x!==cur&&hitL(x,m0,m0+len)),today:ls.some(x=>x.d===d),want:s.p1===pr?2:s.p2===pr?1:0}});
   const ko=(a,b)=>a.s.name.localeCompare(b.s.name,'ko'),g1=C.filter(c=>c.want===2).sort(ko),g2=C.filter(c=>c.want===1).sort(ko),g3=C.filter(c=>!c.want).sort(ko);
+  const left=roomL(colOf(d,pr),m0,cur),kd=n=>{const other=cur&&L.rows.some(x=>x!==cur&&x.pid===cur.pid&&x.d===d&&hitL(x,m0,m0+n)),off=left<n||other;return `<button type="button" class="lk l${n}" data-llen="${n}" aria-pressed="${len===n}" ${off&&len!==n?'disabled':''}><b>${n}분 레슨</b><small>${off?(other&&left>=n?'학생의 다른 레슨과 겹침':'다음 일정과 겹침'):t+' ~ '+hmL(m0+n)}</small></button>`};
   const pf=(n,w,me)=>`<div><i>${n}</i><span class="${me?'me':''}">${esc(w||'-')}</span></div>`;
-  const row=c=>{const dis=c.busy||c.full||!!ga;return `<li><button type="button" class="lrow" data-lassign="${esc(c.s.id)}" ${dis?'disabled':''}><span class="nm"><b>${esc(lesName(c.s.name))}</b> <small>${c.s.acad&&c.s.acad!=='비회원'?esc(c.s.acad.replace(/스즈키/g,''))+' · ':''}${esc(c.s.inst||'')}</small><small class="m">${esc(c.s.prog||'진도 -')}</small></span>
+  const row=c=>{const dis=c.busy||c.full||!!ga||left<len;return `<li><button type="button" class="lrow" data-lassign="${esc(c.s.id)}" ${dis?'disabled':''}><span class="nm"><b>${esc(lesName(c.s.name))}</b> <small>${c.s.acad&&c.s.acad!=='비회원'?esc(c.s.acad.replace(/스즈키/g,''))+' · ':''}${esc(c.s.inst||'')}</small><small class="m">${esc(c.s.prog||'진도 -')}</small></span>
     <span class="pf">${pf(1,c.s.p1,c.want===2)}${pf(2,c.s.p2,c.want===1)}</span>
     <span class="st">${c.busy?'<span class="pill bad">이 시간 다른 레슨</span>':''}${c.today&&!c.busy?'<span class="pill mute">이날 레슨 있음</span>':''}<span class="pill ${c.cnt>=c.s.req?'ok':'due'}">레슨 ${c.s.req}회 · 배정 ${c.cnt}</span></span></button></li>`};
   const G=(h,L)=>L.length?`<li class="lgh">${h} ${L.length}명</li>${L.map(row).join('')}`:'';
   const list=G(esc(pr)+' 1순위',g1)+G(esc(pr)+' 2순위',g2)+(all?G('그 밖의 학생',g3):g3.length?`<li class="lgh lgm">그 밖의 학생 ${g3.length}명은 「모든 학생」에서</li>`:'');
   return `<div class="lmo-bg" id="l_close2"></div><div class="lmo" role="dialog" aria-modal="true" aria-label="개인레슨 배정"><div class="lmo-h"><b>${esc(L.days[d]||'')} ${t} · ${esc(pr)}</b><span class="cap" style="margin:0">${esc(prof.room||'레슨실 미정')} · ${esc(prof.inst)}</span><span style="flex:1"></span><button class="lmo-x" type="button" id="l_close" aria-label="닫기">✕</button></div>
     ${ga?`<div class="note bad" style="margin:8px 14px 0">${ga.off?`${esc(pr)} 교수님은 이날 <b>못 오는 날</b>이라 레슨을 넣을 수 없어요 (교사별 부재입력).`:`이 시간에 ${esc(pr)} 교수님은 <b>${esc(ga.title)} · ${esc(ga.room)}</b> 일정이 있어서 레슨을 넣을 수 없어요 (교사 일정).`}</div>`:''}
+    <div class="lmo-k" role="group" aria-label="레슨 길이">${kd(30)}${kd(45)}</div>
     ${cur?`<div class="lmo-now">이 칸 <b>${esc(stuOf(cur.pid)?lesName(stuOf(cur.pid).name):((GONE[cur.pid]||{name:''}).name+' (취소)'))}</b><button class="btn small" type="button" id="l_clear">빼기</button></div>`:''}
     <div class="lmo-t"><input type="search" id="l_cq" value="${esc(A.cq)}" placeholder="학생 이름 · 학원 · 영문 이름으로 찾기"><div class="seg" role="group"><button type="button" data-lview="me" aria-pressed="${!all}">${esc(pr)} 선호 학생</button><button type="button" data-lview="all" aria-pressed="${all}">모든 학생</button></div></div>
     <ul class="lmo-l">${list||'<li class="cap" style="padding:12px 14px">해당하는 학생이 없어요.</li>'}</ul></div>`}
@@ -3851,7 +3889,7 @@ function view(){
   if(!P.some(p=>p.name===A.prof))A.prof=P[0].name;
   const all=Object.values(SB),reqS=all.filter(s=>s.req>0),reqN=reqS.reduce((t,s)=>t+s.req,0);
   const done=L.rows.filter(x=>SB[x.pid]).length,short=reqS.filter(s=>lessonsOf(s.id).length<s.req).length;
-  const clash=L.rows.filter(x=>grpAt(x.d,x.t,x.pr)).length,gone=L.rows.filter(x=>!SB[x.pid]).length;
+  const clash=L.rows.filter(x=>grpAt(x.d,x.t,x.pr,lenOf(x))).length,gone=L.rows.filter(x=>!SB[x.pid]).length;
   if(NRG.take('lesson')){A.mode='nrg';A.sel=null}
   /* 12-29 사용자: 시간표 공개 · 새로 불러오기 · 바뀐 신청 · 배정 완료를 한 줄에 */
   const head=NRG.top('lesson',`<button class="onoff ${L.open?'on':''}" type="button" id="l_open" role="switch" aria-checked="${L.open?'true':'false'}" title="선생님 화면 「내 시간표」에 교사 일정·개인레슨을 보여 줄지 · 누르면 바뀌어요"><span>선생님께 시간표 공개</span><i><b></b></i><em>${L.open?'ON':'OFF'}</em></button><button class="btn small" type="button" id="l_reload">새로 불러오기</button>`+CHN.top('lesson','btn'))+CHN.top('lesson','box')+`<div class="panel"><div class="spread"><div class="row" style="gap:6px">${[['day','날짜별'],['prof','교수별'],['stu','학생별'],['nrg','접수 처리 현황']].map(([k,l])=>`<button class="btn small ${A.mode===k?'primary':''}" type="button" data-lmode="${k}">${l}${k==='nrg'&&NRG.count('lesson')?` <span class="pill bad">${NRG.count('lesson')}</span>`:''}</button>`).join('')}<span style="width:6px"></span><span class="pill info">개인레슨 ${reqS.length}명 · ${reqN}회</span><span class="pill ${done>=reqN?'ok':'mute'}">배정 ${done}칸</span>${short?`<span class="pill due">덜 배정 ${short}명</span>`:''}${clash?`<span class="pill bad">교사 일정 · 못 오는 날과 겹침 ${clash}칸</span>`:''}${gone?`<span class="pill bad">취소한 학생 칸 ${gone} · 흐린 칸</span>`:''}</div><div class="row" style="gap:6px">${txBtns('개인레슨_'+({day:'날짜별',prof:'교수별',stu:'학생별',nrg:'접수처리'}[A.mode]||''))}</div></div>`;
@@ -3860,10 +3898,10 @@ function view(){
   if(A.mode==='day'){setTimeout(()=>window.dispatchEvent(new Event('scroll')),0);const INS2=i=>({'바이올린':'Vn','비올라':'Va','첼로':'Vc','플루트':'Fl','피아노':'Pf','기타':'Gt'})[i]||i;const PD=A.linst?P.filter(p=>p.inst===A.linst):P;   /* 12-03 사용자: 모든 날짜를 이어서 */
     const IS=[...new Set(P.map(p=>p.inst))];if(A.linst&&!IS.includes(A.linst))A.linst='';
     return `<div class="act">${head}<div class="gtop"><div class="row"><div class="seg" role="group" aria-label="날짜 바로가기">${days.map((x,i)=>`<button type="button" data-jump="lesd-${i}" aria-pressed="${i===0}">${esc(x)}</button>`).join('')}</div>${IS.length>1?`<div class="seg" role="group" aria-label="악기"><button type="button" data-linst="" aria-pressed="${!A.linst}">전체</button>${IS.map(i=>`<button type="button" data-linst="${esc(i)}" aria-pressed="${A.linst===i}">${INS2(i)}</button>`).join('')}</div>`:''}</div></div>${picker()}
-    ${days.map((x,d)=>`<section class="pvsec" id="lesd-${d}"><h3 class="pvsh">${esc(x)} <small class="hint">${L.rows.filter(r=>r.d===d&&PD.some(p=>p.name===r.pr)).length}칸</small></h3><div class="tt les"><table><thead><tr><th>시간</th>${PD.map(p=>`<th>${esc(p.name)}<small>${esc(p.room||'방 미정')} · ${INS2(p.inst)}</small></th>`).join('')}</tr></thead><tbody>${TIMES.map(t=>`<tr><th>${t}</th>${PD.map(p=>cell(d,t,p.name)).join('')}</tr>`).join('')}</tbody></table></div></section>`).join('')}</div>`}
+    ${days.map((x,d)=>{const DR=L.rows.filter(r=>r.d===d&&PD.some(p=>p.name===r.pr)),n45=DR.filter(r=>lenOf(r)===45).length;return `<section class="pvsec" id="lesd-${d}"><div class="spread" style="margin:14px 0 6px"><h3 class="pvsh" style="margin:0">${esc(x)} <span class="pill lp30">30분 ${DR.length-n45}</span> <span class="pill lp45">45분 ${n45}</span></h3>${RO()?'':rowPopL(d)}</div><div class="tt les"><table><thead><tr><th>시간</th>${PD.map(p=>`<th>${esc(p.name)}<small>${esc(p.room||'방 미정')} · ${INS2(p.inst)}</small></th>`).join('')}</tr></thead><tbody>${gridL([d],PD.map(p=>colOf(d,p.name)),1)}</tbody></table></div></section>`}).join('')}</div>`}
   if(A.mode==='prof'){const pr=P.find(p=>p.name===A.prof);const n=L.rows.filter(x=>x.pr===pr.name).length;
     return `<div class="act">${head}<div class="gtop"><div class="row"><label for="l_prof" class="cap" style="margin:0">교수</label><select id="l_prof">${P.map(p=>`<option value="${esc(p.name)}" ${p.name===A.prof?'selected':''}>${esc(p.name)}${p.room?' · '+esc(p.room):' · 레슨실 미정'}</option>`).join('')}</select><span class="pill info">${esc(pr.room||'레슨실 미정')}</span><span class="pill mute">총 ${n}회</span></div></div>${picker()}
-    <div class="tt les"><table><thead><tr><th>시간</th>${days.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${TIMES.map(t=>`<tr><th>${t}</th>${days.map((_,d)=>cell(d,t,pr.name)).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="tt les"><table><thead><tr><th>시간</th>${days.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${gridL(days.map((_,d)=>d),days.map((_,d)=>colOf(d,pr.name)))}</tbody></table></div>
     <p class="cap" style="margin:0">교수님께 보여 줄 「내 수업시간표」와 같은 내용이에요.</p></div>`}
   /* 12-29 사용자: 「학생 찾기」 · 「신청 현황」을 「학생별」 하나로 — 덜 배정된 학생 먼저 · 검색 · 이름을 누르면 그 학생 시간표 */
   const one=A.stuId&&SB[A.stuId];
@@ -3871,13 +3909,15 @@ function view(){
     return `<div class="act">${head}<div class="row"><button class="btn small" type="button" id="l_stuAll">← 학생 목록</button></div>
       <div class="panel"><div class="sec-h"><div><h3>${esc(lesName(s.name))}</h3><span class="cap" style="margin:0">${[s.acad==='비회원'?'':s.acad,s.inst,s.prog].filter(Boolean).map(esc).join(' · ')}</span></div><span class="pill ${ls.length>=s.req?'ok':'due'}">레슨 ${s.req}회 · 배정 ${ls.length}</span></div>
       ${s.p1?`<p class="cap" style="margin:0">선호1 ${esc(pfNm(s.p1))}${s.p2?' · 선호2 '+esc(pfNm(s.p2)):''}</p>`:''}
-      ${ls.length?`<div class="tbl"><table><thead><tr><th>날짜</th><th>시간</th><th>교수</th><th>레슨실</th></tr></thead><tbody>${ls.map(x=>`<tr><td>${esc(days[x.d]||'')}</td><td class="num">${x.t}</td><td>${esc(x.pr)}</td><td>${esc((P.find(p=>p.name===x.pr)||{}).room||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="cap" style="margin:0">아직 배정된 레슨이 없어요.</p>'}</div></div>`}
+      ${ls.length?`<div class="tbl"><table><thead><tr><th>날짜</th><th>시간</th><th>교수</th><th>레슨실</th></tr></thead><tbody>${ls.map(x=>`<tr><td>${esc(days[x.d]||'')}</td><td class="num">${tmL(x)} <small class="hint">${lenOf(x)}분</small></td><td>${esc(x.pr)}</td><td>${esc((P.find(p=>p.name===x.pr)||{}).room||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="cap" style="margin:0">아직 배정된 레슨이 없어요.</p>'}</div></div>`}
   const q=A.stu.trim(),lq=q.toLowerCase(),R=(q?all.filter(s=>s.name.includes(q)||s.acad.includes(q)||enName(s.name).toLowerCase().includes(lq)):reqS).map(s=>({s,n:lessonsOf(s.id).length})).filter(x=>!A.needOnly||x.n<x.s.req).sort((a,b)=>(b.s.req-b.n)-(a.s.req-a.n)||a.s.acad.localeCompare(b.s.acad,'ko')||a.s.name.localeCompare(b.s.name,'ko'));
   return `<div class="act">${head}<div class="row"><input type="search" id="l_stu" value="${esc(A.stu)}" placeholder="학생 이름 · 학원 · 영문 이름" aria-label="학생 찾기" style="width:min(300px,100%)"><span class="pill info">${q?'찾은 학생':'개인레슨 학생'} ${q?R.length:reqS.length}명</span><label class="row" style="gap:4px"><input type="checkbox" id="l_needOnly" ${A.needOnly?'checked':''}> 덜 배정된 학생만 보기 (${reqS.filter(s=>lessonsOf(s.id).length<s.req).length})</label></div>
     <div class="panel tbl"><table><thead><tr><th style="text-align:left">학생</th><th style="text-align:center">학원</th><th style="text-align:center">악기</th><th style="text-align:left">진도</th><th style="text-align:left">선호 교수</th><th style="text-align:center">레슨</th><th style="text-align:center">배정</th><th style="text-align:left">배정된 시간</th></tr></thead><tbody>
-    ${R.map(({s,n})=>`<tr><td style="text-align:left"><button type="button" class="evlink" data-lstu="${esc(s.id)}">${esc(lesName(s.name))}</button></td><td style="text-align:center">${s.acad==='비회원'?'':esc(s.acad)}</td><td style="text-align:center">${esc(s.inst)}</td><td style="text-align:left">${esc(s.prog||'-')}</td><td style="text-align:left">${s.p1?'1 '+esc(pfNm(s.p1))+(s.p2?'<br>2 '+esc(pfNm(s.p2)):''):'-'}</td><td class="num" style="text-align:center" title="기본 1회 + 추가 레슨">${s.base!=null&&s.extra?'<b>'+s.base+'</b>+'+s.extra+'='+s.req:'<b>'+esc(String(s.req))+'</b>'}</td><td class="num" style="text-align:center">${n<s.req?`<span class="pill due">${n}</span>`:n>s.req?`<span class="pill bad" title="신청보다 많아요 · 칸을 비워 주세요">${n}</span>`:n}</td><td class="cap" style="text-align:left">${lessonsOf(s.id).map(x=>esc((days[x.d]||'').replace(/\(.\)/,''))+' '+x.t+' '+esc(x.pr)).join(' / ')}</td></tr>`).join('')||'<tr><td colspan="9" class="hint">해당하는 학생이 없어요.</td></tr>'}</tbody></table></div></div>`}
-function setCell(pid){const {d,t,pr}=A.sel;const before=L.rows.slice();L.rows=L.rows.filter(x=>!(x.d===d&&x.t===t&&x.pr===pr));if(pid)L.rows.push({d,t,pr,pid});A.sel=null;render();
-  run('lessonSet',[{d,t,pr,pid:pid||''}],r=>{L.rows=lnorm(r.rows);NRG.setL(L.rows);render()},m=>{L.rows=before;render();toast('저장하지 못했어요 · '+m)})}
+    ${R.map(({s,n})=>`<tr><td style="text-align:left"><button type="button" class="evlink" data-lstu="${esc(s.id)}">${esc(lesName(s.name))}</button></td><td style="text-align:center">${s.acad==='비회원'?'':esc(s.acad)}</td><td style="text-align:center">${esc(s.inst)}</td><td style="text-align:left">${esc(s.prog||'-')}</td><td style="text-align:left">${s.p1?'1 '+esc(pfNm(s.p1))+(s.p2?'<br>2 '+esc(pfNm(s.p2)):''):'-'}</td><td class="num" style="text-align:center" title="기본 1회 + 추가 레슨">${s.base!=null&&s.extra?'<b>'+s.base+'</b>+'+s.extra+'='+s.req:'<b>'+esc(String(s.req))+'</b>'}</td><td class="num" style="text-align:center">${n<s.req?`<span class="pill due">${n}</span>`:n>s.req?`<span class="pill bad" title="신청보다 많아요 · 칸을 비워 주세요">${n}</span>`:n}</td><td class="cap" style="text-align:left">${lessonsOf(s.id).map(x=>esc((days[x.d]||'').replace(/\(.\)/,''))+' '+tmL(x)+' '+esc(x.pr)).join(' / ')}</td></tr>`).join('')||'<tr><td colspan="9" class="hint">해당하는 학생이 없어요.</td></tr>'}</tbody></table></div></div>`}
+function setCell(pid,keep){const {d,t,pr}=A.sel,len=A.len||30;const before=L.rows.slice();L.rows=L.rows.filter(x=>!(x.d===d&&x.t===t&&x.pr===pr));if(pid)L.rows.push({d,t,pr,pid,len});if(!keep)A.sel=null;render();
+  run('lessonSet',[{d,t,pr,pid:pid||'',len}],r=>{L.rows=lnorm(r.rows);NRG.setL(L.rows);render()},m=>{L.rows=before;if(keep&&A.sel){const c=at(A.sel.d,A.sel.t,A.sel.pr);A.len=c?lenOf(c):30}render();toast('저장하지 못했어요 · '+m)})}
+function rowsL(op,msg){run('lessonRows',[op],r=>{if(L)L.trows=r.trows||{};render();toast(msg)},m=>toast('저장하지 못했어요 · '+m))}
+document.addEventListener('click',e=>{if(S.tab==='tt'&&A.rowOpen!=null&&e.target.isConnected&&e.target.closest&&!e.target.closest('.rdd')&&!e.target.closest('.askbg')){A.rowOpen=null;render()}});
 document.addEventListener('click',ev=>{if(S.tab==='tt'&&ev.target.id==='l_close2'){A.sel=null;render()}});
 document.addEventListener('click',ev=>{if(S.tab!=='tt')return;const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.id==='l_retry'||b.id==='l_reload'){L=null;ERR='';load();render();return}
@@ -3887,8 +3927,13 @@ document.addEventListener('click',ev=>{if(S.tab!=='tt')return;const b=ev.target.
   if(d.lnf){A.nf=d.lnf;render();return}
   if(d.lstu){A.stuId=d.lstu;render();return}
   if(b.id==='l_stuAll'){A.stuId='';render();return}
-  if(d.lcell){const [dd,t,pr]=d.lcell.split('|');A.sel={d:+dd,t,pr};A.cq='';A.lview='me';render();return}
-  if(d.lassign){{const g=A.sel&&grpAt(A.sel.d,A.sel.t,A.sel.pr);if(g){toast(g.off?'못 오는 날이라 넣을 수 없어요':'교사 일정과 겹쳐서 넣을 수 없어요');return}}const s=SB[d.lassign];setCell(d.lassign);toast(`${A.sel?'':''}${s?s.name:''} 배정했어요`);return}
+  if(d.lcell){const [dd,t,pr]=d.lcell.split('|');A.sel={d:+dd,t,pr};A.cq='';A.lview='me';{const c=at(+dd,t,pr);A.len=c?lenOf(c):30}render();return}
+  if(d.llen){const n=+d.llen,c=A.sel&&at(A.sel.d,A.sel.t,A.sel.pr);if(n===A.len)return;if(c&&roBlock('lessonSet')){toast(RO_MSG);return}A.len=n;if(c&&SB[c.pid]){setCell(c.pid,1);toast(`${SB[c.pid].name} ${n}분으로 바꿨어요`)}else render();return}
+  if(d.lrowtg!==undefined){A.rowOpen=A.rowOpen===+d.lrowtg?null:+d.lrowtg;render();return}
+  if(b.id==='l_rowAdd'){const t=ACT.hmVal('l_rowT'),dd=A.rowOpen,all=(document.getElementById('l_rowAll')||{}).checked!==false;A.rowT=t;A.rowAll=all;const n=(all?L.days.map((_,i)=>i):[dd]).filter(i=>!linesD(i).includes(mins(t))).length;if(!n){toast(`${t} 줄은 이미 있어요`);return}rowsL({k:'add',t,d:dd,all},`${t} 줄을 ${all?n+'개 날짜에':L.days[dd]+'에'} 넣었어요`);return}
+  if(b.id==='l_rowCopy'){const dd=A.rowOpen;ask('다른 날짜에 복사할까요?',`${L.days[dd]}의 시간 줄 ${linesD(dd).length}개를 다른 ${L.days.length-1}개 날짜에도 넣어요. 다른 날에 이미 있는 줄은 그대로 둬요.`,()=>rowsL({k:'copy',d:dd},'다른 날짜에 시간 줄을 넣었어요'),'복사');return}
+  if(d.lrowdel){const [dd,t]=d.lrowdel.split('|');rowsL({k:'del',d:+dd,t},`${t} 줄을 뺐어요`);return}
+  if(d.lassign){{const g=A.sel&&grpAt(A.sel.d,A.sel.t,A.sel.pr,A.len);if(g){toast(g.off?'못 오는 날이라 넣을 수 없어요':'교사 일정과 겹쳐서 넣을 수 없어요');return}}const s=SB[d.lassign];setCell(d.lassign);toast(`${A.sel?'':''}${s?s.name:''} 배정했어요`);return}
   if(b.id==='l_clear'){setCell('');toast('칸을 비웠어요');return}
   if(b.id==='l_close'){A.sel=null;render();return}
   if(d.lview){A.lview=d.lview;render();return}
@@ -5554,7 +5599,7 @@ const visTabs=()=>TABS.concat(SUP_TABS).filter(([k])=>k!=='home'&&permOf(k));   
   new MutationObserver(()=>{if(!tm)tm=setTimeout(set,150)}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden','style']});
 })();
 const RO=()=>permOf(S.tab)==='보기';
-const WRITE_FN=/^(conPub|conPubClose|chkSet|libFolderAdd|libEdit|parentPilotSet|songRepUrlSet|bookCellSave|bookCellStySave|adminEnsReh|orchUpload|orchLink|orchFileDel|adminFamOk|adminFamCancel|adminFamKind|adminBundSave|adminLate|audEdit|audDel|devAud|devAudClear|audSet|audPub|devSummer|adminNoticeSave|adminMenuSave|scholSave|adminConfirm|adminAdjust|adminStuLink|adminStuNoLink|adminSetBankAcct|ogSave|ogToken|adminRejectReport|adminSaveEns|adminSaveProfs|adminRefund|adminCxAcct|adminSetIssue|adminEditReply|schedSave|lessonSet|adminSetSetting|roomSave|roomBundSave|roomWishSave|conSave|campSave|staffSave|songEnSave|pvHideSave|roomCfgSave|layoutImport|roomMove|budSave|mealIssue|mealDel|bookSave|bookImgPut|bookTplSave|bookTplDel|bookSheetPut|songEnSave|mcSave)$/;
+const WRITE_FN=/^(conPub|conPubClose|chkSet|libFolderAdd|libEdit|parentPilotSet|songRepUrlSet|bookCellSave|bookCellStySave|adminEnsReh|orchUpload|orchLink|orchFileDel|adminFamOk|adminFamCancel|adminFamKind|adminBundSave|adminLate|audEdit|audDel|devAud|devAudClear|audSet|audPub|devSummer|adminNoticeSave|adminMenuSave|scholSave|adminConfirm|adminAdjust|adminStuLink|adminStuNoLink|adminSetBankAcct|ogSave|ogToken|adminRejectReport|adminSaveEns|adminSaveProfs|adminRefund|adminCxAcct|adminSetIssue|adminEditReply|schedSave|lessonSet|lessonRows|adminSetSetting|roomSave|roomBundSave|roomWishSave|conSave|campSave|staffSave|songEnSave|pvHideSave|roomCfgSave|layoutImport|roomMove|budSave|mealIssue|mealDel|bookSave|bookImgPut|bookTplSave|bookTplDel|bookSheetPut|songEnSave|mcSave)$/;
 const roBlock=fn=>WRITE_FN.test(fn)&&permOf(S.tab)!=='편집';
 const RO_MSG='보기만 할 수 있는 메뉴예요. 바꾸려면 총관리자에게 「편집」 권한을 받아 주세요.';
 

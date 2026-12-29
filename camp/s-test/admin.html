@@ -2829,7 +2829,7 @@ function addPeople(e,ids,role){const have=new Set(e.ppl.map(p=>p.n));let n=0;con
 /* 12-17 사용자: 묶음 일정 — 저장한 일정의 내용(날짜 · 시간 · 장소 빼고)을 같은 묶음에 그대로 넣음 · 사람은 겹치면 그날만 뺌 */
 function grpSync(e){const blk=[];if(!e||!e.grp)return {n:0,blk};const L=D.events.filter(o=>o.id!==e.id&&o.grp===e.grp);
   const base=JSON.parse(JSON.stringify(e));['id','d','s','e','room','grp','gpo','ppl'].forEach(k=>delete base[k]);
-  L.forEach(o=>{const keep={id:o.id,d:o.d,s:o.s,e:o.e,room:o.room,grp:o.grp,ppl:o.ppl},own=o.gpo;Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,JSON.parse(JSON.stringify(base)),keep);if(own)o.gpo=1;
+  L.forEach(o=>{const keep={id:o.id,d:o.d,s:o.s,e:o.e,room:o.room,grp:o.grp,ppl:o.ppl},own=o.gpo||e.gpo;Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,JSON.parse(JSON.stringify(base)),keep);if(own)o.gpo=1;else delete o.gpo;
     if(!own)o.ppl=JSON.parse(JSON.stringify(e.ppl||[])).filter(p=>{const c=confOf(o,p.n,null,null,p.r);if(c)blk.push(D.days[o.d]+' '+LB(p.n)+' — '+c);return !c})});
   return {n:L.length,blk}}
 /* 12-17 사용자: 프로그램표에서 그날 행사 책자 시간표 인쇄 모양 바로 보기 (저장한 뒤 책자 데이터를 새로 받아 그림) */
@@ -2847,9 +2847,12 @@ function schPrnPrev(){const day=A.day;const W=window.open('','_blank');if(!W){to
   const get=()=>call('bookData',[],r=>{S.EB=r;show()},'책자 모양을 불러오고 있어요…');
   if(DIRTY||SAVING)flush(get);else get()}
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('#a_prnPrev'))schPrnPrev()});
+/* 12-29 사용자: 일정 복사 · 묶음 일정에서 교사를 동일하게 할지 고르기 (gpo = 교사는 일정마다 따로 · 묶음 전체에 같은 값) */
+const tchPick=(nm,same,a,b)=>`<div class="f"><span>교사</span><div class="row" style="gap:4px 14px;flex-wrap:wrap">${[['same',a,same],['own',b,!same]].map(([v,l,on])=>`<label class="row" style="gap:5px;cursor:pointer"><input type="radio" name="${nm}" value="${v}" ${on?'checked':''} style="width:auto"> ${l}</label>`).join('')}</div></div>`;
+function grpOwn(e,own){D.events.forEach(o=>{if(e.grp&&o.grp===e.grp){if(own)o.gpo=1;else delete o.gpo}})}
 function grpTidy(g){if(!g)return;const L=D.events.filter(o=>o.grp===g);if(L.length===1){delete L[0].grp;delete L[0].gpo}}
 function editor(){
-  const e=A.sel&&evById(A.sel); if(!e) return '';if(!A.edSnap||A.edSnap.id!==e.id){A.edSnap={id:e.id,j:JSON.stringify(e)};A.xr=[];A.ordEd=null}   /* 12-17 연 때 모습 (닫으면 되돌림) */
+  const e=A.sel&&evById(A.sel); if(!e) return '';if(!A.edSnap||A.edSnap.id!==e.id){A.edSnap={id:e.id,j:JSON.stringify(e)};A.xr=[];A.ordEd=null;A.gpSel=null}   /* 12-17 연 때 모습 (닫으면 되돌림) */
   const rooms=D.rooms[e.d]||[];
   const tsel=(id,v)=>hmIn(id,v,id==='a_edS'?'시작':'끝');
   /* 12-03 사용자: 일정 「＋」 → 큰 창 · 공연 · 업무 4열(기본 · 역할 · 사람 · 인쇄), 교육 5열(+ 대상) · 휴대폰은 탭 */
@@ -2868,13 +2871,13 @@ function editor(){
       return `<div class="linkbox"><div class="row" style="gap:6px;flex-wrap:wrap"><b>리허설에서 가져오기</b><select id="a_main" style="min-width:260px" title="이 칸 앞에 있는 리허설이 위에 (가까운 순)">${M.length?M.map(o=>`<option value="${o.id}" ${o.id===(e.main||'')?'selected':''}>${esc(D.days[o.d])} ${o.s} · ${esc(o.title)} ${esc(o.stage)}${o.sub?' · '+esc(o.sub):''} · ${esc(o.room)} (${o.ppl.length}명)</option>`).join(''):'<option value="">리허설 일정이 아직 없어요</option>'}</select><button class="btn small primary" type="button" id="a_mainCopy" ${M.length?'':'disabled'}>${cur?'다시 가져오기':'이 리허설 내용 가져오기'}</button></div>
         <span class="cap" style="margin:0">리허설을 먼저 넣고, 본공연 칸에서 골라 종류 · 세부 이름 · 대상 · 사람(역할)을 그대로 가져와요. 이 칸의 날짜 · 시간 · 장소는 그대로예요.${cur?` 지금 연결: ${esc(D.days[cur.d])} ${cur.s} ${esc(cur.title)} ${esc(cur.stage)}`:''}</span></div>`})():''}
     ${(()=>{const G=e.grp?D.events.filter(o=>o.grp===e.grp&&o.id!==e.id).sort((a,b)=>a.d-b.d||mins(a.s)-mins(b.s)):[];if(!G.length)return '';   /* 12-17 사용자: 묶음 일정 — 하나 고쳐 저장하면 같이 바뀜 */
-      return `<div class="linkbox"><b>묶음 일정 ${G.length+1}개 · 저장하면 같이 바뀌어요</b><span class="cap" style="margin:0">종류 · 세부 이름 · 대상 · 사람(역할)이 아래 일정에도 똑같이 들어가요. 날짜 · 시간 · 장소는 일정마다 따로예요.</span><span class="cap" style="margin:0">${G.map(o=>esc(D.days[o.d])+' '+o.s+' '+esc(o.room)).join(' · ')}</span><div class="row"><button class="btn small ghost" type="button" id="a_grpOut">이 일정만 묶음에서 빼기</button></div></div>`})()}
+      return `<div class="linkbox"><b>묶음 일정 ${G.length+1}개 · 저장하면 같이 바뀌어요</b>${tchPick('a_gpP',!(A.gpSel?A.gpSel==='own':e.gpo),'교사도 동일하게','교사는 일정마다 따로')}<span class="cap" style="margin:0">${G.map(o=>esc(D.days[o.d])+' '+o.s+' '+esc(o.room)).join(' · ')}</span><div class="row"><button class="btn small ghost" type="button" id="a_grpOut">이 일정만 묶음에서 빼기</button></div></div>`})()}
     ${A.cp===e.id?(()=>{const sel=A.cpDs||[],rAll=[];D.days.forEach((x,i)=>(D.rooms[i]||[]).forEach(r=>{if(!rAll.some(y=>y[0]===r[0]))rAll.push(r)}));const room=rAll.some(r=>r[0]===A.cpR)?A.cpR:e.room;
       return `<div class="linkbox cpbox"><b>일정 복사 — 넣을 날짜(여러 개) · 시간 · 장소</b>
       <div class="f"><span>날짜 · 여러 날 고를 수 있어요</span><div class="row" style="gap:8px;flex-wrap:wrap">${D.days.map((x,i)=>`<label class="row" style="gap:3px;cursor:pointer"><input type="checkbox" data-cpday="${i}" ${sel.includes(i)?'checked':''}>${esc(x)}</label>`).join('')}</div></div>
       <div class="row" style="gap:8px;flex-wrap:wrap"><div class="f"><span>시간</span><div class="row" style="flex-wrap:nowrap">${hmIn('a_cpS',A.cpS||e.s,'시작')}<span>~</span>${hmIn('a_cpE',A.cpE||e.e,'끝')}</div></div>
         <label class="f" for="a_cpR">장소<select id="a_cpR">${rAll.map(([r,l])=>`<option value="${esc(r)}" ${r===room?'selected':''}>${esc(r)}${l?' · '+esc(l):''}</option>`).join('')}</select></label></div>
-      <label class="row" style="gap:4px"><input type="checkbox" id="a_cpP" ${A.cpP===false?'':'checked'}> 사람도 같이 복사</label>
+      ${tchPick('a_cpP',A.cpP!==false,'교사도 동일하게','일정만 (교사는 비워 두기)')}
       <label class="row" style="gap:4px"><input type="checkbox" id="a_cpL" ${A.cpL===false?'':'checked'}> 묶음으로 이어 두기 <span class="cap" style="margin:0">— 나중에 하나를 고쳐 저장하면 나머지도 같이 바뀌어요</span></label>
       <span class="cap" style="margin:0">복사하면 이 일정에서 바꾼 내용도 같이 저장돼요.</span>
       <div class="row" style="gap:6px"><button class="btn small primary" type="button" id="a_cpGo">복사해서 만들기</button><button class="btn small ghost" type="button" id="a_cpX">닫기</button></div></div>`})():''}`;
@@ -3149,7 +3152,7 @@ document.addEventListener('pointerup',evdEnd);document.addEventListener('pointer
 function edClose(){const e=A.sel&&evById(A.sel),s=A.edSnap,done=()=>{A.sel=null;A.edSnap=null;A.edNew=null;A.cp=null};
   if(!e||!s||s.id!==e.id||RO()){done();render();return}
   readEditor(e);const nz=o=>JSON.stringify(o,(k,v)=>k==='type'||v===''||v==null||(Array.isArray(v)&&!v.length)||(v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).some(x=>{const y=v[x];return !(y===''||y==null||(Array.isArray(y)&&!y.length)||(y&&typeof y==='object'&&!Array.isArray(y)&&!Object.keys(y).length))}))?undefined:v);   /* 빈 칸 · 빈 목록은 같은 걸로 */
-  const nz3=o=>nz(JSON.parse(nz(JSON.parse(nz(o))||'{}'))||'{}'),neu=A.edNew===e.id,chg=nz3(e)!==nz3(JSON.parse(s.j));
+  const nz3=o=>nz(JSON.parse(nz(JSON.parse(nz(o))||'{}'))||'{}'),neu=A.edNew===e.id,chg=!!(A.gpSel&&(A.gpSel==='own')!==!!e.gpo)||nz3(e)!==nz3(JSON.parse(s.j));
   const back=()=>{const i=D.events.indexOf(e);if(i>=0){if(neu)D.events.splice(i,1);else D.events[i]=JSON.parse(s.j)}done();refresh()};
   if(!chg){if(neu)back();else{done();render()}return}
   ask('저장하지 않고 닫을까요?',neu?'새로 넣은 이 일정은 저장되지 않고 빠져요.':'이 창에서 바꾼 내용이 저장되지 않고 연 때 그대로 돌아가요.',back,'저장 안 하고 닫기')}
@@ -3185,26 +3188,26 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
   if(d.aedtab!=null){const e=evById(A.sel);if(e)readEditor(e);A.edTab=+d.aedtab;render();return}
   if(d.arole!=null){const e=evById(A.sel);if(e)readEditor(e);A.addR=d.arole;A.names='';A.namesMsg='';render();return}
   if(b.id==='a_agOpen'){const e=evById(A.sel);if(e){readEditor(e);A.agOpen=e.id;render();const q=document.getElementById('a_agLo');if(q)q.focus()}return}
-  if(b.id==='a_edSave'){const e=evById(A.sel);readEditor(e);const G0=A.ordEd===e.id&&e.grp?D.events.filter(o=>o.id!==e.id&&o.grp===e.grp).map(o=>[o,{po:o.po,psty:o.psty,memo:o.memo}]):[];const g=grpSync(e);G0.forEach(([o,k])=>{Object.assign(o,k);poMark(o)});logIt(`고침: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`+(g.n?` (묶음 ${g.n}개 같이)`:''));A.sel=null;A.edSnap=null;A.edNew=null;A.cp=null;refresh();flush();   /* 12-25 사용자: 저장하면 바로 저장되면서 창 닫힘 */toast('저장했어요'+(g.n?` · 묶음 일정 ${g.n}개도 같이 바꿨어요`:'')+(g.blk.length?` · 겹쳐서 뺀 사람: ${g.blk.join(', ')}`:''));return}
+  if(b.id==='a_edSave'){const e=evById(A.sel);readEditor(e);const G0=A.ordEd===e.id&&e.grp?D.events.filter(o=>o.id!==e.id&&o.grp===e.grp).map(o=>[o,{po:o.po,psty:o.psty,memo:o.memo}]):[];if(A.gpSel&&e.grp)grpOwn(e,A.gpSel==='own');const g=grpSync(e);G0.forEach(([o,k])=>{Object.assign(o,k);poMark(o)});logIt(`고침: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`+(g.n?` (묶음 ${g.n}개 같이)`:''));A.sel=null;A.edSnap=null;A.edNew=null;A.cp=null;refresh();flush();   /* 12-25 사용자: 저장하면 바로 저장되면서 창 닫힘 */toast('저장했어요'+(g.n?` · 묶음 일정 ${g.n}개도 같이 바꿨어요`:'')+(g.blk.length?` · 겹쳐서 뺀 사람: ${g.blk.join(', ')}`:''));return}
   if(b.id==='a_grpOut'){const e=evById(A.sel);const g=e.grp;delete e.grp;delete e.gpo;grpTidy(g);if(A.edSnap&&A.edSnap.id===e.id){const o=JSON.parse(A.edSnap.j);delete o.grp;delete o.gpo;A.edSnap.j=JSON.stringify(o)}logIt(`묶음에서 뺌: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`);refresh();toast('이 일정만 묶음에서 뺐어요');return}
   if(b.id==='a_edDel'){const e=evById(A.sel);if(!b.dataset.sure){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}
     D.events.splice(D.events.indexOf(e),1);grpTidy(e.grp);logIt(`지움: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」${e.ppl.length?' ('+e.ppl.map(p=>LB(p.n)).join(', ')+')':''}`);A.sel=null;A.edSnap=null;A.edNew=null;refresh();toast('일정을 지웠어요');return}
   if(b.id==='a_cpOpen'){const e=evById(A.sel);readEditor(e);A.cp=e.id;A.cpDs=[];A.cpS=e.s;A.cpE=e.e;A.cpR=e.room;A.cpP=true;A.cpL=true;render();return}
   if(b.id==='a_cpX'){A.cp=null;render();return}
-  if(b.id==='a_cpGo'){const e=evById(A.sel);readEditor(e);const ds=[...document.querySelectorAll('[data-cpday]')].filter(x=>x.checked).map(x=>+x.dataset.cpday),s1=hmVal('a_cpS'),e1=hmVal('a_cpE'),room0=document.getElementById('a_cpR').value,withP=document.getElementById('a_cpP').checked,link=document.getElementById('a_cpL').checked;
+  if(b.id==='a_cpGo'){const e=evById(A.sel);readEditor(e);const ds=[...document.querySelectorAll('[data-cpday]')].filter(x=>x.checked).map(x=>+x.dataset.cpday),s1=hmVal('a_cpS'),e1=hmVal('a_cpE'),room0=document.getElementById('a_cpR').value,withP=(document.querySelector('[name=a_cpP]:checked')||{}).value!=='own',link=document.getElementById('a_cpL').checked;
     if(!ds.length){toast('복사할 날짜를 골라 주세요');return}
     if(!s1||!e1||mins(e1)<=mins(s1)){toast('끝나는 시간이 시작보다 늦어야 해요');return}
-    if(link&&!e.grp)e.grp='g'+e.id;const g0=link?grpSync(e):{n:0,blk:[]};   /* 이 일정에서 바꾼 내용은 저장 + 이미 있는 묶음에도 */
+    if(link&&!e.grp)e.grp='g'+e.id;const g0=link?grpSync(e):{n:0,blk:[]},own=link&&(!withP||!!e.gpo);if(own)grpOwn(e,true);   /* 이 일정에서 바꾼 내용은 저장 + 이미 있는 묶음에도 */
     const made=[],skip=[],blk=g0.blk.slice(),clash=[];const t0=Date.now();
     ds.forEach((dd,k)=>{const rms=D.rooms[dd]||[];const room=rms.some(r=>r[0]===room0)?room0:rms.some(r=>r[0]===e.room)?e.room:(rms[0]||[''])[0];
       if(D.events.some(o=>o.d===dd&&o.s===s1&&o.room===room&&o.title===e.title)){skip.push(D.days[dd]);return}
-      const ne={...JSON.parse(JSON.stringify(e)),id:'n'+t0+'_'+k,d:dd,s:s1,e:e1,room,ppl:[]};if(link)ne.grp=e.grp;else{delete ne.grp}delete ne.gpo;if(link&&!withP)ne.gpo=1;
+      const ne={...JSON.parse(JSON.stringify(e)),id:'n'+t0+'_'+k,d:dd,s:s1,e:e1,room,ppl:[]};if(link)ne.grp=e.grp;else{delete ne.grp}delete ne.gpo;if(own)ne.gpo=1;
       if(withP)ne.ppl=JSON.parse(JSON.stringify(e.ppl)).filter(p=>{const c=confOf(ne,p.n,null,null,p.r);if(c)blk.push(D.days[dd]+' '+LB(p.n)+' — '+c);return !c});
       const c=D.events.find(o=>o.d===dd&&o.room===room&&mins(o.s)<mins(e1)&&mins(s1)<mins(o.e));if(c)clash.push(`${D.days[dd]} 「${c.title}」 ${c.s}`);
       D.events.push(ne);made.push(D.days[dd]+(room!==room0?`(${room})`:''))});
     if(!made.length&&link)grpTidy(e.grp);
     A.edSnap={id:e.id,j:JSON.stringify(e)};A.edNew=null;A.cp=null;A.cpDs=null;
-    if(made.length)logIt(`복사: 「${e.title}」 ${D.days[e.d]} ${e.s} ${e.room} → ${made.join(', ')} ${s1}${withP?'':' (사람 빼고)'}${link?' · 묶음':''}`);refresh();
+    if(made.length)logIt(`복사: 「${e.title}」 ${D.days[e.d]} ${e.s} ${e.room} → ${made.join(', ')} ${s1}${withP?' (교사 동일)':' (교사 빼고)'}${link?' · 묶음':''}`);refresh();
     toast((made.length?`${made.join(', ')} ${s1}에 복사했어요`:'새로 만든 일정이 없어요')+(skip.length?` · 이미 있어서 건너뜀: ${skip.join(', ')}`:'')+(clash.length?` · 같은 장소 시간 겹침: ${clash.join(', ')}`:'')+(blk.length?` · 겹쳐서 뺀 사람: ${blk.join(', ')}`:''));return}
   if(b.id==='a_mainCopy'){const e=evById(A.sel);readEditor(e);poMark(e);const o=evById(document.getElementById('a_main').value);if(!o)return;
     e.title=o.title;e.sub=o.sub||'';e.tg=JSON.parse(JSON.stringify(o.tg||{}));e.pm=JSON.parse(JSON.stringify(o.pm||{}));e.po=(o.po||[]).slice();e.memo=o.memo||'';const blk=[];e.ppl=JSON.parse(JSON.stringify(o.ppl||[])).filter(p=>{const c=confOf(e,p.n,null,null,p.r);if(c)blk.push(LB(p.n)+' — '+c);return !c});if(!e.desc.length)e.desc=(o.desc||[]).slice();e.main=o.id;
@@ -3318,7 +3321,8 @@ document.addEventListener('input',e=>{if(!ACTON()||!D)return;const el=e.target;
 document.addEventListener('change',e=>{if(!ACTON()||!D)return;const el=e.target;if(el.classList&&el.classList.contains('a_rtall')){rtSync();const d=+el.dataset.d;rtRows().forEach(r=>r.on[d]=el.checked);render();return}
   if(el.dataset&&el.dataset.cpday!=null){A.cpDs=[...document.querySelectorAll('[data-cpday]')].filter(x=>x.checked).map(x=>+x.dataset.cpday);return}
   if(el.id==='a_cpL'){A.cpL=el.checked;return}
-  if(el.id==='a_cpP'){A.cpP=el.checked;return}
+  if(el.name==='a_cpP'){A.cpP=el.value!=='own';return}
+  if(el.name==='a_gpP'){A.gpSel=el.value;return}
   if(el.id==='a_edG'){const ev=evById(A.sel);readEditor(ev);render();return}
   if(el.id==='a_xrole'){const e=evById(A.sel),v=el.value;if(!e||!v)return;readEditor(e);const L=roleSeq(e,A.xr||[]);A.xr=(A.xr||[]).concat(v);A.addR=v;A.names='';A.namesMsg='';if(ordOf(e).length)setRoleOrd(e,headUp(L.filter(x=>x!==v).concat(v),[v]));evKeep(render);return}
   if(el.id==='a_addR'){A.addR=el.value;const ev=evById(A.sel);readEditor(ev);render();return}

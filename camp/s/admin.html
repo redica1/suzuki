@@ -3193,18 +3193,27 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
   if(b.id==='a_cpGo'){const e=evById(A.sel);readEditor(e);const ds=[...document.querySelectorAll('[data-cpday]')].filter(x=>x.checked).map(x=>+x.dataset.cpday),s1=hmVal('a_cpS'),e1=hmVal('a_cpE'),room0=document.getElementById('a_cpR').value,withP=(document.querySelector('[name=a_cpP]:checked')||{}).value!=='own',link=document.getElementById('a_cpL').checked;
     if(!ds.length){toast('복사할 날짜를 골라 주세요');return}
     if(!s1||!e1||mins(e1)<=mins(s1)){toast('끝나는 시간이 시작보다 늦어야 해요');return}
+    /* 12-29 사용자: 복사할 자리에 같은 일정이 이미 있으면 건너뛰지 않고 그 일정을 이 일정과 같게 (묶음 = 내용까지 · 묶음 아니면 교사만) — 확인 뒤에 */
+    const rmOf=dd=>{const rms=D.rooms[dd]||[];return rms.some(r=>r[0]===room0)?room0:rms.some(r=>r[0]===e.room)?e.room:(rms[0]||[''])[0]},exOf=dd=>D.events.find(o=>o.d===dd&&o.s===s1&&o.room===rmOf(dd)&&o.title===e.title),EX=withP||link?ds.map(exOf).filter(o=>o&&o!==e&&o.room===room0):[];
+    const nmL=L=>[...new Set(L.map(p=>NAME(p.n)))].join(', ')||'교사 없음';
+    const cpRun=()=>{const upd=[];
     if(link&&!e.grp)e.grp='g'+e.id;const g0=link?grpSync(e):{n:0,blk:[]},own=link&&(!withP||!!e.gpo);if(own)grpOwn(e,true);   /* 이 일정에서 바꾼 내용은 저장 + 이미 있는 묶음에도 */
     const made=[],skip=[],blk=g0.blk.slice(),clash=[];const t0=Date.now();
-    ds.forEach((dd,k)=>{const rms=D.rooms[dd]||[];const room=rms.some(r=>r[0]===room0)?room0:rms.some(r=>r[0]===e.room)?e.room:(rms[0]||[''])[0];
-      if(D.events.some(o=>o.d===dd&&o.s===s1&&o.room===room&&o.title===e.title)){skip.push(D.days[dd]);return}
+    ds.forEach((dd,k)=>{const room=rmOf(dd),ex=exOf(dd);
+      if(ex&&!EX.includes(ex)){skip.push(D.days[dd]);return}
+      if(ex){const was=nmL(ex.ppl),og=ex.grp;
+        if(link){const keep={};['id','d','s','e','room','ppl','po','pord','psty','memo'].forEach(x=>{if(ex[x]!==undefined)keep[x]=ex[x]});Object.keys(ex).forEach(x=>delete ex[x]);Object.assign(ex,JSON.parse(JSON.stringify(e)));['po','pord','psty','memo'].forEach(x=>delete ex[x]);Object.assign(ex,keep);ex.grp=e.grp;delete ex.gpo;if(own)ex.gpo=1;if(og&&og!==e.grp)grpTidy(og)}
+        if(withP)ex.ppl=JSON.parse(JSON.stringify(e.ppl)).filter(p=>{const c=confOf(ex,p.n,null,null,p.r);if(c)blk.push(D.days[dd]+' '+LB(p.n)+' — '+c);return !c});
+        upd.push(D.days[dd]);logIt(`복사로 바꿈: ${D.days[dd]} ${ex.s} ${ex.room} 「${ex.title}」 교사 ${was} → ${nmL(ex.ppl)}`);return}
       const ne={...JSON.parse(JSON.stringify(e)),id:'n'+t0+'_'+k,d:dd,s:s1,e:e1,room,ppl:[]};if(link)ne.grp=e.grp;else{delete ne.grp}delete ne.gpo;if(own)ne.gpo=1;
       if(withP)ne.ppl=JSON.parse(JSON.stringify(e.ppl)).filter(p=>{const c=confOf(ne,p.n,null,null,p.r);if(c)blk.push(D.days[dd]+' '+LB(p.n)+' — '+c);return !c});
       const c=D.events.find(o=>o.d===dd&&o.room===room&&mins(o.s)<mins(e1)&&mins(s1)<mins(o.e));if(c)clash.push(`${D.days[dd]} 「${c.title}」 ${c.s}`);
       D.events.push(ne);made.push(D.days[dd]+(room!==room0?`(${room})`:''))});
-    if(!made.length&&link)grpTidy(e.grp);
+    if(!made.length&&!upd.length&&link)grpTidy(e.grp);
     A.edSnap={id:e.id,j:JSON.stringify(e)};A.edNew=null;A.cp=null;A.cpDs=null;
     if(made.length)logIt(`복사: 「${e.title}」 ${D.days[e.d]} ${e.s} ${e.room} → ${made.join(', ')} ${s1}${withP?' (교사 동일)':' (교사 빼고)'}${link?' · 묶음':''}`);refresh();
-    toast((made.length?`${made.join(', ')} ${s1}에 복사했어요`:'새로 만든 일정이 없어요')+(skip.length?` · 이미 있어서 건너뜀: ${skip.join(', ')}`:'')+(clash.length?` · 같은 장소 시간 겹침: ${clash.join(', ')}`:'')+(blk.length?` · 겹쳐서 뺀 사람: ${blk.join(', ')}`:''));return}
+    toast((made.length?`${made.join(', ')} ${s1}에 복사했어요`:upd.length?'':'새로 만든 일정이 없어요')+(upd.length?`${made.length?' · ':''}${upd.join(', ')} ${s1} 일정을 이 일정과 같게 바꿨어요`:'')+(skip.length?` · 이미 있어서 건너뜀: ${skip.join(', ')}`:'')+(clash.length?` · 같은 장소 시간 겹침: ${clash.join(', ')}`:'')+(blk.length?` · 겹쳐서 뺀 사람: ${blk.join(', ')}`:''));};
+    if(EX.length)ask('이미 있는 일정을 이 일정과 같게 바꿀까요?',EX.map(o=>`<b>${esc(D.days[o.d])} ${esc(o.s)} ${esc(o.room)} · ${esc(o.title)}${o.sub?' '+esc(o.sub):''}</b>${withP?`<br>교사: ${esc(nmL(o.ppl))} → ${esc(nmL(e.ppl))}`:''}`).join('<br>')+(link?`<br><br>세부 이름 · 대상 · 설명도 같아져요.${withP?'':' 교사는 그대로 둬요.'}`:''),cpRun,'바꾸기');else cpRun();return}
   if(b.id==='a_mainCopy'){const e=evById(A.sel);readEditor(e);poMark(e);const o=evById(document.getElementById('a_main').value);if(!o)return;
     e.title=o.title;e.sub=o.sub||'';e.tg=JSON.parse(JSON.stringify(o.tg||{}));e.pm=JSON.parse(JSON.stringify(o.pm||{}));e.po=(o.po||[]).slice();e.memo=o.memo||'';const blk=[];e.ppl=JSON.parse(JSON.stringify(o.ppl||[])).filter(p=>{const c=confOf(e,p.n,null,null,p.r);if(c)blk.push(LB(p.n)+' — '+c);return !c});if(!e.desc.length)e.desc=(o.desc||[]).slice();e.main=o.id;
     logIt(`가져옴: ${o.stage} ${D.days[o.d]} ${o.s} 「${o.title}」 → 본공연 ${D.days[e.d]} ${e.s} ${e.room} (${e.ppl.length}명)`);refresh();

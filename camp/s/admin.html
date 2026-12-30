@@ -3760,14 +3760,14 @@ const bsIt=id=>(ST.st[id]||{items:[]}).items;   /* 12-30 사용자: 전체 스�
 function payView(){
   if(!D){if(!LOADING&&!ERR)load();return `<div class="panel">${ERR?`<span class="err">교사 일정을 불러오지 못했어요 · ${esc(ERR)}</span>`:'교사 일정을 불러오고 있어요…'}</div>`}
   /* 12-27 사용자: 학원 · 악기 · 구분 · 요일(빈칸 등) 필터 + 일정 내용까지 찾기 */
-  const q=(S.bsq||'').trim().toLowerCase(),F=S.bsf=S.bsf||{},all=P().filter(p=>ST.st[p.id]||!gone(p.id)),on=Object.values(F).some(v=>v&&v.length)||!!q;
+  const q=(S.bsq||'').trim().toLowerCase(),F=S.bsf=S.bsf||{},all=P().filter(p=>ST.st[p.id]||!gone(p.id)),on=Object.values(F).some(v=>v&&v.length)||!!q||!!S.bsno;
   const day=(p,d)=>bsIt(p.id).filter(i=>i.e.d===d),tx=x=>evLabel(x).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
   const hit=p=>[p.n,p.acad,sdAc(p.acad),p.inst,RLB(p.inst),p.kind].concat(bsIt(p.id).flatMap(({e,r})=>[e.s,e.room,tx(e),r,RLB(r)])).join(' | ').toLowerCase();
   /* 12-28 사용자: 선택창마다 여러 개 고르기 — 한 칸에서 고른 것 중 하나라도 맞으면 나옴 · 찾기는 선택창 안에서 (교사 이름 · 장소 · 일정 · 역할도 고를 수 있음) */
   const tl=e=>[e.title,e.cat==='공연'&&e.stage!=='본공연'?e.stage:'',e.sub].filter(Boolean).join(' '),dv=({e,r})=>[e.cat,'p:'+(e.room||''),'e:'+tl(e),'r:'+RLB(r)];
   const dO=d=>{const I=all.flatMap(p=>day(p,d)),g=(c,f)=>[...new Set(I.map(f))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')).map(x=>[c+x,x]);return [['0','빈칸'],['1','일정 있음']].concat(CATS.map(c=>[c,catLbl(c)]),g('p:',i=>i.e.room||''),g('e:',i=>tl(i.e)),g('r:',i=>RLB(i.r)))};
   const any=(k,v)=>!F[k]||!F[k].length||F[k].includes(v);
-  const R=all.filter(p=>(any('ac',sdAc(p.acad))||F.ac.includes('n:'+p.id))&&any('in',p.inst||'-')&&any('kd',p.kind||'-')&&D.days.every((x,d)=>{const V=F['d'+d];if(!V||!V.length)return true;const L=day(p,d);return V.some(v=>v==='0'?!L.length:v==='1'?!!L.length:L.some(i=>dv(i).includes(v)))})&&(!q||q.split(/\s+/).every(w=>hit(p).includes(w))))
+  const R=all.filter(p=>(!S.bsno||!bsIt(p.id).length)&&(any('ac',sdAc(p.acad))||F.ac.includes('n:'+p.id))&&any('in',p.inst||'-')&&any('kd',p.kind||'-')&&D.days.every((x,d)=>{const V=F['d'+d];if(!V||!V.length)return true;const L=day(p,d);return V.some(v=>v==='0'?!L.length:v==='1'?!!L.length:L.some(i=>dv(i).includes(v)))})&&(!q||q.split(/\s+/).every(w=>hit(p).includes(w))))
     .sort((a,b)=>(a.kind==='교수'?0:1)-(b.kind==='교수'?0:1)||a.n.localeCompare(b.n,'ko'));
   bsR=R;
   const uq=g=>[...new Set(all.map(g))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')).map(x=>[x,x]);
@@ -3775,7 +3775,7 @@ function payView(){
   const cell=(id,d)=>{const its=bsIt(id).filter(i=>i.e.d===d).sort((a,b)=>mins(a.e.s)-mins(b.e.s));
     if(!its.length)return '<td class="faint" style="text-align:center">-</td>';
     return `<td style="white-space:normal;vertical-align:top;min-width:120px">${its.map(({e,r})=>{const ov=ovTxt(e,{n:id,r});return `<div class="kbx pvw ${kCls(e)}"${ov?` title="${esc(ov)}"`:''}>${ov?OVD(id,r):''}<b class="num">${esc(e.s)}</b> ${esc(e.room)}<br>${evLabel(e)} · ${esc(r)}</div>`}).join('')}</td>`};   /* 12-21 사용자: 겹침 표시 — 초급(연수생 · Orch 보조) 빨간 점 · 일반 교사 파란 점 */
-  return `<div class="panel"><div class="row" style="gap:6px"><input type="search" id="bs_q" value="${esc(S.bsq||'')}" placeholder="이름 · 학원 · 악기 · 장소 · 일정 찾기" autocomplete="off" style="width:min(290px,100%)"><span class="pill mute">${R.length}명</span>${on?'<button class="btn small ghost" type="button" id="bs_x">필터 지우기</button>':''}<span class="hint">${RDOT}겹침 (연수생 · Orch 보조) ${BDOT}겹침 (교사)</span><button class="btn small" type="button" id="bs_xl" style="margin-left:auto">엑셀로 받기</button></div></div>
+  return `<div class="panel"><div class="row" style="gap:6px"><input type="search" id="bs_q" value="${esc(S.bsq||'')}" placeholder="이름 · 학원 · 악기 · 장소 · 일정 찾기" autocomplete="off" style="width:min(290px,100%)"><span class="pill mute">${R.length}명</span>${on?'<button class="btn small ghost" type="button" id="bs_x">필터 지우기</button>':''}<span class="hint">${RDOT}겹침 (연수생 · Orch 보조) ${BDOT}겹침 (교사)</span><label style="display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px;cursor:pointer"><input type="checkbox" id="bs_no" ${S.bsno?'checked':''} style="width:auto;margin:0">스케쥴 없는 교사</label><button class="btn small" type="button" id="bs_xl" style="margin-left:auto">엑셀로 받기</button></div></div>
   <div class="panel tbl bsw"><table data-trk="v3"><thead><tr><th class="bsn">순번</th><th style="text-align:left">교사명</th><th class="bsi">악기</th><th class="bsk">구분</th>${D.days.map(dl=>`<th>${esc(dl)}</th>`).join('')}</tr>
   <tr><th></th><th>${sel('ac','교사명 · 학원',uq(p=>sdAc(p.acad)).concat(all.slice().sort((a,b)=>a.n.localeCompare(b.n,'ko')).map(p=>['n:'+p.id,p.n+(p.acad?' · '+sdAc(p.acad):'')])))}</th><th>${sel('in','악기',uq(p=>p.inst||'-').map(([v])=>[v,RLB(v)]))}</th><th>${sel('kd','구분',uq(p=>p.kind||'-'))}</th>${D.days.map((dl,d)=>`<th>${sel('d'+d,dl,dO(d))}</th>`).join('')}</tr></thead>
   <tbody>${R.map((p,i)=>`<tr><td class="num" style="vertical-align:top;text-align:center">${i+1}</td><td style="vertical-align:top"><b>${LBH(p.id)}</b>${p.acad?`<br><small class="faint">${esc(sdAc(p.acad))}</small>`:''}</td><td style="vertical-align:top;text-align:center">${esc(p.inst||'')}</td><td style="vertical-align:top;text-align:center">${esc(p.kind||'')}</td>${D.days.map((dl,d)=>cell(p.id,d)).join('')}</tr>`).join('')||`<tr><td colspan="${4+D.days.length}" class="faint">찾는 사람이 없어요.</td></tr>`}</tbody></table></div>`}
@@ -3802,7 +3802,9 @@ document.addEventListener('click',ev=>{const t=ev.target,b=t.closest&&t.closest(
 document.addEventListener('keydown',ev=>{if(bsB&&ev.key==='Escape'){ev.preventDefault();bsClose(1)}});
 document.addEventListener('scroll',ev=>{if(bsB&&!(ev.target.closest&&ev.target.closest('.bsmbox')))bsPos()},true);
 addEventListener('resize',()=>{if(bsB)bsPos()});
-document.addEventListener('click',ev=>{if(S.tab==='bsch'&&ev.target.id==='bs_x'){S.bsf={};S.bsq='';render()}});
+document.addEventListener('click',ev=>{if(S.tab==='bsch'&&ev.target.id==='bs_x'){S.bsf={};S.bsq='';S.bsno=false;render()}});
+/* 12-30 사용자: 스케쥴 없는 교사 — 모든 날짜에 일정이 하나도 없는 사람만 */
+document.addEventListener('change',ev=>{if(S.tab==='bsch'&&ev.target.id==='bs_no'){S.bsno=ev.target.checked;render();const n=document.getElementById('bs_no');if(n)n.focus({preventScroll:true})}});
 return {hmIn,hmVal,view,payView,setPart,flush,dirty:()=>DIRTY||SAVING,reset:()=>{if(!DIRTY&&!SAVING){D=null;A.pv=null}}};
 })();
 

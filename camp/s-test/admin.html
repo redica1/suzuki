@@ -423,7 +423,7 @@ body.pmside .pmlay.pm3{grid-template-columns:260px minmax(0,1fr) 320px!important
 /* 12-27 사용자: 교사별 스케쥴 필터 줄 · 내려도 머리줄 고정 */
 .bsw table{width:100%}.bsfl{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:2px 0 4px}.bsw th.bsn{width:48px;min-width:48px}.bsw th.bsi{width:12%;min-width:94px}.bsw th.bsk{width:11%;min-width:84px}.bsw button.bsm{display:flex;align-items:center;gap:4px;width:100%;min-width:58px;max-width:170px;height:28px;min-height:0;margin:0 auto;padding:0 6px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:13px;font-weight:400;cursor:pointer}.bsw button.bsm span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.bsw button.bsm::after{content:'';flex:none;width:5px;height:5px;margin-top:-3px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.bsw button.bsm.on{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
 /* 12-28 사용자: 교사별 스케쥴 선택창 여러 개 고르기 */
-.act table.pvo td.ocb{cursor:pointer}.act table.pvo td.ocb:hover,.act table.pvo td.ocb:focus-visible{background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:-2px}.och{padding:8px 10px 0;font-weight:700;font-size:14px}.oci{display:block;width:100%;border:0;background:none;text-align:left;padding:7px 10px;font:inherit;font-size:14px;color:inherit;cursor:pointer}.oci:hover:not(:disabled),.oci:focus-visible{background:var(--accent-soft)}.oci:disabled{opacity:.45;cursor:default}.oci small{color:var(--muted)}.ocd{color:var(--bad);font-weight:700;border-bottom:1px solid var(--line)}
+.act table.pvo td.ocb{cursor:pointer}.act table.pvo td.ocb:hover,.act table.pvo td.ocb:focus-visible{background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:-2px}.och{padding:8px 10px 0;font-weight:700;font-size:14px}.ocseg{margin:8px 10px 0;flex:none;align-self:flex-start}.ocreh{display:grid;gap:8px;padding:10px}.ocreh label{display:grid;gap:3px;padding:0;cursor:default}.ocreh label:hover{background:none}.ocreh select{min-width:0}.ocreh .btn{justify-self:start}.oci{display:block;width:100%;border:0;background:none;text-align:left;padding:7px 10px;font:inherit;font-size:14px;color:inherit;cursor:pointer}.oci:hover:not(:disabled),.oci:focus-visible{background:var(--accent-soft)}.oci:disabled{opacity:.45;cursor:default}.oci small{color:var(--muted)}.ocd{color:var(--bad);font-weight:700;border-bottom:1px solid var(--line)}
 .bsmbox{position:fixed;z-index:90;max-height:340px;display:flex;flex-direction:column;background:var(--surface,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden}.bsmbox input[type=search]{flex:none;margin:6px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}.bsmbox .bsml{overflow:auto;padding:4px 0}.bsmbox label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 10px;font-size:14px;font-weight:400;cursor:pointer}.bsmbox label:hover{background:var(--sunk)}.bsmbox label.on{background:var(--accent-soft);font-weight:700}.bsmbox input[type=checkbox]{flex:none;width:16px;height:16px;min-height:0;margin:0}@media print{.bsmbox{display:none}}
 @media screen and (min-width:901px){.tbl.bsw{overflow:visible}.bsw thead{position:sticky;top:var(--hdrH,0px);z-index:3}.bsw thead{background:var(--sunk)}.bsw thead th{position:static;background:var(--sunk);box-shadow:0 0 0 1px var(--sunk)}}@media print{.bsw thead tr:nth-child(2){display:none}}
 /* 12-23 사용자: 교사별 스케쥴 · 교사별 일정도 전체 스케쥴과 같은 색 (인쇄에도 나옴) */
@@ -3650,13 +3650,13 @@ function ocBlocks(){const B=[];let b=null;(A.pv.orch||[]).forEach(r=>{if(r.k==='
     b.ex=b.evs.slice(1).flatMap(e=>b.R.flatMap(x=>e.ppl.filter(p=>p.r===x.r&&!x.p.includes(p.n)).map(p=>`${LB(p.n)}(${RLB(x.r)} · ${ocWhen(e)})`)))});
   return B}
 function vOcm(){if(!A.pv||!A.pv.orch||!A.pv.orch.length)return vPvOne('o');
-  const B=ocBlocks(),ro=roBlock('schedSave'),W=Math.max(2,...B.map(b=>Math.max(...b.rows.map(r=>r.v.length),...(b.R||[]).map(x=>x.p.length+2))));
+  const B=ocBlocks(),ro=roBlock('schedSave'),W=Math.max(2,...B.map(b=>Math.max(...b.rows.map(r=>r.v.length+(r.k==='r'?1:0)),...(b.R||[]).map(x=>x.p.length+2))));
   const tr=(l,L)=>`<tr><th>${esc(l)}</th>${L.join('')}${'<td></td>'.repeat(Math.max(0,W-1-L.length))}</tr>`;
   const body=B.map((b,i)=>`<tr><td class="pvoh" colspan="${W}">${esc(b.h)}${!b.evs.length?' <small class="cap">프로그램표에서 이 오케 일정을 찾지 못해 여기서는 보기만 돼요</small>':''}</td></tr>`+(b.evs.length?
-    (b.reh.length?tr('리허설',b.reh.map(x=>`<td>${esc(x)}</td>`)):'')+b.R.map((x,j)=>tr(x.l,x.p.map(n=>ro?`<td>${esc(NAME(n))}</td>`:`<td class="ocb" tabindex="0" data-ocp="${i}|${j}|${esc(n)}" title="눌러서 바꾸기 · 빼기">${esc(NAME(n))}${gone(n)?` (${goneTxt(n)})`:''}</td>`).concat(ro?[]:Array(Math.max(1,W-1-x.p.length)).fill(`<td class="ocb" tabindex="0" data-ocp="${i}|${j}|" aria-label="${esc(b.nm+' '+x.l)}에 사람 넣기"></td>`)))).join('')
+    (b.reh.length?tr('리허설',b.reh.map(x=>`<td>${esc(x)}</td>`).concat(ro?[]:Array(Math.max(1,W-1-b.reh.length)).fill(`<td class="ocb" tabindex="0" data-ocp="${i}|r|" aria-label="${esc(b.nm)}에 리허설 넣기"></td>`))):'')+b.R.map((x,j)=>tr(x.l,x.p.map(n=>ro?`<td>${esc(NAME(n))}</td>`:`<td class="ocb" tabindex="0" data-ocp="${i}|${j}|${esc(n)}" title="눌러서 바꾸기 · 빼기">${esc(NAME(n))}${gone(n)?` (${goneTxt(n)})`:''}</td>`).concat(ro?[]:Array(Math.max(1,W-1-x.p.length)).fill(`<td class="ocb" tabindex="0" data-ocp="${i}|${j}|" aria-label="${esc(b.nm+' '+x.l)}에 사람 넣기"></td>`)))).join('')
       +(b.ex.length?`<tr><td colspan="${W}" class="cap">리허설에만 있는 사람: ${esc(b.ex.join(', '))}</td></tr>`:'')
     :b.rows.filter(r=>r.k==='r'||r.k==='p').map(r=>tr(r.v[0],r.v.slice(1).map(x=>`<td>${esc(x)}</td>`))).join(''))+`<tr class="pvgap"><td colspan="${W}"></td></tr>`).join('');
-  return `<div class="sec-h"><div><h2>오케명단 <span class="pill mute">${B.length}</span></h2><p>${ro?'본공연 명단이에요.':'본공연 명단이에요. 칸을 누르면 교사 명단이 나와요. 골라서 넣거나 바꿔요. 프로그램표의 본공연과 리허설에 같이 바뀌어요.'}</p></div><div class="row"><button class="btn small" type="button" id="a_pvReload">새로</button></div></div>
+  return `<div class="sec-h"><div><h2>오케명단 <span class="pill mute">${B.length}</span></h2><p>${ro?'본공연 명단이에요.':'본공연 명단이에요. 칸을 누르면 사람이나 항목(리허설 · 지휘 · 악장 등)을 골라 넣어요. 프로그램표의 본공연과 리허설에 같이 바뀌어요.'}</p></div><div class="row"><button class="btn small" type="button" id="a_pvReload">새로</button></div></div>
   <section class="pvsec"><div class="pvwrap"><table class="pv pvo"><tbody>${body}</tbody></table></div></section>`}
 let ocX=null;
 const ocClose=()=>{if(ocX){ocX.remove();ocX=null}};
@@ -3665,20 +3665,51 @@ function ocDraw(){const {b,x,old}=ocX._o,q=ocX.querySelector('input').value.trim
   const L=P().filter(p=>!gone(p.id)&&!x.p.includes(p.id)&&(!q||qHit([p.n,p.acad||'',p.inst||'',RLB(p.inst),p.kind||''],q))).map(p=>({p,t:(ST.st[p.id]||{total:0}).total,c:confOf(e0,p.id,null,null,x.r),o:e0.ppl.filter(z=>z.n===p.id).map(z=>RLB(z.r)),ov:ovTxt(e0,{n:p.id,r:x.r}),no:noLab(A.unav[p.id],e0.d,mins(e0.s),mins(e0.e))}))
     .sort((a,c)=>(!!a.c-!!c.c)||(a.p.kind==='교수'?0:1)-(c.p.kind==='교수'?0:1)||a.t-c.t||a.p.n.localeCompare(c.p.n,'ko'));
   ocX.querySelector('.bsml').innerHTML=(old&&!q?`<button type="button" class="oci ocd" data-ocn="">${esc(LB(old))} 빼기</button>`:'')+(L.map(({p,c,o,ov,no})=>`<button type="button" class="oci" data-ocn="${esc(p.id)}" ${c?'disabled':''}><b>${LBH(p.id)}</b> <small>${esc(RLB(p.inst))}${o.length?' · 이미 '+esc(o.join(', ')):''}${c?' · '+esc(c):(no?' · '+esc(no):'')+(ov?' · 겹치는 일정 있음':'')}</small></button>`).join('')||'<div class="faint" style="padding:6px 10px">목록에 없어요</div>')}
-function ocOpen(btn){ocClose();const [i,j,...n]=btn.dataset.ocp.split('|'),b=ocBlocks()[+i],x=b&&b.R&&b.R[+j];if(!x)return;
-  ocX=document.createElement('div');ocX.className='bsmbox ocbox';ocX._o={b,x,old:n.join('|')};ocX.innerHTML=`<div class="och">${esc(b.nm)} · ${esc(x.l)}</div><input type="search" placeholder="목록에서 찾기 (이름 · 학원 · 악기)" aria-label="목록에서 찾기" autocomplete="off"><div class="bsml"></div>`;document.body.appendChild(ocX);ocDraw();
-  const r=btn.getBoundingClientRect(),w=Math.min(320,innerWidth-12),h=ocX.offsetHeight;ocX.style.width=w+'px';ocX.style.left=Math.max(6,Math.min(r.left,innerWidth-w-10))+'px';ocX.style.top=Math.max(6,r.bottom+h+8>innerHeight?r.top-h-2:r.bottom+2)+'px';
-  const q=ocX.querySelector('input');q.focus({preventScroll:true});q.addEventListener('input',e=>{e.stopPropagation();ocDraw()})}
+/* 12-30 사용자: 칸을 누르면 「사람」 · 「항목」을 고름 — 항목 = 리허설(날짜 · 시간 · 장소) · 지휘 · 악장 · 파트. 새 항목은 이어서 사람을 고르면 줄이 생김 */
+const ocRk=r=>{const t=RLB(r),h=isHead(t)?-.5:0,m=t.match(/^V(?:l)?n\s*(\d)/i);return /^지휘/.test(t)?0:/^악장/.test(t)?1:m?2+ +m[1]+h:/^Vn/.test(t)?12+h:/^(Va|Vla)\b/.test(t)?13+h:/^Vc\b/.test(t)?14+h:/^(Bass|D\.?\s*B|Cb)\b/i.test(t)?15+h:/^Fl/.test(t)?16+h:/^(Piano|Pf)\b/i.test(t)?17+h:99};
+function ocOpen(btn){ocClose();const [i,j,...n]=btn.dataset.ocp.split('|'),b=ocBlocks()[+i],x=b&&b.R&&(j==='r'?null:b.R[+j]);if(!b||!b.R||j!=='r'&&!x)return;
+  ocX=document.createElement('div');ocX.className='bsmbox ocbox';ocX._o={b,x,old:n.join('|'),at:btn.getBoundingClientRect()};document.body.appendChild(ocX);if(x)ocPpl();else ocReh()}
+function ocShell(tab,ttl,html){const o=ocX._o;ocX.innerHTML=`<div class="och">${esc(o.b.nm)}${ttl?' · '+esc(ttl):''}</div><div class="seg ocseg" role="group" aria-label="넣을 것">${[['p','사람'],['i','항목']].map(([k,l])=>`<button type="button" data-octab="${k}" aria-pressed="${k===tab}" ${k==='p'&&!o.x?'disabled style="opacity:.45;cursor:default"':''}>${l}</button>`).join('')}</div>${html}`;
+  const r=o.at,w=Math.min(320,innerWidth-12);ocX.style.width=w+'px';const h=ocX.offsetHeight;ocX.style.left=Math.max(6,Math.min(r.left,innerWidth-w-10))+'px';ocX.style.top=Math.max(6,r.bottom+h+8>innerHeight?r.top-h-2:r.bottom+2)+'px'}
+function ocFind(draw){const q=ocX.querySelector('input[type=search]');draw();ocShellPos();q.focus({preventScroll:true});q.addEventListener('input',e=>{e.stopPropagation();draw()})}
+function ocShellPos(){const r=ocX._o.at,h=ocX.offsetHeight;ocX.style.top=Math.max(6,r.bottom+h+8>innerHeight?r.top-h-2:r.bottom+2)+'px'}
+const ocQ=ph=>`<input type="search" placeholder="${ph}" aria-label="${ph}" autocomplete="off"><div class="bsml"></div>`;
+function ocPpl(){const o=ocX._o;if(!o.x){ocItems();return}ocShell('p',o.x.l,ocQ('목록에서 찾기 (이름 · 학원 · 악기)'));ocFind(ocDraw)}
+function ocItems(){ocShell('i','',ocQ('항목 찾기 · 없는 항목은 이름 쓰기'));ocFind(ocItemDraw)}
+function ocItemDraw(){const {b}=ocX._o,q=ocX.querySelector('input').value.replace(/\s+/g,' ').trim(),lq=q.toLowerCase(),L=[];
+  b.R.map(x=>x.r).concat(roleList('공연'),D.events.filter(e=>e.cat==='공연').flatMap(e=>e.ppl.map(p=>p.r))).forEach(r=>{if(r&&!L.some(z=>RLB(z)===RLB(r)))L.push(r)});
+  const S=L.map((r,i)=>({r,i,k:ocRk(r),on:b.R.some(x=>RLB(x.r)===RLB(r))})).sort((x,y)=>x.k-y.k||x.i-y.i).filter(x=>!q||(x.r+' '+RLB(x.r)).toLowerCase().includes(lq)),neu=q&&q!=='리허설'&&!L.some(r=>r===q||RLB(r)===RLB(q));
+  ocX.querySelector('.bsml').innerHTML=(!q||'리허설'.includes(q)?'<button type="button" class="oci" data-ocreh="1"><b>리허설</b> <small>날짜 · 시간 · 장소</small></button>':'')+S.map(x=>`<button type="button" class="oci" data-ocrole="${esc(x.r)}"><b>${esc(x.r)}</b>${x.on?' <small>이미 있음</small>':''}</button>`).join('')+(neu?`<button type="button" class="oci" data-ocrole="${esc(q.slice(0,12))}"><b>「${esc(q.slice(0,12))}」</b> <small>새 항목</small></button>`:'')}
+function ocReh(){const {b}=ocX._o,e=b.evs[0],d=ocX._o.d==null?e.d:ocX._o.d,R=D.rooms[d]||[];
+  ocShell('i','리허설',`<div class="ocreh"><label>날짜<select id="oc_d">${D.days.map((x,i)=>`<option value="${i}" ${i===d?'selected':''}>${esc(x)}</option>`).join('')}</select></label><div class="row" style="gap:4px;flex-wrap:nowrap">${hmIn('oc_s',ocX._o.s||e.s,'시작')}<span>~</span>${hmIn('oc_e',ocX._o.e||e.e,'끝')}</div><label>장소<select id="oc_r">${R.map(r=>`<option value="${esc(r[0])}" ${r[0]===(ocX._o.rm||e.room)?'selected':''}>${esc(r[0])}${r[1]?' · '+esc(r[1]):''}</option>`).join('')}</select></label><button class="btn small primary" type="button" id="oc_add">리허설 넣기</button></div>`);
+  document.getElementById('oc_d').addEventListener('change',ev=>{const o=ocX._o;ev.stopPropagation();o.s=hmVal('oc_s');o.e=hmVal('oc_e');o.rm=document.getElementById('oc_r').value;o.d=+ev.target.value;ocReh()})}
+/* 새 줄을 화면에 먼저 넣고, 저장이 끝나면 서버 명단을 다시 받음 */
+function ocRow(b,row,before){const O=A.pv&&A.pv.orch;if(!O)return;const at=O.indexOf(before||b.rows.filter(r=>r.k!=='b').pop());if(at>=0)O.splice(before?at:at+1,0,row)}
+const ocSync=()=>flush(()=>pvLoad());
+function ocRehAdd(){const {b}=ocX._o,d=+document.getElementById('oc_d').value,s=hmVal('oc_s'),e=hmVal('oc_e'),room=document.getElementById('oc_r').value,E=b.evs.map(x=>evById(x.id)).filter(Boolean);
+  if(!room){toast('장소를 골라 주세요');return}if(mins(e)<=mins(s)){toast('끝 시각이 시작보다 늦어야 해요');return}
+  const src=E.find(x=>x.stage==='리허설'&&x.ppl.length)||E[0];if(!src){ocClose();toast('그사이 프로그램표가 바뀌었어요 · 다시 눌러 주세요');render();return}
+  const ne={...JSON.parse(JSON.stringify(src)),id:'n'+Date.now(),d,s,e,room,stage:'리허설',ppl:[]};['grp','gpo','main','memo'].forEach(k=>delete ne[k]);const w=ocWhen(ne);
+  if(E.some(x=>x.stage==='리허설'&&ocWhen(x)===w)){toast('같은 시간 리허설이 이미 있어요');return}
+  const cl=D.events.find(o=>o.d===d&&o.room===room&&mins(o.s)<mins(e)&&mins(s)<mins(o.e)),blk=[];
+  ne.ppl=JSON.parse(JSON.stringify(src.ppl)).filter(p=>{const c=gone(p.n)?goneTxt(p.n):confOf(ne,p.n,null,null,p.r);if(c)blk.push(LB(p.n));return !c});
+  D.events.push(ne);ocClose();const r=b.rows.find(x=>x.k==='r');if(r)r.v.push(w);else{const O=A.pv.orch,i=O.indexOf(b.rows[0]);if(i>=0)O.splice(i+1,0,{k:'r',v:['리허설',w]})}
+  logIt(`오케명단: ${b.nm} · 리허설 넣음 ${w} ${room} (사람 ${ne.ppl.length}명)`);refresh();ocSync();toast(`리허설 ${w} 넣음 · 프로그램표에도 생겼어요`+(cl?` · 같은 장소 시간 겹침: 「${cl.title}」 ${cl.s}`:'')+(blk.length?` · 겹쳐서 뺀 사람: ${blk.join(', ')}`:''))}
 /* 바꾼 사람만 넣고 뺌 — 리허설에 따로 빠져 있거나 더 있는 사람은 그대로 */
 function ocSet(b,x,old,id){const E=b.evs.map(e=>evById(e.id)).filter(Boolean),T=new Set(E);if(E.length!==b.evs.length||old&&!E[0].ppl.some(p=>p.n===old&&p.r===x.r)){toast('그사이 프로그램표가 바뀌었어요 · 다시 골라 주세요');render();return}
-  E.forEach(e=>{if(e.grp&&!e.gpo)D.events.forEach(o=>{if(o.grp===e.grp&&!o.gpo)T.add(o)})});const miss=[];
+  E.forEach(e=>{if(e.grp&&!e.gpo)D.events.forEach(o=>{if(o.grp===e.grp&&!o.gpo)T.add(o)})});const miss=[];let put=0;
   T.forEach(e=>{const i=old?e.ppl.findIndex(p=>p.n===old&&p.r===x.r):-1;let ok=!!id&&!e.ppl.some(p=>p.n===id&&p.r===x.r);
     if(ok){const c=confOf(e,id,null,null,x.r);if(c){miss.push(ocWhen(e)+' — '+c);ok=false}}
     if(i>=0){if(ok)e.ppl.splice(i,1,{n:id,r:x.r});else e.ppl.splice(i,1)}
-    else if(ok){let k=-1;e.ppl.forEach((p,z)=>{if(p.r===x.r)k=z});e.ppl.splice(k<0?e.ppl.length:k+1,0,{n:id,r:x.r})}});
+    else if(ok){let k=-1;e.ppl.forEach((p,z)=>{if(p.r===x.r)k=z});if(k>=0||!x.neu){e.ppl.splice(k<0?e.ppl.length:k+1,0,{n:id,r:x.r});put++;return}
+      const Q=roleSeq(e).filter(r=>r!==x.r),nx=ocRk(x.r)<99?Q.findIndex(r=>ocRk(r)>ocRk(x.r)):-1,P0=ordOf(e).length,at=nx<0?-1:e.ppl.findIndex(p=>p.r===Q[nx]);e.ppl.splice(at<0?e.ppl.length:at,0,{n:id,r:x.r});put++;
+      if(P0){Q.splice(nx<0?Q.length:nx,0,x.r);setRoleOrd(e,Q)}}});
+  if(x.neu&&put){const S=D.roleSets['공연'];if(!S.some(r=>RLB(r)===RLB(x.r)))S.push(x.r);const nb=ocRk(x.r)<99&&b.rows.find(r=>r.k==='p'&&ocRk(r.v[0])>ocRk(x.r));ocRow(b,{k:'p',v:[x.r,NAME(id)]},nb)}
   const t=old&&id?`${LB(old)} → ${LB(id)}`:id?`${LB(id)} 넣음`:`${LB(old)} 뺌`;
-  logIt(`오케명단 고침: ${b.nm} · ${x.l} · ${t} (일정 ${T.size}개)`);refresh();flush();toast(`${t} · 프로그램표 일정 ${T.size}개에 반영했어요`+(miss.length?` · 못 넣은 일정: ${miss.join(', ')}`:''))}
+  logIt(`오케명단 고침: ${b.nm} · ${x.l} · ${t} (일정 ${T.size}개)`);refresh();if(x.neu&&put)ocSync();else flush();toast(`${t} · 프로그램표 일정 ${T.size}개에 반영했어요`+(miss.length?` · 못 넣은 일정: ${miss.join(', ')}`:''))}
 document.addEventListener('click',ev=>{const t=ev.target;if(!t.closest)return;const c=t.closest('[data-ocn]');if(c&&ocX){const o=ocX._o;ocClose();ocSet(o.b,o.x,o.old,c.dataset.ocn);return}
+  if(ocX&&t.closest('.ocbox')){const o=ocX._o,tb=t.closest('[data-octab]'),rl=t.closest('[data-ocrole]');if(tb){if(tb.dataset.octab==='p')ocPpl();else ocItems()}else if(t.closest('[data-ocreh]'))ocReh();else if(t.closest('#oc_add'))ocRehAdd();
+    else if(rl){const r=rl.dataset.ocrole;o.x=o.b.R.find(x=>RLB(x.r)===RLB(r))||{l:r,r,p:[],neu:1};o.old='';ocPpl()}return}
   const b=t.closest('[data-ocp]');if(b){ocOpen(b);return}if(ocX&&!t.closest('.ocbox'))ocClose()});
 document.addEventListener('keydown',ev=>{if(ocX&&ev.key==='Escape')ocClose();const c=ev.key==='Enter'&&ev.target.matches&&ev.target.matches('td[data-ocp]')&&ev.target;if(c){ev.preventDefault();ocOpen(c)}});
 document.addEventListener('scroll',ev=>{if(ocX&&!(ev.target.closest&&ev.target.closest('.ocbox')))ocClose()},true);

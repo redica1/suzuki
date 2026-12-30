@@ -1523,7 +1523,7 @@ const PMSRC=(()=>{let eb=S.EB||null,base=null,stale={},busy=0,last=0;
   const st=v=>Array.isArray(v)?'['+v.map(st).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+st(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
   const hs=v=>{const s=st(v);let h=2166136261,g=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h=Math.imul(h^c,16777619);g=Math.imul(g,33)^c}return s.length+'.'+(h>>>0).toString(36)+'.'+(g>>>0).toString(36)};
   const sig=E=>{if(!E)return null;const o={};(E.concerts||[]).forEach(b=>o['con:'+b.id]=hs(b));(E.days||[]).forEach(D=>o['sched:'+D.i]=hs([D,E.cellSty]));
-    Object.entries({cover:[E.camp],fac:[E.fac,E.camp],open:[E.openReh],mcp:[E.mc],opmc:[E.openReh,E.mc],oasst:[E.orchBook],oreh:[E.orchReh,E.days],fare:[E.fareReh,(E.concerts||[]).filter(b=>/폐회|closing/i.test(String(b.name||"")))],orch:[E.orch,E.orchBook],tch:[E.tchBook,E.teachers,E.camp]}).forEach(([k,v])=>o[k]=hs(v));return o};
+    Object.entries({cover:[E.camp],fac:[E.fac,E.camp],open:[E.openReh],mcp:[E.mc],opmc:[E.mc],oasst:[E.orchBook],oreh:[E.orchReh,E.days],fare:[E.fareReh,(E.concerts||[]).filter(b=>/폐회|closing/i.test(String(b.name||"")))],orch:[E.orch,E.orchBook],tch:[E.tchBook,E.teachers,E.camp]}).forEach(([k,v])=>o[k]=hs(v));return o};
   Object.defineProperty(S,'EB',{enumerable:true,configurable:true,get:()=>eb,set:v=>{eb=v;stale={};last=Date.now();try{base=sig(v)}catch(e){base=null}}});
   const on=k=>!!stale[k],paint=()=>{const b=document.querySelector('[data-pmre]');if(b)b.classList.toggle('pmred',on(S.pmK))};
   /* 12-29 사용자: 오케스트라 명단 쪽(보조교사 포함)은 전체 스케쥴이 바뀌면 저절로 새 명단으로 — 그 자료만 바꾸고 여백 · 다른 쪽은 그대로 · 고쳐 쓴 쪽은 전처럼 빨간 단추 */
@@ -8142,8 +8142,8 @@ function ebOasst(){const T=ebSet(),L=(S.EB.orchBook||[]).filter(o=>/^orch/i.test
     <table class="ot2 oa"><colgroup><col style="width:16%"><col style="width:9%">${'<col>'.repeat(N)}</colgroup><tbody>${body||'<tr><td style="color:#888">(교사 일정에 Orch A~D 가 없어요)</td></tr>'}</tbody></table></section>`}
 /* 12-19 사용자: 「Opening Rehearsal/ Master Class」 한 쪽 = 오프닝 리허설 표 + 마스터클래스 표(교수마다) — 두 쪽 내용을 그대로 이어 붙임 */
 function ebOpMc(){const inner=h=>String(h).replace(/^\s*<section[^>]*>/,'').replace(/<\/section>\s*$/,'');const mc=((S.EB.mc||{}).s||[]).length?inner(ebMcp()):'';
-  const tt=String(ebSet().opMcTitle||'Opening Rehearsal/ Master Class').split('/'),t1=(tt[0]||'').trim()||'Opening Rehearsal',t2=(tt.slice(1).join('/')||'').trim()||'Master Class';   /* 12-20 사용자: 「Master Class」 제목은 마스터클래스 표 바로 위로 */
-  return `<section class="bls txt opn mcpg"><h2 style="text-align:center;font-size:17pt;margin:0 0 3mm">${esc(t1)}</h2>${inner(ebOpen())}${mc?`<h2 style="text-align:center;font-size:17pt;margin:5mm 0 3mm">${esc(t2)}</h2>`+mc:''}</section>`}
+  const tt=String(ebSet().opMcTitle||'Opening Rehearsal/ Master Class').split('/'),t2=(tt.slice(1).join('/')||'').trim()||'Master Class';   /* 12-20 사용자: 「Master Class」 제목은 마스터클래스 표 바로 위로 */
+  return `<section class="bls txt opn mcpg"><h2 style="text-align:center;font-size:17pt;margin:0 0 3mm">${esc(t2)}</h2>${mc||inner(ebMcp())}</section>`}   /* 12-31 사용자: 오프닝 리허설은 이 쪽에서 아예 뺌 — 마스터클래스만 */
 /* 오프닝 콘서트 리허설 대기시간 (교사 일정 「오프닝」 일정 그룹) */
 function ebOpen(){const L=S.EB.openReh||[];
   return `<section class="bls txt opn"><table class="ot2 op"><thead><tr><th colspan="5" class="t1">오프닝 콘서트 리허설 대기시간<br><span>Opening Concert Rehearsal</span></th></tr><tr><th colspan="5" class="t2">${esc(ebSet().opNote||'동선체크, 그룹리허설 (반주없이 진행됩니다)')}</th></tr>
@@ -8212,7 +8212,7 @@ function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach
   (E.concerts||[]).forEach((b,i)=>auto.push({k:'con:'+b.id,t:b.name,d:300+i,a:()=>ebSprMark(ebCon(b),b)}));
   auto.push({k:'open',t:'오프닝 콘서트 리허설 대기시간',d:150,a:()=>ebOpen()});
   if(((E.mc||{}).s||[]).length)auto.push({k:'mcp',t:'마스터클래스',d:160,a:()=>ebMcp()});
-  auto.push({k:'opmc',t:'오프닝 리허설 · 마스터클래스 (한 쪽)',d:155,a:()=>ebOpMc()});   /* 12-19 사용자: 작년 15쪽처럼 오프닝 리허설 표 + 마스터클래스를 한 쪽에 */
+  auto.push({k:'opmc',t:'마스터클래스 (제목 있음)',d:155,a:()=>ebOpMc()});   /* 12-19 사용자: 작년 15쪽처럼 오프닝 리허설 표 + 마스터클래스를 한 쪽에 */
   if((E.orchBook||[]).some(o=>/^orch/i.test(o.k)))auto.push({k:'oasst',t:'오케스트라 보조교사',d:805,a:()=>ebOasst()});
   if((E.orchReh||[]).length)auto.push({k:'oreh',t:'오케 리허설 대기 · 진행 시간',d:790,a:()=>ebOreh()});
   auto.push({k:'fare',t:'폐회 날 안내 · 리허설 대기시간',d:795,a:()=>ebFare()});   /* 12-03 교사 일정 「폐회」 대기 · 리허설 */

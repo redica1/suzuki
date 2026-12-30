@@ -3753,7 +3753,7 @@ function progBuild_(opt) {
     if (!(x.rsch === 0 || x.rsch === 1 ? x.rsch : (k === 'ens' || k === 'open'))) return;
     const R = evs.filter(e => e.stage === '리허설' && e.d === x.d && (e.title === m.title || e.main === m.id)).sort((a, b) => a.s.localeCompare(b.s))[0]; if (!R) return;
     let L = [];
-    if (k === 'open') { const isO = e => /오프닝|opening|개회|환영|웰컴|welcome/i.test(e.title) || e.main === m.id; L = evs.filter(e => e !== R && e.d === x.d && e.stage === '리허설' && isO(e)).sort((a, b) => a.s.localeCompare(b.s)).map(e => { const o = progCellS_(e, c, nameOf, e.s, e.e), h = o.h.filter(v => !/오프닝|opening|리허설/i.test(v)).join(' '), b = o.b.filter(v => !/오프닝|opening|리허설/i.test(v))[0] || ''; return e.s + ' ' + (h || b || e.sub || ''); }).filter(v => v.trim().length > 5); }
+    if (k === 'open') { const isO = e => /오프닝|opening|개회|환영|웰컴|welcome/i.test(e.title) || e.main === m.id; L = evs.filter(e => e !== R && e.d === x.d && e.stage === '리허설' && isO(e)).sort((a, b) => a.s.localeCompare(b.s)).map(e => { const o = progCellS_(e, c, nameOf, e.s, e.e), h = o.h.filter(v => !/오프닝|opening|리허설/i.test(v)).join(' '), b = o.b.filter(v => !/오프닝|opening|리허설/i.test(v))[0] || ''; return h || b || e.sub || ''; }).filter(v => v.trim()); }   /* 12-31 사용자: 개회(환영) 리허설 칸에 붙는 줄은 시각 없이 이름만 */
     if (!L.length) L = (x.rl || []).map(r => r[0] + '~' + r[1]);
     if (L.length) R.xl = (R.xl || []).concat(L); }); } catch (x) { }
   /* 12-06 사용자: 마스터클래스 순서의 곡 시각(「13:30 Sarasate」)을 교사 일정 마스터클래스 칸에 — 같은 날 · 시간이 겹치고 장소나 교수가 같은 일정 */

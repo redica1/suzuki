@@ -1721,7 +1721,9 @@ function cpVal(q){return q[1]==='a'&&q[0].startsWith('r:')&&q[2]===(q[4]||[]).jo
 const CP_RLB=t=>String(t??'').replace(/([12])\s*바이올린/g,'Vn $1').replace(/바이올린/g,'Vn').replace(/첼로/g,'Vc').replace(/비올라/g,'Va').replace(/플루트|플룻/g,'Fl').replace(/피아노/g,'Pf').replace(/콘트라베이스|더블\s*베이스/g,'D.B');   /* 12-17 칸 항목 고르기용 (스케줄관리 RLB 와 같은 줄임) */
 function cpState(eid){const I=S.cpInfoC[eid];const d=S.cpDraft[eid];return d||{po:(I&&I.po)||[],pord:(I&&I.pord)||[],psty:JSON.parse(JSON.stringify((I&&I.psty)||{}))}}
 function cpOrder(I,st){const P=st.pord||[],pos=k=>{const i=P.indexOf(k);return i<0?1e3:i};return I.Q.map((q,i)=>[q,i]).sort((a,b)=>(pos(a[0][0])-pos(b[0][0]))||(a[1]-b[1])).map(([q])=>q)}
-function cpCellHtml(I,st,tm){const T=ebSet(),off=new Set(st.po||[]);let h=tm?`<div class="${EB_XC.tm||'s1'}"${ebXSty('tm')}>${esc(tm)}</div>`:'';cpOrder(I,st).filter(q=>!off.has(q[0])&&(q[1]!=='en'||T.sen!==false)).forEach(q=>{h+=`<div class="${EB_XC[q[1]]||'s3'}"${ebXSty(q[1],(st.psty||{})[q[0]])}>${esc(cpVal(q))}</div>`});return h}
+/* 12-31 사용자: 책자 시간표 · 오케명단의 「이브닝1 · 이브닝2」는 음악회 쪽 제목처럼 「이브닝 콘서트 I · II」 (전체 스케쥴의 종류 이름은 그대로) */
+const ebEvNm=h=>String(h||'').replace(/이브닝\s?([12])(?!\d)/g,(_,n)=>'이브닝 콘서트 '+(n==='1'?'I':'II')).replace(/>앙상블(?=(?:\s*(?:리허설|대기|무대 세팅))?<)/g,'>앙상블 콘서트');   /* 「교수 앙상블」은 그대로 */
+function cpCellHtml(I,st,tm){const T=ebSet(),off=new Set(st.po||[]);let h=tm?`<div class="${EB_XC.tm||'s1'}"${ebXSty('tm')}>${esc(tm)}</div>`:'';cpOrder(I,st).filter(q=>!off.has(q[0])&&(q[1]!=='en'||T.sen!==false)).forEach(q=>{h+=`<div class="${EB_XC[q[1]]||'s3'}"${ebXSty(q[1],(st.psty||{})[q[0]])}>${esc(cpVal(q))}</div>`});return ebEvNm(h)}
 function cpApply(){const box=document.querySelector('.pmsheet');if(!box)return;box.querySelectorAll('.sc[data-eid]').forEach(el=>{const id=el.dataset.eid;el.classList.toggle('cpsel',id===S.cpSel);el.classList.toggle('cpcut',!!S.cpDraft[id]);if(S.cpDraft[id]&&S.cpInfoC[id])el.innerHTML=cpCellHtml(S.cpInfoC[id],S.cpDraft[id],el.dataset.tm||'')});try{pmMeasure()}catch(e){}}
 function cpPanel(x){const I=S.cpSel&&S.cpInfoC[S.cpSel],sty=S.cpSty||Object.assign({},(S.EB&&S.EB.cellSty)||{});let h=`<div class="csppan cppan"><div class="spread" style="margin:0 0 6px"><b>칸 항목 고르기</b><button class="btn small ghost" type="button" data-cpclose="1" aria-label="닫기">✕</button></div>`;
   if(!document.querySelector('.pmsheet .sc[data-eid]')&&(x.h||'').length)h+=`<p class="hint">이 쪽은 고쳐 쓴 글로 저장돼 있어 칸을 고를 수 없어요. 「원본으로」 되돌린 뒤에 골라 주세요.</p>`;
@@ -8208,7 +8210,7 @@ function ebNewText(){return '<section class="bls txt"><h2>제목</h2><p>여기�
 function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach(p=>P[p.k]=p);
   const auto=[];auto.push({k:'cover',t:'표지',d:10,a:()=>ebCover()});
   if(ebFacL(E).length)auto.push({k:'fac',t:'교수진',d:20,a:()=>ebFac()});
-  (E.days||[]).forEach(D=>auto.push({k:'sched:'+D.i,t:D.label+' 시간표',d:100+D.i,a:()=>ebSched(D)}));
+  (E.days||[]).forEach(D=>auto.push({k:'sched:'+D.i,t:D.label+' 시간표',d:100+D.i,a:()=>ebEvNm(ebSched(D))}));
   (E.concerts||[]).forEach((b,i)=>auto.push({k:'con:'+b.id,t:b.name,d:300+i,a:()=>ebSprMark(ebCon(b),b)}));
   auto.push({k:'open',t:'오프닝 콘서트 리허설 대기시간',d:150,a:()=>ebOpen()});
   if(((E.mc||{}).s||[]).length)auto.push({k:'mcp',t:'마스터클래스',d:160,a:()=>ebMcp()});
@@ -8216,7 +8218,7 @@ function ebItems(){const E=S.EB;if(!E)return [];const P={};(E.pages||[]).forEach
   if((E.orchBook||[]).some(o=>/^orch/i.test(o.k)))auto.push({k:'oasst',t:'오케스트라 보조교사',d:805,a:()=>ebOasst()});
   if((E.orchReh||[]).length)auto.push({k:'oreh',t:'오케 리허설 대기 · 진행 시간',d:790,a:()=>ebOreh()});
   auto.push({k:'fare',t:'폐회 날 안내 · 리허설 대기시간',d:795,a:()=>ebFare()});   /* 12-03 교사 일정 「폐회」 대기 · 리허설 */
-  if((E.orch||[]).length||(E.orchBook||[]).length)auto.push({k:'orch',t:'오케스트라 명단',d:800,a:()=>ebOrchAll()});   /* 12-20 사용자: 오케스트라 명단 쪽 = 명단 + 보조교사 한 쪽 (작년 38쪽) */
+  if((E.orch||[]).length||(E.orchBook||[]).length)auto.push({k:'orch',t:'오케스트라 명단',d:800,a:()=>ebEvNm(ebOrchAll())});   /* 12-20 사용자: 오케스트라 명단 쪽 = 명단 + 보조교사 한 쪽 (작년 38쪽) */
   auto.push({k:'tch',t:'참가 교실 · 교사 명단',d:900,a:()=>ebTch()});
   const kindOf=k=>k.split(':')[0],L=[];
   /* 아직 저장 안 된 자동 쪽(새 날짜 · 새 공연): 같은 종류의 저장된 쪽 사이, 본래 순서 자리에 */

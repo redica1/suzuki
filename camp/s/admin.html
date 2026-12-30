@@ -439,7 +439,7 @@ body.pmside .pmlay.pm3{grid-template-columns:260px minmax(0,1fr) 320px!important
 .evc h4{margin:0;padding:9px 14px;font-size:14px;background:var(--sunk);border-bottom:1px solid var(--line);white-space:nowrap}.evc h4 i{font-style:normal;font-weight:400;color:var(--muted);font-size:12px}
 .evb{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .evb .f{display:flex;flex-direction:column;gap:4px}.evb>select,.evb .f>select,.evb input[type=text],.evb input[type=search],.evb textarea{width:100%}.evb .row select{width:auto;min-width:4.6em;flex:none}.evb .row input[type=number]{width:4.6em}
-.evr{border:1px solid var(--line);border-radius:10px;background:var(--surface)}.evr.on{border-color:var(--evc);background:var(--evs)}
+.evr{border:1px solid var(--line);border-radius:10px;background:var(--surface)}.evr.on{border-color:var(--accent);background:var(--accent-soft)}
 .evrb{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;padding:8px 10px;font:inherit;cursor:pointer;text-align:left}.evr.on .evrb{font-weight:700}.evrb .n{font-size:12px;color:var(--muted);font-weight:400}.evrb .n.has{color:var(--evc);font-weight:700}
 .evrh{font-style:normal;font-weight:400;color:var(--muted);margin-right:7px;cursor:grab;touch-action:none}.evr.drag{opacity:.75;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:grabbing;user-select:none}
 .evrn{padding:0 8px 8px;display:flex;flex-wrap:wrap;gap:4px}
@@ -3198,7 +3198,7 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;const r=ev.target.
   const ds=all?D.days.map((x,i)=>i):[A.day],put=ds.filter(d=>!D.meals.some(m=>m.d===d&&m.s===s&&m.t===t));if(!put.length){toast('같은 줄이 이미 있어요');return}
   put.forEach(d=>D.meals.push(Object.assign({d,s,e,t},ct?{c:1}:{})));mlSort();logIt(`전체 홀 줄 넣음: ${put.map(i=>D.days[i]).join(', ')} ${s}-${e} ${t}`);refresh();toast(`${all?put.length+'개 날짜에':D.days[A.day]+'에'} 넣었어요 · 표에서 그 줄을 누르면 고쳐요`)});
 /* 12-25 사용자: 일정 창 역할을 끌어서 위아래로 (휴대폰은 ⠿ 를 잡고) */
-function evKeep(f){const q=()=>[...document.querySelectorAll('.evm .evb')],t=q().map(x=>x.scrollTop);f();q().forEach((x,i)=>x.scrollTop=t[i]||0)}
+function evKeep(f){const q=()=>[...document.querySelectorAll('.evm .evb,.evm .evcand')],t=q().map(x=>x.scrollTop);f();q().forEach((x,i)=>x.scrollTop=t[i]||0)}
 let EVD=null;
 document.addEventListener('pointerdown',ev=>{const c=ev.target.closest&&ev.target.closest('[data-evr]');if(!c||EVD||ev.button>0||!ACTON()||!D||RO()||ev.target.closest('.evch'))return;const h=ev.target.closest('.evrh');if(ev.pointerType!=='mouse'&&!h)return;
   EVD={c,box:c.parentElement,y0:ev.clientY,y:ev.clientY,id:ev.pointerId,on:false,t:0}});
@@ -3246,7 +3246,7 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
     logIt(`새 일정: ${D.days[+dd]} ${t} ${room}`);A.edTab=0;A.sel=id;A.edNew=id;A.edSnap=null;A.addR='';refresh();setTimeout(()=>{const k=document.getElementById('a_edK');if(k)k.focus()});return}
   if(b.id==='a_edClose'){edClose();return}
   if(d.aedtab!=null){const e=evById(A.sel);if(e)readEditor(e);A.edTab=+d.aedtab;render();return}
-  if(d.arole!=null){const e=evById(A.sel);if(e)readEditor(e);A.addR=d.arole;A.names='';A.namesMsg='';render();return}
+  if(d.arole!=null){const e=evById(A.sel);if(e)readEditor(e);A.addR=d.arole;A.names='';A.namesMsg='';evKeep(render);return}
   if(b.id==='a_agOpen'){const e=evById(A.sel);if(e){readEditor(e);A.agOpen=e.id;render();const q=document.getElementById('a_agLo');if(q)q.focus()}return}
   if(b.id==='a_edSave'){const e=evById(A.sel);readEditor(e);const G0=A.ordEd===e.id&&e.grp?D.events.filter(o=>o.id!==e.id&&o.grp===e.grp).map(o=>[o,{po:o.po,psty:o.psty,memo:o.memo}]):[];if(A.gpSel&&e.grp)grpOwn(e,A.gpSel==='own');const g=grpSync(e);G0.forEach(([o,k])=>{Object.assign(o,k);poMark(o)});logIt(`고침: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`+(g.n?` (묶음 ${g.n}개 같이)`:''));A.sel=null;A.edSnap=null;A.edNew=null;A.cp=null;refresh();flush();   /* 12-25 사용자: 저장하면 바로 저장되면서 창 닫힘 */toast('저장했어요'+(g.n?` · 묶음 일정 ${g.n}개도 같이 바꿨어요`:'')+(g.blk.length?` · 겹쳐서 뺀 사람: ${g.blk.join(', ')}`:''));return}
   if(b.id==='a_grpOut'){const e=evById(A.sel);const g=e.grp;delete e.grp;delete e.gpo;grpTidy(g);if(A.edSnap&&A.edSnap.id===e.id){const o=JSON.parse(A.edSnap.j);delete o.grp;delete o.gpo;A.edSnap.j=JSON.stringify(o)}logIt(`묶음에서 뺌: ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」`);refresh();toast('이 일정만 묶음에서 뺐어요');return}
@@ -3302,11 +3302,11 @@ document.addEventListener('click',ev=>{if(!ACTON()||!D)return;if(ev.target.id===
     raw.forEach(x=>{const L=P().filter(p=>!gone(p.id)&&nm(p.n)===nm(x));if(L.length===1)ok.push(L[0].id);else if(L.length>1)dup.push({x,L});else miss.push(x)});
     const r=addPeople(e,ok,A.addR);A.names=miss.concat(dup.map(d=>d.x)).join(', ');
     A.namesMsg=(r.n?`<span class="pill ok">${r.n}명 넣음</span> `:'')+(miss.length?`<span class="pill bad">명단에 없는 이름: ${miss.map(esc).join(', ')}</span> `:'')+(dup.length?dup.map(d=>`<span class="pill due">「${esc(d.x)}」 같은 이름 ${d.L.length}명 — 골라 주세요:</span> ${d.L.map(p=>`<button class="btn small" type="button" data-apick1="${esc(p.id)}">${esc(p.n)} <small>${esc(sdAc(p.acad))}</small></button>`).join(' ')}`).join(' '):'')+(r.ovw.length?` <span class="pill bad">${RDOT}시간 겹침 · 넣었어요: ${r.ovw.map(esc).join(' / ')}</span>`:'')+(r.warn.length?` <span class="pill bad">겹쳐서 못 넣음: ${r.warn.map(esc).join(' / ')}</span>`:'');
-    refresh();setTimeout(()=>{const n=document.getElementById('a_names');if(n&&A.names)n.focus()});return}
-  if(d.apick1){const e=evById(A.sel);readEditor(e);const r=addPeople(e,[d.apick1],A.addR);A.namesMsg='';refresh();toast(r.n?`${LB(d.apick1)} 선생님을 넣었어요`+(r.ovw.length?` · ⚠ ${r.ovw.join(', ')}`:''):`못 넣었어요 · ${r.warn.join(', ')}`);return}
+    evKeep(refresh);setTimeout(()=>{const n=document.getElementById('a_names');if(n&&A.names)n.focus()});return}
+  if(d.apick1){const e=evById(A.sel);readEditor(e);const r=addPeople(e,[d.apick1],A.addR);A.namesMsg='';evKeep(refresh);toast(r.n?`${LB(d.apick1)} 선생님을 넣었어요`+(r.ovw.length?` · ⚠ ${r.ovw.join(', ')}`:''):`못 넣었어요 · ${r.warn.join(', ')}`);return}
   if(d.aaddp){const e=evById(A.sel);readEditor(e);const RL=roleList(e.cat);const r=(e.ppl.length?RL[1]:RL[0])||RL[0]||'담당';
     e.ppl.push({n:d.aaddp,r});logIt(`넣음: ${LB(d.aaddp)} → ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」 ${r}`);A.pq='';A.pqOpen=false;refresh();return}
-  if(d.aprm!==undefined){const e=evById(A.sel);readEditor(e);const p=e.ppl.splice(+d.aprm,1)[0];logIt(`뺌: ${LB(p.n)} ← ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」 ${p.r}`);refresh();return}
+  if(d.aprm!==undefined){const e=evById(A.sel);readEditor(e);const p=e.ppl.splice(+d.aprm,1)[0];logIt(`뺌: ${LB(p.n)} ← ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」 ${p.r}`);evKeep(refresh);return}
   if(d.aswap){const [eid,i]=d.aswap.split('|');A.swap={eid,i:+i};A.sel=null;render();toast('바꿀 상대 칩을 누르세요');return}
   if(b.id==='a_swapX'){A.swap=null;render();return}
   if(d.afilter){A.filter=d.afilter;render();return}
@@ -3398,7 +3398,7 @@ document.addEventListener('change',e=>{if(!ACTON()||!D)return;const el=e.target;
   if(el.dataset.apin){const e=evById(A.sel);if(!e)return;readEditor(e);const id=el.dataset.apin,r=A.addR;
     if(el.checked){const x=addPeople(e,[id],r);if(x.warn.length)toast('넣을 수 없어요 · '+x.warn.join(' / '));else if(x.ovw.length)toast('겹쳐서 넣었어요 · '+x.ovw.join(' / '))}
     else{const i=e.ppl.findIndex(z=>z.n===id&&z.r===r);if(i>=0){e.ppl.splice(i,1);logIt(`뺌: ${LB(id)} ← ${D.days[e.d]} ${e.s} ${e.room} 「${e.title}」 ${r}`)}}
-    refresh();return}
+    evKeep(refresh);return}
   if(el.dataset.apck){A.pck=A.pck||{};const id=el.dataset.apck;A.pck[id]=el.checked;const inp=document.getElementById('a_names');const nm=NAME(id);
     const L=(inp?inp.value:A.names||'').split(/[,，、]+/).map(x=>x.trim()).filter(Boolean);const i=L.indexOf(nm);
     if(el.checked&&i<0)L.push(nm);if(!el.checked&&i>=0)L.splice(i,1);A.names=L.join(', ');if(inp)inp.value=A.names;return}

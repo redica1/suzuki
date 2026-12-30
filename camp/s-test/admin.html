@@ -6392,13 +6392,21 @@ function ptList(){const P=ptSt(),A=ptAll(),q=String(P.q||'').replace(/\s/g,'').t
 function ptRds(){return [...new Set(ptAll().map(x=>x.r))].sort((a,b)=>(a==='차수 없음')-(b==='차수 없음')||a.localeCompare(b,'ko',{numeric:true}))}
 function ptTitle(){const c=S.D.camp||{};return ((c.base&&c.base.name)||c.name||'캠프')+' 참가교사 명단'}
 /* 종이(쪽들) HTML · 화면 미리보기와 인쇄 창이 같이 씀 */
+function ptMeas(L,cnt,tr1){if(!L.length||!document.body)return null;const d=document.createElement('div');d.style.cssText='position:absolute;left:-12000px;top:0;visibility:hidden';
+  const hd='<h2>'+esc(ptTitle())+'</h2><div class="sub">가</div>',tb=b=>'<div class="cols"><table><colgroup><col style="width:13%"><col style="width:40%"><col></colgroup><thead><tr><th>악기</th><th>이름</th><th>학원명</th></tr></thead><tbody>'+b+'</tbody></table><div></div></div>';
+  try{d.innerHTML='<style>'+PT_CSS+'</style><div class="ptsheet">'+hd+cnt+tb('')+'</div><div class="ptsheet">'+hd+tb(L.map(tr1).join(''))+'</div>';document.body.appendChild(d);
+    const S2=[...d.querySelectorAll('.ptsheet')],av=s=>{const r=s.getBoundingClientRect(),t=s.querySelector('.cols thead').getBoundingClientRect();return (296-12)*96/25.4-(t.bottom-r.top)-3},H=[...S2[1].querySelectorAll('tbody tr')].map(x=>x.getBoundingClientRect().height+.15);
+    const o={a1:av(S2[0]),a2:av(S2[1]),H};return H.length===L.length&&H[0]>5&&o.a1>100?o:null}catch(e){return null}finally{d.remove()}}
 function ptSheets(L){const P=ptSt(),per=Math.max(20,Math.min(60,+P.per||44)),ab=i=>INST_AB[i]||i,io=i=>{const k=PT_IO.indexOf(i);return k<0?9:k};
   const IL=[...new Set(L.map(x=>x.i))].sort((a,b)=>io(a)-io(b)||a.localeCompare(b,'ko')),TL=PT_TY.filter(([k])=>L.some(x=>x.k===k)),c=(i,k)=>L.filter(x=>(!i||x.i===i)&&(!k||x.k===k)).length;
   const cnt=L.length?`<table class="cnt"><thead><tr><th></th>${IL.map(i=>`<th>${esc(ab(i))}</th>`).join('')}<th>합계</th></tr></thead><tbody>${TL.map(([k,l])=>`<tr><th>${l}</th>${IL.map(i=>`<td>${c(i,k)||'-'}</td>`).join('')}<td><b>${c(null,k)}</b></td></tr>`).join('')}<tr class="tot"><th>합계</th>${IL.map(i=>`<td><b>${c(i,null)}</b></td>`).join('')}<td><b>${L.length}</b></td></tr></tbody></table>`:'';
   const p0=Math.max(10,per-TL.length-3),cols=[];
   /* 12-09 사용자: 해외(영문) 이름 · 학원은 줄바꿈 → 긴 줄은 2~3줄 높이로 세어 단을 나눔 */
   const wd=t=>[...String(t||'')].reduce((a,ch)=>a+(/[가-힣]/.test(ch)?1.7:/[A-Z]/.test(ch)?1.15:1),0),wt=r=>Math.max(1,Math.ceil((wd(r.n)+(r.k!=='t'?4:0)+(r.r!=='차수 없음'?4:0))/20),Math.ceil(wd(r.a)/28));
-  {let cur=[],acc=0;L.forEach(r=>{const cap=cols.length<2?p0:per,w=wt(r);if(cur.length&&acc+w>cap){cols.push(cur);cur=[];acc=0}cur.push(r);acc+=w});if(cur.length)cols.push(cur);while(cols.length<2)cols.push([])}
+  const tr1=r=>`<tr><td>${esc(ab(r.i))}</td><td class="n">${esc(r.n)}${r.k==='r'?'<i>연수</i>':r.k==='m'?'<i>중급</i>':''}${r.r!=='차수 없음'?`<i class="rd">${esc(r.r)}</i>`:''}</td><td class="a">${esc(r.a)}</td></tr>`;
+  const MH=ptMeas(L,cnt,tr1);   /* 12-31 사용자: 참가교사 표 아래가 잘려 보임 — 줄 수 어림 대신 실제 줄 높이를 재서 A4 한 장에 들어가는 만큼만 */
+  if(MH){let cur=[],acc=0;L.forEach((r,j)=>{const cap=cols.length<2?MH.a1:MH.a2,w=MH.H[j];if(cur.length&&(acc+w>cap||cur.length>=per)){cols.push(cur);cur=[];acc=0}cur.push(r);acc+=w});if(cur.length)cols.push(cur);while(cols.length<2)cols.push([])}
+  else{let cur=[],acc=0;L.forEach(r=>{const cap=cols.length<2?p0:per,w=wt(r);if(cur.length&&acc+w>cap){cols.push(cur);cur=[];acc=0}cur.push(r);acc+=w});if(cur.length)cols.push(cur);while(cols.length<2)cols.push([])}
   const pg=Math.max(1,Math.ceil(cols.length/2)),pick=PT_TY.filter(([k])=>P.ty.has(k)).map(x=>x[1]).join(' · ')+(P.rd&&ptRds().length>1&&P.rd.size<ptRds().length?' · '+[...P.rd].sort().join(' · '):'');
   const tb=(R,prev)=>`<table><colgroup><col style="width:13%"><col style="width:40%"><col></colgroup><thead><tr><th>악기</th><th>이름</th><th>학원명</th></tr></thead><tbody>${R.map((r,j)=>{const p=j?R[j-1]:prev,nw=!p||p.i!==r.i,tr=p&&!nw&&(p.k==='t')!==(r.k==='t');
     return `<tr class="${nw&&j?'g':tr?'h':''}"><td>${esc(ab(r.i))}</td><td class="n">${esc(r.n)}${r.k==='r'?'<i>연수</i>':r.k==='m'?'<i>중급</i>':''}${r.r!=='차수 없음'?`<i class="rd rd${(String(r.r).match(/\d+/)||[0])[0]}">${esc(r.r)}</i>`:''}</td><td class="a">${esc(r.a)}</td></tr>`}).join('')}</tbody></table>`;

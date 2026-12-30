@@ -5121,7 +5121,7 @@ function view(){
       ${T.live.length?`<tfoot><tr class="cofoot${over||(re!=null&&T.rend>re)?' over':''}"><td colspan="12">${rsum}${sum}${T.noMin?` · <span class="cobad">시간 없는 무대 ${T.noMin}개 (0분으로 셈)</span>`:''}</td></tr></tfoot>`:''}</table></div><div style="margin-top:8px">${coBar}</div></div>`;
   setTimeout(()=>stat());
   /* 12-06 사용자: 오프닝은 교사만 연주 → 연주자 칸에서 교수진 · 접수한 교사 이름을 고르거나 직접 씀 */
-  return tabs+(coMulti(x)?window.cpPanel():'')+chgPanel(CHL)+addRow+set+ord+`<div class="co2">${addH}${coTchPanel(x,T)}</div>`}   /* 12-06 사용자: 왼쪽 학생 추가 · 오른쪽 교사 추가 */   /* 12-03 사용자: 순서표(넣은 학생) 위 · 학생 추가 아래 */
+  return tabs+(coMulti(x)?window.cpubPanel():'')+chgPanel(CHL)+addRow+set+ord+`<div class="co2">${addH}${coTchPanel(x,T)}</div>`}   /* 12-06 사용자: 왼쪽 학생 추가 · 오른쪽 교사 추가 */   /* 12-03 사용자: 순서표(넣은 학생) 위 · 학생 추가 아래 */
 function tsv(){const RB=rbOf();const days=C.days||[];const H=['공연','날짜','공연 장소','공연 시작','번호','연주 시작','시간(분)','리허설','리허설 장소','이름(학원)','만 나이','악기','진도','곡'];const out=[H];
   C.concerts.forEach(x=>{const T=stagesOf(x,RB);T.live.forEach(s=>s.R.forEach(r=>out.push([x.name,days[x.d]||'',x.hall||x.room||'',x.cs,s.no,s.t!=null?fsT(s.t):'',s.min||'',s.rt||'',x.room,r.key,r.age,ia(r.inst),r.prog,songK(r)])))});
   return out.map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}
@@ -9524,8 +9524,9 @@ document.addEventListener('click',e=>{const th=e.target.closest&&e.target.closes
 /* ===== 12-23 사용자: 오후음악회 순서를 신청자에게 공개 · 확인한 사람 · 의견 ===== */
 window.cpStale=()=>{if(S.CPB)S.CPBs=1;if(S.tab==='cord')cpGet()};
 function cpGet(){if(S.CPL)return;S.CPL=1;google.script.run.withSuccessHandler(r=>{S.CPL=0;S.CPBs=0;S.CPE='';S.CPB=r;cpDraw()}).withFailureHandler(e=>{S.CPL=0;S.CPBs=0;S.CPE=(e&&e.message)||String(e);cpDraw()}).conPubGet(S.tok)}
-function cpDraw(){const e=document.getElementById('cpP');if(e&&!e.contains(document.activeElement))e.outerHTML=cpPanel();else if(e&&document.activeElement.tagName!=='INPUT')e.outerHTML=cpPanel()}
-window.cpPanel=()=>{const B=S.CPB;if((!B&&!S.CPE)||S.CPBs)setTimeout(cpGet,0);
+function cpDraw(){const e=document.getElementById('cpP');if(e&&!e.contains(document.activeElement))e.outerHTML=cpubPanel();else if(e&&document.activeElement.tagName!=='INPUT')e.outerHTML=cpubPanel()}
+/* 12-30: 이름이 「칸 항목 고르기」 cpPanel 과 같아 그 창 대신 이 창이 뜨던 것 → 이름 나눔 */
+window.cpubPanel=()=>{const B=S.CPB;if((!B&&!S.CPE)||S.CPBs)setTimeout(cpGet,0);
  if(!B)return `<div class="panel" id="cpP"><b>신청자에게 공개</b> <span class="hint">${S.CPE?'불러오지 못했어요 · '+esc(S.CPE):'불러오고 있어요…'}</span></div>`;
  const ed=permOf('con')==='편집',N=B.list.filter(x=>x.n&&(!x.on||x.diff)),W=B.wait||[];
  return `<div class="panel" id="cpP"><div class="spread"><b>신청자에게 공개</b><span class="row" style="gap:8px;align-items:center">${ed&&N.length>1?`<button class="btn small primary" type="button" data-cppub="${esc(N.map(x=>x.id).join(','))}">${N.length}개 모두 공개</button>`:''}</span></div>

@@ -1249,13 +1249,14 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const STAFF_TYPES=['초빙교수','반주자','지휘자','통역','초청강사','스태프','기타 관계자'];
 const STAFF_FAM=[['회원의 첫번째 보호자','보호자'],['회원의 그외 악기 안하는 동반가족','동반가족'],['동반가족 중 15개월 미만','15개월 미만']];
 /* 12-30 사용자: 반주자는 관계자와 따로 (전체 스케쥴에서 고를 수 있음) · 관계자 = 연주와 상관없는 사람 — 저장은 그대로 「관계자」 접수 + 역할 「반주자」 */
-const isAcc=sb=>!!sb&&sb.acad==='관계자'&&(sb.ppl||[]).some(p=>p.type==='반주자');
+const ACC_T=['반주자','지휘자'];   /* 12-30 사용자: 외부 지휘자도 반주자 그룹에 */
+const accT=sb=>((sb&&sb.acad==='관계자'&&(sb.ppl||[]).find(p=>ACC_T.includes(p.type)))||{}).type||'',isAcc=sb=>!!accT(sb);
 function vStaffAdd(acc){const F=S.sf||(S.sf={fam:[]});const fee=t=>{const f=((S.D.camp||{}).fees||{})[t]||[];return won(f[(S.D.camp||{}).ri||0]||0)};
-  const mine=S.D.subs.filter(sb=>sb.acad==='관계자'&&sb.owner==='운영진'&&isAcc(sb)===!!acc),nm=acc?'반주자':'관계자';
-  return `<div class="panel" style="margin-bottom:12px"><div class="spread"><div><b>${acc?'반주자 추가':'관계자 대신 등록'}</b> <span class="hint">${acc?`전체 스케쥴의 이름 고르기에 바로 나와요 · 참가비 ${fee('반주자')} (캠프 설정 참가비표) · 연회비 없음`:'초빙교수 · 지휘자 · 통역 · 초청강사 · 스태프를 운영진이 접수해요 · 참가비는 캠프 설정 참가비표의 역할 금액 · 연회비 없음 · 초빙교수는 「교수진」 탭에 자동으로 들어가요 · 반주자는 「반주자」에서'}</span></div></div>
+  const mine=S.D.subs.filter(sb=>sb.acad==='관계자'&&sb.owner==='운영진'&&isAcc(sb)===!!acc),nm=acc?'반주자 · 지휘자':'관계자';
+  return `<div class="panel" style="margin-bottom:12px"><div class="spread"><div><b>${acc?'반주자 · 지휘자 추가':'관계자 대신 등록'}</b> <span class="hint">${acc?`밖에서 오는 반주자 · 지휘자를 넣어요 · 전체 스케쥴의 이름 고르기에 바로 나와요 · 참가비는 캠프 설정 참가비표의 역할 금액 · 연회비 없음`:'초빙교수 · 통역 · 초청강사 · 스태프를 운영진이 접수해요 · 참가비는 캠프 설정 참가비표의 역할 금액 · 연회비 없음 · 초빙교수는 「교수진」 탭에 자동으로 들어가요 · 반주자 · 지휘자는 「반주자 · 지휘자」에서'}</span></div></div>
   <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px;align-items:flex-end">
     <label>이름 *<input type="text" id="sf_name" value="${esc(F.name||'')}" style="width:140px"></label>
-    ${acc?'<input type="hidden" id="sf_role" value="반주자">':`<label>역할 *<select id="sf_role"><option value="">선택</option>${STAFF_TYPES.filter(t=>t!=='반주자'&&(F.role===t||!((S.D.camp||{}).hide||[]).includes(t))).map(t=>`<option ${F.role===t?'selected':''} value="${t}">${t} · ${fee(t)}</option>`).join('')}</select></label>`}
+    <label>역할 *<select id="sf_role">${acc?'':'<option value="">선택</option>'}${STAFF_TYPES.filter(t=>ACC_T.includes(t)===!!acc&&(acc||F.role===t||!((S.D.camp||{}).hide||[]).includes(t))).map(t=>`<option ${F.role===t?'selected':''} value="${t}">${t} · ${fee(t)}</option>`).join('')}</select></label>
     <label>성별 *<select id="sf_gender"><option value="">선택</option><option ${F.gender==='남'?'selected':''}>남</option><option ${F.gender==='여'?'selected':''}>여</option></select></label>
     <label>악기<input type="text" id="sf_inst" value="${esc(F.inst||'')}" placeholder="${acc?'피아노':'바이올린 · 피아노 · 지휘…'}" style="width:140px"></label>
     <label>휴대전화<input type="tel" id="sf_phone" value="${esc(F.phone||'')}" placeholder="010-0000-0000" style="width:150px"></label>
@@ -1270,7 +1271,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(d.sfadd){const F=sfRead();F.fam.push({type:d.sfadd,name:'',gender:''});render();return}
   if(d.sfrm!==undefined){const F=sfRead();F.fam.splice(+d.sfrm,1);render();return}
   if(b.id==='sfGo'){const F=sfRead();if(!F.name.trim()){toast('이름을 넣어 주세요');return}if(!F.role){toast('역할을 골라 주세요');return}if(!F.gender){toast('성별을 골라 주세요');return}
-    call('staffAdd',[{name:F.name,role:F.role,gender:F.gender,inst:F.inst,phone:F.phone,memo:F.memo,fam:F.fam}],r=>{S.sf={fam:[]};setData(r);toast(F.name+(F.role==='반주자'?' 반주자로':' 관계자로')+' 등록했어요')},'등록하고 있어요…');return}
+    call('staffAdd',[{name:F.name,role:F.role,gender:F.gender,inst:F.inst,phone:F.phone,memo:F.memo,fam:F.fam}],r=>{S.sf={fam:[]};setData(r);toast(F.name+(ACC_T.includes(F.role)?' '+F.role+'로':' 관계자로')+' 등록했어요')},'등록하고 있어요…');return}
   if(d.sfcx){const no=d.sfcx;ask('관계자 접수를 취소할까요?',esc(no)+' 접수의 모든 사람을 취소해요. 입금 전 접수만 여기서 취소돼요.',()=>call('staffCancel',[no],r=>{setData(r);toast(no+' 취소했어요')},'취소하고 있어요…'),'취소하기');return}});
 /* 12-01 사용자: 접수자 회원 · 비회원 + 교사 회원가입 여부 */
 /* 12-01 사용자: 참가자격은 짧게 보이기 (저장 값 · 엑셀 · 통계는 그대로) */
@@ -1287,7 +1288,7 @@ function duOf(sb,p){if(p.type==='연수생')return '';if((p.adjK||[]).includes('
 function jnOf(sb,p){if(!['교사','연수생','소속없는 중급연수생'].includes(p.type))return '';if(!S.D.joined)return '';const k=String(p.id).slice(String(sb.no).length+1);return /^t_/.test(k)&&S.D.joined.includes(k.slice(2))?'✓ 가입':'미가입'}
 /* 12-01 사용자: 게시판 답글이 시간순으로 쌓임 (관리자 = 초록 · 올린 분 = 주황) */
 const qThread=x=>{const L=x.rps||[],md=a=>esc(String(a).slice(5,16).replace(/-/,'.'));return L.length?`<div style="border-left:3px solid var(--accent,#0f8a86);padding-left:10px;display:grid;gap:6px">${L.map((p,i)=>{const ek=x.row+':'+i,on=S.qEd===ek;return `<div style="background:${p.k==='t'?'var(--qrpT,#fff8ec)':'var(--qrpA,#f3f9f9)'};border-radius:8px;padding:6px 9px"><div class="faint" style="font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:6px"><span>${esc(p.k==='t'?p.by+' (올린 분)':'관리자 '+p.by)}${p.at?' · '+md(p.at):''}${p.ed?' · 고침 '+md(p.ed):''}</span>${p.k==='a'&&!on&&!RO()?`<button class="btn small ghost" type="button" data-qed="${ek}" style="padding:0 8px;min-height:0">✎ 고치기</button>`:''}</div>${on?`<textarea id="qe_${x.row}" rows="3" style="width:100%">${esc(p.text)}</textarea><div class="row" style="gap:6px;margin-top:4px"><button class="btn small primary" type="button" data-qeds="${ek}">고친 것 저장</button><button class="btn small" type="button" data-qedx="1">취소</button></div>`:`<div style="white-space:pre-wrap">${esc(p.text)}</div>`}</div>`}).join('')}</div>`:''};   /* 12-16 관리자 답글 고치기 (adminEditReply) */
-const memTag=sb=>(isGuestSb(sb)?'<span class="pill gst">비회원</span>':sb.acad==='관계자'?`<span class="pill info">${isAcc(sb)?'반주자':'관계자'}</span>`:sb.intl?'<span class="pill info">해외</span>':'')+(sb&&sb.form&&sb.form.src==='제이폼'?' <span class="pill mute" title="제이폼 보조 창구로 받아 자동으로 옮긴 접수 · 관리자에게만 보여요">접수 경로: 제이폼</span>':'');   /* 11-29 제이폼 경로는 관리자에게만 */
+const memTag=sb=>(isGuestSb(sb)?'<span class="pill gst">비회원</span>':sb.acad==='관계자'?`<span class="pill info">${accT(sb)||'관계자'}</span>`:sb.intl?'<span class="pill info">해외</span>':'')+(sb&&sb.form&&sb.form.src==='제이폼'?' <span class="pill mute" title="제이폼 보조 창구로 받아 자동으로 옮긴 접수 · 관리자에게만 보여요">접수 경로: 제이폼</span>':'');   /* 11-29 제이폼 경로는 관리자에게만 */
 /* 12-01 사용자: 접수 확인 맨 위 스코어카드 — 전체 · 기타 / 교사 전공별 / 학생 전공별 (인원) + 총 청구 · 입금 확인 · 남은 청구. 카드를 누르면 아래 표 · 금액이 그 사람들만 */
 const SC_T=['교사','연수생','소속없는 중급연수생','해외 교사'],SC_S=['학생','회원의 악기하는 자녀','비회원 학생','해외 학생','마스터클래스 당일'],SC_I=['바이올린','비올라','첼로','플루트'],SC_A={'바이올린':'Vn','비올라':'Va','첼로':'Vc','플루트':'Fl','피아노':'Pf'};
 function scRows(mf,cat){const L=[];(S.D.subs||[]).forEach(sb=>{if(mf&&mf!=='all'&&cat(sb)!==mf)return;sb.ppl.forEach(p=>{if(p.status==='취소')return;const k=p.id.slice(sb.no.length+1),i=(sb.form&&sb.form.info&&sb.form.info[k])||{},ty=p.type||i.type||'',g=SC_T.includes(ty)?'T':SC_S.includes(ty)?'S':'E',ins=String(p.inst||i.inst||'').trim()||'미정';L.push({sb,p,g,ins,key:g==='E'?'E':g+':'+ins,fx:isIntlSb(sb)||/^해외 /.test(ty)})})});return L}   /* 12-09 사용자: 접수 통계에 외국인(해외) 박스 */
@@ -1362,7 +1363,7 @@ function vSubs(){cfSwap('subs');
   const keep0=p=>S.f==='all'||(S.f==='unpaid'&&p.status==='정상'&&pAmt(p)-(+p.paidAmt||0)>0)||(S.f==='rp'&&p.status==='정상'&&p.pay==='신고')||(S.f==='ok'&&+p.paidAmt>0)||(S.f==='over'&&p.status==='정상'&&(+p.paidAmt||0)>pAmt(p));
   const SCP=scPids(),keep=p=>p.status!=='취소'&&(!SCP||SCP.has(p.id));   /* 12-02 입금 상태 거르기는 「입금」 탭에서 */   /* 12-23 사용자: 취소한 사람은 늘 빼고 봄 (「취소 n명 보기」 · 「접수별로 묶어 보기」 버튼 없앰) */
   const cat=sb=>sb.acad==='비회원'?'guest':sb.acad==='관계자'?(isAcc(sb)?'acc':'staff'):isIntlSb(sb)?'intl':'mem';
-  const MF=[['all','전체'],['mem','회원'],['guest','비회원'],['acc','반주자'],['staff','관계자'],['intl','해외']],mfN=k=>S.D.subs.filter(sb=>k==='all'||cat(sb)===k).length;
+  const MF=[['all','전체'],['mem','회원'],['guest','비회원'],['acc','반주자 · 지휘자'],['staff','관계자'],['intl','해외']],mfN=k=>S.D.subs.filter(sb=>k==='all'||cat(sb)===k).length;
   const subs=S.D.subs.filter(sb=>mf==='all'||cat(sb)===mf).filter(sb=>!q||sb.ppl.some(p=>subQ(sb,p,q))).slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
   const selN=Object.keys(S.sel).filter(k=>S.sel[k]).length;
   const actAs=permOf('subs')==='편집'?/* 12-11 사용자: 비회원 접수자도 목록에 */`<div class="panel aaSide"><b>학원 화면 열기</b><div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap;margin-top:6px">${(L=>`<select id="aaAcad"><option value="">${L?'학원 · 선생님 고르기':'목록 불러오는 중…'}</option>${L?`<optgroup label="학원">${L.acads.map(x=>`<option value="${esc(x)}" ${S.aaV===x?'selected':''}>${esc(x)}</option>`).join('')}</optgroup>${L.noacad.length?`<optgroup label="소속 없음 (선생님 한 사람씩)">${L.noacad.map(t=>`<option value="소속 없음|${esc(t.id)}" ${S.aaV==='소속 없음|'+t.id?'selected':''}>소속 없음 · ${esc(t.name)}${t.kind==='초급 연수'?' (초급연수생)':''}${t.inst?' · '+esc(t.inst):''}</option>`).join('')}</optgroup>`:''}${(L.guests||[]).length?`<optgroup label="비회원 (접수자 한 사람씩)">${L.guests.map(g=>`<option value="비회원|${esc(g)}" ${S.aaV==='비회원|'+g?'selected':''}>비회원 · ${esc(g)}</option>`).join('')}</optgroup>`:''}`:''}</select>`)(S.aaL||(S.aaLing||(S.aaLing=1,setTimeout(()=>google.script.run.withSuccessHandler(r=>{S.aaL=r||{acads:[],noacad:[]};render()}).withFailureHandler(()=>{S.aaLing=0}).adminActList(S.tok),0)),null))}<button class="btn small primary" type="button" id="aaGo">열기</button></div></div>`:'';   /* 12-02 밤 사용자: 카드 오른쪽 빈자리로 */   /* 12-01 사용자: 관리자는 모든 걸 고칠 수 있게 */
@@ -2674,11 +2675,11 @@ function applyData(r){D={days:r.days||[],rooms:r.rooms||{},meals:r.meals||[],row
   {const nt=v=>typeof v==='string'?v.replace(/^'+/,''):v;D.events.forEach(e=>{e.s=nt(e.s);e.e=nt(e.e)});Object.keys(D.rows).forEach(k=>{if(Array.isArray(D.rows[k]))D.rows[k]=D.rows[k].map(nt)})}   /* 12-03 「'10:00」처럼 글자로 저장된 시간 */
   A.unav=r.unav||{};A.att=r.att||{};A.attx=r.attx||[];A.attp=r.attp||[];A.attn=r.attn||{};A.hreq=r.hreq||{};A.attm=r.attm||{};A.attc=r.attc||{};A.req=r.req||{};A.target=r.target||{min:2,max:6};A.log=r.log||[];REV=r.rev||0;DIRTY=false;PEND=[];A.poEd=new Set();
   accSync();if(A.day>=D.days.length)A.day=0;ST=stats()}
-/* 12-30 사용자: 반주자 접수를 일정에 넣을 수 있는 사람으로 — 서버 명단(교사 · 교수진)에 없으면 여기서 더함 · 접수 취소 = cx */
+/* 12-30 사용자: 반주자 · 지휘자 접수를 일정에 넣을 수 있는 사람으로 — 서버 명단(교사 · 교수진)에 없으면 여기서 더함 · 접수 취소 = cx */
 let ACS=null;
 function accSync(){const s=S.D;if(!D||!s||(ACS&&ACS[0]===s&&ACS[1]===D))return false;ACS=[s,D];const L=s.subs||[],M={};
-  L.forEach(sb=>{if(sb.acad==='관계자')(sb.ppl||[]).forEach(p=>{if(p.type!=='반주자')return;const k=p.id.slice(sb.no.length+1),i=(sb.form&&sb.form.info&&sb.form.info[k])||{},id='C:'+(k==='me'?p.id:k),cx=p.status==='취소';if(M[id]&&!M[id].cx)return;M[id]={id,n:p.name,acad:'',inst:p.inst||i.inst||'',kind:'반주자',cx}})});
-  if(!L.length)D.people.forEach(p=>{if(p.kind==='반주자')p.out=false});
+  L.forEach(sb=>{if(sb.acad==='관계자')(sb.ppl||[]).forEach(p=>{if(!ACC_T.includes(p.type))return;const k=p.id.slice(sb.no.length+1),i=(sb.form&&sb.form.info&&sb.form.info[k])||{},id='C:'+(k==='me'?p.id:k),cx=p.status==='취소';if(M[id]&&!M[id].cx)return;M[id]={id,n:p.name,acad:'',inst:p.inst||i.inst||'',kind:p.type,cx}})});
+  if(!L.length)D.people.forEach(p=>{if(ACC_T.includes(p.kind))p.out=false});
   Object.values(M).forEach(m=>{const o=D.people.find(p=>p.id===m.id);if(o)Object.assign(o,m,{out:false});else if(!m.cx)D.people.push(m)});return true}
 let REN={};   /* 12-06 저장 전 장소 이름 바꿈 {옛 이름: 새 이름} → 서버가 연주 순서 · 마스터클래스도 바꿈 */
 function payload(){return {poEd:[...(A.poEd||[])],ren:Object.assign({},REN),rev:REV,kinds:D.kinds,stages:D.stages,roleSets:D.roleSets,tgSongs:D.tgSongs,en:D.en,bookDesc:D.bookDesc,dayNotes:D.dayNotes,roleShort:D.roleShort,cellSty:D.cellSty||{},orRos:D.orRos||{},days:D.days,rooms:D.rooms,meals:D.meals,rows:D.rows||{},events:D.events,people:D.people,unav:A.unav,att:A.att||{},attx:A.attx||[],attp:A.attp||[],attn:A.attn||{},hreq:A.hreq||{},attm:A.attm||{},attc:A.attc||{},req:A.req,target:A.target,log:PEND.slice()}}
@@ -6651,7 +6652,7 @@ function payRows(){const Y=B.P.pay,D=B.D.pay||{},per=id=>Y.per[id]||{};
     o.cur=q.cur==='USD'||q.cur==='JPY'?q.cur:'';o.fa=o.cur&&q.fa!==''&&q.fa!=null?+q.fa||0:0;o.inc=q.inc||(o.mInc==='기타소득'?'8.8':'3.3');o.rate=o.g<=(+Y.free||0)?'0':o.inc;const t=ptax(o.g,o.rate);o.tax=t.t;o.net=t.net;return o};
   const PN=new Set((D.profs||[]).map(p=>p.n));
   const T=(D.ppl||[]).filter(p=>p.kind!=='교수'&&!PN.has(p.n)).map(p=>{const c=cntOf(p.id),its=byItem(c,p.kind==='연수생'),sub=its.reduce((t,x)=>t+x.pay,0);
-    return fin({id:p.id,n:p.n,k:p.kind,acad:p.acad,cx:p.cx||(p.out&&p.kind!=='반주자'),tid:p.tid,acct:p.acct,rrn:p.rrn,mInc:p.inc,its,les:0,sub,raw:its.reduce((t,x)=>t+x.raw,0)})}).filter(r=>r.raw||r.adj||r.fin!=='');
+    return fin({id:p.id,n:p.n,k:p.kind,acad:p.acad,cx:p.cx||(p.out&&!ACC_T.includes(p.kind)),tid:p.tid,acct:p.acct,rrn:p.rrn,mInc:p.inc,its,les:0,sub,raw:its.reduce((t,x)=>t+x.raw,0)})}).filter(r=>r.raw||r.adj||r.fin!=='');
   const pid=n=>{const x=(D.ppl||[]).find(p=>p.n===n&&(p.kind==='교수'||PN.has(p.n)));return x?x.id:'P:'+n};
   const P=(D.profs||[]).map(p=>{const id=pid(p.n),q=per(id),c=cntOf(id),its=byItem(c,false);
     const ln=(D.les||{})[p.n]||0,lr=q.les===''||q.les==null?+Y.lesRate||0:+q.les,mn=(D.mc||{})[p.n]||0,mr=q.mc===''||q.mc==null?(Y.mcFee?+p.fee||0:+Y.mcRate||0):+q.mc;

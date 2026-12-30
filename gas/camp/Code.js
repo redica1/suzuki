@@ -2466,7 +2466,8 @@ function orchMine(token) { const u = who_(token); if (!u.tid) return [];
     const mine = R.filter(x => x.n === pid).map(x => x.r).concat(ev.filter(e => e.ppl.some(p => p.n === pid)).map(e => e.ppl.find(p => p.n === pid).r));
     const times = [...new Set(ev.map(e => (days[e.d] || '') + ' ' + e.s + '~' + e.e + (e.room ? ' · ' + e.room : '')))];
     const mem = R.map(x => { const p = PP[x.n] || {}; return { n: p.n || String(x.n).replace(/^[A-Z]:(t_)?/, ''), acad: p.acad || '', inst: p.inst || '', r: x.r || '', me: x.n === pid ? 1 : 0 }; });
-    return { o: t, role: [...new Set(mine)].filter(Boolean).join(' · '), times, mem, files: F.filter(f => f.o === t && (f.part === '전체' || f.part === me.inst)).map(f => ({ name: f.name, part: f.part, size: f.size, url: f.url, kind: f.kind })) };
+    const show = setting_('시간표 공개') === '예';   /* 12-31 사용자: 시간표를 공개하기 전에는 시간 · 장소 · 명단을 숨기고 내 역할 · 악보만 */
+    return { o: t, role: [...new Set(mine)].filter(Boolean).join(' · '), times: show ? times : [], mem: show ? mem : [], files: F.filter(f => f.o === t && (f.part === '전체' || f.part === me.inst)).map(f => ({ name: f.name, part: f.part, size: f.size, url: f.url, kind: f.kind })) };
   }); }
 /* ================= 가족방 신청 (11-21 새 접수) =================
  * 캠프 신청한 사람끼리 따로 묶는 가족방. 다른 학원 형제도 함께. 대표는 학생 · 교사.

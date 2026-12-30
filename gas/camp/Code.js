@@ -3841,7 +3841,9 @@ function progBuild_(opt) {
     const order = ORCH_PARTS.slice(); ((c.roleSets || {})['레슨'] || []).concat((c.roleSets || {})['공연'] || []).forEach(r => { if (!order.includes(r)) order.push(r); }); L.forEach(e => e.ppl.forEach(p => { if (!order.includes(p.r)) order.push(p.r); }));
     const rp = /^orch/i.test(k) ? [] : reh.filter(e => e.ppl.some(p => isPart_(p.r))), by = rp.length ? rp : main.concat(L.filter(e => !main.includes(e))), roles = order.map(r => { const N = []; by.forEach(e => e.ppl.forEach(p => { if (p.r === r) { const n = nameOf(p.n); if (!N.includes(n)) N.push(n); } })); const pm = String(by.map(e => (e.pm || {})[r]).find(v => String(v || '').trim() && !String(v).startsWith('+')) || '').trim().slice(0, 60); return pm ? [r, N, pm] : [r, N]; }).filter(x => x[1].length);   /* 12-20 사용자: 교사 일정 「인쇄 메모」(역할별)가 있으면 책자 오케스트라 보조교사 쪽에도 이름 대신 그 글 */
     const anyT = L.find(e => e.tg && Object.keys(e.tg).length);
-    return { k, sub: ((main[0] || L[0]) || {}).sub || '', tgt: anyT ? progCellS_(anyT, c, nameOf, anyT.s, anyT.e).h.filter(h => h !== k && !/^Orch/i.test(h)).join(' · ') : '', main: main.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), reh: reh.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), roles };
+    /* 12-30 사용자: 오케명단에서 다른 줄 옆 칸으로 옮긴 항목(칸설정 pord 의 「@항목>줄>칸」)을 책자 명단에도 같은 자리로 */
+    const at = {}; by.concat(L).forEach(e => (e.pord || []).forEach(x => { const m = String(x).match(/^@([^>]+)>([^>]+)>(\d+)$/); if (m && !at[m[1]]) at[m[1]] = [m[2], +m[3]]; }));
+    return { k, at, sub: ((main[0] || L[0]) || {}).sub || '', tgt: anyT ? progCellS_(anyT, c, nameOf, anyT.s, anyT.e).h.filter(h => h !== k && !/^Orch/i.test(h)).join(' · ') : '', main: main.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), reh: reh.map(e => ({ d: e.d, s: e.s, e: e.e, room: e.room })), roles };
   });
   // 책자 「오프닝 리허설 대기시간」(11-05): 이름에 「오프닝 · Opening」이 든 일정 — 그룹 = 같은 본공연(가져온 일정ID) 또는 일정 하나. 대기 · 리허설 단계 시각, 대상 권, 곡(세부 · 설명), 리더(첫 역할)
   const OG = {}; evs.filter(e => /오프닝|opening|개회|환영|웰컴|welcome/i.test(e.title)).forEach(e => { const k = e.main || e.id; (OG[k] = OG[k] || []).push(e); });   /* 12-19 사용자: 「환영 음악회」(개회 · 웰컴)도 오프닝으로 */

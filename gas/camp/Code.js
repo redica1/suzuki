@@ -3709,9 +3709,11 @@ function cellSeg_(e, c, nameOf) {
   const P = e.pord || [], pos = k => { const i = P.indexOf(k); return i < 0 ? 1e3 : i; };
   return Q.map((q, i) => [q, i]).filter(([q]) => !OFF.has(q[0])).sort((a, b) => (pos(a[0][0]) - pos(b[0][0])) || (a[1] - b[1])).map(([q]) => q);
 }
+/** 12-31 사용자: 역할 설정 「짧게」가 「중복허용」이면 인쇄에는 역할 글 없이 이름만 (안에서 보는 메모) */
+const roleHid_ = v => /^중복\s*허용$/.test(String(v || '').trim());
 function progCell_(e, c, nameOf) {
   const short = c.roleShort || {}, L = [];
-  cellSeg_(e, c, nameOf).forEach(q => { if (q[0].startsWith('r:') && q[2] === (q[4] || []).join(', ')) { if (q[1] === 'r' && e.cat === '레슨') q[4].forEach(n => L.push(n)); else L.push((short[q[3]] || q[3]) + ': ' + q[2]); } else L.push(q[2]); });
+  cellSeg_(e, c, nameOf).forEach(q => { if (q[0].startsWith('r:') && q[2] === (q[4] || []).join(', ')) { if (q[1] === 'r' && e.cat === '레슨') q[4].forEach(n => L.push(n)); else L.push((roleHid_(short[q[3]]) ? '' : (short[q[3]] || q[3]) + ': ') + q[2]); } else L.push(q[2]); });
   return L.join('\n');
 }
 /** 책자 시간표 칸 하나 (11-22): x = [종류, 글] 차례 (칸 글자 모양 · 순서 · 끄기 반영). 예전 칸(h · b · l · a · m · en)도 같이 */
@@ -3723,9 +3725,9 @@ function progCellS_(e, c, nameOf, t0, e0) {
   const Q = cellSeg_(e, c, nameOf), hasTg = Q.some(q => q[1] === 'tg');
   Q.forEach(q => { const [k, ty, v] = q;
     if (ty === 'tg' || (ty === 'title' && !hasTg)) o.h.push(v); else if (ty === 'title') o.b.unshift(v); else if (ty === 'sub' || ty === 'd' || ty === 'tgd') o.b.push(v); else if (ty === 'r') o.l = v; else if (ty === 'en') o.en = v; else o.m.push(v);
-    const st = (e.psty || {})[k], nm = k.startsWith('r:') && v === (q[4] || []).join(', '), rl = nm ? (((c.roleShort || {})[q[3]]) || rlb_(q[3])) : '';
+    const st = (e.psty || {})[k], nm = k.startsWith('r:') && v === (q[4] || []).join(', '), rs = (c.roleShort || {})[q[3]], rl = nm && !roleHid_(rs) ? (rs || rlb_(q[3])) + ' ' : '';
     /* 12-17 사용자: 인쇄에도 역할 이름 — 「Vn 2 김민희 / 최효영」 (첫 역할도 「악장 이혜경」, 수업 칸의 첫 역할은 이름만) */
-    const vv = ty === 'a' && nm ? rl + ' ' + (q[4] || []).join(' / ') : ty === 'r' && nm && (e.cat !== '레슨' || ['지휘', '사회', '통역', '진행'].includes(q[3])) ? rl + ' ' + v : v;
+    const vv = ty === 'a' && nm ? rl + (q[4] || []).join(' / ') : ty === 'r' && nm && (e.cat !== '레슨' || ['지휘', '사회', '통역', '진행'].includes(q[3])) ? rl + v : v;
     o.x.push(st ? [ty, vv, st] : [ty, vv]); });
   return o;
 }

@@ -8319,7 +8319,7 @@ function ebSprFind(h,q){const M=[];ebSprL(h).forEach((v,i)=>{if(v===q[1])M.push(
 function ebSprPut(n,k,i,h){const A=Object.assign({},n.sprAt||{}),N=Object.assign({},n.sprNm||{}),q=i>0&&h?ebSprKey(h,i):null;if(i>0)A[k]=i;else delete A[k];if(q)N[k]=q;else delete N[k];n.sprAt=A;n.sprNm=N;return n}
 function ebSprIdx(k,h){const T=ebSet(),i=+((T.sprAt||{})[k])||0,q=(T.sprNm||{})[k];if(!i||!q||q[0]!==i)return i;const j=ebSprFind(h,q);return j>0?j:i}
 function ebSpreadHtml(html,k,at){html=String(html||'');S.ebSpC=S.ebSpC||new Map();const FX=Math.max(0,Math.round(+(at||ebSprIdx(k,html))||0)),FIXM=/<section data-csp="1"/.test(html),CK=html+'|'+FX;const c0=S.ebSpC.get(CK);   /* 12-20 사용자: 펼침 나누는 자리(오른쪽 첫 줄)를 설정으로 저장 · 원본이 바뀌어도 그대로 */if(c0){(S.ebSprR=S.ebSprR||{})[k]=c0.r;return c0.h}
-  const d=document.createElement('div');d.className='ebc';d.style.cssText='--ebz:1;zoom:1;position:absolute;left:-14000px;top:0;pointer-events:none';d.innerHTML=html;ebHost().appendChild(d);let out=html,r={lv:0,z:1},bad=0;
+  const d=document.createElement('div');d.className='ebc';d.style.cssText='--ebz:1;zoom:1;position:absolute;left:-14000px;top:0;pointer-events:none';d.innerHTML=html;const ho=ebHost(),sd0=ho.getAttribute('data-side');if(sd0!=null)ho.removeAttribute('data-side');   /* 12-31 사용자: 우면을 보는 중에는 좌면이 숨겨져(높이 0) 못 재서 펼침이 풀려 모든 곡이 왼쪽에 나오던 것 — 재는 동안만 좌우 가림을 끔 */ho.appendChild(d);let out=html,r={lv:0,z:1},bad=0;
   try{const L=d.querySelector('section.spl'),R=d.querySelector('section.spr');
     if(L&&R&&!R.querySelector('.it,.cti')){const pr=document.createElement('div');pr.style.cssText='height:210mm;width:1px';d.appendChild(pr);const A5=pr.getBoundingClientRect().height;pr.remove();if(!(A5>100)||!(L.getBoundingClientRect().height>1)){bad=1;throw 0}   /* 12-20 사용자: 잴 수 없는 때(화면이 그려지는 중 등) 잰 값으로 펼침이 풀리던 것 — 이때는 저장하지 않고 다시 그림 */
       const H=s=>{const m=s.style.minHeight;s.style.minHeight='0';const h=s.getBoundingClientRect().height;s.style.minHeight=m;return h};
@@ -8339,7 +8339,7 @@ function ebSpreadHtml(html,k,at){html=String(html||'');S.ebSpC=S.ebSpC||new Map(
         return H(L)<=A5+1&&H(R)<=A5+1};
       const LV=[[[],1],[['fit1'],1],[['fit1','fit2'],1]];for(let z=98;z>=80;z-=2)LV.push([['fit1','fit2'],z/100]);if(FIXM)LV.length=1;   /* 12-23 사용자: 여백을 저장한 쪽은 넘쳐도 간격 · 글씨를 저절로 줄이지 않고 넘침만 알림 */
       let ok=0;for(let i=0;i<LV.length;i++){if(lay(LV[i][0],LV[i][1])){r={lv:Math.min(i,3),z:LV[i][1]};ok=1;break}}if(!ok)r=FIXM?{lv:1,z:1,fail:1}:{lv:3,z:.8,fail:1};
-      out=d.innerHTML}}catch(e){}finally{d.remove()}
+      out=d.innerHTML}}catch(e){}finally{d.remove();if(sd0!=null)ho.setAttribute('data-side',sd0)}
   if(bad){if(!S.ebSprRe&&(S.ebSprReN=(S.ebSprReN||0)+1)<=5){S.ebSprRe=1;setTimeout(()=>{S.ebSprRe=0;render()},400)}return html}S.ebSprReN=0;if(S.ebSpC.size>40)S.ebSpC.clear();S.ebSpC.set(CK,{h:out,r});(S.ebSprR=S.ebSprR||{})[k]=r;return out}
 /* 앞에 빈 쪽(MEMO) 넣기 = 펼침을 짝수 쪽에서 시작하게 */
 function ebBlankBefore(k){const L=ebItems(),x=L.find(y=>y.k===k);if(!x)return;const nk='text:'+Date.now().toString(36),nx={k:nk,kind:'text',t:'빈 쪽 (MEMO)',ord:x.ord-.5,on:true};

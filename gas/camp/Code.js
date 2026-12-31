@@ -6759,7 +6759,7 @@ function layoutImport(token, tab) {
     // 방 목록 맞추기
     const rs = roomSheet_(), have = rooms_(), H = ROOM_HEAD.length;
     added = nos.filter(n => !have.some(r => r.no === n));
-    if (added.length) rs.getRange(rs.getLastRow() + 1, 1, added.length, H).setValues(added.map(n => [n, bld, fl, '', 5].concat(Array(H - 5).fill(''))));
+    if (added.length) rs.getRange(rs.getLastRow() + 1, 1, added.length, H).setValues(added.map(n => [n, bld, fl, '', 6].concat(Array(H - 5).fill(''))));
     missing = have.filter(r => r.bld === bld && r.fl === fl && !nos.includes(r.no)).map(r => ({ no: r.no, used: r.occ.length > 0 }));
     log_('관리자 ' + a.name, '도면 불러오기', name + ' · 방 ' + nos.length + (added.length ? ' · 새 방 ' + added.join(',') : ''));
   } finally { lock.releaseLock(); }
@@ -6815,7 +6815,7 @@ function roomAddMany(token, bld, fl, nos) {
   try {
     const rs = roomSheet_(), have = rooms_().map(r => r.no), H = ROOM_HEAD.length;
     added = L.filter(n => !have.includes(n));
-    if (added.length) rs.getRange(rs.getLastRow() + 1, 1, added.length, H).setValues(added.map(n => [n, B, F, '', 5].concat(Array(H - 5).fill(''))));
+    if (added.length) rs.getRange(rs.getLastRow() + 1, 1, added.length, H).setValues(added.map(n => [n, B, F, '', 6].concat(Array(H - 5).fill(''))));
     log_('관리자 ' + a.name, '방 호수 넣기', B + ' ' + F + ' · ' + added.join(','));
   } finally { lock.releaseLock(); }
   return Object.assign(roomData(token), { added: added.length, skipped: L.length - added.length });

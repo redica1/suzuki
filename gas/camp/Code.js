@@ -961,7 +961,7 @@ function intlSave(token, list) {
       seen[k] = 1;
       const old = (sb.form.info || {})[k] || {}, p0 = sb.ppl.find(p => p.id === sb.no + '_' + k);
       if (p0 && (+p0.paidAmt || 0) > 0 && p0.type !== x.type) throw new Error(x.first + ' ' + x.last + ': payment is already confirmed, so the type cannot be changed. Please contact the association.');
-      sb.form.info[k] = Object.assign(old, { type: x.type, gender: x.gender, by: x.by, inst: x.inst, prog: x.prog, first: x.first, last: x.last, note: x.note, room: x.room, teacher: '', lessons: x.lessons || 0, noBase: !!x.noBase, mc: x.mc || [], concert: x.concert || '없음', song: x.song || '', other: !!x.other, oc: x.oc || '', ot: x.ot || '', video: x.video || '', dur: x.dur || '' });
+      sb.form.info[k] = Object.assign(old, { type: x.type, gender: x.gender, by: x.by, inst: x.inst, prog: x.prog, first: x.first, last: x.last, note: x.note, room: x.room, teacher: x.type === '해외 학생' ? (old.teacher || '') : '', lessons: x.lessons || 0, noBase: !!x.noBase, mc: x.mc || [], concert: x.concert || '없음', song: x.song || '', other: !!x.other, oc: x.oc || '', ot: x.ot || '', video: x.video || '', dur: x.dur || '' });
       const kind = x.type === '해외 학생' ? '학생' : x.type === '해외 교사' ? '교사' : '가족', name = x.first + ' ' + x.last;
       if (p0) { Object.assign(p0, { name, inst: x.inst, kind, type: x.type }); if (p0.status === '취소' && !(+p0.paidAmt > 0)) { p0.status = '정상'; p0.addAt = at; delete p0.cxAt; cxBack.push(p0); } }
       else sb.ppl.push({ id: sb.no + '_' + k, name, dtag: '', inst: x.inst, kind, type: x.type, status: '정상', pay: '전', paidAmt: 0, batch: isNew ? 1 : batch, addAt: at });

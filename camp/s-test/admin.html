@@ -6453,7 +6453,7 @@ function tmMain(L){const z=v=>String(v||'').replace(/\s/g,''),by={},at={};
 function stTeacher(L){const S2=L.filter(x=>T_PLAY.includes(x.type));const ins=[...new Set(S2.map(x=>x.inst||'미정'))].sort(instSort);
   const v=ins.includes(S.sv3)?S.sv3:'all';const F=v==='all'?S2:S2.filter(x=>(x.inst||'미정')===v);
   tmLoad();const mA=tmMain(L);
-  const keyT=x=>[mA(x.acad,x.i.teacher),x.i.teacher||'(담당 교사 없음)',x.inst||'미정'].join('\u0001');
+  const keyT=x=>[mA(x.acad,x.i.teacher),x.i.teacher||'교사 없음',x.inst||'미정'].join('\u0001');
   /* 12-31 사용자: 담당 학생이 없어도 접수한 선생님은 무조건 나오게 (0명) · 참가교사 대상 + 반주자, 스태프 · 기타 관계자는 뺌 */
   const nk=(a,t)=>String(a||'').replace(/\s/g,'')+'\u0001'+String(t||'').replace(/\s/g,''),has=new Set(F.map(x=>nk(mA(x.acad,x.i.teacher),x.i.teacher)));
   const Z=L.filter(x=>(T_TEACH.includes(x.type)||x.type==='반주자')&&(v==='all'||(x.inst||'미정')===v)&&!has.has(nk(mA(x.acad,x.p.name),x.p.name))).map(x=>[mA(x.acad,x.p.name),String(x.p.name||'').trim(),x.inst||'미정'].join('\u0001'));

@@ -6415,12 +6415,20 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const w=window.open('','_blank');if(!w){toast('새 창이 막혔어요 · 팝업을 허용해 주세요');return}
   w.document.write('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>참가교사_명단_'+d+'</title><style>@page{size:A4;margin:0}body{margin:0;background:#e9ecef}'+PT_CSS+'.ptsheet{margin:0 auto 10px}.ptz+.ptz .ptsheet{break-before:page}@media print{body{background:#fff}.ptsheet{margin:0}}</style></head><body>'+ptSheets(L).h+'</body></html>');
   w.document.close();if(b.id==='ptPdf')toast('인쇄 창에서 대상을 「PDF로 저장」으로 고르세요');setTimeout(()=>{try{w.focus();w.print()}catch(x){}},400)});
+/* 12-31 사용자: 여러 학원에 걸친 선생님은 주 학원 한 줄로 — 주 학원 = 회원 명단의 첫 번째 학원 (회원관리 「근무」의 주근무) · 한 학원에만 있는 선생님은 접수한 학원 그대로 */
+const TMEM={R:null,L:0};
+function tmLoad(){if(TMEM.R||(TMEM.L&&Date.now()-TMEM.L<30000))return;TMEM.L=Date.now();google.script.run.withSuccessHandler(r=>{TMEM.R=(r&&r.teachers)||[];if(S.tab==='stat'&&S.sv==='tch')render()}).withFailureHandler(()=>{TMEM.R=TMEM.R||[]}).memberData(S.tok)}
+function tmMain(L){const z=v=>String(v||'').replace(/\s/g,''),by={},at={};
+  (TMEM.R||[]).forEach(t=>{const A=String(t.acad||'').split(',').map(a=>a.trim()).filter(Boolean);if(A.length>1)(by[z(t.name)]=by[z(t.name)]||[]).push(A)});
+  L.forEach(x=>{const n=T_PLAY.includes(x.type)?x.i.teacher:T_TEACH.includes(x.type)?x.p.name:'';if(n)(at[z(n)]=at[z(n)]||new Set()).add(z(x.acad))});
+  return (ac,n)=>{const k=z(n),c=(by[k]||[]).filter(A=>A.some(a=>z(a)===z(ac)));return c.length===1&&c[0].filter(a=>at[k]&&at[k].has(z(a))).length>1?c[0][0]:ac}}
 function stTeacher(L){const S2=L.filter(x=>T_PLAY.includes(x.type));const ins=[...new Set(S2.map(x=>x.inst||'미정'))].sort(instSort);
   const v=ins.includes(S.sv3)?S.sv3:'all';const F=v==='all'?S2:S2.filter(x=>(x.inst||'미정')===v);
-  const keyT=x=>[x.acad,x.i.teacher||'(담당 교사 없음)',x.inst||'미정'].join('\u0001');
+  tmLoad();const mA=tmMain(L);
+  const keyT=x=>[mA(x.acad,x.i.teacher),x.i.teacher||'(담당 교사 없음)',x.inst||'미정'].join('\u0001');
   /* 12-31 사용자: 담당 학생이 없어도 접수한 선생님은 무조건 나오게 (0명) · 참가교사 대상 + 반주자, 스태프 · 기타 관계자는 뺌 */
-  const nk=(a,t)=>String(a||'').replace(/\s/g,'')+'\u0001'+String(t||'').replace(/\s/g,''),has=new Set(F.map(x=>nk(x.acad,x.i.teacher)));
-  const Z=L.filter(x=>(T_TEACH.includes(x.type)||x.type==='반주자')&&(v==='all'||(x.inst||'미정')===v)&&!has.has(nk(x.acad,x.p.name))).map(x=>[x.acad,String(x.p.name||'').trim(),x.inst||'미정'].join('\u0001'));
+  const nk=(a,t)=>String(a||'').replace(/\s/g,'')+'\u0001'+String(t||'').replace(/\s/g,''),has=new Set(F.map(x=>nk(mA(x.acad,x.i.teacher),x.i.teacher)));
+  const Z=L.filter(x=>(T_TEACH.includes(x.type)||x.type==='반주자')&&(v==='all'||(x.inst||'미정')===v)&&!has.has(nk(mA(x.acad,x.p.name),x.p.name))).map(x=>[mA(x.acad,x.p.name),String(x.p.name||'').trim(),x.inst||'미정'].join('\u0001'));
   const K=[...new Set([...F.map(keyT),...Z])].sort((x,y)=>{const [a1,t1,i1]=x.split('\u0001'),[a2,t2,i2]=y.split('\u0001');return a1.localeCompare(a2,'ko')||t1.localeCompare(t2,'ko')||instSort(i1,i2)});
   const tbl=ST(['학원','교사','전공','학생 수'],K.map(k=>{const [ac,t,i]=k.split('\u0001');return [esc(ac),esc(t),esc(i),F.filter(x=>keyT(x)===k).length]}),['합계','','',F.length],3);
   const sub=`<div class="panel subtabs"><div class="row" style="gap:6px">${[['all','전체'],...ins.map(i=>[i,i])].map(([k,l])=>`<button class="btn small ${v===k?'primary':''}" type="button" data-sv3="${esc(k)}">${esc(l)} ${k==='all'?S2.length:S2.filter(x=>(x.inst||'미정')===k).length}</button>`).join('')}<span class="hint" style="margin-left:6px">학생 정보의 「담당 교사」 기준 · 학생 + 악기하는 교사자녀</span></div></div>`;

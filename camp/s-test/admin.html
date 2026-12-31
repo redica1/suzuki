@@ -8229,15 +8229,14 @@ function ebMcp(){const M=S.EB.mc||{s:[]},P={};(M.pf||[]).forEach(p=>P[p.n]=p);co
       ${DG.map((q,i)=>(i?hd(q,i):'')+q.map(tr).join('')).join('')}</tbody></table>`};
   /* 12-30 사용자: 같은 악기 교수가 둘 이상이면(부샤츠 · 하르톡) 표 하나로 */
   const ins=g=>{const p=P[g[0].prof]||{};return p.i||''},IG=[];G.forEach(g=>{const k=ins(g),t=k&&IG.find(x=>x.k===k);if(t)t.g.push(g);else IG.push({k,g:[g]})});
-  /* 12-31 사용자: 일시별이 아니라 교수별로 — 교수 이름 줄 아래에 날짜(칸) · 시간순. 장소는 모두 같으면 맨 위 한 번, 다르면 날짜 칸에 */
+  /* 12-31 사용자: 일시별이 아니라 교수별로 — 교수 이름 줄 아래에 날짜(칸) · 시간순. 장소는 모두 같으면 맨 위 한 번, 다르면 날짜 칸에 · 칸 제목 줄(날짜 · 시간 · 곡명 · 이름)은 뺌 */
   const join=t=>{const uq=q=>[...new Set(q.map(y=>String(y.room||'').trim()).filter(Boolean))].join(' · '),A=t.g.flat(),one=new Set(A.map(y=>String(y.room||'').trim()).filter(Boolean)).size===1,top=one?uq(A):'';
     const pf=g=>{const q0=g.slice().sort((a,b)=>a.d-b.d||a.s.localeCompare(b.s)),DG=[...new Set(q0.map(y=>y.d))].map(d=>q0.filter(y=>y.d===d));
       const body=DG.map(q=>{const R=[];q.forEach(y=>{const T=mcTimes(y);y.rows.forEach((r,j)=>{if(r.t==='b')return;   /* 12-31 사용자: 책자에 휴식 줄은 뺌 (시간 계산은 그대로) */
           R.push(r.t==='n'?`<td></td><td colspan="2" class="nt">${esc(r.text)}</td>`:`<td>${esc(T[j])}</td><td class="pc">${esc(r.song)||'<span style="color:#b4423a">(곡명)</span>'}</td><td>${esc(r.n)}</td>`)})});
         return R.map((h,i)=>`<tr>${i?'':`<td class="mcpf" rowspan="${R.length}">${esc(ebDayKo(q[0].d)).replace(/\s*\(/,'<br>(')}${!one&&uq(q)?`<br><small>${esc(uq(q))}</small>`:''}</td>`}${h}</tr>`).join('')}).join('');
       return body?`<tr><th colspan="4" class="t2">${esc((P[g[0].prof]||{}).en||g[0].prof)}</th></tr>${body}`:''};
-    return `<table class="ot2 mcb"><thead><tr><th colspan="4" class="t1">${esc(MC_INS[t.k]||t.k)} Master Class</th></tr>${top?`<tr><th colspan="4" class="t3">장소: ${esc(top)}</th></tr>`:''}
-      <tr><th style="width:16%">날짜</th><th style="width:20%">시간</th><th>곡명</th><th style="width:13%">이름</th></tr></thead><tbody>${t.g.map(pf).join('')}</tbody></table>`};
+    return `<table class="ot2 mcb"><colgroup><col style="width:16%"><col style="width:20%"><col><col style="width:13%"></colgroup><thead><tr><th colspan="4" class="t1">${esc(MC_INS[t.k]||t.k)} Master Class</th></tr>${top?`<tr><th colspan="4" class="t3">장소: ${esc(top)}</th></tr>`:''}</thead><tbody>${t.g.map(pf).join('')}</tbody></table>`};
   return `<section class="bls txt mcpg">${IG.map(t=>t.g.length>1?join(t):box(t.g[0])).join('')||'<p style="color:#888">(마스터클래스 순서가 없어요 · 스케줄관리 › 마스터클래스)</p>'}</section>`}
 function ebNewImg(id,full){return `<section class="bls imgp${full?' full':''}"><img data-fid="${esc(id)}"></section>`}
 /* 12-03 빈 템플릿: 기본 · 시간표 · 음악회 틀만 (고쳐 쓰기로 채움) */

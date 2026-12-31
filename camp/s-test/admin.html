@@ -8222,7 +8222,7 @@ function ebMcp(){const M=S.EB.mc||{s:[]},P={};(M.pf||[]).forEach(p=>P[p.n]=p);co
   /* 12-30 사용자: 같은 악기 교수가 둘 이상이면(부샤츠 · 하르톡) 표 하나로 */
   const ins=g=>{const p=P[g[0].prof]||{};return p.i||''},IG=[];G.forEach(g=>{const k=ins(g),t=k&&IG.find(x=>x.k===k);if(t)t.g.push(g);else IG.push({k,g:[g]})});
   /* 12-31 사용자: 일시별이 아니라 교수별로 — 교수 이름 줄 아래에 날짜(칸) · 시간순. 장소는 모두 같으면 맨 위 한 번, 다르면 날짜 칸에 */
-  const join=t=>{const uq=q=>[...new Set(q.map(y=>y.room).filter(Boolean))].join(' · '),A=t.g.flat(),one=new Set(A.map(y=>y.room||'')).size===1,top=one?uq(A):'';
+  const join=t=>{const uq=q=>[...new Set(q.map(y=>String(y.room||'').trim()).filter(Boolean))].join(' · '),A=t.g.flat(),one=new Set(A.map(y=>String(y.room||'').trim()).filter(Boolean)).size===1,top=one?uq(A):'';
     const pf=g=>{const q0=g.slice().sort((a,b)=>a.d-b.d||a.s.localeCompare(b.s)),DG=[...new Set(q0.map(y=>y.d))].map(d=>q0.filter(y=>y.d===d));
       const body=DG.map(q=>{const R=[];q.forEach(y=>{const T=mcTimes(y);y.rows.forEach((r,j)=>{if(r.t==='b')return;   /* 12-31 사용자: 책자에 휴식 줄은 뺌 (시간 계산은 그대로) */
           R.push(r.t==='n'?`<td></td><td colspan="2" class="nt">${esc(r.text)}</td>`:`<td>${esc(T[j])}</td><td class="pc">${esc(r.song)||'<span style="color:#b4423a">(곡명)</span>'}</td><td>${esc(r.n)}</td>`)})});

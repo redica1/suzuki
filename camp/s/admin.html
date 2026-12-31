@@ -4195,6 +4195,9 @@ function got(a){return R.rooms.reduce((t,r)=>t+(r.occ||[]).filter(o=>(o.a||o.v)=
 function people(){const L=[];(S.D.subs||[]).forEach(sb=>sb.ppl.forEach(p=>{if(p.status==='취소')return;const k=p.id.slice(sb.no.length+1),i=(sb.form&&sb.form.info&&sb.form.info[k])||{};const ty=p.type||i.type||'';
   if(['교사','연수생','소속없는 중급연수생'].includes(ty))L.push({n:p.name,a:sb.acad,t:ty==='교사'?'교사':'연수교사'})}));
   (S.D.profs||[]).filter(p=>p.on).forEach(p=>{if(!L.some(x=>x.n===p.name))L.push({n:p.name,a:'교수진',t:'교수'})});return L}
+/* 12-31 사용자: 교수방 「교수 찾기」 = 교수진 「사용」 이름 전부 (캠프에 교사로 접수한 교수도). 접수했으면 인원은 접수한 학원으로 셈 */
+function profPick(){const z=v=>chkNz(v).toLowerCase(),AC={},L=[];(S.D.subs||[]).forEach(sb=>(sb.ppl||[]).forEach(p=>{const k=z(p.name),i=(sb.form&&sb.form.info&&sb.form.info[p.id.slice(sb.no.length+1)])||{};if(p.status!=='취소'&&!/학생|자녀/.test(p.type||i.type||'')&&!AC[k])AC[k]=sb.acad}));
+  (S.D.profs||[]).filter(p=>p.on&&p.name).forEach(p=>{if(!L.some(x=>z(x.n)===z(p.name)))L.push({n:p.name,a:AC[z(p.name)]||'교수진'})});return L}
 const oLab=o=>o.k==='fam'&&o.a?`${sh(o.a)} · ${famV(o)}`:sh(famV(o));
 function occTxt(r){const o=r.occ||[];if(!o.length)return '';return sh(o[0].v)+(o.length>1?` <small>+ ${o.slice(1).map(x=>esc(sh(x.v))).join(', ')}</small>`:'')}
 const kc=k=>((R.cfg&&R.cfg.colors&&R.cfg.colors.kind)||{})[k]||KCOL[k]||'#e6eef0';const kfOn=k=>!A.kf||A.kf[k]!==false;   /* 11-17: 전체 보기 방종류 색 · 체크로 켜고 끄기 */
@@ -4243,7 +4246,7 @@ function editor(){const e=A.ed,r=R.rooms.find(x=>x.no===A.sel);if(!e||!r)return 
       const M1=e.occ.length?'':'메인 · ';
       if(hasFam||k==='가족방')return `<p class="hint" style="margin:0">가족방이에요. 가족방 신청 가족만 넣어요 (학원 · 사람은 같이 못 넣어요). 이름을 치면 찾아져요.</p><div class="g2 roomadd">${pick('r_addF','＋ '+M1+'가족방 · 묶음방 신청 찾기 ('+fams.length+'가족)',fams.map(f=>[`${f.rep.name} ${f.bd?'묶음방':'가족'} ${f.n}명 · ${sh(f.sb.acad)}`,f.sb.no+'|'+f.rep.name]),'r_addFam')}</div>`;
       if(!k)return '';
-      if(k==='교수방'){const P=ppl.filter(x=>x.t==='교수'&&!inOcc(x.n));return `<div class="g2 roomadd">${pick('r_addPf','＋ '+M1+'교수 찾기 ('+P.length+'명)',P.map(x=>[`${x.n} · 교수진`,x.n]),'r_addProf')}</div>`}
+      if(k==='교수방'){const P=profPick().filter(x=>!inOcc(x.n));return `<div class="g2 roomadd">${pick('r_addPf','＋ '+M1+'교수 찾기 ('+P.length+'명)',P.map(x=>[`${x.n} · 교수진`,x.n]),'r_addProf')}</div>`}
       const A2=AL.filter(a=>!inOcc(a)).map(a=>[`${a} · 학원 (참가 ${M[a].n} · 방에 넣은 ${got(a)})`,a]).concat((R.cfg.names||[]).filter(n=>!inOcc(n)).map(n=>[`${n} · 이름`,'grp:'+n]));
       const P2=ppl.filter(x=>x.t!=='교수'&&!inOcc(x.n)).map(x=>[`${x.n} · ${x.t} · ${x.a}`,x.n]);
       const BD=(BD_ON()?bdList():[]).filter(b=>!(b.rooms||[]).some(x=>x.no!==r.no)&&!e.occ.some(o=>o.no==='B:'+b.id)).map(b=>[`${b.name} · ${(b.ppl||[]).length}명 · ${sh(b.acad)} · ${(b.ppl||[]).map(p=>p.name).join(', ')}`,b.id]);
@@ -4449,7 +4452,7 @@ function vGrid(setup){A.gMove=false;A.pos=null;A.gTy=!!setup;   /* 11-17: 방 �
   g.fac.forEach(([c,r,t])=>{if(!taken[c+','+r]&&r<=rows)cells.push(`<div class="gcell gfac" style="grid-column:${c};grid-row:${r}">${t}</div>`)});
   if(mv)for(let r=1;r<=rows;r++)for(let c=1;c<=cols;c++)if(!taken[c+','+r]&&!(gKind(A.gb)&&r===2))cells.push(`<button type="button" class="gcell gslot" data-gslot="${c},${r}" aria-label="빈 자리 ${c}열 ${r}줄"></button>`);
   L.forEach(q=>{const [c,r]=pos[q.no],ty=rTyOf(q.no),bg=ty&&ty.color?ty.color:'',u=used(q),n=peak(q);
-    const labs=[...new Set(q.occ.map(o=>o.k==='name'&&o.a&&o.a!=='교수진'?sh(o.a):oLab(o)))];   /* 11-17: 사람으로 넣어도 칸에는 학원 이름 */
+    const labs=[...new Set(q.occ.map(o=>o.k==='name'&&o.a&&o.a!=='교수진'&&q.kind!=='교수방'?sh(o.a):oLab(o)))];   /* 11-17: 사람으로 넣어도 칸에는 학원 이름 */
     const body=u?[...labs.slice(0,3).map(x=>esc(x)),labs.length>3?'+'+(labs.length-3):'',q.kind==='가족방'?famKd(q):'',`<span class="gn${n>q.cap?' over':''}">${n}인</span>`,q.memo?`<span class="gm">${esc(String(q.memo).split('\n')[0].slice(0,14))}</span>`:''].filter(Boolean).join('<br>'):'';
     const tyM=!!A.gTy,pend=!!(A.v==='setup'&&A.tyPend&&A.tyPend[q.no]!==undefined),tyx=pend?rTypes().find(t=>t.no===A.tyPend[q.no]):ty,bgx=tyx&&tyx.color?tyx.color:'';
     const hd=`<b>${esc(q.no)}</b><small>${tyx?esc(tyx.no):''}${pend?' *':''}</small>`,hst=bgx?`background:${bgx};color:${gInk(bgx)}`:'';
@@ -4632,7 +4635,7 @@ document.addEventListener('click',ev=>{if(S.tab!=='room')return;const b=ev.targe
     if(o.k==='acad')o.n=Math.min(o.n||1,left);else if((o.n||1)>left){toast(`남은 자리가 ${left}명이라 넣을 수 없어요 (정원 ${A.ed.cap}명)`);return}
     const fam=A.ed.occ.some(x=>x.k==='fam');if(fam&&o.k!=='fam'){toast('가족방에는 학원 · 사람 · 이름을 같이 넣을 수 없어요');return}if(o.k==='fam'&&A.ed.occ.some(x=>x.k!=='fam')){toast('가족은 빈 방(또는 가족방)에만 넣을 수 있어요');return}A.ed.occ.push(Object.assign({days:[],tm:''},o));render()};
   const rv=(id)=>{const x=document.getElementById(id),t=((x||{}).value||'').trim(),d=(A.dl||{})[id]||{m:{}};return t in d.m?d.m[t]:(d.free?t:'')};
-  if(b.id==='r_addProf'){const v=rv('r_addPf');if(!v){toast('목록에서 교수를 골라 주세요');return}addO({k:'name',v,a:'교수진',n:1});return}
+  if(b.id==='r_addProf'){const v=rv('r_addPf');if(!v){toast('목록에서 교수를 골라 주세요');return}addO({k:'name',v,a:(profPick().find(x=>x.n===v)||{}).a||'교수진',n:1});return}
   if(b.id==='r_addAcad'){const v0=rv('r_addA');if(!v0){toast('목록에서 학원을 골라 주세요');return}if(v0.startsWith('grp:')){addO({k:'grp',v:v0.slice(4),a:'',n:1});return}const v=v0;const M=acads();const left=Math.max(0,(M[v]?M[v].n:0)-got(v));addO({k:'acad',v,a:v,n:Math.min(left||1,A.ed.cap)});return}
   if(b.id==='r_addGrp'){const v=(document.getElementById('r_addG')||{}).value;if(!v){toast('이름을 골라 주세요 · 목록은 「방 공개 · 메인 이름」에서 정해요');return}addO({k:'grp',v,a:'',n:1});return}
   if(b.id==='r_addName'){const v=rv('r_addP');if(!v){toast('사람 이름을 넣어 주세요');return}const p=people().find(x=>x.n===v);addO({k:'name',v,a:p?p.a:'',n:1});return}

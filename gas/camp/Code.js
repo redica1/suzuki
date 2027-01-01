@@ -5637,9 +5637,9 @@ function issRps_(r) { let L = []; try { L = JSON.parse(String(r['답글들'] || 
   return L.filter(x => x && x.text).map(x => Object.assign({ k: x.k === 't' ? 't' : 'a', by: String(x.by || ''), at: String(x.at || ''), text: String(x.text), old: x.old ? 1 : 0 }, x.ed ? { ed: String(x.ed), eb: String(x.eb || '') } : {})); }   /* 12-16 ed · eb = 관리자가 고친 때 · 사람 */
 function issPush_(sh, row, r, rp) { const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf('답글들'); if (c < 0) return;
   const L = issRps_(r).map(x => { const o = Object.assign({}, x); if (!o.old) delete o.old; return o; }).concat([rp]).slice(-60); sh.getRange(row, c + 1).setValues([[JSON.stringify(L)]]); }
-/* 01-01 사용자: 문의마다 답변 담당 — 숙박 정찬양 · 개인레슨/마클/협연 최서희 · 오후음악회 박정연 · 악보 황선경 · 전체 스케쥴 김가현 (설정 「문의 답변 담당」에서 바꿈 · 글마다 직접 고를 수도) */
+/* 01-01 사용자: 문의마다 답변 담당 — 숙박 정찬양 · 개인레슨/마클/협연 최서희 · 오후음악회 박정연 · 악보 황선경 · 전체 스케쥴 김가현 · 입금/취소 조진의 (설정 「문의 답변 담당」에서 바꿈 · 글마다 직접 고를 수도) */
 const DUTY_KEYS = ['room', 'lesson', 'con', 'score', 'sched', 'pay', 'etc'];
-const DUTY_DEF = { room: '정찬양', lesson: '최서희', con: '박정연', score: '황선경', sched: '김가현' };
+const DUTY_DEF = { room: '정찬양', lesson: '최서희', con: '박정연', score: '황선경', sched: '김가현', pay: '조진의' };
 function dutyMap_() { let m = null; try { m = JSON.parse(String(setting_('문의 답변 담당') || 'null')); } catch (e) {} return m && typeof m === 'object' && !Array.isArray(m) ? Object.assign({}, DUTY_DEF, m) : DUTY_DEF; }
 function dutyKey_(cat, text) {
   const t = String(text || ''), oh = /오후\s*음악/.test(t);
@@ -5652,7 +5652,8 @@ function dutyKey_(cat, text) {
   return 'etc';
 }
 const dutyWait_ = x => x.state === '미해결' || (x.state !== '해결' && x.rps.length > 0 && x.rps[x.rps.length - 1].k === 't');
-function dutyNames_() { return staff_().filter(x => x.on).map(x => x.name); }
+/* 담당자(관리자 권한)로 등록된 선생님 + 답변 담당으로 정해 둔 이름 */
+function dutyNames_() { const M = dutyMap_(); return [...new Set(staff_().filter(x => x.on).map(x => x.name).concat(Object.keys(M).map(k => String(M[k] || '')), Object.keys(DUTY_DEF).map(k => DUTY_DEF[k])).filter(Boolean))]; }
 /** 관리자: 글 하나의 담당 바꾸기 (name 비면 저절로 · '-' = 담당 없음) */
 function adminIssDuty(token, row, name) {
   const a = adm_(token); need_(a, ['q', 'room']); name = String(name || '').trim();
@@ -5673,7 +5674,7 @@ function adminDutySave(token, m) {
 /** 선생님(접수 화면): 내가 답변 담당인 기다리는 문의 */
 function dutyIss(token) {
   const u = who_(token); if (!u || !u.tid || u.admin) return { ok: true, list: [] };
-  const s = staff_().find(x => x.on && x.tid === u.tid); if (!s) return { ok: true, list: [] };
+  const s = staff_().find(x => x.on && x.tid === u.tid) || (dutyNames_().includes(u.name) && teachers_().filter(t => t.name === u.name).length === 1 ? { name: u.name } : null); if (!s) return { ok: true, list: [] };
   return { ok: true, list: issues_().filter(x => x.duty === s.name && dutyWait_(x)).reverse().map(x => ({ no: x.no, at: x.at, name: x.name, acad: x.acad, text: x.text.slice(0, 160) })) };
 }
 function issues_() {

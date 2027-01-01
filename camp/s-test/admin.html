@@ -8607,7 +8607,8 @@ function ebClean(html,keepCls,keepCsp){const t=document.createElement('template'
     const cs=c.getAttribute('colspan'),rs=c.getAttribute('rowspan');
     const cv=keepCsp&&c.tagName==='SECTION'&&c.hasAttribute('data-csp')?EB_CSPV.map(v=>[v,String(st.getPropertyValue(v)||'').trim()]).filter(a=>/^-?[\d.]+(mm)?$/.test(a[1])):null;   /* 12-20 사용자: 인쇄 PDF 에 여백 조절이 안 먹힘 — 다듬기에서 data-csp · 여백 변수가 지워졌음 → 인쇄 · 새 창에서만 남김 (저장 HTML 에는 안 남김) */
     const ci=keepCsp&&c.classList.contains('it')?['--ikc','--ipc','--ikw','--ipw'].map(v=>[v,String(st.getPropertyValue(v)||'').trim()]).filter(a=>/^(auto|minmax\(0(px)?, ?auto\)|fit-content\([\d.]+mm\)|[\d.]+mm)$/.test(a[1])):keepCsp&&c.classList.contains('stw')?['--stlh'].map(v=>[v,String(st.getPropertyValue(v)||'').trim()]).filter(a=>/^\d(\.\d+)?$/.test(a[1])):[];   /* 12-26 곡별 칸 폭도 인쇄에 · 12-31 시간표 줄 간격도 (인쇄에서 늘 1.22 로 나가던 것) */
-    [...c.attributes].forEach(a=>c.removeAttribute(a.name));
+    const cfl=cv?c.getAttribute('data-csfill'):null;   /* 01-01 「쪽 꽉」도 인쇄 · 새 창에 */
+    [...c.attributes].forEach(a=>c.removeAttribute(a.name));if(/^\d+(\.\d+)?$/.test(cfl||''))c.setAttribute('data-csfill',cfl);
     if(fid)c.setAttribute('data-fid',fid);if(cls)c.setAttribute('class',cls);if(/^\d{1,2}$/.test(cs||''))c.setAttribute('colspan',cs);if(/^\d{1,2}$/.test(rs||''))c.setAttribute('rowspan',rs);
     const css=Object.keys(keep).map(p=>p+':'+keep[p]).concat(cv?cv.map(a=>a[0]+':'+a[1]):[],ci.map(a=>a[0]+':'+a[1])).join(';');if(cv)c.setAttribute('data-csp','1');if(css)c.setAttribute('style',css)})};
   walk(t.content);return t.innerHTML}

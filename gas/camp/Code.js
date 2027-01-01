@@ -5164,7 +5164,7 @@ function adminData(token) {
   let songsDef = {}, progsDef = {}; try { songsDef = songDef_(); progsDef = progDef_(); } catch (e) {}
   let nr = null; try { nr = nrgState_(); } catch (e) {}
   let joined = null; try { joined = joinedTids_(); } catch (e) {}
-  return { joined, nr, today: today_(), subs, admin, cx, teams: teams_(subs), issues: issues_(), profs: profs_(), profRm: profRoomInfo_(), me: me_(me), camp: campPublic_(), scholar: scholTiers_(), mail, songsDef, progsDef };
+  return { joined, nr, today: today_(), subs, admin, cx, teams: teams_(subs), issues: issues_(), duty: { map: dutyMap_(), names: dutyNames_() }, profs: profs_(), profRm: profRoomInfo_(), me: me_(me), camp: campPublic_(), scholar: scholTiers_(), mail, songsDef, progsDef };
 }
 function setAdminCols_(pid, vals) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SH.P);
@@ -5637,12 +5637,12 @@ function chgMail_(u) {
 /* ---------------- 게시판 게시판 (「문의」 시트) ----------------
    글은 시트 한 줄(칸 13개)이라 용량 걱정 없음. 사진은 드라이브 「캠프 문의 사진」 폴더에(5MB까지). */
 const ISS = '문의';
-const ISS_HEAD = ['번호', '일시', '이름', '연락처 뒤4자리', '학원', '화면', '내용', '사진', '상태', '답변', '처리일', '처리자', '환경', '교사ID', '이메일', '분류', '답글들', '읽음'];   /* 12-01 답글들 = [{k:a|t, by, at, text}] 시간순 · 읽음 = 선생님이 답글을 본 때 */   // 이메일 (11-15): 해외 게시판(로그인 없이 이름 · 이메일)   // 교사ID (11-11): 회원 계정으로 로그인해 쓴 글 → 회원관리 문의와 연결
+const ISS_HEAD = ['번호', '일시', '이름', '연락처 뒤4자리', '학원', '화면', '내용', '사진', '상태', '답변', '처리일', '처리자', '환경', '교사ID', '이메일', '분류', '답글들', '읽음', '담당'];   /* 01-01 담당 = 직접 고른 답변 담당 (비면 저절로) */   /* 12-01 답글들 = [{k:a|t, by, at, text}] 시간순 · 읽음 = 선생님이 답글을 본 때 */   // 이메일 (11-15): 해외 게시판(로그인 없이 이름 · 이메일)   // 교사ID (11-11): 회원 계정으로 로그인해 쓴 글 → 회원관리 문의와 연결
 const ISS_STATES = ['미해결', '해결 중', '해결'];
 function issSheet_() {
   const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(ISS);
   if (!sh) { sh = ss.insertSheet(ISS); sh.appendRow(ISS_HEAD); sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('@'); }
-  else { const h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String); let n = h.filter(String).length; ['교사ID', '이메일', '분류', '답글들', '읽음'].forEach(k => { if (h.indexOf(k) < 0) sh.getRange(1, ++n).setValue(k); }); }
+  else { const h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String); let n = h.filter(String).length; ['교사ID', '이메일', '분류', '답글들', '읽음', '담당'].forEach(k => { if (h.indexOf(k) < 0) sh.getRange(1, ++n).setValue(k); }); }
   return sh;
 }
 /* 12-01 사용자: 답글을 덮어쓰지 않고 시간순으로 쌓음 (예전 답변 한 개는 첫 답글로) */
@@ -5651,12 +5651,50 @@ function issRps_(r) { let L = []; try { L = JSON.parse(String(r['답글들'] || 
   return L.filter(x => x && x.text).map(x => Object.assign({ k: x.k === 't' ? 't' : 'a', by: String(x.by || ''), at: String(x.at || ''), text: String(x.text), old: x.old ? 1 : 0 }, x.ed ? { ed: String(x.ed), eb: String(x.eb || '') } : {})); }   /* 12-16 ed · eb = 관리자가 고친 때 · 사람 */
 function issPush_(sh, row, r, rp) { const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf('답글들'); if (c < 0) return;
   const L = issRps_(r).map(x => { const o = Object.assign({}, x); if (!o.old) delete o.old; return o; }).concat([rp]).slice(-60); sh.getRange(row, c + 1).setValues([[JSON.stringify(L)]]); }
+/* 01-01 사용자: 문의마다 답변 담당 — 숙박 정찬양 · 개인레슨/마클/협연 최서희 · 오후음악회 박정연 · 악보 황선경 (설정 「문의 답변 담당」에서 바꿈 · 글마다 직접 고를 수도) */
+const DUTY_KEYS = ['room', 'lesson', 'con', 'score', 'pay', 'etc'];
+const DUTY_DEF = { room: '정찬양', lesson: '최서희', con: '박정연', score: '황선경' };
+function dutyMap_() { let m = null; try { m = JSON.parse(String(setting_('문의 답변 담당') || 'null')); } catch (e) {} return m && typeof m === 'object' && !Array.isArray(m) ? m : DUTY_DEF; }
+function dutyKey_(cat, text) {
+  const t = String(text || ''), oh = /오후\s*음악/.test(t);
+  if (cat === '가족방 · 숙소') return 'room';
+  if (cat === '입금 · 금액') return 'pay';
+  if (/악보/.test(t)) return 'score';
+  if (cat === '음악회 · 곡') return !oh && /협연|이브닝|오디션|마스터|마클/.test(t) ? 'lesson' : 'con';
+  if (cat === '레슨') return oh && !/레슨|마스터|마클|협연|이브닝/.test(t) ? 'con' : 'lesson';
+  return 'etc';
+}
+const dutyWait_ = x => x.state === '미해결' || (x.state !== '해결' && x.rps.length > 0 && x.rps[x.rps.length - 1].k === 't');
+function dutyNames_() { return staff_().filter(x => x.on).map(x => x.name); }
+/** 관리자: 글 하나의 담당 바꾸기 (name 비면 저절로 · '-' = 담당 없음) */
+function adminIssDuty(token, row, name) {
+  const a = adm_(token); need_(a, ['q', 'room']); name = String(name || '').trim();
+  if (name && name !== '-' && !dutyNames_().includes(name)) throw new Error('담당자로 등록된 선생님만 고를 수 있어요.');
+  const lock = lock_();
+  try { const sh = issSheet_(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), r = rows_(ISS).find(x => x._row === row); if (!r || !r['번호']) throw new Error('글을 찾지 못했어요. 새로 불러와 주세요.');
+    sh.getRange(row, h.indexOf('담당') + 1).setValues([[name]]); log_('관리자 ' + a.name, '문의 담당 ' + (name === '-' ? '없음' : name || '저절로'), String(r['번호'])); } finally { lock.releaseLock(); }
+  return adminData(token);
+}
+/** 관리자: 종류마다 답변 담당 정하기 */
+function adminDutySave(token, m) {
+  const a = adm_(token); need_(a, 'q'); const ok = dutyNames_(), o = {};
+  DUTY_KEYS.forEach(k => { const v = String((m || {})[k] || '').trim(); if (v && !ok.includes(v)) throw new Error('담당자로 등록된 선생님만 고를 수 있어요.'); o[k] = v; });
+  ensureSettings_(); const sh = SpreadsheetApp.getActive().getSheetByName('설정'), r = rows_('설정').find(x => String(x['항목']) === '문의 답변 담당');
+  if (r) sh.getRange(r._row, 2).setValues([[JSON.stringify(o)]]); else sh.appendRow(['문의 답변 담당', JSON.stringify(o), '문의 종류마다 답변 담당 (문의사항 › 답변 담당 정하기)']);
+  log_('관리자 ' + a.name, '문의 답변 담당', JSON.stringify(o)); return adminData(token);
+}
+/** 선생님(접수 화면): 내가 답변 담당인 기다리는 문의 */
+function dutyIss(token) {
+  const u = who_(token); if (!u || !u.tid || u.admin) return { ok: true, list: [] };
+  const s = staff_().find(x => x.on && x.tid === u.tid); if (!s) return { ok: true, list: [] };
+  return { ok: true, list: issues_().filter(x => x.duty === s.name && dutyWait_(x)).reverse().map(x => ({ no: x.no, at: x.at, name: x.name, acad: x.acad, text: x.text.slice(0, 160) })) };
+}
 function issues_() {
-  issSheet_();
+  issSheet_(); const DM = dutyMap_();
   return rows_(ISS).filter(r => r['번호']).map(r => ({ row: r._row, no: String(r['번호']), at: pdt_(r['일시']), name: String(r['이름']), p4: String(r['연락처 뒤4자리'] || ''), acad: String(r['학원'] || ''),
     where: String(r['화면'] || ''), text: String(r['내용'] || ''), pic: String(r['사진'] || ''), state: String(r['상태'] || '미해결'), reply: String(r['답변'] || ''),
     done: dstr_(r['처리일']), by: String(r['처리자'] || ''), env: String(r['환경'] || ''), tid: String(r['교사ID'] || ''), email: String(r['이메일'] || ''), cat: String(r['분류'] || '') || issCat_(r['내용'], r['화면'], r['환경']),
-    rps: issRps_(r), seen: String(r['읽음'] || '') })).map(x => Object.assign(x, { need: !x.rps.length || x.rps[x.rps.length - 1].k === 't' }));
+    rps: issRps_(r), seen: String(r['읽음'] || ''), dutyM: String(r['담당'] || '').trim() })).map(x => Object.assign(x, { need: !x.rps.length || x.rps[x.rps.length - 1].k === 't', duty: x.dutyM === '-' ? '' : x.dutyM || String(DM[dutyKey_(x.cat, x.text)] || '') })).map(x => Object.assign(x, { wait: dutyWait_(x) }));
 }
 /* 안 되는 것 알리기 · 게시판 글 저절로 분류 (11-16 사용자). 낱말 + 화면 기준 · 관리자가 바꿀 수 있음 */
 const ISS_WHERE = ['접수가 안 돼요', '방 요청', '입금 · 취소 · 환불', '앙상블 · 레슨 · 시간표', '질문'];   /* 12-16 접수 화면 게시판 「어떤 글인가요」(Q_W) — 관리자가 바꿀 수 있음 */

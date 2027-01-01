@@ -1205,7 +1205,7 @@ function vHome(){const st=stats();const t=(k,v,s,w,cls)=>`<div class="tile ${w?'
   const CX=(S.D.cx||[]).filter(c=>c.why!=='차액 환불'||true),sumCx=k=>CX.filter(c=>c.state===k).reduce((s,c)=>s+(+c.amt||0),0),nCx=k=>CX.filter(c=>c.state===k).length;
   const ML=S.D.mail;const mlv=ML?`<div class="hsec mailst"><div class="spread"><p style="margin:0"><b>메일</b>${ML.supa?` 오늘 보낸 메일 <b>${Number(ML.sent||0).toLocaleString('ko-KR')}통</b>${ML.failToday?` · <b class="bad">오늘 못 보낸 메일 ${ML.failToday}통</b> <small class="hint">(협회 메일 보내기 앱 「못 보낸 메일」 탭)</small>`:''} ·`:''} 남은 수 <b class="${ML.left!=null&&ML.left<20?'bad':''}">${ML.left==null?'-':Number(ML.left).toLocaleString('ko-KR')}${ML.supa&&ML.limit?' / '+Number(ML.limit).toLocaleString('ko-KR'):''}</b>${ML.fail?` · <b class="bad">못 보낸 메일 ${ML.fail}통</b>`:' · 못 보낸 메일 없음'}</p>${ML.fail?`<button class="btn small primary" type="button" id="mailRetry">못 보낸 메일 다시 보내기 (${ML.fail})</button>`:''}</div></div>`:'';
   return mlv+`<div class="hsec"><h3>인원 <span class="hint">취소한 사람 빼고 · 통계와 같은 기준</span></h3><div class="tiles">
-    ${t('총 참가 인원',L.length+'명')}
+    ${t('총 참가 인원',(L.length+pfExtra().length)+'명')}
     ${t('교사 인원',T.length+'명')}
     ${t('학생 인원',Sx.length+'명')}
     ${ins.map(i=>{const a=T.filter(x=>(x.inst||'미정')===i).length,b=Sx.filter(x=>(x.inst||'미정')===i).length;return t(esc(i),(a+b)+'명','',false,'inst')}).join('')}</div></div>
@@ -5669,7 +5669,7 @@ function portalLink(){const eat=visTabs().some(x=>x[0]==='camp');return `${eat?'
 function dashPin(){if(!S.D||S.tab==='dash'||!dashCan())return '';if(!S.dash){dashLoad();return ''}const on=S.dash.some(x=>x.k===S.tab);
   return `<button type="button" class="${on?'on':''}" data-dpin="${S.tab}" aria-pressed="${on}" aria-label="${on?'대시보드에서 빼기':'대시보드에 추가'}" title="${on?'누르면 내 대시보드에서 빼요':'이 메뉴를 내 대시보드에 넣어요'}">${on?'★':'☆'}<small style="font-size:14px"> ${on?'대시보드에 있음':'대시보드에 추가'}</small></button>`}
 function dashNum(k){try{const st=stats();
-  const N={subs:[st.n,'참가 인원'],rp:[st.rp,'입금 신고 · 확인 전'],cx:[st.cx,'처리할 취소'],q:[st.q,'안 끝난 글'],lnk:[lnkRows().filter(x=>x.st==='new').length,'새로 연결'],room:[famReqOpen()+ROOM.rqUnread()+NRG.count('room')+CHN.count('room'),'방 요청'],tt:[NRG.count('lesson')+CHN.count('lesson'),'새 요청']}[k];
+  const N={subs:[st.n+pfExtra().length,'참가 인원'],rp:[st.rp,'입금 신고 · 확인 전'],cx:[st.cx,'처리할 취소'],q:[st.q,'안 끝난 글'],lnk:[lnkRows().filter(x=>x.st==='new').length,'새로 연결'],room:[famReqOpen()+ROOM.rqUnread()+NRG.count('room')+CHN.count('room'),'방 요청'],tt:[NRG.count('lesson')+CHN.count('lesson'),'새 요청']}[k];
   return N||null}catch(e){return null}}
 const DASH_WARN=['rp','cx','q','lnk','room','tt'];
 function dashMini(k){try{if(k==='subs')return (S.D.subs||[]).slice(-3).reverse().map(sb=>[sb.acad||'',(sb.ppl||[]).filter(p=>p.status!=='취소').length+'명']);

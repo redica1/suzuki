@@ -1464,7 +1464,7 @@ function subQ(sb,p,q){if(!String(q||'').trim())return true;return qHit(subHay(sb
 /* 12-01 접수 확인 신청 내용 도우미 */
 const SD_T=['교사','연수생','소속없는 중급연수생','해외 교사'],SD_IA={'바이올린':'Vn','첼로':'Vc','비올라':'Va','플루트':'Fl','피아노':'Pf'};
 /* 01-01 사용자: 차수는 학원 첫 접수가 아니라 그 사람이 들어온 날 기준 (금액과 같은 차수) */
-function pRnd(sb,p){if(p&&p.rndN)return p.rndN;const d=String((p&&p.addAt)||'').slice(0,10),R=((S.D&&S.D.camp)||{}).rounds||[];if(d&&R.length&&!isIntlSb(sb))return (R.find(r=>d<=String(r.to||'9999'))||R[R.length-1]).n;return sb.round||''}
+function pRnd(sb,p){if(isIntlSb(sb))return '';if(p&&p.rndN)return p.rndN;const d=String((p&&p.addAt)||'').slice(0,10),R=((S.D&&S.D.camp)||{}).rounds||[];if(d&&R.length)return (R.find(r=>d<=String(r.to||'9999'))||R[R.length-1]).n;return sb.round||''}
 function sdInf(x){return ((x.sb.form&&x.sb.form.info)||{})[x.p.id.slice(x.sb.no.length+1)]||{}}
 function sdAge(i){if(i.man!==''&&i.man!=null&&!isNaN(+i.man))return +i.man;const y=+String(i.by||'').slice(0,4);return y>1900?new Date().getFullYear()-y:''}
 function sdIns(p,i){const v=p.inst||i.inst||'';return SD_IA[v]||v||''}
@@ -6640,7 +6640,7 @@ const feeR=(t,r)=>+((CF()[t]||[])[r])||0;
 const fee1=t=>feeR(t,0);
 function rmix(){const n=RN().length,R=(B.P.base.rmix||[]).slice(0,n).map(v=>+v||0);while(R.length<n)R.push(R.length?0:1);return R.some(v=>v>0)?R:R.map((v,i)=>i?0:1)}
 function feeOf(t){const R=rmix(),tot=R.reduce((a,v)=>a+v,0);return R.reduce((a,v,i)=>a+v*feeR(t,i),0)/tot}
-function liveRounds(){const n=RN(),m=n.map(()=>0);(S.D.subs||[]).forEach(sb=>{sb.ppl.forEach(p=>{const i=n.indexOf(pRnd(sb,p));if(i>=0&&p.status==='정상')m[i]++})});return m}
+function liveRounds(){const n=RN(),m=n.map(()=>0);(S.D.subs||[]).forEach(sb=>{sb.ppl.forEach(p=>{const i=isIntlSb(sb)?0:n.indexOf(pRnd(sb,p));if(i>=0&&p.status==='정상')m[i]++})});return m}
 function avgFee(){const M=B.P.mix||{};let n=0,s=0;Object.keys(M).forEach(t=>{n+=+M[t]||0;s+=(+M[t]||0)*feeOf(t)});return n?s/n:0}
 const incAmt=(i,N)=>(+i.amt||0)*fx(i.cur)*(i.scale==='person'?(N==null?nb():N)/nb():1);
 function calc(N,sc){const fee=N*avgFee(),inc=B.P.inc.reduce((t,i)=>t+incAmt(i,N),0),cost=B.P.lines.reduce((t,l)=>t+amt(l,N,sc),0),rev=fee+inc,cut=rev*(+B.P.base.cut.pct||0)/100;return {N,fee,inc,rev,cost,pro:rev-cost,cut,after:rev-cost-cut}}

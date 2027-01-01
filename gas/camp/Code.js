@@ -5637,15 +5637,16 @@ function issRps_(r) { let L = []; try { L = JSON.parse(String(r['답글들'] || 
   return L.filter(x => x && x.text).map(x => Object.assign({ k: x.k === 't' ? 't' : 'a', by: String(x.by || ''), at: String(x.at || ''), text: String(x.text), old: x.old ? 1 : 0 }, x.ed ? { ed: String(x.ed), eb: String(x.eb || '') } : {})); }   /* 12-16 ed · eb = 관리자가 고친 때 · 사람 */
 function issPush_(sh, row, r, rp) { const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), c = h.indexOf('답글들'); if (c < 0) return;
   const L = issRps_(r).map(x => { const o = Object.assign({}, x); if (!o.old) delete o.old; return o; }).concat([rp]).slice(-60); sh.getRange(row, c + 1).setValues([[JSON.stringify(L)]]); }
-/* 01-01 사용자: 문의마다 답변 담당 — 숙박 정찬양 · 개인레슨/마클/협연 최서희 · 오후음악회 박정연 · 악보 황선경 (설정 「문의 답변 담당」에서 바꿈 · 글마다 직접 고를 수도) */
-const DUTY_KEYS = ['room', 'lesson', 'con', 'score', 'pay', 'etc'];
-const DUTY_DEF = { room: '정찬양', lesson: '최서희', con: '박정연', score: '황선경' };
-function dutyMap_() { let m = null; try { m = JSON.parse(String(setting_('문의 답변 담당') || 'null')); } catch (e) {} return m && typeof m === 'object' && !Array.isArray(m) ? m : DUTY_DEF; }
+/* 01-01 사용자: 문의마다 답변 담당 — 숙박 정찬양 · 개인레슨/마클/협연 최서희 · 오후음악회 박정연 · 악보 황선경 · 전체 스케쥴 김가현 (설정 「문의 답변 담당」에서 바꿈 · 글마다 직접 고를 수도) */
+const DUTY_KEYS = ['room', 'lesson', 'con', 'score', 'sched', 'pay', 'etc'];
+const DUTY_DEF = { room: '정찬양', lesson: '최서희', con: '박정연', score: '황선경', sched: '김가현' };
+function dutyMap_() { let m = null; try { m = JSON.parse(String(setting_('문의 답변 담당') || 'null')); } catch (e) {} return m && typeof m === 'object' && !Array.isArray(m) ? Object.assign({}, DUTY_DEF, m) : DUTY_DEF; }
 function dutyKey_(cat, text) {
   const t = String(text || ''), oh = /오후\s*음악/.test(t);
   if (cat === '가족방 · 숙소') return 'room';
   if (cat === '입금 · 금액') return 'pay';
   if (/악보/.test(t)) return 'score';
+  if (!oh && /오케|그룹\s*(레슨|수업)|스케[쥴줄]|일정|시간표/.test(t) && !/교수님?\s*레슨|개인\s*레슨|마스터|마클|협연|이브닝/.test(t)) return 'sched';
   if (cat === '음악회 · 곡') return !oh && /협연|이브닝|오디션|마스터|마클/.test(t) ? 'lesson' : 'con';
   if (cat === '레슨') return oh && !/레슨|마스터|마클|협연|이브닝/.test(t) ? 'con' : 'lesson';
   return 'etc';

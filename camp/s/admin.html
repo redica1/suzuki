@@ -3907,6 +3907,9 @@ function view(){
 document.addEventListener('click',ev=>{if(!ACTON())return;const b=ev.target.closest('button');if(b&&b.id==='a_retry'){ERR='';load();render()}});
 /* 12-21 사용자: 정산 › 「교사별 스케쥴」 — 교사 한 줄 · 날짜 한 칸 (시트 「교사별_전체_스케쥴」 H~K열처럼 시간 · 장소 · 일정 · 역할) */
 const BSO={};let bsB=null,bsR=[];
+/* 01-02 사용자: 대상이 일정 이름 · 세부에 이미 적혀 있으면(「그룹레슨 Vn 2A(~ 헨델 부레)」) 다시 안 적음 — 안 적힌 악기만 (Vn 1 은 Vn 10 · 1A · 1~3 과 다름) */
+function bsTg(e){const z=x=>String(x||'').replace(/\+/g,'이상').replace(/[,，]/g,'·').replace(/[-–〜]/g,'~').replace(/\s+/g,''),h=z([e.title,e.sub].filter(Boolean).join(' | '));
+  return tgTxt(e.tg).split(' / ').filter(t=>{const k=z(t);if(!k)return false;for(let i=h.indexOf(k);i>=0;i=h.indexOf(k,i+1))if(!/^([0-9AB·~]|이상|이하)/.test(h.slice(i+k.length)))return false;return true}).join(' / ')}
 const bsIt=id=>(ST.st[id]||{items:[]}).items;   /* 12-30 사용자: 전체 스케쥴에 일정이 없어도 명단에는 늘 나옴 (취소 · 뺀 사람 빼고) */
 /* 12-30 사용자: 「교사별 부재입력」을 전체 스케쥴에서 교사별 스케쥴 밑으로 */
 function bsBar(){const zero=P().filter(p=>p.kind!=='연수생'&&!ST.st[p.id]).length,cl=Object.values(ST.st).filter(x=>x.clash||x.off).length,abs=S.bsv==='abs';
@@ -3921,7 +3924,7 @@ function payView(){
   /* 12-27 사용자: 학원 · 악기 · 구분 · 요일(빈칸 등) 필터 + 일정 내용까지 찾기 */
   const q=(S.bsq||'').trim().toLowerCase(),F=S.bsf=S.bsf||{},all=P().filter(p=>ST.st[p.id]||!gone(p.id)),on=Object.values(F).some(v=>v&&v.length)||!!q||!!S.bsno;
   const day=(p,d)=>bsIt(p.id).filter(i=>i.e.d===d),tx=x=>evLabel(x).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
-  const hit=p=>[p.n,p.acad,sdAc(p.acad),p.inst,RLB(p.inst),p.kind].concat(bsIt(p.id).flatMap(({e,r})=>[e.s,e.room,tx(e),r,RLB(r)])).join(' | ').toLowerCase();
+  const hit=p=>[p.n,p.acad,sdAc(p.acad),p.inst,RLB(p.inst),p.kind].concat(bsIt(p.id).flatMap(({e,r})=>[e.s,e.room,tx(e),tgTxt(e.tg),r,RLB(r)])).join(' | ').toLowerCase();
   /* 12-28 사용자: 선택창마다 여러 개 고르기 — 한 칸에서 고른 것 중 하나라도 맞으면 나옴 · 찾기는 선택창 안에서 (교사 이름 · 장소 · 일정 · 역할도 고를 수 있음) */
   const tl=e=>[e.title,e.cat==='공연'&&e.stage!=='본공연'?e.stage:'',e.sub].filter(Boolean).join(' '),dv=({e,r})=>[e.cat,'p:'+(e.room||''),'e:'+tl(e),'r:'+RLB(r)];
   const dO=d=>{const I=all.flatMap(p=>day(p,d)),g=(c,f)=>[...new Set(I.map(f))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')).map(x=>[c+x,x]);return [['0','빈칸'],['1','일정 있음']].concat(CATS.map(c=>[c,catLbl(c)]),g('p:',i=>i.e.room||''),g('e:',i=>tl(i.e)),g('r:',i=>RLB(i.r)))};
@@ -3934,7 +3937,7 @@ function payView(){
   const cell=(id,d)=>{const its=bsIt(id).filter(i=>i.e.d===d).sort((a,b)=>mins(a.e.s)-mins(b.e.s));
     const ot=offTxt(A.unav[id],d),nt=noTxt(A.unav[id],d),fl=(ot?`<span class="pill bad">${ot}</span>`:'')+(nt?`<span class="pill due">${esc(nt)}</span>`:'');   /* 12-30 사용자: 부재입력(못 옴 · 수업 못함 · 직접 만든 항목)도 표시 */
     if(!its.length)return fl?`<td style="text-align:center;white-space:normal;vertical-align:top"><div class="bsfl">${fl}</div></td>`:'<td class="faint" style="text-align:center">-</td>';
-    return `<td style="white-space:normal;vertical-align:top;min-width:120px">${fl?`<div class="bsfl">${fl}</div>`:''}${its.map(({e,r})=>{const ov=ovTxt(e,{n:id,r});return `<div class="kbx pvw ${kCls(e)}"${ov?` title="${esc(ov)}"`:''}>${ov?OVD(id,r):''}<b class="num">${esc(e.s)}</b> ${esc(e.room)}<br>${evLabel(e)} · ${esc(r)}</div>`}).join('')}</td>`};   /* 12-21 사용자: 겹침 표시 — 초급(연수생 · Orch 보조) 빨간 점 · 일반 교사 파란 점 */
+    return `<td style="white-space:normal;vertical-align:top;min-width:120px">${fl?`<div class="bsfl">${fl}</div>`:''}${its.map(({e,r})=>{const ov=ovTxt(e,{n:id,r});return `<div class="kbx pvw ${kCls(e)}"${ov?` title="${esc(ov)}"`:''}>${ov?OVD(id,r):''}<b class="num">${esc(e.s)}</b> ${esc(e.room)}<br>${evLabel(e)} · ${esc(r)}${bsTg(e)?`<br>${esc(bsTg(e))}`:''}</div>`}).join('')}</td>`};   /* 01-02 사용자: 대상도 적기 · 12-21 사용자: 겹침 표시 — 초급(연수생 · Orch 보조) 빨간 점 · 일반 교사 파란 점 */
   return `<div class="panel"><div class="row" style="gap:6px;flex-wrap:wrap"><input type="search" id="bs_q" value="${esc(S.bsq||'')}" aria-label="이름 · 학원 · 악기 · 장소 · 일정 찾기" autocomplete="off" style="width:min(290px,100%)"><span class="pill mute">${R.length}명</span>${on?'<button class="btn small ghost" type="button" id="bs_x">필터 지우기</button>':''}<span class="hint">${RDOT}겹침 (연수생 · Orch 보조) ${BDOT}겹침 (교사)</span><label style="display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px;cursor:pointer"><input type="checkbox" id="bs_no" ${S.bsno?'checked':''} style="width:auto;margin:0">스케쥴 없는 교사</label>${bsBar()}</div>${bsChips(all,F)}</div>
   <div class="panel tbl bsw"><table data-trk="v3"><thead><tr><th class="bsn">순번</th><th style="text-align:left">교사명</th><th class="bsi">악기</th><th class="bsk">구분</th>${D.days.map(dl=>`<th>${esc(dl)}</th>`).join('')}</tr>
   <tr><th></th><th>${sel('ac','교사명 · 학원',uq(p=>sdAc(p.acad)).concat(all.slice().sort((a,b)=>a.n.localeCompare(b.n,'ko')).map(p=>['n:'+p.id,p.n+(p.acad?' · '+sdAc(p.acad):'')])))}</th><th>${sel('in','악기',uq(p=>p.inst||'-').map(([v])=>[v,RLB(v)]))}</th><th>${sel('kd','구분',uq(p=>p.kind||'-'))}</th>${D.days.map((dl,d)=>`<th>${sel('d'+d,dl,dO(d))}</th>`).join('')}</tr></thead>
@@ -3948,7 +3951,7 @@ function bsChips(all,F){const O=['Vn','Va','Vc','Bass','Fl','Pf'],ix=v=>{const i
 document.addEventListener('click',ev=>{if(S.tab!=='bsch')return;const b=ev.target.closest&&ev.target.closest('[data-bsc]');if(!b)return;const [k,v]=b.dataset.bsc.split('|'),F=S.bsf=S.bsf||{};if(b.getAttribute('aria-pressed')==='true'){F.kd=[];F.in=[]}else{F.kd=[k||'-'];F.in=v?[v]:[]}render()});
 /* 12-31 사용자: 교사명은 이름만 (소속 줄 · 꼬리표 없음) — 교수는 접수 · 교수진 두 곳에 있어 동명이인처럼 소속이 붙던 것. 이 표에 같은 이름이 둘이면 그때만 소속 */
 /* 12-30 사용자: 교사별 스케쥴 엑셀로 받기 — 화면에 보이는 사람만 (필터 · 찾기 그대로) · 칸 모양도 화면처럼 */
-function bsXlsx(){const ev=({e,r})=>[e.s,e.room].filter(Boolean).join(' ')+'\n'+[[e.title,e.cat==='공연'&&e.stage!=='본공연'?e.stage:'',e.sub].filter(Boolean).join(' '),r].filter(Boolean).join(' · ');
+function bsXlsx(){const ev=({e,r})=>[e.s,e.room].filter(Boolean).join(' ')+'\n'+[[e.title,e.cat==='공연'&&e.stage!=='본공연'?e.stage:'',e.sub].filter(Boolean).join(' '),r].filter(Boolean).join(' · ')+(bsTg(e)?'\n'+bsTg(e):'');
   const rows=[['교사명','학원','악기','구분'].concat(D.days)].concat(bsR.map(p=>[bsR.some(o=>o.id!==p.id&&o.n===p.n)?LB(p.id):p.n,p.acad?sdAc(p.acad):'',p.inst||'',p.kind||''].concat(D.days.map((x,d)=>bsIt(p.id).filter(i=>i.e.d===d).sort((a,b)=>mins(a.e.s)-mins(b.e.s)).map(ev).join('\n\n')))));
   return xlsxMake([{name:'교사별 스케쥴',rows,fills:[rows[0].map(()=>'#e3f2fd')],bold:{0:true},widths:[16,16,9,10].concat(D.days.map(()=>32)),freeze:1}])}
 document.addEventListener('click',ev=>{if(ev.target.id!=='bs_xl')return;if(!bsR.length){toast('받을 사람이 없어요');return}

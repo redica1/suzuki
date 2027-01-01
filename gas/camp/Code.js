@@ -467,6 +467,7 @@ function jfPromote_(sid, L, c, sh) {
   const g = (r, k) => String(r[c(k)] == null ? '' : r[c(k)]).replace(/^'/, '').trim(), r0 = L[0].r, nm = s => String(s || '').replace(/\s/g, '');
   const markAll = (st, memo) => { L.forEach(x => jfMark_(sh, c, x.i, st, '', memo)); return { sid, st }; };
   if (regPre_()) return markAll('접수 시작 전', '접수 시작일에 자동으로 옮겨요');
+  { const d = regShut_(); if (d && (g(r0, '받은 때') || stamp_()).slice(0, 10) > d) return markAll('접수 마감 뒤', '접수 마감 뒤에 들어온 신청이라 옮기지 않음'); }   /* 01-01 */
   const at = g(r0, '받은 때') || stamp_(), writer = g(r0, '작성자').replace(/\s+/g, ' '), ph = g(r0, '휴대전화').replace(/\D/g, ''), email = g(r0, '이메일');
   const guest = g(r0, '회원 구분') === '비회원' || L.every(x => /^비회원/.test(g(x.r, '참가자 구분')));
   let acad = g(r0, '학원(캠프)');
@@ -846,7 +847,7 @@ function intlLogin(email, code, agree) {
  *  접속 코드는 화면에 한 번 보여 주고 그 이메일로도 보냄(다음에 들어올 때 씀). 이미 있는 이메일이면 단체를 새로 만들지 않고 코드를 그 이메일로 다시 보냄 */
 function intlMail_(g, why) { return sendMail_({ to: g.email, subject: '[' + camp_().base.name.replace('스즈키 겨울 음악제', 'Suzuki Winter Music Camp') + '] Your access code', name: 'Suzuki Association of Korea', body: 'Group: ' + g.name + '\nAccess code: ' + g.code + '\n\nSign in again at https:\/\/app.suzukimusickorea.org/camp/intl.html with this email and code.\n(' + why + ')', kind: '해외 코드' }); }
 function intlSignup(o, agree) {
-  const C = camp_(); if (C.base.intl === false) return { ok: false, msg: 'Overseas registration is closed. Please contact the association.' };
+  const C = camp_(); if (C.base.intl === false || regShut_(C)) return { ok: false, msg: 'Overseas registration is closed. Please contact the association.' };
   o = o || {}; const name = String(o.name || '').trim().replace(/\s+/g, ' ').replace(/[·|,]/g, ' ').slice(0, 40), email = String(o.email || '').trim().toLowerCase(), lead = String(o.lead || '').trim().slice(0, 40), country = String(o.country || '').trim().slice(0, 30);
   if (name.length < 2) return { ok: false, msg: 'Please enter your group name.' };
   if (!country) return { ok: false, msg: 'Please enter your country.' };
@@ -916,7 +917,8 @@ function intlData(token) { const u = intlWho_(token); return Object.assign({ ok:
 function intlSave(token, list) {
   { const o = regPre_(); if (o) throw new Error('Registration opens on ' + o + ' (Korea time).'); }
   const u = intlWho_(token), g = intlGroups_().find(x => x.id === u.id); if (!g || !g.on) throw new Error('This group is not active.');
-  if (!Array.isArray(list)) throw new Error('Nothing to save.'); if (list.length > 150) throw new Error('Up to 150 people per group.');
+  if (!Array.isArray(list)) throw new Error('Nothing to save.');
+  if (!u.admin && regShut_()) { const sb0 = loadSubs_().find(x => x.intl && x.intlId === g.id), ok = k => !!(sb0 && k && sb0.ppl.some(p => p.id === sb0.no + '_' + k && p.status !== '취소')); if (list.some(x => !ok(x && x.key))) throw new Error('Registration closed on ' + regShut_() + '. New participants can no longer be added.'); }   /* 01-01 접수 마감 */ if (list.length > 150) throw new Error('Up to 150 people per group.');
   const clean = list.map((x, n) => {
     const first = String(x.first || '').trim().replace(/\s+/g, ' ').slice(0, 40), last = String(x.last || '').trim().replace(/\s+/g, ' ').slice(0, 40), at = 'Row ' + (n + 1) + ': ';
     if (!first || !last) throw new Error(at + 'Please enter first name and last name.');
@@ -1548,7 +1550,7 @@ function parentInit() {
   /* 11-15 사용자: 학부모가 추가레슨 횟수 · 마스터클래스를 고름 → 교수진의 마스터클래스(악기 · 시간 · 금액) */
   const mcs = profPublic_().filter((p, i, a) => p.mc && a.findIndex(q => q.mc && q.n === p.n && q.i === p.i) === i).map(p => ({ n: p.n, i: p.i, min: +p.min || 45, fee: +p.fee || 0 }));
   let pre = '', early = []; try { pre = regPre_(C); early = pre ? earlyAcads_() : []; } catch (x) {}   /* 11-27 학원 접수 시작 전이면 학부모 화면에 「접수가 열리면 학원이 접수해요」 */
-  return { ok: true, stg: qaOn_(), pre, early, open: C.base.member !== false && pa.length > 0, acads: pa, mcs, lessonMax: OPT.lessonMax, camp: { name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, consent: (C.consent.items || []).filter(x => x.on), refund: C.refund, roomCap: (C.opt || {}).roomCap || 4,
+  return { ok: true, stg: qaOn_(), pre, early, shut: regShut_(C), open: C.base.member !== false && pa.length > 0, acads: pa, mcs, lessonMax: OPT.lessonMax, camp: { name: C.base.name, start: C.base.start, end: C.base.end, place: C.base.place }, consent: (C.consent.items || []).filter(x => x.on), refund: C.refund, roomCap: (C.opt || {}).roomCap || 4,
     /* 예상 참가비 (11-15): 학생 · 첫 보호자 · 동반가족 · 15개월 미만 × 차수, 지금 차수, 학생 회비 · 가족방 빈 자리 · 추가레슨 */
     price: { fees: ['학생', '회원의 첫번째 보호자', '회원의 그외 악기 안하는 동반가족', '동반가족 중 15개월 미만'].reduce((o, k) => { o[k] = C.fees[k] || []; return o; }, {}), rounds: C.rounds.map(r => ({ n: r.n, from: r.from, to: r.to })), ri: curRound_(C), dues: +(C.opt || {}).studentDues || 0, empty: +(C.opt || {}).roomEmptyFee || 0, lesson: +(C.opt || {}).lessonFee || 0, busBy: pa.reduce((o, a) => { const b = acadBank_(a); o[a] = (b && b.bus) || { r: 0, g: 0, b: 0, off: false, one: true }; return o; }, {}), roundsBy: pa.reduce((o, a) => { o[a] = acadRounds_(a, C).map(r => ({ n: r.n, from: r.from, to: r.to })); return o; }, {}) }, slugs: pa.reduce((o, a) => { o[slugOf_(a)] = a; return o; }, {}) };
 }
@@ -1608,6 +1610,7 @@ function parentSave(tok, d) {
   try {
     const sh = parentSheet_(), L = parentRows_(), had = L.find(r => r.phone === u.ph && r.acad === u.ac);
     const ph = "'" + u.ph.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'), j = JSON.stringify(x);
+    { const d = regShut_(); if (d && (!had || had.st === '취소')) throw new Error(shutMsg_(d)); }   /* 01-01 접수 마감 */
     if (had && had.st === '담음') throw new Error('학원 선생님이 이미 접수에 담아서 고칠 수 없어요. 바꿀 게 있으면 학원 선생님께 말씀해 주시거나, 아래 「취소 · 환불 요청」을 해 주세요.');   /* 11-28 사용자: 담은 뒤에는 학부모 수정 막기 */
     if (had) { sh.getRange(had._row, 2, 1, 7).setValues([[u.ac, u.nm, ph, j, had.at0, stamp_(), had.st === '담음' ? '바뀜' : had.st === '바뀜' ? '바뀜' : '보냄']]); if (had.st === '취소' && had.m && had.m.cx) { delete had.m.cx; sh.getRange(had._row, 12).setValue(JSON.stringify(had.m)); } if (had.m && (had.m.del || had.m.ed)) { delete had.m.del; delete had.m.ed; sh.getRange(had._row, 12).setValue(JSON.stringify(had.m)); } }   /* 취소한 뒤 다시 보내면 새로 참가 */
     else { const id = 'P' + String(L.reduce((m, r) => Math.max(m, +r.id.slice(1) || 0), 0) + 1).padStart(4, '0'); sh.appendRow([id, u.ac, u.nm, ph, j, stamp_(), stamp_(), '보냄', '', '']); }
@@ -2720,6 +2723,7 @@ function submitNew(token, sb) {
 function submitNew0_(token, sb) {
   const u = who_(token); regGate_(sb && sb.acad);
   if (!u.acads.includes(sb.acad)) throw new Error('이 학원으로 접수할 수 없어요.');
+  { const rid = sb.reqId; if (!(rid && (CacheService.getScriptCache().get('req_' + rid) || loadSubs_().some(x => x.reqId === rid)))) shutGate_(u); }   /* 01-01 접수 마감 (이미 들어간 접수를 다시 보낸 것은 그대로 확인) */
   /* 속도 (11-13 몰림 시험: 10명 동시에 4명이 BUSY): 잠그기 전에 읽고 검사 · 잠근 동안은 번호만 받고 바로 붙여 씀 · 메일은 잠금 밖 */
   const C = CacheService.getScriptCache();
   if (sb.reqId) { const d = C.get('req_' + sb.reqId); if (d) return Object.assign({ ok: true, no: d, again: true }, bundle_(u.acads, u.name)); }
@@ -2829,6 +2833,7 @@ function saveSubs0_(token, subs) {
       if (!canEdit_(u, cur)) throw new Error(sb.no + '는 ' + cur.owner + ' 선생님이 낸 접수라 고칠 수 없어요.');
       if (sb.acad && sb.acad !== cur.acad) throw new Error(sb.no + '는 ' + cur.acad + ' 접수예요. ' + sb.acad + ' 학생은 새 접수로 신청해 주세요. (고친 내용은 저장하지 않았어요)');   /* 11-23 다른 학원 학생으로 덮어써서 원래 학생이 빠지던 것 막기 */
       sb.acad = cur.acad; sb.owner = cur.owner; if (cur.contact) sb.contact = cur.contact; else delete sb.contact; sb.createdAt = cur.createdAt; sb.no = cur.no; sb.reqId = cur.reqId; sb.rev = (+cur.rev || 0) + 1;
+      if ((sb.ppl || []).some(p => { const c = cur.ppl.find(x => x.id === p.id); return p.status !== '취소' && (!c || c.status === '취소'); })) shutGate_(u);   /* 01-01 접수 마감: 사람 추가 · 다시 참가 막음 */
       pplUniq_(sb);   /* 12-07 사용자: 이미 있는 사람을 또 「캠프 신청」하면 같은 ID 두 줄로 저장되던 것 (인스즈키 배옥) */
       famGate_(cur, sb);
       sb.ppl.forEach(p => { const c = cur.ppl.find(x => x.id === p.id); p.addAt = !c ? stamp_() : (c.status === '취소' && p.status !== '취소' && !(+c.paidAmt > 0)) ? stamp_() : (c.addAt || p.addAt || ''); });   /* 11-23 추가 일시 = 누른 시각 (새 사람 · 되살린 사람) · 있던 사람은 그대로 */
@@ -3272,7 +3277,11 @@ function regPre_(c) { c = c || camp_(); try { if (String(setting_('테스트 로
 /* 11-27 사용자: 「먼저 여는 학원」 예외 없앰 — 모든 학원이 공지한 접수 시작일에 같이 열림 (설정 줄이 남아 있어도 안 씀 · 시험은 STG 「테스트 로그인」) */
 function earlyAcads_() { return []; }
 function regGate_(acad) { if (acad && earlyAcads_().includes(String(acad))) return; const o = regPre_(); if (o) throw new Error('접수는 ' + (+o.slice(5, 7)) + '월 ' + (+o.slice(8, 10)) + '일부터 받아요. 그때 다시 와 주세요.'); }
-function campPublic_() { const c = camp_(), pp = parentPilot_(); return Object.assign({}, c, { ri: curRound_(c), pre: regPre_(c), pq: pp === null || pp.length > 0, songs: songList_(), songMeta: songMeta_(), progs: progList_() || PROG_DEFAULT_ }); }   /* 12-01 사용자: 권수목록 시트가 비어 있으면 신청서 기본(10권 이상까지) — 새 접수 화면 기본 목록이 6권에서 끊겨 있었음 */
+/* 01-01 사용자 「캠프 접수 완전 마감」: 캠프 설정 「접수 마감」 날짜가 지나면 새 접수 · 사람 추가 · 다시 참가를 막음 (이미 신청한 사람 고치기 · 입금 · 취소는 그대로 · 관리자는 넣을 수 있음). 날짜를 뒤로 미루면 다시 열림. STG(「테스트 로그인」)는 언제나 열림 */
+function regShut_(c) { c = c || camp_(); try { if (String(setting_('테스트 로그인') || '').trim()) return ''; } catch (e) { } const d = String((c.base || {}).close || ''); return /^\d{4}-\d{2}-\d{2}$/.test(d) && today_() > d ? d : ''; }
+function shutMsg_(d) { return '캠프 접수는 ' + (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일에 마감했어요. 새로 신청하거나 사람을 더 넣을 수 없어요.'; }
+function shutGate_(u) { if (u && u.admin) return; const d = regShut_(); if (d) throw new Error(shutMsg_(d)); }
+function campPublic_() { const c = camp_(), pp = parentPilot_(); return Object.assign({}, c, { ri: curRound_(c), pre: regPre_(c), shut: regShut_(c), pq: pp === null || pp.length > 0, songs: songList_(), songMeta: songMeta_(), progs: progList_() || PROG_DEFAULT_ }); }   /* 12-01 사용자: 권수목록 시트가 비어 있으면 신청서 기본(10권 이상까지) — 새 접수 화면 기본 목록이 6권에서 끊겨 있었음 */
 /* ---- 음악회 곡 목록 (11-15 사용자: 학생이 고르는 곡 목록을 관리자가 직접) — 시트 「곡목록」 (악기 · 곡 · 순서). 비어 있으면 신청서에 들어 있는 기본 목록을 씀 ---- */
 const SONG_SH = '곡목록';
 function songList_() {

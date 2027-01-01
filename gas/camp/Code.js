@@ -127,7 +127,7 @@ const P_HEAD = ['참가자ID', '접수번호', '차수', '학원', '접수 교�
   '현재 진도', '선호 교수1', '선호 교수2', '추가 레슨', '마스터클래스', '음악회', '음악회 곡', '가족방', '참가비', '레슨·MC', '연회비', '가족방비', '청구액', '상태',
   '입금 상태', '신고 입금자명', '신고 입금일', '신고 금액', '신고 메모', '[운영진] 입금확인일', '[운영진] 입금확인액', '[운영진] 메모', '오가는 방법'];   /* 11-23 오가는 방법(왕복 · 단체 버스/자차)은 맨 끝 (운영진 칸 자리 그대로) */
 const ADMIN_COLS = ['[운영진] 입금확인일', '[운영진] 입금확인액', '[운영진] 메모'];
-const CX_HEAD = ['요청 일시', '접수번호', '학원', '요청 교사', '참가자', '사유', '환불 예정액', '은행', '계좌번호', '예금주', '진단서', '처리', '처리일', '메모', '참가자ID', '신청액', '입금액', '적용 규정', '접수일'];
+const CX_HEAD = ['요청 일시', '접수번호', '학원', '요청 교사', '참가자', '사유', '환불 예정액', '은행', '계좌번호', '예금주', '진단서', '처리', '처리일', '메모', '참가자ID', '신청액', '입금액', '적용 규정', '접수일', '회장님 승인'];
 
 /* ---------------- 웹 앱 ---------------- */
 function doGet(e) {
@@ -2885,8 +2885,9 @@ function saveSubs0_(token, subs) {
           if (other) throw new Error(p.name + '은(는) 이미 ' + other.no + '에 접수돼 있어서 다시 참가할 수 없어요.');
           delete p.cxAt; delete p.cxWhy; delete p.cxFee; delete p.cxRule; p.rejoinAt = stamp_();
           log_(u.name, '다시 참가', sb.no + ' · ' + p.name);
-          markCx_(sb.no, p.id, '바로 취소', '다시 참가', '선생님이 다시 참가로 되돌림');
+          markCx_(sb.no, p.id, '바로 취소', '다시 참가', '선생님이 다시 참가로 되돌림'); if (isTchP_(p)) markCx_(sb.no, p.id, '취소 확정', '다시 참가', '선생님이 다시 참가로 되돌림');
         }
+        if (p.status !== '정상' && b.status === '정상' && !p.refund && !u.admin && isTchP_(b)) throw new Error(TCH_OK_MSG);
         if (p.status === '취소' && b.status === '정상' && !p.refund) {
           if ((+p.paidAmt || 0) > 0) throw new Error(p.name + '은(는) 방금 입금이 확인됐어요. 화면을 새로 고친 뒤 「취소 요청」으로 다시 해 주세요.');
           p.cxAt = stamp_();
@@ -2941,6 +2942,12 @@ function overRefundReq(token, req) {
   return Object.assign({ ok: true }, bundle_(u.acads, u.name));
 }
 
+/** 01-01 사용자: 교사 · 연수생은 신청한 뒤 취소하려면 날짜와 상관없이 회장님 승인(문자 · 이메일 캡처)이 꼭 있어야 함 · 입금 전이어도 바로 취소가 아니라 요청으로 · 관리자 모드는 캡처 없이도 됨 (전화로 허락받은 때) */
+const TCH_OK_MSG = '교사 · 연수생 취소는 회장님 승인이 필요해요. 「내 접수 내역」에서 취소를 누르고 승인받은 문자나 이메일 캡처를 올려 주세요.';
+/* 교사 · 연수생 모두 (내부 교수진은 교사로 접수하므로 포함) · 외부 교수진(초빙교수 · 초청강사 · 해외 교사 등)은 제외 */
+const isTchP_ = p => ['교사', '연수생', '소속없는 중급연수생'].includes(String((p && p.type) || ''));
+function cxFeeOf_(b) { const R = camp_().refund || {}, td = today_(), rule = (R.rules || []).find(r => td <= r.until) || R.after || {}, rate = Math.max(0, Math.min(100, +rule.rate || 0));
+  return { fee: Math.round(((+b.fee || 0) + (+b.lesson || 0) + (+b.room || 0)) * (100 - rate) / 100), label: String(rule.label || '') }; }
 /** 환불 요청: 계좌·진단서는 「환불요청」 시트와 드라이브 폴더에만 (접수 내용 JSON에는 넣지 않음) */
 function cancelReq(token, req) {
   const u = who_(token);
@@ -2955,6 +2962,8 @@ function cancelReq(token, req) {
     ps.forEach(p => { const st = p.status === '취소' ? ['요청', '환불 예정', '환불 완료', '취소 확정'] : ['요청', '환불 예정'];
       const d = CXR.find(r => st.includes(String(r['처리'] || '요청')) && String(r['참가자ID'] || '').split(',').includes(p.id));
       if (d) throw new Error(p.name + '은(는) ' + String(d['요청 일시']).slice(5, 16) + '에 이미 취소 · 환불을 요청했어요. 다시 요청하지 않아도 돼요.'); }); }
+  const tchCx = ps.some(isTchP_);
+  if (tchCx && !u.admin && !(req.okFile && req.okFile.data)) throw new Error(TCH_OK_MSG);
   guardRepTeam_(sb.no, loadSubs_(), true, sb.ppl.filter(p => p.status === '정상' && !(req.ids || []).includes(p.id)).length);
   req.acad = sb.acad; req.names = ps.map(p => p.name);
   applyAdmin_(sb, adminMap_());
@@ -2990,9 +2999,12 @@ function cancelReq(token, req) {
   if (req.file && req.file.data) {
     link = drivePut_('진단서', `${req.acad}-${req.names.join('_')}-${Utilities.formatDate(new Date(), TZ, 'yyyyMMdd')}-${req.file.name}`, req.file.type || 'application/octet-stream', req.file.data, false).url;   /* 12-03 드라이브 다리 */
   }
+  let okLink = '';
+  if (req.okFile && req.okFile.data) okLink = drivePut_('회장님 승인', `${req.acad}-${req.names.join('_')}-${Utilities.formatDate(new Date(), TZ, 'yyyyMMdd')}-${req.okFile.name}`, req.okFile.type || 'application/octet-stream', req.okFile.data, false).url;
+  if (tchCx && !(paidAmt > 0)) { const F = ps.map(cxFeeOf_), fee = F.reduce((t, f) => t + f.fee, 0); req.amt = 0; req.rule = fee > 0 ? '입금 전 취소 · 수수료 ' + fee + '원 청구 (' + F[0].label + ')' : '입금 전 취소 (환불 없음)'; }
   ensureHead_(SH.CX, CX_HEAD);
   SpreadsheetApp.getActive().getSheetByName(SH.CX).appendRow([stamp_(), req.no, req.acad, u.name, req.names.join(', '), req.why, req.amt || 0,
-    req.bank || '', req.acct ? "'" + req.acct : '', req.holder || '', link, '요청', '', keepNote, (req.ids || []).join(','), baseAmt, paidAmt, String(req.rule || '').slice(0, 60)]);
+    req.bank || '', req.acct ? "'" + req.acct : '', req.holder || '', link, '요청', '', keepNote, (req.ids || []).join(','), baseAmt, paidAmt, String(req.rule || '').slice(0, 60), '', okLink]);
   log_(u.name, '환불 요청', req.no + ' · ' + req.names.join(', '));
   if (rm) {
     if (rm.amt > 0 || rmPaid > 0) {
@@ -5130,7 +5142,7 @@ function adminData(token) {
   ensureHead_(SH.CX, CX_HEAD);
   const cx = rows_(SH.CX).filter(r => r['접수번호']).map(r => ({ row: r._row, at: String(r['요청 일시']), no: String(r['접수번호']), acad: String(r['학원']), by: String(r['요청 교사']),
     names: String(r['참가자']), why: String(r['사유']), amt: +r['환불 예정액'] || 0, bank: String(r['은행'] || ''), acct: String(r['계좌번호'] || ''), holder: String(r['예금주'] || ''),
-    doc: String(r['진단서'] || ''), state: String(r['처리'] || '요청'), done: dstr_(r['처리일']), memo: String(r['메모'] || ''), ids: String(r['참가자ID'] || '').split(',').filter(Boolean), base: +r['신청액'] || 0, paid: +r['입금액'] || 0, rule: String(r['적용 규정'] || ''), okAt: dstr_(r['접수일']) }));
+    doc: String(r['진단서'] || ''), state: String(r['처리'] || '요청'), done: dstr_(r['처리일']), memo: String(r['메모'] || ''), ids: String(r['참가자ID'] || '').split(',').filter(Boolean), base: +r['신청액'] || 0, paid: +r['입금액'] || 0, rule: String(r['적용 규정'] || ''), okAt: dstr_(r['접수일']), okf: String(r['회장님 승인'] || '') }));
   // 통계용: 예전 접수라 사람마다 악기가 비어 있으면 명단에서 채워서 보냄 (시트에는 안 씀)
   const inst = {}; teachers_().forEach(t => inst['t_' + t.id] = t.inst); rows_(SH.S).forEach(r => inst[String(r['ID'])] = String(r['악기'] || ''));
   subs.forEach(sb => sb.ppl.forEach(p => { if (!p.inst) { const k = p.id.slice(sb.no.length + 1), i = (sb.form && sb.form.info && sb.form.info[k]) || {}; p.inst = i.inst || inst[k] || ''; } }));
@@ -5366,14 +5378,18 @@ function adminRefund(token, row, action, date, memo, amt) {
       });
       writeSub_(sb, false);
     } else if (sb) {
+      let preCx = false;
       sb.ppl.forEach(p => {
         const hit = ids.length ? ids.includes(p.id) : String(r['참가자']).split(', ').includes(p.name) && p.status === '취소요청';
         if (!hit) return;
-        if (action === '접수') { p.status = '취소'; p.refund = { amt: money, okAt: today_(), date: '' }; }
+        /* 01-01 입금 전 교사 취소 요청: 접수하면 예전 「입금 전 바로 취소」와 같게 (수수료는 요청한 날 기준) */
+        const pre = /^입금 전 취소/.test(String(r['적용 규정'] || '')) && !(money > 0) && !(+((adminMap_()[p.id] || {}).amt) > 0);
+        if (action === '접수' && pre) { const m = String(r['적용 규정']).match(/수수료 (\d+)원 청구 \((.*)\)?/); p.status = '취소'; p.cxAt = stamp_(); p.cxWhy = String(r['사유'] || '').slice(0, 40); delete p.refund; if (m && +m[1] > 0) { p.cxFee = +m[1]; p.cxRule = m[2].replace(/\)$/, ''); } else { delete p.cxFee; delete p.cxRule; } preCx = true; }
+        else if (action === '접수') { p.status = '취소'; p.refund = { amt: money, okAt: today_(), date: '' }; }
         else if (action === '완료') { p.status = '취소'; p.refund = Object.assign({ okAt: today_() }, p.refund || {}, { amt: money, date }); }
         else { p.status = '정상'; delete p.refund; p.cxRejected = stamp_(); p.cxWhy = memo || ''; }
       });
-      writeSub_(sb, false); writeTeams_(all);
+      writeSub_(sb, false); writeTeams_(all); if (preCx) famSync_();
     }
     const rmId = (ids.find(x => /^ROOM:/.test(x)) || '').slice(5);   /* 12-20 가족방 함께 취소: 접수 · 완료 → 방 취소 (대표 청구에서 빠짐) · 완료 → 대표 입금액에서 환불액 뺌 · 반려 → 방 그대로 */
     if (rmId) { const fsh = famSheet_(), rm = famRooms_().find(x => x.id === rmId);

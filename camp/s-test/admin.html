@@ -1464,7 +1464,7 @@ function subQ(sb,p,q){if(!String(q||'').trim())return true;return qHit(subHay(sb
 /* 12-01 접수 확인 신청 내용 도우미 */
 const SD_T=['교사','연수생','소속없는 중급연수생','해외 교사'],SD_IA={'바이올린':'Vn','첼로':'Vc','비올라':'Va','플루트':'Fl','피아노':'Pf'};
 /* 01-01 사용자: 차수는 학원 첫 접수가 아니라 그 사람이 들어온 날 기준 (금액과 같은 차수) */
-function pRnd(sb,p){return (p&&p.rndN)||sb.round||''}
+function pRnd(sb,p){if(p&&p.rndN)return p.rndN;const d=String((p&&p.addAt)||'').slice(0,10),R=((S.D&&S.D.camp)||{}).rounds||[];if(d&&R.length&&!isIntlSb(sb))return (R.find(r=>d<=String(r.to||'9999'))||R[R.length-1]).n;return sb.round||''}
 function sdInf(x){return ((x.sb.form&&x.sb.form.info)||{})[x.p.id.slice(x.sb.no.length+1)]||{}}
 function sdAge(i){if(i.man!==''&&i.man!=null&&!isNaN(+i.man))return +i.man;const y=+String(i.by||'').slice(0,4);return y>1900?new Date().getFullYear()-y:''}
 function sdIns(p,i){const v=p.inst||i.inst||'';return SD_IA[v]||v||''}

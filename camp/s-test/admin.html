@@ -4418,7 +4418,7 @@ function rwCalc(w,M){const L=w.m.map(m=>rwMem(m,M)),V=L.filter(x=>!x.gone),rs=[.
   const st=w.ok?'ok':bad.length?'bad':wait.length?'wait':'ok';return {w,L,rs,st,why:w.ok?[]:bad.length?bad:wait.filter(t=>t!=='배정 전')}}
 function rwAll(){const M=acads();return (S.RW||[]).map(w=>rwCalc(w,M))}
 const rwBadN=()=>{try{return S.RW?rwAll().filter(x=>x.st==='bad').length:0}catch(e){return 0}};
-function rwPanel(){if(S.RWE)return '';rwLoad();if(!S.RW)return '<div class="panel hint">요청 묶음을 불러오고 있어요…</div>';
+function rwPanel(){if(S.RWE)return '';rwLoad();if(!S.RW)return '<div class="panel hint">방 요청을 불러오고 있어요…</div>';
   const C=rwAll(),f=A.rwf||'all',ed=!RO(),n=k=>C.filter(x=>x.st===k).length,O={bad:0,wait:1,ok:2},KO={near:0,same:1,room:2};
   const PL={bad:'<span class="pill bad">어긋남</span>',wait:'<span class="pill due">아직</span>',ok:'<span class="pill ok">지켜짐</span>'};
   const L=C.filter(x=>f==='all'||x.st===f).sort((a,b)=>O[a.st]-O[b.st]||(!!b.w.q-!!a.w.q)||KO[a.w.k]-KO[b.w.k]);
@@ -4428,12 +4428,12 @@ function rwPanel(){if(S.RWE)return '';rwLoad();if(!S.RW)return '<div class="pane
       <td>${q?`여 ${q.f} · 남 ${q.m}<br><small class="faint">방 ${q.r}</small>`:'-'}</td>
       <td class="l rwt">${c.why.map(t=>`<div style="color:${c.st==='bad'?'var(--bad)':'inherit'}">${esc(t)}</div>`).join('')}${w.q?`<div class="rwq">확인 필요: ${esc(w.q)}</div>`:''}${w.memo?`<div>${esc(w.memo)}</div>`:''}</td>
       <td>${ed?`<button class="btn small" type="button" data-rwed="${esc(w.id)}">고치기</button><button class="btn small ghost" type="button" data-rwok="${esc(w.id)}">${w.ok?'확인 풀기':'확인함'}</button>`:''}</td></tr>`};
-  return `<div class="panel rwp"><div class="spread"><h3 style="margin:0">요청 묶음</h3><div class="row" style="gap:6px">${[['all','전체',C.length],['bad','어긋남',n('bad')],['wait','아직',n('wait')],['ok','지켜짐',n('ok')]].map(([k,l,c])=>`<button class="btn small ${f===k?'primary':''}" type="button" data-rwf="${k}">${l} ${c}</button>`).join('')}${ed?'<button class="btn small" type="button" data-rwadd="1">＋ 요청 묶음</button>':''}</div></div>
-    ${L.length?`<table class="mtbl rwtb"><colgroup><col style="width:9%"><col style="width:10%"><col style="width:37%"><col style="width:12%"><col style="width:22%"><col style="width:10%"></colgroup><thead><tr><th>상태</th><th>요청</th><th>누구</th><th>인원</th><th>확인 · 메모</th><th></th></tr></thead><tbody>${L.map(row).join('')}</tbody></table>`:'<p class="hint" style="margin:8px 0 0">해당하는 요청 묶음이 없어요.</p>'}</div>${A.rwE?rwEditor():''}`}
+  return `<div class="panel rwp"><div class="spread"><h3 style="margin:0">방 요청 정리</h3><div class="row" style="gap:6px">${[['all','전체',C.length],['bad','어긋남',n('bad')],['wait','아직',n('wait')],['ok','지켜짐',n('ok')]].map(([k,l,c])=>`<button class="btn small ${f===k?'primary':''}" type="button" data-rwf="${k}">${l} ${c}</button>`).join('')}${ed?'<button class="btn small" type="button" data-rwadd="1">＋ 방 요청</button>':''}</div></div>
+    ${L.length?`<table class="mtbl rwtb"><colgroup><col style="width:9%"><col style="width:10%"><col style="width:37%"><col style="width:12%"><col style="width:22%"><col style="width:10%"></colgroup><thead><tr><th>상태</th><th>요청</th><th>누구</th><th>인원</th><th>확인 · 메모</th><th></th></tr></thead><tbody>${L.map(row).join('')}</tbody></table>`:'<p class="hint" style="margin:8px 0 0">해당하는 방 요청이 없어요.</p>'}</div>${A.rwE?rwEditor():''}`}
 function rwOpts(){const M=acads(),o={};Object.keys(M).sort((a,b)=>a.localeCompare(b,'ko')).forEach(a=>o[a+' (학원 전체)']={k:'acad',v:a,n:a});
   Object.values(rwPpl()).forEach(x=>{let l=x.p.name+' · '+sh(x.sb.acad);if(o[l])l+=' · '+tyS(x.p.type);while(o[l])l+=' ';o[l]={k:'p',v:x.p.id,n:x.p.name}});return o}
 function rwEditor(){const e=A.rwE,P=rwPpl(),ck=(k,l)=>`<label class="row" style="gap:4px"><input type="checkbox" id="rw_${k}" ${e[k]?'checked':''} style="width:auto"> ${l}</label>`;
-  return `<div class="rmodal" id="rwModal"><div class="rmodal-box rwbox" role="dialog" aria-modal="true" aria-label="요청 묶음"><div class="spread"><h3 style="margin:0">${e.id?'요청 묶음 고치기':'새 요청 묶음'}</h3><button class="btn small ghost" type="button" data-rwx="1">닫기</button></div>
+  return `<div class="rmodal" id="rwModal"><div class="rmodal-box rwbox" role="dialog" aria-modal="true" aria-label="방 요청"><div class="spread"><h3 style="margin:0">${e.id?'방 요청 고치기':'새 방 요청'}</h3><button class="btn small ghost" type="button" data-rwx="1">닫기</button></div>
     <div class="row" style="gap:10px"><label>요청 <select id="rw_k">${Object.keys(RW_K).map(k=>`<option value="${k}" ${e.k===k?'selected':''}>${RW_K[k]}</option>`).join('')}</select></label><label style="flex:1">제목 <input type="text" id="rw_t" value="${esc(e.t||'')}" maxlength="60" style="width:100%"></label></div>
     <div class="row" style="gap:6px"><input type="text" id="rw_m" list="rwDl" aria-label="학원 · 이름 찾기" autocomplete="off" style="flex:1"><datalist id="rwDl">${Object.keys(rwOpts()).map(l=>`<option value="${esc(l)}">`).join('')}</datalist><button class="btn small primary" type="button" data-rwmadd="1">넣기</button></div>
     <div>${e.m.map((m,i)=>`<span class="rwm">${esc(m.k==='acad'?sh(m.v):(P[m.v]?P[m.v].p.name:m.n))}${m.k==='p'&&P[m.v]?` <small>${esc(sh(P[m.v].sb.acad))}</small>`:''} <button type="button" class="rwrm" data-rwmrm="${i}" aria-label="빼기">✕</button></span>`).join('')||'<span class="hint">아직 넣은 사람이 없어요</span>'}</div>
@@ -4451,7 +4451,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
   const e=rwRead();if(!e)return;
   if(d.rwmadd){const v=document.getElementById('rw_m').value,m=rwOpts()[v];if(!m){toast('목록에서 학원이나 사람을 골라 주세요');return}if(!e.m.some(x=>x.v===m.v))e.m.push(m);render();const i=document.getElementById('rw_m');if(i)i.focus();return}
   if(d.rwmrm!==undefined){e.m.splice(+d.rwmrm,1);render();return}
-  if(d.rwdel){ask('요청 묶음을 지울까요?',esc(e.t||RW_K[e.k]),()=>rwSave({del:e.id},'지웠어요',()=>{A.rwE=null}),'지우기');return}
+  if(d.rwdel){ask('이 방 요청을 지울까요?',esc(e.t||RW_K[e.k]),()=>rwSave({del:e.id},'지웠어요',()=>{A.rwE=null}),'지우기');return}
   if(d.rwsave){if(!e.m.length){toast('학원이나 사람을 넣어 주세요');return}rwSave(e.id?{upd:e}:{add:e},'저장했어요',()=>{A.rwE=null})}});
 function vFreq(head){const all=iqRoom().slice().reverse(),iun=all.filter(x=>!iqRd(x)).length,f=A.qf||(iun?'un':'open');
   const L=all.filter(x=>f==='all'||(f==='un'?!iqRd(x):f==='open'?x.state!=='해결':x.state===f));const pill=st=>st==='해결'?'<span class="pill ok">처리 완료</span>':st==='해결 중'?'<span class="pill new">처리 중</span>':'<span class="pill due">미처리</span>';

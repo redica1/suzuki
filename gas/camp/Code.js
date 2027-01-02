@@ -7916,7 +7916,10 @@ function intlEvfReport(token, keys, r) { const u = intlWho_(token), g = intlGrou
   const lock = lock_(); try { evfReport_(null, [intlAcad_(g)], keys, r, '해외 ' + g.name); } finally { lock.releaseLock(); }
   return evfMine_([intlAcad_(g)]); }
 /** 12-05 사용자: 접수 화면 「자료실」 — 로그인한 선생님은 Orch A~D 악보 · 음원 · 영상 모두 */
-function libFiles(token) { const u = who_(token); if (!u.tid && !u.admin) return [];
+function libFiles(token) { const u = who_(token); if (!u.tid && !u.admin) return []; return libAll_(); }
+/** 01-02 사용자: 외국인(해외 단체) 화면에도 자료실 똑같이 */
+function intlLibList(token) { intlWho_(token); return libAll_(); }
+function libAll_() {
   const F = orfList_().filter(f => f.o !== NTC_ATT_), G = {}; F.forEach(f => { (G[f.o] = G[f.o] || []).push({ name: f.name, part: f.part, size: f.size, at: f.at, kind: f.kind, au: !!f.au, url: f.url }); });
   return libFolders_(F).filter(o => G[o]).map(o => ({ o, files: G[o] })); }
 /** 12-05 자료실 폴더: 오케스트라 명단 이름 · 올린 파일 폴더 · 설정 「자료실 폴더」 · 「공통 안내」 */

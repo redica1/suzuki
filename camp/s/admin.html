@@ -8097,8 +8097,11 @@ function ebSchMc(D){const V=D.V||[],L=((((S.EB||{}).mc||{}).s)||[]).filter(x=>x.
   const meals=new Set(D.meals||[]),st=r=>mcMm((String((r||[])[0]||'').match(/\d{1,2}:\d{2}/)||['99:00'])[0]),R=Array.isArray(D.S)?D.S.slice():Object.assign({},D.S);
   L.forEach(x=>{const j=(V[2]||[]).findIndex((h,k)=>k>0&&String(h||'').trim()===String(x.room).trim());let i=-1;for(let k=4;k<V.length;k++)if(!meals.has(k)&&st(V[k])<=mcMm(x.s))i=k;if(j<1||i<0)return;
     const row=Array.isArray(R[i])?R[i].slice():Object.assign({},R[i]||{});row[j]=(row[j]||[]).concat([{x:[['tm',x.s+'~'+mcEnd(x)],['title','마스터클래스'],['en','Master Class'],['r',x.prof]]}]);R[i]=row});return R}
+/* 01-02 사용자: 12일 시간표에서 S625 칸 빼기 — 그날 그 홀에 일정이 생기면 다시 나옴 */
+const EB_NOROOM={'2027-01-12':['S625']};
+function ebNoRoom(D,j,SR){const V=D.V||[];if(!(EB_NOROOM[D.date]||[]).includes(String((V[2]||[])[j]||'').trim()))return false;const m=new Set(D.meals||[]);return !V.some((r,i)=>i>=4&&!m.has(i)&&(String(r[j]||'').trim()||(((SR||{})[i]||[])[j]||[]).length))}
 function ebSched(D){const T=ebSet(),V=D.V||[],W=D.W||2,dt=ebDt(D.date),SR=ebSchMc(D);
-  const cols=[];for(let j=1;j<W;j++)if(String((V[2]||[])[j]||'').trim())cols.push(j);if(!cols.length)cols.push(1);
+  const cols=[];for(let j=1;j<W;j++)if(String((V[2]||[])[j]||'').trim()&&!ebNoRoom(D,j,SR))cols.push(j);if(!cols.length)cols.push(1);
   /* 12-17 사용자: 한 쪽 = 시간 + 홀 5곳까지(9홀 → 왼 4 Space B까지 · 오 5 Space C부터, 남는 홀은 뒤쪽에 · 모든 날 같은 나눔) · 11-22: 원래 4곳까지 · 넘으면 쪽 수를 늘려 홀을 고루(앞쪽에 1곳 더) · 쪽마다 시간 열 · 시간 열 20% 고정 · 홀 열은 남은 폭을 그 쪽 홀 수로 꽉 */
   const np=Math.max(1,Math.ceil(cols.length/5)),ch=[];let at=0;for(let i=0;i<np;i++){const n=Math.floor(cols.length/np)+(i>=np-cols.length%np?1:0);ch.push(cols.slice(at,at+n));at+=n}
   const en=dt?`${EB_WD[dt.getDay()]} ${EB_MO[dt.getMonth()]} ${dt.getDate()} Schedule`:(D.label+' Schedule'),ko=dt?`${dt.getMonth()+1}월 ${dt.getDate()}일(${EB_KW[dt.getDay()]}) 일정`:D.label;

@@ -4825,12 +4825,14 @@ const rpDays=(r,o)=>{const od=oDays(r,o);return od.length&&od.length<allDays().l
 const rpNo=(x,y)=>(x.bld===y.bld?0:x.bld==='Stay Tower'?-1:y.bld==='Stay Tower'?1:String(x.bld).localeCompare(String(y.bld),'ko'))||x.no.localeCompare(y.no,'ko',{numeric:true});
 /* 01-02 사용자: 비회원은 「비회원 이름」 줄로 한 사람씩 (가족은 한 줄) · 이름을 안 고른 배정만 「비회원」 */
 const rpGst=o=>{const g=gstAll().map(chkNz),N=o.k==='name'?[o.v]:o.k==='fam'?(L=>L.length?L:[String(o.v||'').replace(/\s*가족$/,'')])((o.names||[]).filter(n=>g.includes(chkNz(n)))):[];return N.length?GST+' '+N.join(' · '):GST};
+/* 01-03 사용자: 해외 학원(영어 이름) 줄은 인원도 영어로 */
+const rpN=(a,n)=>/[가-힣]/.test(prNoAcad(a))?n+'인':n+(n===1?' person':' persons');
 function rpRows(){const G={},ac=o=>String(o.a||o.v||'').trim();
   R.rooms.filter(r=>used(r)&&r.kind!=='교수방').sort(rpNo).forEach(r=>{const tch=/교사방/.test(r.kind||''),mb=(r.occ||[]).some(o=>o.k==='fam'&&famBd(o.no)),BY=rmGap().by;/* 01-02 사용자: 여교사방 · 남교사방 · 묶음방은 같이 쓰는 모든 학원 줄에 나옴 */
     const all=[...new Set((r.occ||[]).map(ac).concat(mb?Object.keys(BY).filter(a=>BY[a].rm[r.no]):[]).filter(Boolean))];
     const cls=!tch&&!r.occ.some(o=>o.k==='fam');/* 01-02 사용자: 같이 쓰는 방은 들어간 학원 줄마다 나옴 (이전: 메인학원 줄에만) · 괄호 = 같이 쓰는 학원 */
     all.forEach(a=>{const mn0=r.occ.filter(o=>ac(o)===a),mn1=mn0.length?mn0:r.occ.filter(o=>o.k==='fam');(a===GST?mn1.map(o=>[rpGst(o),[o]]):[[a,mn1]]).forEach(([ga,mine])=>{const fam=mine.filter(o=>o.k==='fam'),n=fam.reduce((t,o)=>t+(+o.n||0),0),kd=String(famKd(r)||''),dy=[...new Set(mine.map(o=>rpDays(r,o)))];
-      const f=fam.length>0||r.kind==='가족방',q=[(fam.length&&n?n+'인':'')+(kd&&!['클래스방','가족방'].includes(kd)?(fam.length&&n?' ':'')+kd:''),cls?all.filter(x=>x!==a&&x!=='관계자').map(x=>prNoAcad(sh(x))).join('/'):''].filter(Boolean).join(' · ');const t=esc(r.no)+(q?'('+esc(q)+')':'')+(dy.length===1&&dy[0]?' '+esc(dy[0]):'');(G[ga]=G[ga]||{a:ga,L:[]}).L.push({r,t,f,w:(cls||tch)&&all.length>1?1:0})})})});
+      const f=fam.length>0||r.kind==='가족방',q=[(fam.length&&n?rpN(ga,n):'')+(kd&&!['클래스방','가족방'].includes(kd)?(fam.length&&n?' ':'')+kd:''),cls?all.filter(x=>x!==a&&x!=='관계자').map(x=>prNoAcad(sh(x))).join('/'):''].filter(Boolean).join(' · ');const t=esc(r.no)+(q?'('+esc(q)+')':'')+(dy.length===1&&dy[0]?' '+esc(dy[0]):'');(G[ga]=G[ga]||{a:ga,L:[]}).L.push({r,t,f,w:(cls||tch)&&all.length>1?1:0})})})});
   /* 01-01 사용자: 학원명은 가나다순 → 영어(ABC)순 · 인쇄에 나오는 이름 기준 */const nm=a=>prNoAcad(a).trim(),rpKo=a=>/^[^A-Za-z가-힣]*[가-힣]/.test(nm(a))?0:1,ix=a=>RP_LAST.indexOf(a.startsWith(GST+' ')?GST:a);/* 다른 학원이 묻어 가는 방은 맨 뒤 */Object.values(G).forEach(g=>g.L.sort((x,y)=>x.w-y.w));return Object.values(G).filter(g=>g.a!=='교수진'&&g.a!=='관계자').sort((x,y)=>ix(x.a)-ix(y.a)||rpKo(x.a)-rpKo(y.a)||nm(x.a).localeCompare(nm(y.a),'ko',{numeric:true,sensitivity:'base'}))}
 function rpProf(){const M={};R.rooms.filter(used).sort(rpNo).forEach(r=>(r.occ||[]).forEach(o=>{const v=String(o.v||'').trim();if(!v||o.k!=='name'||!(r.kind==='교수방'||o.a==='교수진'))return;const d=rpDays(r,o);(M[v]=M[v]||[]).push({r,d:d?' ('+d+')':''})}));
   const ko=n=>/^[가-힣]/.test(n)?0:1;return Object.keys(M).sort((x,y)=>ko(x)-ko(y)||x.localeCompare(y,'ko')).map(n=>({n,L:M[n]}))}

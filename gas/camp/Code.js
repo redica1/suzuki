@@ -2170,7 +2170,7 @@ function writePeople_(sb, isNew) {
     const vals = {
       '참가자ID': p.id, '접수번호': sb.no, '차수': p.rndN || sb.round, '학원': sb.acad, '접수 교사': sb.owner, '들어온 차례': (p.batch || 1) === 1 ? '처음 접수' : '추가 ' + ((p.batch || 1) - 1),
       '추가 일시': p.addAt || '', '이름': p.name, '구분': p.kind, '참가 구분': p.type, '악기': p.inst || i.inst || '', '담당 교사': i.teacher || '', '출생연도': i.by || '', '성별': i.gender || '',
-      '현재 진도': i.prog || '', '선호 교수1': i.p1 || '', '선호 교수2': i.p2 || '', '기본 레슨': ['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T].includes(i.type) ? (i.noBase ? '안 받음' : '1회') : '', '추가 레슨': i.lessons || '', '마스터클래스': (i.mc || []).join(', '),
+      '현재 진도': i.prog || '', '선호 교수1': i.p1 || '', '선호 교수2': i.p2 || '', '기본 레슨': ['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T].includes(i.type) ? (i.noBase ? '안 받음' : lesFree_(p.inst || i.inst, i.prog) + '회') : '', '추가 레슨': i.lessons || '', '마스터클래스': (i.mc || []).join(', '),
       '음악회': i.concert && i.concert !== '없음' ? i.concert : '', '음악회 곡': i.other ? (String(i.oc || '') + ' ' + String(i.ot || '')).trim() : (i.song || ''),
       '가족방': p.room ? '대표(빈 자리 요금)' : (f.room && f.room[key] ? '대표' : ''), '참가비': p.fee, '레슨·MC': p.lesson, '연회비': p.dues, '가족방비': p.room || 0,
       '청구액': (+p.fee || 0) + (+p.lesson || 0) + (+p.dues || 0) + (+p.room || 0), '상태': p.status, '입금 상태': p.pay,
@@ -6167,7 +6167,7 @@ function lessonSet(token, op) {
       const p = sb && sb.ppl.find(q => q.id === op.pid);
       if (!p || p.status === '취소') throw new Error('참가자를 찾지 못했거나 취소된 사람이에요. 새로 불러와 주세요.');
       info = { name: p.name, acad: sb.acad, no: sb.no, inst: p.inst || '' };
-      { const k = p.id.slice(sb.no.length + 1), i = ((sb.form || {}).info || {})[k] || {}, req = (NRG_LES_T.includes(p.type || i.type || '') && !i.noBase ? 1 : 0) + (+i.lessons || 0);   /* 12-28 사용자: 기본 1회도 셈 — 추가레슨만 세어 1회 학생 배정이 막히던 것 (화면 · 접수 처리 현황과 같은 셈) */
+      { const k = p.id.slice(sb.no.length + 1), i = ((sb.form || {}).info || {})[k] || {}, req = (NRG_LES_T.includes(p.type || i.type || '') && !i.noBase ? lesFree_(p.inst || i.inst, i.prog) : 0) + (+i.lessons || 0);   /* 12-28 사용자: 기본 1회도 셈 — 추가레슨만 세어 1회 학생 배정이 막히던 것 (화면 · 접수 처리 현황과 같은 셈) */
         const have = L.filter(x => x.pid === op.pid && !(x.d === d && x.t === t && x.pr === pr)).length;
         if (!req) throw new Error(p.name + ' 학생은 개인레슨을 신청하지 않았어요.');
         if (have >= req) throw new Error(p.name + ' 학생은 신청한 ' + req + '회를 이미 다 배정했어요.'); }
@@ -6489,7 +6489,7 @@ function myTimetable(token) {
     const mineSub = s.sb.owner === u.name, myPupil = nm(s.i.teacher) === nm(u.name) && u.acads.includes(s.sb.acad), sameAcad = u.acads.includes(s.sb.acad);
     if (!mineSub && !myPupil && !sameAcad) return;
     const inst = s.p.inst || s.i.inst || '';
-    stu.push({ name: s.p.name, acad: s.sb.acad, inst, teacher: s.i.teacher || '', req: (['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T].includes(s.i.type) && !s.i.noBase ? 1 : 0) + (+s.i.lessons || 0), mine: mineSub || myPupil, prog: s.i.prog || '', mc: Array.isArray(s.i.mc) ? s.i.mc : (s.i.mc ? [String(s.i.mc)] : []), grp: groupsOf(inst, s.i.prog), lessons: L.filter(x => x.pid === id).map(x => ({ d: x.d, t: x.t, pr: x.pr, room: roomOf(x.pr) })) }); });
+    stu.push({ name: s.p.name, acad: s.sb.acad, inst, teacher: s.i.teacher || '', req: (['학생', '회원의 악기하는 자녀', '비회원 학생', '해외 학생', MCD_T].includes(s.i.type) && !s.i.noBase ? lesFree_(inst, s.i.prog) : 0) + (+s.i.lessons || 0), mine: mineSub || myPupil, prog: s.i.prog || '', mc: Array.isArray(s.i.mc) ? s.i.mc : (s.i.mc ? [String(s.i.mc)] : []), grp: groupsOf(inst, s.i.prog), lessons: L.filter(x => x.pid === id).map(x => ({ d: x.d, t: x.t, pr: x.pr, room: roomOf(x.pr) })) }); });
   stu.sort((a, b) => a.acad.localeCompare(b.acad) || a.name.localeCompare(b.name));
   /* 마스터클래스 일정 (11-03): 교사 일정 종류 「마스터클래스」, 교수 = 그 일정 사람 · 세부 이름 */
   const mcs = actEvents_().filter(e => e.title === '마스터클래스').map(e => ({ who: [e.sub].concat(e.ppl.map(p => pn(p.n))).filter(Boolean), d: e.d, s: e.s, e: e.e, room: e.room }));
@@ -6651,9 +6651,11 @@ function nrgState_() {
   try { lessons_().forEach(x => out.lcnt[x.pid] = (out.lcnt[x.pid] || 0) + 1); } catch (x) {}
   return out;
 }
-/** 학생 한 명의 개인레슨 횟수 = 기본 1회(안 받으면 0) + 추가 (관리자 개인레슨 화면과 같은 셈) */
+/** 01-02 사용자: 무료 개인레슨 — 바이올린 · 첼로 7권 이상은 총 2회, 나머지 1회 (유료 추가레슨 · 금액은 그대로) */
+function lesFree_(inst, prog) { const m = String(prog || '').match(/^\s*(\d+)\s*권/); return /^(바이올린|첼로)/.test(String(inst || '')) && m && +m[1] >= 7 ? 2 : 1; }
+/** 학생 한 명의 개인레슨 횟수 = 기본(lesFree_ · 안 받으면 0) + 추가 (관리자 개인레슨 화면과 같은 셈) */
 function nrgReq_(sb, p) { const k = p.id.slice(sb.no.length + 1), i = (sb.form && sb.form.info && sb.form.info[k]) || {}, ty = p.type || i.type || '';
-  if (!NRG_LES_T.includes(ty)) return +i.lessons || -1; return (i.noBase ? 0 : 1) + (+i.lessons || 0); }
+  if (!NRG_LES_T.includes(ty)) return +i.lessons || -1; return (i.noBase ? 0 : lesFree_(p.inst || i.inst, i.prog)) + (+i.lessons || 0); }
 /** 기준 잡기: w = room | lesson · keep = 아직 미처리라 계속 새 접수로 남길 것 [{pid, ev}] */
 function nrgBase(token, w, keep) {
   const a = adm_(token); if (w !== 'room' && w !== 'lesson') throw new Error('잘못된 요청이에요.'); need_(a, w === 'room' ? 'room' : 'tt');

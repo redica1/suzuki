@@ -7888,6 +7888,8 @@ function intlEvfReport(token, keys, r) { const u = intlWho_(token), g = intlGrou
 function libFiles(token) { const u = who_(token); if (!u.tid && !u.admin) return []; return libAll_(); }
 /** 01-02 사용자: 외국인(해외 단체) 화면에도 자료실 똑같이 */
 function intlLibList(token) { intlWho_(token); return libAll_(); }
+/** 01-02 사용자: 외국인은 로그인 없이 — 설정 「해외 자료실 링크」 열쇠가 맞으면 자료실 목록만 (명단 · 접수는 그대로 로그인). 값을 바꾸면 옛 링크는 닫힘 */
+function intlLibLinkList(key) { const k = String(setting_('해외 자료실 링크') || '').trim(); if (k.length < 16 || String(key || '').trim() !== k) return { ok: false }; return { ok: true, lib: libAll_() }; }
 function libAll_() {
   const F = orfList_().filter(f => f.o !== NTC_ATT_), G = {}; F.forEach(f => { (G[f.o] = G[f.o] || []).push({ name: f.name, part: f.part, size: f.size, at: f.at, kind: f.kind, au: !!f.au, url: f.url }); });
   return libFolders_(F).filter(o => G[o]).map(o => ({ o, files: G[o] })); }

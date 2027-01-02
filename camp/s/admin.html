@@ -2555,7 +2555,9 @@ function ensDetail(t,sb,e){const joined=(t.mem||[]);const live=sb?sb.ppl.filter(
 
 /* 공지사항: 캠프 페이지 「공지사항」에 보임 + 맨 위 띠 한 줄(설정 「공지」) */
 /* 식단표 (11-03): 날짜 칩 → 그날 식사마다 메뉴(한 줄에 하나) · 메모(원산지 등) → 「식단표 저장」 → 캠프 페이지 「식사 · 장소」 */
-function menuInit(N){if(S.mnE)return;S.mnE={};(N.menu||[]).forEach(m=>{S.mnE[m.d+'|'+m.k]={items:m.items.join('\n'),memo:m.memo||''}})}
+/* 01-02: 서버가 긴 식사 이름을 앞 20자로 줄여 저장 → 같은 날 그 글자로 시작하는 식사로 이어 줌 (아침 칸이 둘로 나뉘던 것) */
+function menuKey(N,m){const L=(N.meals||[]).filter(x=>x.d===m.d);return L.some(x=>x.k===m.k)?m.k:(L.find(x=>m.k&&String(x.k).indexOf(m.k)===0)||m).k}
+function menuInit(N){if(S.mnE)return;S.mnE={};(N.menu||[]).forEach(m=>{S.mnE[m.d+'|'+menuKey(N,m)]={items:m.items.join('\n'),memo:m.memo||''}})}
 function menuMeals(N,d){const L=(N.meals||[]).filter(m=>m.d===d).map(m=>({k:m.k,s:m.s,e:m.e}));const base=L.length?L:['아침','점심','저녁'].map(k=>({k,s:'',e:''}));Object.keys(S.mnE||{}).forEach(key=>{const [dd,k]=key.split('|');if(+dd===d&&!base.some(x=>x.k===k))base.push({k,s:'',e:''})});return base}
 function menuPanel(N){menuInit(N);const days=N.days||[];if(!days.length)return '<div class="panel"><h3 style="margin:0 0 6px">식단표</h3><p class="hint" style="margin:0">캠프 날짜가 아직 없어요. 「설정 › 캠프 설정 › 홀 설정」에서 날짜를 먼저 넣어 주세요.</p></div>';
   if(S.mnD==null||S.mnD>=days.length)S.mnD=0;const d=S.mnD,M=menuMeals(N,d),filled=i=>menuMeals(N,i).filter(m=>{const x=S.mnE[i+'|'+m.k];return x&&(x.items.trim()||x.memo.trim())}).length;

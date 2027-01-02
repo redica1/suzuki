@@ -60,6 +60,7 @@ const HEAD = {
   '연회비': ['대상', 'ID', '년도', '부과', '납부', '납부일', '방식', '메모', '수정일', '수정자', '자격시작', '확인', '신고일', '신고자', '확인일', '확인자'],
   '인쇄행사': ['행사ID', '이름', '종류', '상태', '메모', '만든날', '수정일', '수정자'],
   '인쇄요청': ['행사ID', '교사ID', '공문', '포스터', '메모', '수정일', '수정자'],
+  '자격증신청': ['신청ID', '신청일', '교사ID', '이름', '영문이름', '악기', '레벨', '발급날짜', '상태', '수정일', '처리일', '처리자'],   // 2027-01-03 교사자격증 정보 기입 (상태 접수 · 완료 · 취소)
   '설정': ['항목', '값', '설명'],
   '기록': ['일시', '누가', '표', 'ID', '동작', '내용'],
   '참가이력': ['이력ID', '대상', 'ID', '행사', '년도', '기간', '역할', '상태', '메모', '수정일', '수정자'],   // 행사 참여 기록 (10-28): 캠프·졸업연주 등이 끝나면 여기에 모음
@@ -123,8 +124,8 @@ function doGet(e) {
 function include(n) { return HtmlService.createTemplateFromFile(n).getRawContent(); }   // 공통 라이브러리(UiLib)처럼 자바스크립트 파일을 그대로 붙임
 
 function api(name, args) {
-  const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tPoster, tPosterSave, tPosterCancel, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
-  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, mergeTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, gmCampPeople, gmSnap, gmSnapInfo, gmTplSet, gmFromTpl, gmReqs, gmReqSet, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
+  const open = { login, hello, tHello, tTestLogin, tEvents, tLookup, tStart, tResend, tVerify, tCreate, tLogin, tForgot, tReset, tPwChange, tMe, tEditWork, tDelWork, tSavePay, tSavePart, tSaveInfo, tSavePhoto, tAcad, tSaveAcad, tDocUp, tDocGet, tSaveStu, tSaveStus, tStuDetail, tStuSave, tStuTutor, tStuTutorDel, tStuState, tStuStateDel, tMyStu, tMyStuDetail, tMyStuPay, tTchSaves, tTchEnd, tTchFind, tTchAdd, tTchNew, tTchEvent, tTchAssign, tTchStart, tSaveRrn, tSaveInc, tPoster, tPosterSave, tPosterCancel, tCert, tCertSave, tCertCancel, tAddWork, tClassCreate, tEndWork, tMainWork, tLogout, bPost, bMine, bReply, hkHello, hkTestLogin, hkResume, hkForget, hkKeep, hkInit, hkStu, hkStuState, hkFee, hkSettle, hkRates, hkHol, hkNewOk, hkAtt };
+  const fns = { printEvents, printEvSave, printData, printSet, printCopy, printExport, ogGet, ogSave, ogToken, boot, saveRow, setCheck, logs, importRoster, saveDues, delDues, duesBulk, stuSheets, reqs, reqDo, delAcad, delTch, mergeTch, payView, payAddrSet, bulkSet, saveWorks, importPastDues, importPayInfo, gmList, gmGet, gmSave, gmIssue, gmCopy, gmDel, gmImgList, gmImgPut, gmCampPeople, gmSnap, gmSnapInfo, gmTplSet, gmFromTpl, gmReqs, gmReqSet, certList, certSet, bList, bSet, bComment, bCat, photoGet, photoDel, fillRegions, saveRates, docList, docUp, docGet, docDel, docFolderGet, docFolderSave, payList, payOk, payOkMany, payNo, memView, rosterNow, inputStatus, inboxDone, acctReset, classFromStudents, delStus, asTeacher, bankImport, bankList: bankListTop, bankSet, bankDues, bankFromSheet, bankMeta, bankSplitSave, bankPay, bankCamp, bankCampPay, bankPayList, gmProjects, gmCamp, gmNewCamp, gmCampSync, devVirtual };
   try {
     if (open[name]) return Object.assign({ ok: true }, open[name].apply(null, args || []));
     if (!fns[name]) throw new UserError('알 수 없는 요청이에요.');
@@ -2193,6 +2194,60 @@ function tPosterSave(sess, d) {
     log_(u.email, '인쇄요청', ev.id, '포스터 신청', n + '장');
   } finally { lock.releaseLock(); }
   return tPoster(sess);
+}
+/* ---------- 교사자격증 정보 기입 (2027-01-03 사용자: 구글폼 대신 회원이 로그인해서 제출) ---------- */
+const CERT_LV = ['초급', '중급'];
+function certObj_(T, r) { const o = {}; T.h.forEach((h, j) => o[h] = r[j]); return o; }
+function tCert(sess) {
+  const u = tsess_(sess), T = tbl_('교사'), i = T.find('교사ID', u.tid), C = tbl_('자격증신청');
+  if (i < 0) fail('회원 정보를 찾지 못했어요. 협회에 문의해 주세요.');
+  return { me: { name: T.get(i, '이름'), eng: T.get(i, '영문이름') || '', inst: T.get(i, '전공') || '' },
+    list: C.v.map(r => certObj_(C, r)).filter(o => o['교사ID'] === u.tid && o['상태'] !== '취소').reverse().map(o => ({ id: o['신청ID'], at: o['신청일'], eng: o['영문이름'], inst: o['악기'], lv: o['레벨'], date: o['발급날짜'], st: o['상태'] })) };
+}
+function tCertSave(sess, d) {
+  const u = tsess_(sess); d = d || {};
+  const one = (x, n) => String(x || '').replace(/[\r\n]+/g, ' ').trim().slice(0, n), date = one(d.date, 10), eng = one(d.eng, 60), inst = one(d.inst, 20), lv = one(d.lv, 10), id = one(d.id, 20);
+  const dm = date.match(/^(\d{4})-(\d{2})-(\d{2})$/), dd = dm && new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3]));
+  if (!dd || +dm[1] < 1950 || dd.toISOString().slice(0, 10) !== date) fail('오디션 · 자격증 발급 날짜를 확인해 주세요.');
+  if (!/^[A-Za-z][A-Za-z .,'\-]*$/.test(eng)) fail('영문 성함을 영어로 넣어 주세요.');
+  if (!inst) fail('자격증 받는 악기를 골라 주세요.');
+  if (CERT_LV.indexOf(lv) < 0) fail('자격증 레벨을 골라 주세요.');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const T = tbl_('교사'), i = T.find('교사ID', u.tid); if (i < 0) fail('회원 정보를 찾지 못했어요. 협회에 문의해 주세요.');
+    const C = tbl_('자격증신청'), c = col_(C), o = { '이름': T.get(i, '이름'), '영문이름': eng, '악기': inst, '레벨': lv, '발급날짜': date, '수정일': now_() };
+    if (C.v.some(r => r[c['교사ID']] === u.tid && r[c['상태']] !== '취소' && r[c['신청ID']] !== id && r[c['악기']] === inst && r[c['레벨']] === lv)) fail(inst + ' ' + lv + ' 정보는 이미 제출했어요.');
+    let nid = id;
+    if (id) {
+      const k = C.find('신청ID', id); if (k < 0 || C.get(k, '교사ID') !== u.tid || C.get(k, '상태') === '취소') fail('제출한 정보를 찾지 못했어요.');
+      if (C.get(k, '상태') === '완료') fail('이미 처리된 정보라 고칠 수 없어요. 협회에 문의해 주세요.');
+      C.set(k, o);
+    } else { nid = nextId_(C, '신청ID', 'C'); C.append(Object.assign({ '신청ID': nid, '신청일': now_(), '교사ID': u.tid, '상태': '접수' }, o)); }
+    log_(u.email, '자격증신청', nid, id ? '선생님이 수정' : '제출', [inst, lv, date].join(' · '));
+  } finally { lock.releaseLock(); }
+  return tCert(sess);
+}
+function tCertCancel(sess, id) {
+  const u = tsess_(sess), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const C = tbl_('자격증신청'), k = C.find('신청ID', id); if (k < 0 || C.get(k, '교사ID') !== u.tid) fail('제출한 정보를 찾지 못했어요.');
+    if (C.get(k, '상태') !== '접수') fail('이미 처리된 정보라 취소할 수 없어요. 협회에 문의해 주세요.');
+    C.set(k, { '상태': '취소', '수정일': now_() }); log_(u.email, '자격증신청', id, '선생님이 취소', '');
+  } finally { lock.releaseLock(); }
+  return tCert(sess);
+}
+function certList(who) {
+  const C = tbl_('자격증신청'), T = tbl_('교사'), c = col_(T), an = acadNames_(), by = {}; T.v.forEach(r => by[r[c['교사ID']]] = r);
+  return { list: C.v.map(r => certObj_(C, r)).filter(o => o['신청ID'] && o['상태'] !== '취소').reverse().map(o => { const t = by[o['교사ID']], a = t && t[c['학원1']]; return Object.assign(o, { '학원': a ? (an[a] || a) : '' }); }) };
+}
+function certSet(who, id, st) {
+  if (['접수', '완료'].indexOf(st) < 0) fail('상태를 확인해 주세요.');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const C = tbl_('자격증신청'), k = C.find('신청ID', id); if (k < 0 || C.get(k, '상태') === '취소') fail('그 정보를 찾지 못했어요. 새로 불러와 주세요.');
+    C.set(k, { '상태': st, '처리일': st === '완료' ? now_() : '', '처리자': st === '완료' ? who.name : '' }); log_(who.name, '자격증신청', id, st, C.get(k, '이름'));
+  } finally { lock.releaseLock(); }
+  return certList(who);
 }
 function tPosterCancel(sess) {
   const u = tsess_(sess), ev = posterEv_(); if (!ev) fail('지금은 포스터 신청을 받지 않아요.'); if (ev.closed) fail('포스터 신청이 마감돼 취소할 수 없어요. 협회에 알려 주세요.');

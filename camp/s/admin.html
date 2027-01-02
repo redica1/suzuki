@@ -8092,7 +8092,12 @@ function ebOCut(o){const hd=[...(o.h||[]),...(o.b||[]),...((o.x||[]).filter(z=>z
 function ebSchCell(L,T){L=(L||[]).map(ebOCut);return (L||[]).map(o=>Array.isArray(o.x)&&o.x.length?`<div class="sc"${o.id?` data-eid="${esc(o.id)}"`:''}${o.x[0]&&o.x[0][0]==='tm'?` data-tm="${esc(o.x[0][1])}"`:''}>${o.x.filter(([k])=>k!=='en'||T.sen!==false).map(([k,v,st])=>`<div class="${EB_XC[k]||'s3'}"${ebXSty(k,st)}>${esc(v)}</div>`).join('')}</div>`:`<div class="sc">${o.t?`<div class="s1">${esc(o.t)}</div>`:''}${(o.h||[]).map(h=>`<div class="s2">${esc(h)}</div>`).join('')}${(o.b||[]).map(b=>`<div class="s3">${esc(b)}</div>`).join('')}${o.l?`<div class="s4">${esc(o.l)}</div>`:''}${(o.a||[]).length?`<div class="s5">(${o.a.map(esc).join(' / ')})</div>`:''}${(o.m||[]).map(m=>`<div class="s5">${esc(m)}</div>`).join('')}${T.sen!==false&&o.en?`<div class="s6">${esc(o.en)}</div>`:''}</div>`).join('')}
 function ebSchRow(R,cs,T){let h='';for(let k=0;k<cs.length;k++){const L=R[cs[k]]||[],key=JSON.stringify(L);let n=1;if(L.length)while(k+n<cs.length&&JSON.stringify(R[cs[k+n]]||[])===key)n++;
   h+=`<td${n>1?` colspan="${n}" class="sm"`:''}>${ebSchCell(L,T)}</td>`;k+=n-1}return h}
-function ebSched(D){const T=ebSet(),V=D.V||[],W=D.W||2,dt=ebDt(D.date),SR=D.S||null;
+/* 01-02 사용자: 마스터클래스(스케줄관리 › 마스터클래스)도 날짜별 시간표의 그 홀 칸에 — 줄은 새로 안 만들고 시작 시각이 속한 줄에, 실제 시간은 칸 안에 */
+function ebSchMc(D){const V=D.V||[],L=((((S.EB||{}).mc||{}).s)||[]).filter(x=>x.d===D.i&&x.room&&x.s).sort((a,b)=>a.s.localeCompare(b.s));if(!L.length||!D.S)return D.S||null;
+  const meals=new Set(D.meals||[]),st=r=>mcMm((String((r||[])[0]||'').match(/\d{1,2}:\d{2}/)||['99:00'])[0]),R=Array.isArray(D.S)?D.S.slice():Object.assign({},D.S);
+  L.forEach(x=>{const j=(V[2]||[]).findIndex((h,k)=>k>0&&String(h||'').trim()===String(x.room).trim());let i=-1;for(let k=4;k<V.length;k++)if(!meals.has(k)&&st(V[k])<=mcMm(x.s))i=k;if(j<1||i<0)return;
+    const row=Array.isArray(R[i])?R[i].slice():Object.assign({},R[i]||{});row[j]=(row[j]||[]).concat([{x:[['tm',x.s+'~'+mcEnd(x)],['title','마스터클래스'],['en','Master Class'],['r',x.prof]]}]);R[i]=row});return R}
+function ebSched(D){const T=ebSet(),V=D.V||[],W=D.W||2,dt=ebDt(D.date),SR=ebSchMc(D);
   const cols=[];for(let j=1;j<W;j++)if(String((V[2]||[])[j]||'').trim())cols.push(j);if(!cols.length)cols.push(1);
   /* 12-17 사용자: 한 쪽 = 시간 + 홀 5곳까지(9홀 → 왼 4 Space B까지 · 오 5 Space C부터, 남는 홀은 뒤쪽에 · 모든 날 같은 나눔) · 11-22: 원래 4곳까지 · 넘으면 쪽 수를 늘려 홀을 고루(앞쪽에 1곳 더) · 쪽마다 시간 열 · 시간 열 20% 고정 · 홀 열은 남은 폭을 그 쪽 홀 수로 꽉 */
   const np=Math.max(1,Math.ceil(cols.length/5)),ch=[];let at=0;for(let i=0;i<np;i++){const n=Math.floor(cols.length/np)+(i>=np-cols.length%np?1:0);ch.push(cols.slice(at,at+n));at+=n}

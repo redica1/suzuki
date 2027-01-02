@@ -22,6 +22,8 @@
   HTMLInputElement.prototype.setSelectionRange=function(){if(busy(this))return;return SR.apply(this,arguments)};
 })();
 </script>
+<script>/* 01-02 사용자: 바이올린 · 첼로 7권 이상은 무료 개인레슨 총 2회 (나머지 1회) · 서버 lesFree_ 와 같은 규칙 */
+window.lesFree=function(inst,prog){var m=String(prog||'').match(/^\s*(\d+)\s*권/);return /^(바이올린|첼로)/.test(String(inst||''))&&m&&+m[1]>=7?2:1};</script>
 <script>
 /* google.script.run 흉내 — 같은 함수 이름 · 같은 인자로 Supabase 서버를 부름 (2026-11-30)
  * 주소에 ?test 가 있으면 STG 서버, 없으면 메인 서버 (공개 주소 규칙과 같음) */
@@ -1551,7 +1553,7 @@ function pCard(p){
     <div class="lesBox${lesOpen(p,i)?' on':''}"><label class="lesQ"><input type="checkbox" data-tnoles="${p.key}" ${lesOpen(p,i)?'':'checked'} ${lesHas(i)?'disabled title="고른 레슨 · 마스터클래스를 모두 빼면 다시 체크할 수 있어요"':''}> 개인레슨 안 받아요 <span class="hint">(교사는 기본 레슨 없음 · 필요할 때만 체크 해제)</span></label>
     ${lesOpen(p,i)?lesInner(p,i,true):''}</div>
     `:`
-    <div class="baseLes"><span><b>기본 개인레슨 30분 1회</b> <span class="hint">(참가비에 포함)</span></span><label class="row" style="gap:6px;margin-top:4px;font-weight:500"><input type="checkbox" data-nobase="${p.key}" ${i.noBase?'checked':''}> 개인레슨 안 받아요</label>${i.noBase?'<small class="hint" style="color:var(--bad)">기본 개인레슨을 안 받아요 (참가비는 같아요)</small>':''}${!i.noBase||+i.lessons?profPair(p,i):''}</div>
+    <div class="baseLes"><span><b>기본 개인레슨 30분 ${lesFree(p.inst,i.prog)}회</b> <span class="hint">(참가비에 포함)</span></span><label class="row" style="gap:6px;margin-top:4px;font-weight:500"><input type="checkbox" data-nobase="${p.key}" ${i.noBase?'checked':''}> 개인레슨 안 받아요</label>${i.noBase?'<small class="hint" style="color:var(--bad)">기본 개인레슨을 안 받아요 (참가비는 같아요)</small>':''}${!i.noBase||+i.lessons?profPair(p,i):''}</div>
     <div class="lesBox${lesOpen(p,i)?' on':''}"><label class="lesQ"><input type="checkbox" data-lesq="${p.key}" ${lesOpen(p,i)?'checked':''} ${lesHas(i)?'disabled title="고른 레슨 · 마스터클래스를 모두 빼면 접을 수 있어요"':''}> 추가 개인레슨 · 마스터클래스 신청</label>
     ${lesOpen(p,i)?lesInner(p,i,false):''}</div>
     <div class="grp"><span class="grp-h">참가할 음악회</span>
@@ -1963,7 +1965,7 @@ function mvSeg(){const v=S.mview||'pay',L=MSUBS[v]||[],c=curSub();return `<div c
 function pInfo(sb,p){const k=p.id.slice(sb.no.length+1);return ((sb.form||{}).info||{})[k]||{}}
 /* 개인레슨 횟수 (11-15 사용자): 학생은 기본 1회가 참가비에 들어 있음 → 추가 0이어도 「1회」, 추가 2면 「3회 (기본 1 + 추가 2)」 */
 const songBr=t=>{const m=String(t).match(/^([A-Z]\d{2}-\d{2})\s+(.*)$/);return m?`<small class="hint">${esc(m[1])}</small><br>${esc(m[2])}`:esc(t)};   /* 11-16: 곡 번호 위 · 곡명 아래 */
-function lesTxt(p,i){const b=p.kind==='학생'&&!i.noBase?1:0,a=+i.lessons||0;return (b+a)+'회<br>'+(b&&a?`(기본 1 + 추가 ${a})`:b?'(기본)':'(추가)')}
+function lesTxt(p,i){const b=p.kind==='학생'&&!i.noBase?lesFree(p.inst,i.prog):0,a=+i.lessons||0;return (b+a)+'회<br>'+(b&&a?`(기본 ${b} + 추가 ${a})`:b?'(기본)':'(추가)')}
 function infoTable(R,RM,showOwner,canEdit){const mv=S.mview||'pay',v=mv==='les'?curSub():mv,NO='<span class="nil">신청 없음</span>',DASH='<span class="hint">-</span>';
   const PL=new Set(['학생','회원의 악기하는 자녀','비회원 학생']);
   /* 탭마다 해당하는 사람만: 그룹레슨 · 학생 진도 = 학생, 개인레슨 = 학생 전원(기본 1회) + 추가 레슨 신청자, 마스터클래스 = 신청자 */
@@ -3099,7 +3101,7 @@ const lesOpen=(p,i)=>lesHas(i)||!!(S.lesOn||{})[p.key];
 function profPair(p,i){return `${PROF[p.inst]?`<div class="pair">
       <label class="f" for="p1_${p.key}"><span>선호 교수 1${i.lessons?'<span class="req">*</span>':''}</span><select id="p1_${p.key}" data-f="p1" data-k="${p.key}" ${i.lessons&&!i.p1?'class="empty"':''}>${opts(PROF[p.inst],i.p1,'없음')}</select></label>
       <label class="f" for="p2_${p.key}"><span>선호 교수 2</span><select id="p2_${p.key}" data-f="p2" data-k="${p.key}" ${i.p1?'':'disabled'}>${opts(PROF[p.inst].filter(x=>x!==i.p1),i.p2,'없음')}</select></label></div>`:''}`}
-function lesInner(p,i,tch){return `    <label class="f" for="ls_${p.key}"><span>${tch?'개인레슨':'추가 개인레슨 <span class="hint">(기본 1회에 더해서)</span>'}</span><select id="ls_${p.key}" data-f="lessons" data-k="${p.key}">${Array.from({length:CAMP.lessonMax+1},(_,n)=>`<option value="${n}" ${n==i.lessons?'selected':''}>${n?`${n}회 · ${won(n*CAMP.lessonFee)}`:'신청 안 함'}</option>`).join('')}</select></label>
+function lesInner(p,i,tch){return `    <label class="f" for="ls_${p.key}"><span>${tch?'개인레슨':'추가 개인레슨 <span class="hint">(기본 ${lesFree(p.inst,i.prog)}회에 더해서)</span>'}</span><select id="ls_${p.key}" data-f="lessons" data-k="${p.key}">${Array.from({length:CAMP.lessonMax+1},(_,n)=>`<option value="${n}" ${n==i.lessons?'selected':''}>${n?`${n}회 · ${won(n*CAMP.lessonFee)}`:'신청 안 함'}</option>`).join('')}</select></label>
     ${tch?profPair(p,i):''}
     ${mcOf(p.inst).length?`<div class="grp f" style="display:grid;gap:6px"><span style="color:var(--muted);font-weight:500;font-size:15.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><span>${p.inst} 마스터클래스</span>${tch?'':'<span class="hint">기본 레슨과 중복 불가</span>'}</span>
       <div class="checks">${mcOf(p.inst).map(m=>`<label><input type="checkbox" data-mc="${esc(m.n)}" data-k="${p.key}" ${i.mc.includes(m.n)?'checked':m.left!=null&&m.left<=0?'disabled':''}>${esc(m.n)} <span class="hint">${m.min}분 · ${won(m.fee)}${m.left==null||i.mc.includes(m.n)?'':m.left<=0?' · <b style="color:#b26a00">마감</b>':' · 남은 '+m.left+'자리'}</span></label>`).join('')}</div></div>`:`<p class="hint" style="margin:0">${esc(p.inst||'이 악기')} 마스터클래스는 아직 열린 교수가 없어요.</p>`}`}
